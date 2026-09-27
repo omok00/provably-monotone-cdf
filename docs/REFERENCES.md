@@ -2,6 +2,8 @@
 
 제공된 링크와 공식 문서를 기준으로 정리했다. 링크 확인과 자료의 완독·소스 분석은 별개다.
 
+추가로 찾은 논문, 제시된 알고리즘, 증명 범위와 프로젝트 적용 방향은 [관련 논문과 방법론](LITERATURE.md)에 정리했다. 우선 읽을 자료는 Ferguson–Brightman (1991), Chevillard (2012), Ziv/CORE-MATH, RLIBM이다.
+
 | 자료 | 읽을 목적 | 확인 상태 |
 | --- | --- | --- |
 | [POSTECH PL 튜토리얼](https://github.com/postech-pl/lab-docs/blob/main/paper/all-tutorial.md) | 부동소수점 입문 및 학습 순서 | 이번 공개 접근에서는 404; 삭제 여부를 단정할 수 없으며 권한/경로 확인 필요 |
