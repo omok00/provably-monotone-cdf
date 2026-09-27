@@ -1,0 +1,22 @@
+# Local environment and generated build artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.o
+*.obj
+*.exe
+*.dll
+
+# Local credentials and editor state
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Large generated data; keep curated reports under version control
+results/raw/
