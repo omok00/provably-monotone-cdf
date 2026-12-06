@@ -1,0 +1,731 @@
+\documentclass[11pt,a4paper,openany]{report}
+\def\EnglishTerms{}
+\input{research_report/preamble.tex}
+\theoremstyle{definition}
+\newtheorem{exercise}{Exercise}[chapter]
+\newcommand{\fastid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\formalid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\prio}[1]{\fbox{\textsf{\small #1}}}
+
+\title{\textbf{Standard normal CDF의 binary64 correct rounding 증명}\\[4pt]
+\Large 공부 안내서: 무엇을, 어느 깊이로, 어떤 순서로}
+\author{이유담}
+\date{2026년 12월 5일}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+이 안내서는 \fastid{normal_cdf_cr64}가 모든 binary64 입력에서 $\RN(\Phi(x))$를 돌려준다는 증명을 \emph{스스로 설명할 수 있게} 되는 데 필요한 내용만 모은다. 기술 용어는 영어로 쓴다. 각 장은 ``증명의 어느 단계에서 쓰이는가'', ``정확히 무엇을 알아야 하는가(definition, lemma, proof)'', ``흔한 함정'', ``exercise''로 이루어진다. 우선순위는 \prio{필수}, \prio{필요}, \prio{선택}으로 표시한다. Exercise의 답은 부록 A에 있고, 용어 정리는 부록 B에 있다.
+
+증명의 세 기둥은 (A) 반환값의 soundness, (B) hard case가 없다는 finite certificate, (C) 마지막 phase의 enclosure가 충분히 좁다는 width condition이다. (A)와 (B)는 전부터 증명되어 있었다. (C)는 지금까지 run-time check였으나 이제 a-priori proof가 있다(\repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}). 8장은 그 proof를 읽는 데 필요한 도구를 정리한다.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\chapter{목표와 증명 지도}\label{ch:map}
+
+\section{최종적으로 이해해야 할 theorem}
+
+\begin{theorem}[목표]\label{thm:goal}
+다음을 가정한다.
+\begin{enumerate}[label=(\roman*)]
+ \item IEEE binary64, round-to-nearest-even, gradual underflow, FMA contraction과 fast-math 금지(environment check 함수가 확인한다). \fastid{ldexp}, \fastid{frexp}, \fastid{floor}, \fastid{nearbyint}, \fastid{nextafter}는 C Annex F대로 동작한다.
+ \item Error-free transformation TwoSum·TwoProd가 정확하다(4장).
+ \item Tail table과 $2^{-180}$ certificate가 참이다(9장).
+\end{enumerate}
+그러면 NaN이 아닌 모든 binary64 $x$에 대해 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 $\RN(\Phi(x))$를 반환한다.
+\end{theorem}
+
+이 theorem은 세 부분으로 나뉜다.
+
+\begin{description}
+ \item[(A) Soundness.] 값을 반환하면 그 값은 $\RN(\Phi(x))$이다. Ball arithmetic의 inclusion property(6장)와 정확한 midpoint 비교(3장)에서 나온다. Certificate를 쓰지 않는다. \textbf{증명 완료.}
+ \item[(B) Certificate.] Tail 밖의 active input 중 $\Phi(x)$가 rounding midpoint에 $2^{-180}g(\Phi(x))$보다 가까운 것은 없다. Lattice reduction으로 찾은 finite computation의 결과이다(9장). \textbf{완료(외부 계약 아래).}
+ \item[(C) Width condition.] 6-word phase가 만드는 enclosure의 relative radius가 약 $2^{-234}$ 이하이다. (B)와 합치면 이 phase가 반드시 decide한다(Theorem~\ref{thm:width-decides}). \textbf{증명 완료:} \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}가 모든 입력에서 relative radius $\le2^{-271.58}$을 보인다. 5장의 renormalization과 8장의 error propagation이 필요하다.
+\end{description}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=7mm and 6mm, every node/.style={font=\small},
+  box/.style={draw,rounded corners,align=center,inner sep=4pt,minimum height=8mm},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box,fill=blue!8] (goal) {Theorem \ref{thm:goal}\\모든 입력에서 $\RN(\Phi(x))$ 반환};
+\node[box,below left=10mm and 18mm of goal] (A) {(A) Soundness\\3장, 6장};
+\node[box,below=10mm of goal] (B) {(B) $H_{180}\setminus D=\varnothing$\\9장};
+\node[box,below right=10mm and 18mm of goal,fill=orange!12] (C) {(C) Width condition\\$r\le r_{\max}$, 5장, 8장};
+\node[box,below=9mm of A] (A1) {binary64, rounding cell (2장)\\error-free transformation (4장)\\$\Phi$의 analysis (7장)};
+\node[box,below=9mm of C] (C1) {renormalization 보장 (5장)\\relative radius calculus (8장)\\iteration bound (8장)};
+\draw[arr] (A) -- (goal); \draw[arr] (B) -- (goal); \draw[arr] (C) -- (goal);
+\draw[arr] (A1) -- (A); \draw[arr] (C1) -- (C);
+\draw[arr,dashed] (A1) -- (C);
+\end{tikzpicture}
+\caption{증명의 의존 관계. 주황색 (C)는 이번에 a-priori proof로 닫은 부분이다(별도 문서).}
+\end{figure}
+
+\section{우선순위와 공부 순서}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l l Y}\toprule
+장 & 우선순위 & 할 수 있어야 하는 것\\\midrule
+2 binary64와 rounding & \prio{필수} & ulp, neighbor, midpoint, rounding cell을 손으로 계산한다. Standard model과 \fastid{up}의 soundness를 증명한다.\\
+3 decision procedure & \prio{필수} & Soundness theorem과 ``width가 작으면 decide'' theorem을 처음부터 증명한다.\\
+4 error-free transformation & \prio{필수} & TwoSum·TwoProd의 statement와 성립 조건을 말하고 예를 계산한다. Proof는 개요 수준.\\
+5 expansion과 renormalization & \prio{필수} & ulp-nonoverlapping의 정의와 tail bound를 증명한다. Renormalization이 합을 보존하는 이유와 exact fallback을 설명한다.\\
+6 ball arithmetic & \prio{필수} & 곱셈의 radius 공식, long division, Newton reciprocal의 a-posteriori radius를 증명한다.\\
+7 $\Phi$의 analysis & \prio{필수} & Series identity와 tail, continued fraction의 bracketing, exponential의 range reduction을 증명한다.\\
+8 error propagation & \prio{필수}(C) & Relative radius 규칙으로 kernel별 bound를 세운다.\\
+9 certificate & statement \prio{필수}, 내부 \prio{선택} & Certificate가 정확히 무엇을 말하고 무엇을 믿는지 설명한다.\\
+10 Lean & \prio{필요} & Theorem statement를 읽고 hypothesis와 conclusion을 구분한다.\\\bottomrule
+\end{tabularx}
+\caption{장별 우선순위.}
+\end{table}
+
+\paragraph{권장 순서.} 2 $\to$ 3 $\to$ 6 $\to$ 4 $\to$ 5 $\to$ 7 $\to$ 8 $\to$ 9 $\to$ 10. 3장을 일찍 읽는 이유는 ``무엇을 위해 이 도구들이 필요한가''를 먼저 보기 위해서이다. 8장 다음에 termination proof 문서를 읽는다. 지도교수에게 설명할 최소 범위는 2, 3, 6, 7장과 9장의 statement이다.
+
+\section{저장소 지도}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{L{0.40\linewidth} Y}\toprule
+파일 & 내용\\\midrule
+\repo{src/normal_cr64.cpp} & 평가기: constants, exponential, series, continued fraction, decision, phase 구성\\
+\repo{src/multiword_ball.hpp} & ball arithmetic: TwoSum, TwoProd, \fastid{up}, renormalization, accumulator, 연산들\\
+\repo{docs/NORMAL_CR64.md} & 알고리즘과 증명의 요약\\
+\repo{docs/NORMAL_CR64_TERMINATION_KO.pdf} & width condition (C)의 a-priori proof\\
+\repo{docs/RESEARCH_REPORT_KO.pdf} 7장 & 같은 내용의 정식 서술(보고서)\\
+\repo{docs/NORMAL_TOTALITY_COMPLETE.pdf} & 완료 certificate와 MPFR 평가기의 closing theorem\\
+\repo{formal/CdfProof/Cr64.lean} & real-number model의 Lean theorem 52개\\
+\repo{scripts/check_cr64_termination.py} & termination proof의 finite computation(정확한 유리수)\\
+\repo{scripts/check_normal_cr64.py} & bit 단위 비교와 여유 측정\\\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\chapter{binary64와 rounding}\label{ch:fp}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} decision(3장), radius의 rounding(6장), certificate의 gap function $g$(9장).
+
+\section{Definition}
+
+\begin{definition}[binary64 finite number]
+$\F$는 $x=(-1)^s\,m\,2^{q}$ 꼴의 수 전체이다. 여기서 $m$은 $0\le m<2^{53}$인 정수이고 $-1074\le q\le 971$이다. $\abs x\ge 2^{-1022}$이면 \emph{normal number}, $0<\abs x<2^{-1022}$이면 \emph{subnormal number}이다. Normal number는 $m\ge2^{52}$로 쓸 수 있고, subnormal number는 $q=-1074$, $m<2^{52}$이다.
+\end{definition}
+
+\begin{definition}[ulp와 gap function]\label{def:gap}
+$2^e\le\abs x<2^{e+1}$, $e\ge-1022$이면 $\ulp(x)=2^{e-52}$이다. $\abs x<2^{-1022}$이면 $\ulp(x)=2^{-1074}$이다. \emph{Gap function} $g$는 실수 $F>0$에 대해
+\[
+ g(F)=\max\bigl(2^{-1074},\,2^{\lfloor\log_2F\rfloor-52}\bigr)
+\]
+로 정의한다. $g(F)$는 $F$ 근처에서 이웃한 두 binary64 수 사이의 간격(spacing)이다. 이름 $g$는 ``gap''에서 왔고, Lean에서는 \formalid{gap}(\repo{formal/CdfProof/Cr64.lean})이다.
+\end{definition}
+
+$g$는 9장의 certificate에서만 쓰인다. Certificate는 ``$\Phi(x)$와 가장 가까운 midpoint의 거리가 $2^{-180}g(\Phi(x))$보다 크다''를 말한다. 즉 거리를 그 자리의 spacing에 대한 비율로 잰다. $\ulp$를 쓰지 않고 따로 정의하는 이유는 $g$가 경우 나누기 없는 식 하나여서 certificate 계산과 Lean에서 다루기 쉽기 때문이다. 두 값은 사실 같다(Exercise~\ref{ex:fp3}).
+
+\begin{definition}[neighbor, midpoint, rounding cell]
+양수 $y\in\F$의 neighbor를 $y^-=\predf(y)$, $y^+=\succf(y)$라 하고, midpoint를 $\mu^-=(y^-+y)/2$, $\mu^+=(y+y^+)/2$라 한다. 열린 구간 $(\mu^-,\mu^+)$를 $y$의 \emph{rounding cell}이라 부른다.
+\end{definition}
+
+\begin{definition}[round-to-nearest-even]
+$\RN(v)$는 $v$에 가장 가까운 $\F$의 원소이다. 두 개가 똑같이 가까우면(즉 $v$가 midpoint이면) significand의 마지막 비트가 0인 쪽을 고른다(ties-to-even).
+\end{definition}
+
+\section{알아야 할 사실}
+
+\begin{lemma}[rounding cell]\label{lem:cell}
+$v\in(\mu^-,\mu^+)$이면 $\RN(v)=y$이다. Midpoint에서는 ties-to-even 규칙이 결정한다.
+\end{lemma}
+\begin{proof}
+$y^-<v<y^+$이고 $\F$에는 $y^-$와 $y$ 사이, $y$와 $y^+$ 사이에 다른 원소가 없다. $v>\mu^-$이면 $\abs{v-y}<\abs{v-y^-}$이고, $v<\mu^+$이면 $\abs{v-y}<\abs{v-y^+}$이다. 나머지 원소는 이 둘보다 멀다.
+\end{proof}
+
+\begin{lemma}[midpoint의 모양]\label{lem:mid}
+$(0,1)$ 안의 midpoint는 $(2j+1)\,2^{-E}$ 꼴이고 $E\le1075$이다. 따라서 midpoint는 $\F$의 원소가 아니다.
+\end{lemma}
+\begin{proof}
+Normal range에서 neighbor 둘은 $Y2^{q}$와 $(Y+1)2^{q}$이므로 midpoint는 $(2Y+1)2^{q-1}$이다. Significand $2Y+1$이 $54$비트라서 이 수는 $\F$에 없다. Subnormal range에서는 $(2j+1)2^{-1075}$이고, $2^{-1074}$의 배수가 아니므로 $\F$에 없다. Lean: \formalid{IsMidpoint.den_eq}.
+\end{proof}
+
+\begin{lemma}[standard model]\label{lem:std}
+$\circ\in\{+,-,\times,\div\}$의 정확한 결과 $q$가 overflow하지 않으면
+\[
+ \fl(a\circ b)=q(1+\delta)+\eta,\qquad \abs\delta\le u=2^{-53},\quad\abs\eta\le2^{-1075},\quad\delta\eta=0
+\]
+이다. 덧셈과 뺄셈에서는 $\eta=0$으로 잡을 수 있다. Subnormal range의 합은 정확하기 때문이다.
+\end{lemma}
+
+\begin{lemma}[Sterbenz]
+$a,b\in\F$, $b/2\le a\le2b$이면 $a-b\in\F$이고 뺄셈은 정확하다.
+\end{lemma}
+
+\begin{lemma}[radius의 upward rounding]\label{lem:up}
+$q\ge0$이고 $v=\fl(q)$(standard model로 한 번 rounding)라 하자. 코드의 \fastid{up(v) = v + v*0x1p-48 + 0x1p-1070}을 binary64로 계산한 값은 $q$ 이상이다. 또 $\mathrm{up}(v)\le v(1+2^{-47})+2^{-1069}$이다.
+\end{lemma}
+\begin{proof}[Proof sketch]
+Standard model에서 $q\le(v+2^{-1075})/(1-2^{-53})\le v(1+2^{-52})+2^{-1074}$이다. $w=\fl(v2^{-48})$는 underflow가 없으면 정확하다. $s=\fl(v+w)\ge(v+w)(1-2^{-53})\ge v(1+2^{-49})$이다. 마지막 덧셈은 $\fl(s+2^{-1070})\ge(s+2^{-1070})(1-2^{-53})\ge v(1+2^{-50})+2^{-1071}$이다. Relative 항 $2^{-50}>2^{-52}$와 absolute 항 $2^{-1071}>2^{-1074}+2^{-1075}$(underflow 오차)가 각각 덮는다. 엄밀한 proof는 Lean \formalid{up_sound_binary64}.
+\end{proof}
+
+\section{흔한 함정}
+\begin{itemize}
+ \item Binade 경계에서 rounding cell은 비대칭이다. $\predf(1)=1-2^{-53}$, $\succf(1)=1+2^{-52}$이므로 $1$의 rounding cell은 $(1-2^{-54},\,1+2^{-53})$이다.
+ \item Subnormal number의 spacing은 $2^{-1074}$로 고정이다. $\Phi(-38.25)\approx2^{-1062}$처럼 출력이 subnormal number가 되는 입력이 실제로 있다.
+ \item FTZ/DAZ(subnormal을 0으로 바꾸는 mode)나 x87 extended precision, 컴파일러의 FMA contraction은 위 lemma를 모두 깬다. 그래서 \fastid{-ffp-contract=off}와 environment check가 필요하다.
+\end{itemize}
+
+\section{Exercise}
+\begin{exercise}\label{ex:fp1}
+$\ulp(1)$, $\ulp(0.75)$, $\predf(1)$, $1$과 $\succf(1)$의 midpoint를 구하라.
+\end{exercise}
+\begin{exercise}\label{ex:fp2}
+$2^{-1075}$이 midpoint임을 보이고, 어느 두 binary64 수의 midpoint인지 말하라. 이 값은 $\RN$으로 어디로 가는가?
+\end{exercise}
+\begin{exercise}\label{ex:fp3}
+$F\in(0,1)$이 binary64 수일 때 Definition~\ref{def:gap}의 gap function에 대해 $g(F)=\ulp(F)$임을 보여라. $F=2^{-3}$에서 확인하라. (Proof는 $F$가 binary64 수가 아닌 실수여도 그대로 성립한다. Certificate에서는 $F=\Phi(x)$가 실수이다.)
+\end{exercise}
+
+%======================================================================
+\chapter{Correct rounding의 decision procedure}\label{ch:decide}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} Theorem~\ref{thm:goal}의 (A)와 (C)를 잇는 부분 전체.
+
+\section{문제}
+$\Phi(x)$는 보통 무리수이다. 유한 정밀도의 계산은 $\Phi(x)$를 담는 구간 $[L,U]$, 즉 enclosure만 준다. 이 enclosure에서 $\RN(\Phi(x))$를 확정하려면 enclosure가 한 rounding cell 안에 있어야 한다.
+
+\begin{lemma}[Ziv's rounding test]\label{lem:ziv}
+$\Phi(x)\in[L,U]\subset(\mu^-,\mu^+)$이면 $\RN(\Phi(x))=y$이다.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:cell}.
+\end{proof}
+
+Enclosure에 midpoint가 들어 있으면 decide하지 못하고 precision을 높여 다시 계산한다. $\Phi(x)$가 midpoint에 아주 가까우면 이 과정이 오래 걸린다(\emph{Table Maker's Dilemma}). 그래서 다음 두 가지가 필요하다.
+\begin{enumerate}
+ \item $\Phi(x)$가 midpoint와 같지 않다.
+ \item 더 강하게, midpoint까지의 거리에 \emph{lower bound}가 있다. Lower bound가 있으면 그보다 좁은 enclosure 하나로 충분하다.
+\end{enumerate}
+9장의 certificate가 2를 준다. Tail 밖의 모든 active input에서 거리 $>2^{-180}g(\Phi(x))$이다.
+
+\section{코드의 decision}
+Enclosure는 $2^{-K}[M-r,M+r]$로 주어진다. $M$은 binary64 $N$개의 정확한 합(expansion)이고 $K$는 정수이다($\Phi(x)$가 subnormal이어도 중간 값이 underflow하지 않도록 exponent를 따로 든다).
+\begin{enumerate}
+ \item Candidate $y=\mathrm{ldexp}(c_0,-K)$를 잡는다($c_0$은 $M$의 leading component).
+ \item $2^K\mu^\pm=\mathrm{ldexp}(y,K)/2+\mathrm{ldexp}(y^\pm,K)/2$를 binary64 두 개의 정확한 합으로 만든다.
+ \item $M-r-2^K\mu^-$와 $2^K\mu^+-M-r$의 sign을 \emph{정확히} 계산한다. 각각 binary64 $N+3$개의 합이다(5장의 exact sign).
+ \item 둘 다 양수이면 $y$를 반환한다. Enclosure 전체가 $\mu^-$ 아래이거나 $\mu^+$ 위이면 candidate를 한 칸 옮긴다. Midpoint가 enclosure와 겹치면 decide하지 않는다.
+\end{enumerate}
+
+\begin{theorem}[soundness]\label{thm:sound}
+위 절차가 $y$를 반환하면 $y=\RN(\Phi(x))$이다.
+\end{theorem}
+\begin{proof}
+$2^K\Phi(x)\in[M-r,M+r]$(6장의 inclusion property)이고, sign 계산은 $2^K\mu^-<M-r$, $M+r<2^K\mu^+$를 보였다. $2^{-K}$를 곱하면 $\Phi(x)\in(\mu^-,\mu^+)$이다. Lemma~\ref{lem:ziv}. Lean: \formalid{decide_sound}.
+\end{proof}
+
+이 proof는 certificate를 쓰지 않는다. Certificate가 틀렸다면 decide를 못 하고 exception이 날 뿐, 틀린 값은 나오지 않는다.
+
+\begin{theorem}[width가 작으면 decide]\label{thm:width-decides}
+$x\in A\setminus D$이고 $H_{180}\setminus D=\varnothing$(9장)이라 하자. 마지막 phase의 ball이 $2^K\Phi(x)\in\langle M,r\rangle$, $2^{e-1}\le M-r$을 만족하고
+\[
+ r\le r_{\max}=\max\bigl(2^{K-1255},\ 2^{e-234}\bigr)
+\]
+이면 enclosure $2^{-K}[M-r,M+r]$에는 midpoint가 없다.
+\end{theorem}
+\begin{proof}
+$\Phi(x)\ge2^{e-1-K}$이므로 $g(\Phi(x))\ge\max(2^{-1074},2^{e-53-K})$이다. 첫 경우 $2^{-K}\cdot2r\le2^{-1254}=2^{-180}2^{-1074}$, 둘째 경우 $2^{-K}\cdot2r\le2^{e-233-K}=2^{-180}2^{e-53-K}$이다. 어느 쪽이든 width가 $2^{-180}g(\Phi(x))$ 이하이다. Enclosure 안에 midpoint $\mu$가 있으면 $\abs{\Phi(x)-\mu}\le$ width $\le2^{-180}g$이므로 $x\in H_{180}$인데, 이는 certificate와 모순이다. Lean: \formalid{final_width}, \formalid{final_phase_meets_no_midpoint}.
+\end{proof}
+
+\begin{remark}[relative radius로 바꾸기]\label{rem:relative}
+$r\le2^{-234}(M-r)$이면 $r<2^{e-234}$이다($M-r<2^e$이므로). 따라서 \emph{relative radius $r/(M-r)\le2^{-234}$이면 충분하다.} Width condition (C)의 proof는 결국 이 relative bound를 모든 입력에서 보이는 일이다. Termination proof는 여유를 두고 $r/\abs M\le2^{-235}$을 목표로 한다.
+\end{remark}
+
+Theorem~\ref{thm:width-decides}만으로는 Theorem~\ref{thm:goal}이 나오지 않는다. 다음 세 가지가 더 필요하다.
+\begin{enumerate}
+ \item $r\le r_{\max}$가 모든 $x\in A\setminus D$에서 성립한다(width condition, 8장과 termination proof).
+ \item Exact sign 계산이 ``모름''을 내지 않는다(5장).
+ \item Candidate 이동이 8번 안에 끝나고(증명된 상한은 4번), midpoint scaling이 정확하다.
+\end{enumerate}
+
+\section{Exercise}
+\begin{exercise}\label{ex:dec1}
+$K$를 따로 드는 이유를 $x=-38$에서 설명하라. $K$ 없이 $\Phi(-38)$을 ball로 계산하면 무엇이 문제인가?
+\end{exercise}
+\begin{exercise}\label{ex:dec2}
+Theorem~\ref{thm:sound}의 proof에서 ties-to-even 규칙이 쓰이지 않는 이유를 설명하라.
+\end{exercise}
+\begin{exercise}\label{ex:dec3}
+$e$와 $K$가 주어졌을 때 $r_{\max}$의 두 항 중 어느 것이 큰지 판단하는 조건을 쓰고, 출력이 subnormal인 경우가 첫 항에 해당함을 확인하라.
+\end{exercise}
+
+%======================================================================
+\chapter{Error-free transformation}\label{ch:eft}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} ball의 center를 정확하게 유지하는 모든 곳. Exact sign.
+
+\section{TwoSum과 TwoProd}
+
+\begin{lstlisting}[language=C++]
+TwoSum(a,b):  s = a+b; bb = s-a; aa = s-bb; e = (a-aa) + (b-bb); return (s,e)
+TwoProd(a,b): p = a*b; e = fma(a,b,-p)              // hardware FMA
+              or Dekker: split a = ah+al, b = bh+bl (Veltkamp, C = 2^27+1)
+              e = ((ah*bh - p) + ah*bl + al*bh) + al*bl
+\end{lstlisting}
+
+\begin{theorem}[TwoSum, Knuth]\label{thm:twosum}
+Overflow가 없으면 $a+b=s+e$가 정확히 성립하고 $s=\RN(a+b)$, $\abs e\le\ulp(s)/2$이다. Gradual underflow가 있어도 성립한다.
+\end{theorem}
+
+\begin{theorem}[TwoProd]\label{thm:twoprod}
+코드가 쓰는 충분조건 $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs p\le2^{1000}$($p=\fl(ab)$) 아래에서 $ab=p+e$가 정확하다. FMA version은 $e=\fl(ab-p)$가 한 번의 rounding이고 $ab-p\in\F$이기 때문이다. Dekker version은 Veltkamp splitting이 $a$를 26비트 두 조각으로 나누어 partial product가 모두 정확하기 때문이다. 상한 $2^{1000}$은 Dekker version의 high part끼리의 곱이 overflow하지 않게 한다. 예를 들어 $a=b=2^{512}-2^{485}$이면 $\fl(ab)$는 유한하지만 high part의 곱 $2^{1024}$가 overflow한다.
+\end{theorem}
+
+\paragraph{Proof는 어디까지?} 두 theorem의 statement, 성립 조건, 한두 예의 계산은 반드시 할 수 있어야 한다. Proof는 Handbook of Floating-Point Arithmetic의 해당 절(``Error-free transformations'')을 한 번 따라가면 충분하다. Lean model은 이 exactness를 \emph{hypothesis}로 둔다(\formalid{renorm_pass_sum}, \formalid{divRem_invariant}의 가정).
+
+\section{흔한 함정}
+\begin{itemize}
+ \item Library \fastid{std::fma}는 쓰지 않는다. 이 PC의 MinGW-w64 software \fastid{fma}는 \fastid{-mfma} 없이 build하면 일부 입력에서 틀린 residual을 낸다. \fastid{normal_cr64_check_environment()}가 그 counterexample vector로 검사한다.
+ \item 작은 곱($\abs p<2^{-960}$)은 split하지 않고 크기의 upper bound를 radius에 넣는다. Exactness가 아니라 soundness로 처리하는 것이다.
+\end{itemize}
+
+\section{Exercise}
+\begin{exercise}\label{ex:eft1}
+$\mathrm{TwoSum}(1,2^{-53})$과 $\mathrm{TwoSum}(1,3\cdot2^{-54})$를 계산하라.
+\end{exercise}
+\begin{exercise}\label{ex:eft2}
+$\mathrm{TwoProd}(1+2^{-30},\,1-2^{-30})$을 계산하라. Environment check의 첫 vector와 비교하라.
+\end{exercise}
+
+%======================================================================
+\chapter{Expansion과 renormalization}\label{ch:expansion}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} ball center의 표현, truncation error, exact sign, 그리고 width condition (C)의 핵심 가정.
+
+\section{Definition과 기본 bound}
+
+\begin{definition}[expansion]
+binary64 수의 유한 목록 $v_0,\dots,v_{n-1}$을 \emph{expansion}이라 하고, 그 값은 정확한 합 $\sum v_i$이다. $v_i$를 \emph{component}라 부른다.
+\end{definition}
+
+\begin{definition}[ulp-nonoverlapping]\label{def:nonoverlap}
+절댓값이 감소하는 순서로 정렬되어 있고 0이 없으며 모든 $i$에서 $\abs{v_{i+1}}\le\ulp(v_i)$이면 \emph{ulp-nonoverlapping}이라 한다. 코드의 \fastid{renorm}이 출력에 보장하는 조건이다.
+\end{definition}
+
+\begin{lemma}[geometric decay]\label{lem:decay}
+Ulp-nonoverlapping expansion에서 $v_0,\dots,v_{i-1}$이 normal number이면 $\abs{v_i}\le2^{-52i}\abs{v_0}$이다.
+\end{lemma}
+\begin{proof}
+Normal number $v$에서 $\ulp(v)\le2^{-52}\abs v$이므로 induction.
+\end{proof}
+
+\begin{lemma}[tail과 leading component]\label{lem:tail}
+Normal component에 대해
+\[
+ \sum_{i\ge N}\abs{v_i}\le\frac{2^{-52N}}{1-2^{-52}}\abs{v_0},\qquad
+ \Bigl|\sum_i v_i-v_0\Bigr|\le\frac{2^{-52}}{1-2^{-52}}\abs{v_0}
+\]
+이다. 특히 합의 sign은 $v_0$의 sign이다. Subnormal component는 각각 $2^{-1074}$ 이하라서 absolute error 항으로 따로 더한다.
+\end{lemma}
+
+\paragraph{이것이 왜 중요한가.} $N$-word ball의 truncation error가 relative $2^{-52N}$ 정도라는 사실은 \emph{ulp-nonoverlapping 출력에서만} 성립한다. Component가 겹치면($\{1,\,2^{-1},\,2^{-2},\dots\}$처럼) $N$개를 남겨도 relative error가 $2^{-N}$일 수 있다. Width condition의 a-priori proof는 매 연산의 출력이 ulp-nonoverlapping이라는 사실에 기댄다.
+
+\section{코드의 renormalization}
+\begin{lstlisting}[language=C++]
+renorm(v, n):                                   // fast path: up to 16 passes
+    drop zeros; sort by decreasing |v| (+ before - when |a| = |b|)
+    for i = n-1 down to 1: (v[i-1], v[i]) = TwoSum(v[i-1], v[i])   // carry upward
+    drop zeros; sort; ok = (|v[i+1]| <= ulp(v[i]) for all i)
+  if not ok or n > 40: n = exact_renorm(v, n)   // exact fallback
+\end{lstlisting}
+
+\begin{lemma}[합의 보존]
+각 step이 두 수를 합이 같은 두 수로 바꾸므로 정확한 합은 변하지 않는다. Lean: \formalid{sweep_sum}, \formalid{renorm_pass_sum}.
+\end{lemma}
+
+\begin{lemma}[exact fallback]\label{lem:exact-renorm}
+\fastid{exact_renorm}은 각 component를 26비트 integer limb로 나누어 더하고 carry를 처리한 뒤, 합의 leading bit부터 53비트씩 잘라 출력한다. binary64에 담긴 정수는 절댓값이 $2^{53}$ 미만이면 덧셈, 뺄셈, \fastid{floor}, $2^k$배가 모두 정확하므로 합은 정확히 보존된다. 출력 component는 모두 같은 sign이고 $\abs{v_{i+1}}<\ulp(v_i)$를 엄격히 만족한다. Leading bit 위치가 매번 53 이상 내려가므로 길이는 40 이하이다.
+\end{lemma}
+
+\begin{remark}[renorm의 보장]\label{rem:renorm-gap}
+Fast path의 16 passes가 ulp-nonoverlapping에 도달한다는 것은 임의 입력에 대해 증명되어 있지 않다. 그래서 도달하지 못하면 exact fallback으로 넘어가도록 코드를 고쳤다. 이제 ``\fastid{renorm}의 출력은 항상 ulp-nonoverlapping이고 길이 40 이하''가 \emph{구성상} 참이다(termination proof 3장). 정상 build에서는 fallback이 한 번도 쓰이지 않았다(499{,}796개 입력). 정렬 비교는 크기가 같으면 $+$를 $-$보다 앞에 두는 total order이다. 비교로 구분되지 않는 원소는 같은 값이므로 결과가 정렬 알고리즘과 무관하다. 이 결정성 덕분에 constants의 radius를 한 번 계산해서 proof에 쓸 수 있다(7장).
+\end{remark}
+
+\begin{lemma}[truncation]
+Ulp-nonoverlapping 목록에서 상위 $N$개를 남기고, 버린 component의 절댓값 합의 upper bound를 radius에 더하면 inclusion property가 유지된다. Lean: \formalid{truncate_sound}.
+\end{lemma}
+
+\begin{lemma}[exact sign]
+Renormalization 뒤 $\sum_{i\ge1}\abs{v_i}$의 upper bound가 $\abs{v_0}$보다 작으면 합의 sign은 $v_0$의 sign이다(Lean: \formalid{sign_of_leading}). 작지 않으면 \fastid{exact_renorm}으로 다시 만든다. 그 출력은 component가 모두 같은 sign이므로 sign이 바로 정해진다. 따라서 \fastid{sign_of_sum}은 ``모름''을 내지 않는다.
+\end{lemma}
+
+\section{Exercise}
+\begin{exercise}\label{ex:exp1}
+$\{1,\,2^{-53},\,2^{-106}\}$이 ulp-nonoverlapping임을 보여라. $\{1,\,1\}$, $\{1,\,2^{-52}+2^{-104}\}$은 어떤가?
+\end{exercise}
+\begin{exercise}\label{ex:exp2}
+6-word ball에서 truncation error의 relative 크기를 Lemma~\ref{lem:tail}로 구하라. 왜 $2^{-312}$ 근처인가?
+\end{exercise}
+\begin{exercise}\label{ex:exp3}
+$2^{100}-2^{-100}$의 ulp-nonoverlapping 표현을 하나 찾아라. ``leading bit부터 53비트씩 자르기''로 만들면 component가 몇 개 필요한가? Round-to-nearest로 만들면?
+\end{exercise}
+
+%======================================================================
+\chapter{Ball arithmetic}\label{ch:ball}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} $\Phi(x)$의 enclosure 전체.
+
+\section{Definition과 원리}
+\begin{definition}[ball]
+$\langle M,r\rangle=\{v\in\R:\abs{v-M}\le r\}$. $M$을 \emph{center}, $r$을 \emph{radius}라 한다. Lean: \formalid{InBall M r v}.
+\end{definition}
+
+\paragraph{Inclusion principle.} 연산 $\mathrm{op}$의 ball version은 argument ball의 \emph{임의의} 원소에 $\mathrm{op}$를 정확히 적용한 값이 결과 ball에 들어가게 만든다. 그러면 연산을 몇 번 합성하든 참값은 마지막 ball 안에 있다. Soundness는 이것만으로 충분하다.
+
+\section{연산별 lemma}
+각 lemma에서 결과의 radius는 아래 식의 upper bound(\fastid{up}으로 위로 rounding)에 truncation error를 더한 것이다.
+
+\begin{lemma}[덧셈]
+$a\in\langle A,r_a\rangle$, $b\in\langle B,r_b\rangle$이면 $a+b\in\langle A+B,\,r_a+r_b\rangle$.
+\end{lemma}
+
+\begin{lemma}[곱셈]\label{lem:ballmul}
+$\abs{ab-AB}\le\abs A\,r_b+\abs B\,r_a+r_ar_b$.
+\end{lemma}
+\begin{proof}
+$ab-AB=A(b-B)+B(a-A)+(a-A)(b-B)$. Lean: \formalid{inBall_mul}.
+\end{proof}
+
+\begin{lemma}[long division: 작은 양수로 나누기]
+Quotient digit $q_i=\fl(\mathrm{rem}_0/d)$를 정하고 $\mathrm{rem}\leftarrow\mathrm{rem}-q_id$를 TwoProd로 정확히 갱신하면 $a=d\sum q_i+\mathrm{rem}$이 정확히 성립한다. 따라서 $\abs{a/d-\sum q_i}\le\abs{\mathrm{rem}}/d+r_a/d$. Lean: \formalid{divRem_invariant}, \formalid{inBall_div_const}.
+\end{lemma}
+
+\begin{lemma}[Newton reciprocal의 a-posteriori radius]\label{lem:inv}
+Residual $E=1-BY$가 $\abs E<1$이면 $1/B-Y=YE/(1-E)$이다. 따라서 $\abs{1/B-Y}\le\abs Y\abs E/(1-\abs E)$. 입력 ball $\langle B,r_b\rangle$의 원소 $b$에 대해서는 $\abs{1/b-1/B}\le r_b/(\abs B(\abs B-r_b))$를 더한다.
+\end{lemma}
+\begin{proof}
+$1/B=Y/(BY)=Y/(1-E)$. Lean: \formalid{inBall_inv}.
+\end{proof}
+
+Newton iteration 자체는 radius를 0으로 두고 center만 개선한다. Iteration이 얼마나 잘 converge했는지는 마지막에 residual $E$를 ball로 계산해 사후에 반영하므로, iteration 과정의 오차는 soundness에 영향을 주지 않는다.
+
+\begin{lemma}[inverse square root]
+$e_w=1-wZ^2$, $\abs{e_w}<1$이면 $1/\sqrt w=Z(1-e_w)^{-1/2}$이고 $\abs{(1-e)^{-1/2}-1}\le\abs e/(1-\abs e)$. Lean: \formalid{inBall_inv_sqrt}.
+\end{lemma}
+
+\begin{lemma}[hull]
+두 ball을 모두 담는 ball: center $(A+B)/2$, radius $\abs{A-B}/2+\max(r_a,r_b)$. Continued fraction의 두 convergent를 합칠 때 쓴다. Lean: \formalid{inBall_hull}.
+\end{lemma}
+
+\section{Soundness와 quality는 다르다}
+위 lemma들은 ball이 \emph{참값을 담는다}는 것만 말한다. Ball이 \emph{얼마나 좁은지}는 말하지 않는다. Center가 엉망이어도 radius가 그만큼 커지므로 soundness는 유지된다. 반대로 width condition (C)는 quality에 관한 명제이므로, center가 정확하고(5장의 renormalization) radius의 각 항이 작다는 것(8장)을 따로 보여야 한다.
+
+\section{Exercise}
+\begin{exercise}\label{ex:ball1}
+$\langle 2,10^{-3}\rangle\cdot\langle 3,10^{-3}\rangle$의 radius를 Lemma~\ref{lem:ballmul}로 구하라.
+\end{exercise}
+\begin{exercise}\label{ex:ball2}
+$B=3$, $Y=0.3333$일 때 Lemma~\ref{lem:inv}의 radius를 계산하고 실제 오차와 비교하라.
+\end{exercise}
+
+%======================================================================
+\chapter{\texorpdfstring{$\Phi$}{Phi}를 계산하는 analysis}\label{ch:analysis}
+\noindent\prio{필수}\quad\textbf{쓰이는 곳:} enclosure를 만드는 세 kernel(series, continued fraction, exponential)과 constants.
+
+\section{Definition}
+$\phi(x)=e^{-x^2/2}/\sqrt{2\pi}$, $\Phi(x)=\int_{-\infty}^x\phi$, $\Phi(-x)=1-\Phi(x)$, $\Phi(x)=\tfrac12\erfc(-x/\sqrt2)$.
+
+\section{Series (\texorpdfstring{$\abs x<6$}{|x|<6})}
+\begin{lemma}[series identity]\label{lem:series}
+모든 실수 $a$에서 $\Phi(a)=\tfrac12+\phi(a)S(a)$, $S(a)=\sum_{n\ge0}a^{2n+1}/(2n+1)!!$.
+\end{lemma}
+\begin{proof}
+$h=(\Phi-\tfrac12)/\phi$로 두면 $\phi'=-x\phi$이므로 $h'=1+xh$, $h(0)=0$이다. Power series $h=\sum c_nx^n$을 넣으면 $c_1=1$, $(n+1)c_{n+1}=c_{n-1}$이므로 $c_{2n+1}=1/(2n+1)!!$, 짝수 계수는 0이다. 이 series는 모든 $x$에서 converge하고, linear ODE의 해는 initial value로 유일하다. (Lean에서는 이 identity가 hypothesis이다.)
+\end{proof}
+
+\begin{lemma}[tail]\label{lem:series-tail}
+Term $t_n=a^{2n+1}/(2n+1)!!$의 비 $t_{n+1}/t_n=a^2/(2n+3)$은 $n$에 대해 감소한다. $a^2/(2n+5)\le\tfrac12$이면 $\sum_{j>n}t_j\le2t_{n+1}$이다. Lean: \formalid{tail_le_two}, \formalid{phiTerm_geometric}.
+\end{lemma}
+
+\paragraph{Cancellation.} $x<0$이면 $\Phi(x)=\tfrac12-\phi(a)S(a)$로 $\tfrac12$에서 비슷한 수를 뺀다. $p=\phi S$의 relative error가 $p/\Phi(x)\le0.5/\Phi(x)$배로 커진다.
+\begin{center}\small
+\begin{tabular}{rrrr}\toprule
+$x$ & $\Phi(x)$ & $0.5/\Phi(x)$ & $\log_2$\\\midrule
+$-1$ & $0.1587$ & $3.15$ & $1.7$\\
+$-3$ & $1.35\times10^{-3}$ & $370$ & $8.5$\\
+$-5$ & $2.87\times10^{-7}$ & $1.74\times10^{6}$ & $20.7$\\
+$-6$ & $9.87\times10^{-10}$ & $5.07\times10^{8}$ & $28.9$\\\bottomrule
+\end{tabular}
+\end{center}
+6-word phase는 $\abs x<6$에서 series를 쓰므로 증폭은 $2^{29}$ 미만이다. Width condition의 여유를 가장 많이 먹는 곳이고, termination proof에서도 최악의 경우($2^{-271.58}$)가 여기이다.
+
+\section{Continued fraction (\texorpdfstring{$\abs x\ge6$}{|x|>=6})}
+Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$는 $t>0$에서
+\[
+ R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}}
+\]
+이다(Laplace; DLMF \S7.9의 erfc continued fraction을 $t=\sqrt2z$로 바꾼 꼴). Partial numerator는 $a_1=1$, $a_i=i-1$이다.
+
+\begin{lemma}[convergent의 recurrence와 determinant identity]
+$P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$, $P_i=tP_{i-1}+a_iP_{i-2}$, $Q_i=tQ_{i-1}+a_iQ_{i-2}$로 두면 convergent는 $f_i=P_i/Q_i$이고
+\[
+ P_iQ_{i-1}-P_{i-1}Q_i=(-1)^{i-1}a_1\cdots a_i,\qquad \abs{f_i-f_{i-1}}=\frac{a_1\cdots a_i}{Q_iQ_{i-1}}.
+\]
+\end{lemma}
+
+\begin{lemma}[bracketing]\label{lem:bracket}
+$R(t)$는 연속한 두 convergent $f_{i-1}$, $f_i$ 사이에 있다.
+\end{lemma}
+\begin{proof}
+Tail을 $\tau_i>0$으로 쓰면 $R=(P_i+\tau_iP_{i-1})/(Q_i+\tau_iQ_{i-1})$이다. 양수 $\tau$에 대해 이 값은 $P_i/Q_i$와 $P_{i-1}/Q_{i-1}$ 사이에 있다(mediant). Convergence는 쓰지 않는다. Lean: \formalid{cfTail_eq}, \formalid{mediant_between}, \formalid{mills_bracket}. Tail이 양수라는 것과 continued fraction identity는 구조체 \formalid{MillsTails}의 hypothesis이다.
+\end{proof}
+
+\begin{corollary}[Mills inequality]
+$f_1=1/t$, $f_2=t/(t^2+1)$이므로 $t/(t^2+1)<R(t)<1/t$. 예: $R(6)\in(0.16216,\,0.16667)$, 참값 $0.16238$.
+\end{corollary}
+
+\paragraph{구현의 세부.} Recurrence는 ball로 계산하고, $Q_i>2^{200}$이면 네 값을 모두 $2^{-200}$배 한다(정확). Stopping rule은 $\abs{f_i-f_{i-1}}=a_1\cdots a_i/(Q_iQ_{i-1})$의 rigorous upper bound가 $2^{-(53N+12)}/t$ 이하가 되면 멈춘다. 이 upper bound는 \fastid{frexp} exponent, up/down rounding, \fastid{abs_lower}만 쓰고 library \fastid{log2}는 쓰지 않는다(예전 규칙은 \fastid{log2}로 추정했다). Stopping rule은 width에만 영향을 주고 soundness와는 무관하다. Width condition의 proof는 멈췄을 때 $\abs{f_i-f_{i-1}}$이 정말 작다는 사실을 이 규칙에서 바로 얻는다.
+
+\section{Exponential \texorpdfstring{$e^{-y}$}{exp(-y)}}
+\begin{enumerate}
+ \item Range reduction: 아무 정수 $k$에 대해 $e^{-y}=2^{-k}e^{-r}$, $r=y-k\ln2$(Lean \formalid{exp_range_reduction}). $k$는 $y/\ln2$를 가장 가까운 정수로 rounding한 값이므로 $\abs r\le\ln2/2$(조금의 여유 포함).
+ \item $u=-r/2^8$로 $e^{-r}=(e^u)^{2^8}$.
+ \item Taylor: $\abs u\le1/4$이면 $\bigl|e^u-\sum_{n\le M}u^n/n!\bigr|\le2\abs u^{M+1}/(M+1)!$(Lean \formalid{exp_taylor_two}). Horner scheme으로 계산한다.
+ \item 8번 squaring한다. Squaring마다 relative error가 약 두 배가 되므로 $2^8$배가 된다(8장).
+ \item $2^{-k}$는 정수로 따로 든다. $\Phi(-38.25)\approx2^{-1062}$처럼 subnormal 출력에서도 중간에 underflow가 없다.
+\end{enumerate}
+
+\section{Constants}
+$\ln2=2\,\mathrm{atanh}(1/3)$, $\pi=16\arctan(1/5)-4\arctan(1/239)$(Machin), $1/\sqrt{2\pi}$는 inverse square root. Series tail은 term ratio가 $1/m^2\le1/9$ 이하이므로 다음 term의 2배로 덮인다. Constants는 입력과 무관하게 한 번 계산된다. 모든 연산이 정확하거나 correctly rounded이고 정렬도 total order이므로 결과 비트가 결정적이다. 그래서 그 radius는 \emph{실행해서 읽은 값}을 proof에 그대로 쓸 수 있다(deterministic computation).
+
+\section{Exercise}
+\begin{exercise}\label{ex:an1}
+$h'=1+xh$에서 $c_3$, $c_5$를 구하고 $1/3!!$, $1/5!!$와 비교하라.
+\end{exercise}
+\begin{exercise}\label{ex:an2}
+$a=6$에서 Lemma~\ref{lem:series-tail}의 조건 $a^2/(2n+5)\le1/2$를 만족하는 가장 작은 $n$은?
+\end{exercise}
+\begin{exercise}\label{ex:an3}
+$f_3$, $f_4$를 $t$의 식으로 구하고 $t=6$에서 $R(6)$을 감싸는지 확인하라.
+\end{exercise}
+
+%======================================================================
+\chapter{Error propagation: width condition의 a-priori proof를 위한 도구}\label{ch:propagation}
+\noindent\prio{필수}(기둥 C)\quad\textbf{쓰이는 곳:} ``6-word phase의 relative radius가 모든 입력에서 $2^{-235}$ 이하''의 proof(\repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}).
+
+\section{Relative radius calculus}
+0이 아닌 center의 ball에서 $\rho=r/\abs M$을 \emph{relative radius}라 한다. $\theta$는 한 연산의 truncation과 radius rounding이 더하는 relative error의 upper bound이다. Renormalization 출력이 ulp-nonoverlapping이므로 Lemma~\ref{lem:tail}에서 truncation은 relative $2^{-312}(1+2^{-40})$ 이하이다. \fastid{up}의 absolute 항과 split하지 않은 작은 곱까지 넣으면 $\theta\approx2^{-312}$이다. 단, 모든 중간 값의 크기가 $2^{-520}$ 이상이라는 lower bound가 있어야 absolute 항을 relative로 바꿀 수 있다. $\lambda=2^{-40}$은 \fastid{up} rounding 여러 번이 곱하는 계수를 모은 것이다.
+
+\begin{lemma}[규칙]\label{lem:rules}
+$\rho_a,\rho_b$는 argument의 relative radius이다.
+\begin{enumerate}[label=(R\arabic*)]
+ \item \textbf{같은 sign의 합:} $\rho(a+b)\le(1+\lambda)\max(\rho_a,\rho_b)+\theta$. Cancellation이 없다.
+ \item \textbf{차:} $\rho(a-b)\le(1+\lambda)\dfrac{\abs a\rho_a+\abs b\rho_b}{\abs{a-b}}+\theta$. Condition number $(\abs a+\abs b)/\abs{a-b}$만큼 커진다.
+ \item \textbf{곱:} $\rho(ab)\le(1+\lambda)(\rho_a+\rho_b+\rho_a\rho_b)+\theta$.
+ \item \textbf{정수 $d$로 long division:} $\rho(a/d)\le(1+\lambda)\rho_a+\theta_D+\theta$. Quotient digit 하나마다 remainder가 $3u$배로 줄어서 $\theta_D\approx(3u)^6\approx2^{-308.5}$이다.
+ \item \textbf{Reciprocal(Newton 3 step):} $\rho(1/b)\le(1+\lambda)^2\rho_b(1+2\rho_b)+(1+\lambda)\bigl(4\theta(1+2^{-38})+2^{-400}\bigr)$.
+ \item \textbf{Squaring $k$번:} $\rho\leftarrow(1+\lambda)(2\rho+\rho^2)+\theta$이므로 대략 $\rho_k\approx2^k\rho_0+(2^k-1)\theta$.
+ \item \textbf{양수 계수의 linear recurrence:} $X_i=tX_{i-1}+a_iX_{i-2}$, $t,a_i>0$이면 $\rho_i\le(1+\lambda)\max(\rho_{i-1},\rho_{i-2})+\theta$이므로 대략 $\rho_i\approx i\,\theta$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}[Proof sketch]
+(R1)은 $\abs{a+b}=\abs a+\abs b$에서, (R2)는 radius가 더해지고 center가 차가 되는 데서, (R3)은 Lemma~\ref{lem:ballmul}을 $\abs{AB}$로 나눈 데서, (R6)은 (R3)을 $a=b$로 반복한 데서, (R7)은 (R1)의 induction에서 나온다. (R4)와 (R5)는 termination proof 4장에서 증명한다.
+\end{proof}
+
+\paragraph{번호 주의.} Termination proof 문서는 규칙 번호를 다르게 붙인다. 대응은 다음과 같다.
+\begin{center}\small
+\begin{tabular}{ll}\toprule
+이 guide & termination proof\\\midrule
+(R1)--(R4) & (R1)--(R4) (Lemma 4.4)\\
+(R5) Newton reciprocal & Lemma 4.5\\
+(R6) squaring & (R3)을 \fastid{mul(e,e)}에 쓴 것(Lemma 5.3)\\
+(R7) linear recurrence & (R5) \fastid{lin2}의 반복(Lemma 5.6(e))\\
+--- & (R6) \fastid{scale2}, Lemma 4.6 hull\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Kernel별 적용}
+\begin{description}
+ \item[Exponential.] Horner step은 absolute error로 본다. $\abs u\le2^{-9.5}$이므로 step마다 이전 오차가 약 $2^{-9.5}$배로 줄어든다(contraction). 그래서 오차는 step 수와 무관하게 $c/(1-q)$로 막힌다. 여기에 Taylor tail($2\cdot2^{-334}$)과 $r$의 오차($k\cdot r_{\ln2}$)가 더해지고, 8번 squaring으로 $2^8$배가 된다. 결과는 relative radius $2^{-302.9}$(series 쪽 입력), $2^{-301.7}$(continued fraction 쪽 입력)이다. 예전 추정 ``$2^{16}\theta$''는 contraction을 쓰지 않은 과대 추정이었다.
+ \item[Series.] Positive term의 합이라 (R1), (R3), (R4)만 쓴다. Term 수는 $n\le176$이다($a<6$에서 정확한 유리수 계산). 마지막 $\tfrac12-p$에서 (R2)로 $\kappa=0.5/\Phi(-6)\approx2^{28.9}$배가 된다.
+ \item[Continued fraction.] (R7)로 $i$ step 뒤 약 $i\theta$이다. Step 수는 $i\le435$이다($t\ge6$). Division과 hull이 몇 $\theta$를 더하고, stopping rule이 $\abs{f_i-f_{i-1}}\le2^{-330}/t$를 보장하므로 hull의 반폭이 relative $2^{-331}\cdot37/36$ 이하이다.
+ \item[Assembly.] $m=(1/\sqrt{2\pi})\cdot E\cdot(\text{series 또는 }R)$에 (R3)을 쓴다.
+\end{description}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lll}\toprule
+항목 & bound($N=6$) & 근거\\\midrule
+한 연산의 $\theta$ & $2^{-312.0}$ & ulp-nonoverlapping, Lemma~\ref{lem:tail}, 크기 $\ge2^{-520}$\\
+long division의 $\theta_D$ & $2^{-308.5}$ & digit마다 $3u$배 contraction\\
+constant $1/\sqrt{2\pi}$ & $2^{-315.5}$ & deterministic computation(두 build 중 큰 값)\\
+exponential(squaring 포함) & $2^{-302.9}$ / $2^{-301.7}$ & Horner contraction, (R6)\\
+series 합 & $2^{-300.8}$ & (R1), (R3), (R4), $n\le176$\\
+Mills ratio(hull 포함) & $2^{-301.2}$ & (R7), (R5), hull, $i\le435$\\
+최종: series, $x<0$ & $2^{-271.6}$ & (R2), $\kappa\approx2^{28.9}$\\
+최종: 나머지 세 경우 & $\le2^{-300.4}$ & \\
+필요한 bound & $2^{-235}$ & Remark~\ref{rem:relative}\\\bottomrule
+\end{tabular}
+\caption{Termination proof가 보인 bound(정확한 유리수 계산). 측정된 최대는 정상 build $2^{-286.9}$, exact fallback을 강제한 build $2^{-281.9}$이다.}
+\end{table}
+
+\section{Proof에서 실제로 한 것}
+예전의 연산 수 추정을 proof로 만들기 위해 다음을 모두 했다.
+\begin{enumerate}
+ \item \textbf{Renormalization 보장.} Exact fallback을 넣어 모든 \fastid{renorm} 출력이 ulp-nonoverlapping이고 길이 40 이하가 되게 했다(Lemma~\ref{lem:exact-renorm}). 그래서 $\theta$가 상수이다.
+ \item \textbf{크기의 lower bound.} \fastid{up}의 absolute 항 $2^{-1070}$과 split하지 않은 작은 곱($<2^{-960}$)은 absolute error이다. 모든 중간 값이 $2^{-520}$ 이상임을 보여 relative error로 바꾼다. Exponential의 Horner와 Newton iteration 내부는 absolute error로 직접 다룬다.
+ \item \textbf{Iteration bound.} Taylor degree $M\le25$, series term $n\le176$, continued fraction step $i\le435$(binade별로 435, 271, 108, 61). Continued fraction에서는 $Q_i(t)$가 nonnegative 계수의 다항식이므로 stopping 조건이 binade 안에서 $t$에 대해 단조이다. 각 binade의 가장 작은 $t$에서 정확한 유리수 계산으로 step 수를 구하면 binade 전체를 덮는다.
+ \item \textbf{Library 함수에 기대지 않기.} Stopping rule의 \fastid{log2}를 \fastid{frexp} exponent와 up/down rounding으로 바꾸었다. \fastid{nearbyint}, \fastid{sqrt}, \fastid{ldexp}, \fastid{frexp}, \fastid{floor}는 IEEE와 C Annex F가 정확한 결과를 요구하므로 가정으로 둔다.
+ \item \textbf{Decision procedure의 나머지.} Exact sign이 ``모름''을 내지 않고, candidate 이동이 4번 이하라서 5번째 iteration 안에 끝나며(허용은 8번), midpoint scaling이 정확하다(termination proof Lemma 6.3).
+ \item \textbf{앞 phase의 exception.} 2-word, 3-word phase에서 exception이 나면 그 phase가 decide하지 못한 것으로 보고 다음 phase로 넘어간다. 그래서 proof가 필요한 것은 6-word phase뿐이다.
+\end{enumerate}
+
+\section{Exercise}
+\begin{exercise}\label{ex:pr1}
+(R6)의 근사식을 $\rho_0=2^{-300}$, $\theta=2^{-312}$, $k=8$에 적용하라.
+\end{exercise}
+\begin{exercise}\label{ex:pr2}
+$Q_1Q_0$, $Q_2Q_1$, $Q_3Q_2$를 $t$의 식으로 구하고 계수가 모두 nonnegative임을 확인하라. 이것이 왜 stopping step 수의 단조성을 주는가?
+\end{exercise}
+\begin{exercise}\label{ex:pr3}
+$x=-5.9$와 $x=-6.1$은 각각 어느 kernel을 쓰는가? 두 경우 error budget에서 가장 큰 항은 무엇인가?
+\end{exercise}
+
+%======================================================================
+\chapter{Hard case certificate}\label{ch:cert}
+\noindent statement \prio{필수}, 내부 \prio{선택}\quad\textbf{쓰이는 곳:} Theorem~\ref{thm:width-decides}의 hypothesis.
+
+\section{정확한 statement}
+\begin{itemize}
+ \item Active domain $A=\{x\in\F:-40<x<9,\ \abs x>2^{-55}\}$. 나머지 입력은 analytic shortcut($x\le-40\Rightarrow0$, $x\ge9\Rightarrow1$, $\abs x\le2^{-55}\Rightarrow\tfrac12$)이 처리한다.
+ \item Tail $D=\{x\ge7.5\}\cup\{x\le-38.25\}$는 constant interval 4{,}498개의 tail table이 처리한다. 각 interval 끝점의 rounding 값을 정확한 유리수 비교와 512비트 enclosure로 확인하고, monotonicity로 내부를 덮는다.
+ \item Hard set $H_{180}=\{x\in A:\ \min_{\mu}\abs{\Phi(x)-\mu}\le2^{-180}g(\Phi(x))\}$($\mu$는 $[0,1]$의 모든 midpoint).
+ \item \textbf{Certificate: $H_{180}\setminus D=\varnothing$.} Active input 533{,}113{,}605{,}889{,}982{,}462개를 120개 region에서 모두 덮었고 개별 인증이 필요한 항목은 0개이다(2026-11-22 완료).
+\end{itemize}
+
+\section{무엇을 믿는가}
+Search는 MPFR의 directed rounding 계약, 정확한 정수 연산, 그리고 고정된 search source가 SLZ/Hensel 알고리즘과 대응한다는 검토에 기댄다. Lean은 보조 lemma 65개(정수 행 평가, 계수 norm bound, 나눗셈 관계, interval 분할, monotone rounding)를 검사한다. Search C++ 전체나 MPFR 구현을 검증한 것은 아니다.
+
+\section{Search의 아이디어}
+\noindent\prio{선택}\quad
+작은 입력 interval $x=x_0+\tau h$($\tau$는 정수, $\abs\tau\le T$)에서 $2^{k}\Phi$를 다항식 $P(\tau)$로 근사하고 오차를 엄밀히 잡는다. Hard case는 $P(\tau)$가 어떤 반정수에 아주 가까운 정수 $\tau$이다. 이런 $(\tau,y)$ 쌍을 동시에 0으로 만드는 작은 정수 계수 다항식을 lattice reduction(LLL)으로 찾고(Coppersmith's method), 그 공통 root를 Hensel lifting으로 구해 하나씩 확인한다. Lattice 논증이 ``다른 해는 없다''를 보장한다.
+
+\paragraph{깊이 공부할 때 읽을 것.} LLL(Lenstra–Lenstra–Lovász 1982)의 reduced basis와 short vector bound, Coppersmith의 small root 찾기, Stehlé–Lefèvre–Zimmermann(2005)의 worst case search, Lefèvre–Muller의 binary64 worst case table.
+
+\section{Exercise}
+\begin{exercise}\label{ex:cert1}
+Certificate가 $H_{180}$을 쓰는데, 평가기는 왜 relative $2^{-180}$이 아니라 약 $2^{-234}$의 radius를 요구하는가? ($g(F)$와 $F$의 비를 생각하라.)
+\end{exercise}
+\begin{exercise}\label{ex:cert2}
+Certificate가 틀렸다면 \fastid{normal_cdf_cr64}는 어떻게 행동하는가? 틀린 값을 낼 수 있는가?
+\end{exercise}
+
+%======================================================================
+\chapter{Lean theorem 읽기}\label{ch:lean}
+\noindent\prio{필요}\quad\textbf{쓰이는 곳:} 무엇이 기계로 확인되었고 무엇이 hypothesis인지 구분하기.
+
+\section{Theorem statement의 구조}
+\begin{lstlisting}[escapeinside={(*}{*)}]
+theorem final_phase_meets_no_midpoint {Φ M r : (*$\mathbb{R}$*)} {K e : (*$\mathbb{Z}$*)} (mids : Set (*$\mathbb{R}$*))
+    (hΦ : InBall M r ((2 : (*$\mathbb{R}$*)) ^ K * Φ))          -- the ball contains 2^K Φ
+    (hlb : (2 : (*$\mathbb{R}$*)) ^ (e - 1) ≤ M - r)             -- lower bound of the ball
+    (hr : r ≤ max ((2 : (*$\mathbb{R}$*)) ^ (K - 1255)) ((2 : (*$\mathbb{R}$*)) ^ (e - 234)))   -- width test
+    (hcert : (*$\forall$*) μ (*$\in$*) mids, (2 : (*$\mathbb{R}$*)) ^ (-180 : (*$\mathbb{Z}$*)) * gap Φ < |Φ - μ|) : -- certificate
+    (*$\forall$*) μ (*$\in$*) mids, ¬((2 : (*$\mathbb{R}$*)) ^ (-K) * (M - r) ≤ μ (*$\wedge$*) μ ≤ (2 : (*$\mathbb{R}$*)) ^ (-K) * (M + r))
+\end{lstlisting}
+\begin{itemize}
+ \item 중괄호 \{\} 안은 implicit argument, 소괄호 안의 \fastid{h...}는 \emph{hypothesis}이다. Conclusion은 마지막 colon 뒤이다.
+ \item 이 theorem은 Theorem~\ref{thm:width-decides}이다. Width condition \fastid{hr}과 certificate \fastid{hcert}는 hypothesis이다. 즉 Lean은 ``이 둘이 참이면 midpoint가 없다''를 확인했다. \fastid{hr}을 모든 입력에서 채우는 일은 termination proof(종이 proof, Lean 아님)가 한다.
+ \item \texttt{\#print axioms}가 \fastid{propext}, \fastid{Classical.choice}, \fastid{Quot.sound}만 보이면 \fastid{sorry}나 새 axiom 없이 증명된 것이다.
+\end{itemize}
+
+\section{Hypothesis로 남은 것}
+Error-free transformation의 exactness, standard model, $\Phi$의 series identity, Mills ratio의 positive tail, certificate, C++ 코드와 real-number model의 대응. 그리고 width condition은 Lean이 아니라 종이 proof로 채운다. 각각이 몇 장의 어느 내용인지 연결해 보는 것이 좋은 복습이다.
+
+\section{Exercise}
+\begin{exercise}\label{ex:lean1}
+\formalid{decide_sound}의 hypothesis \fastid{hleft}, \fastid{hright}는 무엇을 말하는가? Lemma~\ref{lem:cell}의 어느 부분에 해당하는가?
+\end{exercise}
+
+%======================================================================
+\appendix
+\chapter{Exercise 해답}
+
+\paragraph{Exercise~\ref{ex:fp1}.} $\ulp(1)=2^{-52}$, $\ulp(0.75)=2^{-53}$, $\predf(1)=1-2^{-53}$, midpoint $1+2^{-53}$.
+
+\paragraph{Exercise~\ref{ex:fp2}.} $0$과 $2^{-1074}$의 midpoint이다. Tie이므로 짝수(significand 0)인 $0$으로 간다.
+
+\paragraph{Exercise~\ref{ex:fp3}.} $2^e\le F<2^{e+1}$인 정수 $e$를 잡으면 $\lfloor\log_2F\rfloor=e$이다. 두 경우로 나눈다.
+\begin{itemize}
+ \item $F\ge2^{-1022}$(normal range): $e\ge-1022$이므로 $2^{e-52}\ge2^{-1074}$이고 $g(F)=2^{e-52}=\ulp(F)$이다.
+ \item $F<2^{-1022}$(subnormal range): $e\le-1023$이므로 $2^{e-52}\le2^{-1075}<2^{-1074}$이고 $g(F)=2^{-1074}=\ulp(F)$이다.
+\end{itemize}
+$F=2^{-3}$: $e=-3$이므로 $g=2^{-55}$이다. $2^{-3}=1.0\times2^{-3}$이고 fraction이 52비트이므로 다음 binary64 수는 $2^{-3}+2^{-55}$, 즉 $\ulp(2^{-3})=2^{-55}$이다.
+
+\paragraph{Exercise~\ref{ex:dec1}.} $\Phi(-38)\approx2^{-1048}$이라 ball의 하위 component와 radius가 subnormal range로 떨어져 relative precision을 잃는다. $2^{-k}$를 정수로 빼 두면 ball은 $O(1)$ 크기로 남는다.
+
+\paragraph{Exercise~\ref{ex:dec2}.} Decision은 enclosure가 \emph{열린} rounding cell 안에 엄격히 들어갈 때만 반환하므로 $\Phi(x)$는 midpoint가 아니다.
+
+\paragraph{Exercise~\ref{ex:dec3}.} $2^{K-1255}\ge2^{e-234}\iff e-K\le-1021$, 즉 $\Phi<2^{-1021}$인 경우(subnormal 출력과 가장 작은 normal binade)이다.
+
+\paragraph{Exercise~\ref{ex:eft1}.} $1+2^{-53}$은 $1$과 $1+2^{-52}$의 midpoint이므로 $s=1$(ties-to-even), $e=2^{-53}$. $1+3\cdot2^{-54}$는 midpoint보다 위라서 $s=1+2^{-52}$, $e=-2^{-54}$.
+
+\paragraph{Exercise~\ref{ex:eft2}.} 정확한 곱 $1-2^{-60}$, $p=1$, $e=-2^{-60}$. Environment check의 첫 vector와 같다.
+
+\paragraph{Exercise~\ref{ex:exp1}.} $2^{-53}\le\ulp(1)=2^{-52}$, $2^{-106}\le\ulp(2^{-53})=2^{-105}$이므로 예. $\{1,1\}$은 $1>\ulp(1)$이라 아니다. $\{1,2^{-52}+2^{-104}\}$도 $2^{-52}+2^{-104}>2^{-52}$라 아니다.
+
+\paragraph{Exercise~\ref{ex:exp2}.} $N=6$이면 $2^{-312}/(1-2^{-52})$. Component마다 52비트씩 내려가기 때문이다.
+
+\paragraph{Exercise~\ref{ex:exp3}.} $\{2^{100},\,-2^{-100}\}$. 53비트씩 자르면 $2^{100}-2^{-100}=2^{99}+\dots+2^{-100}$(1이 200개)라 4개가 필요하다. Round-to-nearest로 만들면 $\RN=2^{100}$, 나머지 $-2^{-100}$으로 2개이다. Exact fallback의 출력 길이를 셀 때 이 차이가 중요하다. 길이 bound 40은 leading bit가 매번 53 이상 내려간다는 데서 나온다.
+
+\paragraph{Exercise~\ref{ex:ball1}.} $2\cdot10^{-3}+3\cdot10^{-3}+10^{-6}=5.001\times10^{-3}$.
+
+\paragraph{Exercise~\ref{ex:ball2}.} $E=1-0.9999=10^{-4}$, radius $0.3333\cdot10^{-4}/(1-10^{-4})\approx3.3337\times10^{-5}$. 실제 오차 $1/3-0.3333=3.33\ldots\times10^{-5}$.
+
+\paragraph{Exercise~\ref{ex:an1}.} $c_3=c_1/3=1/3$, $c_5=c_3/5=1/15$. $3!!=3$, $5!!=15$.
+
+\paragraph{Exercise~\ref{ex:an2}.} $36/(2n+5)\le1/2\iff n\ge33.5$, 즉 $n=34$.
+
+\paragraph{Exercise~\ref{ex:an3}.} $P_3=t^2+2$, $Q_3=t^3+3t$, $f_3=(t^2+2)/(t^3+3t)$; $P_4=t^3+5t$, $Q_4=t^4+6t^2+3$. $t=6$: $f_3=38/234\approx0.162393$, $f_4=246/1515\approx0.162376$, 참값 $0.162378$은 그 사이.
+
+\paragraph{Exercise~\ref{ex:pr1}.} $2^8\cdot2^{-300}+255\cdot2^{-312}\approx2^{-292}$.
+
+\paragraph{Exercise~\ref{ex:pr2}.} $Q_1Q_0=t$, $Q_2Q_1=t(t^2+1)$, $Q_3Q_2=(t^3+3t)(t^2+1)$. 모두 nonnegative 계수라 $t>0$에서 증가하고, 따라서 $\abs{f_i-f_{i-1}}=a_1\cdots a_i/(Q_iQ_{i-1})$는 감소한다. Stopping rule의 목표 $2^{-330-e}$는 binade $[2^{e-1},2^e)$ 안에서 고정이므로, binade의 가장 작은 $t$에서 step $i$에 멈추면 같은 binade의 더 큰 $t$에서도 step $i$까지는 멈춘다.
+
+\paragraph{Exercise~\ref{ex:pr3}.} $-5.9$는 series(6-word phase의 경계는 $\abs x<6$), $-6.1$은 continued fraction. 앞의 경우 $\tfrac12-p$의 cancellation($0.5/\Phi(-5.9)\approx2^{28.0}$배)이, 뒤의 경우 exponential의 squaring($2^8$배)이 가장 크다.
+
+\paragraph{Exercise~\ref{ex:cert1}.} $g(F)\ge2^{-53}F$(normal range)이므로 $2^{-180}g(F)\ge2^{-233}F$. Width $2r$을 이 아래로 하려면 relative radius 약 $2^{-234}$가 필요하다.
+
+\paragraph{Exercise~\ref{ex:cert2}.} Decide하지 못하고 ``certificate contradiction'' exception을 던진다. Soundness(Theorem~\ref{thm:sound})는 certificate를 쓰지 않으므로 틀린 값은 나오지 않는다.
+
+\paragraph{Exercise~\ref{ex:lean1}.} \fastid{hleft}: $y$보다 작은 $\F$의 원소는 모두 $lo$ 이하(즉 $lo$가 바로 아래 neighbor). \fastid{hright}: 위 neighbor. Lemma~\ref{lem:cell} proof의 ``사이에 다른 원소가 없다''에 해당한다.
+
+\chapter{용어 정리}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+용어 & 뜻\\\midrule
+normal / subnormal number & $\abs x\ge2^{-1022}$인 binary64 수 / 그보다 작은 0 아닌 수(spacing $2^{-1074}$ 고정)\\
+ulp, binade & 그 수 근처의 binary64 spacing / $[2^e,2^{e+1})$ 꼴의 구간\\
+rounding cell, midpoint & $y$로 rounding되는 열린 구간 / 이웃한 두 binary64 수의 한가운데\\
+round-to-nearest-even (RN) & 가장 가까운 binary64로, tie이면 significand 끝 비트가 0인 쪽으로\\
+enclosure, ball & 참값을 담는 구간 / center와 radius로 나타낸 구간\\
+error-free transformation & 결과와 rounding error를 정확히 돌려주는 TwoSum, TwoProd\\
+expansion, component & binary64 여러 개의 정확한 합 / 그 각각의 수\\
+renormalization & expansion을 ulp-nonoverlapping 꼴로 다시 쓰기\\
+ulp-nonoverlapping & 정렬, 0 없음, $\abs{v_{i+1}}\le\ulp(v_i)$\\
+truncation & expansion의 앞 $N$개만 남기고 나머지를 radius로 보내기\\
+relative radius & $r/\abs M$\\
+convergent, tail & continued fraction을 $i$번째에서 자른 값 / 그 뒤의 나머지\\
+Mills ratio & $R(t)=(1-\Phi(t))/\phi(t)$\\
+soundness & 반환값이 맞다는 성질(정확성)\\
+termination, width condition & 마지막 phase가 반드시 decide한다는 성질 / 그 충분조건\\
+hard case, certificate & midpoint에 아주 가까운 입력 / 그런 입력이 없다는 계산 결과\\
+lattice reduction (LLL) & 짧은 정수 vector를 찾는 알고리즘\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{thebibliography}{99}
+\bibitem{handbook} J.-M. Muller et al., \emph{Handbook of Floating-Point Arithmetic}, 2nd ed., Birkh\"auser, 2018. binary64 format, standard model, Sterbenz, error-free transformation, expansion.
+\bibitem{higham} N.~J. Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002. Standard model, $\gamma_n$, summation error analysis.
+\bibitem{dekker} T.~J. Dekker, A floating-point technique for extending the available precision, \emph{Numer. Math.} 18 (1971).
+\bibitem{shewchuk} J.~R. Shewchuk, Adaptive precision floating-point arithmetic and fast robust geometric predicates, \emph{Discrete Comput. Geom.} 18 (1997).
+\bibitem{oro} T. Ogita, S.~M. Rump, S. Oishi, Accurate sum and dot product, \emph{SIAM J. Sci. Comput.} 26 (2005).
+\bibitem{ziv} A. Ziv, Fast evaluation of elementary mathematical functions with correctly rounded last bit, \emph{ACM TOMS} 17 (1991).
+\bibitem{slz} D. Stehl\'e, V. Lef\`evre, P. Zimmermann, Searching worst cases of a one-variable function using lattice reduction, \emph{IEEE Trans. Comput.} 54 (2005).
+\bibitem{dlmf} NIST Digital Library of Mathematical Functions, \S7 (error functions).
+\bibitem{cuyt} A. Cuyt et al., \emph{Handbook of Continued Fractions for Special Functions}, Springer, 2008.
+\bibitem{lean} J. Avigad et al., \emph{Theorem Proving in Lean 4}; \emph{Mathematics in Lean} (online textbook).
+\end{thebibliography}
+
+\end{document}

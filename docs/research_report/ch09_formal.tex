@@ -1,0 +1,108 @@
+\providecommand{\formalid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{형식 검증과 신뢰 기반}\label{ch:formal}
+
+이 장은 Lean 4로 기계 검증한 내용과, 보고서의 각 보장이 최종적으로 무엇을 믿는지를 정리한다. Lean이 다루는 것은 반올림·포함 구간·볼 연산·정수 범위·탐색·분산 계산법의 \emph{수학적 모델}이며, C++ 프로그램이나 외부 라이브러리의 검증이 아니다.
+
+\section{환경과 대상}\label{sec:formal:env}
+
+\repo{formal/lean-toolchain}은 \cmd{leanprover/lean4:v4.19.0}을 고정하고, \repo{formal/lakefile.toml}은 mathlib을 \cmd{rev = "v4.19.0"}으로 요구한다\cite{lean,mathlib}. \repo{formal/lake-manifest.json}과 감사 기록에 남은 mathlib 커밋은 \nolinkurl{c44e0c8ee63ca166450922a373c7409c5d26b00b}, Lean 실행 파일은 “version 4.19.0, x86\_64-w64-windows-gnu, commit 6caaee842e94”이다. 라이브러리 \formalid{CdfProof}(루트 \repo{formal/CdfProof.lean}과 \repo{formal/CdfProof/}의 14개 모듈)가 기본 빌드 대상이고, \repo{formal/Variance.lean}, \repo{formal/Economization.lean}, \repo{formal/LazyRows.lean}은 \cmd{lake env lean}으로 따로 검사한다.
+
+정리 수는 \formalid{CdfProof} 160, \formalid{Variance} 64, \formalid{Economization} 3, \formalid{LazyRows} 7, 합계 234개다(\formalid{lemma} 키워드는 쓰지 않는다). \formalid{CdfProof}는 2026-11-03 감사의 65개에 2026-12-04의 세 모듈, \repo{formal/CdfProof/ConsistentRounding.lean}(정리 24개, \ref{ch:consistent}장), \repo{formal/CdfProof/Cr64.lean}(정리 52개, \ref{ch:cr64}장), \repo{formal/CdfProof/CrFamilies.lean}(정리 19개, \ref{ch:families}장)을 더한 것이다. 2026-12-04에 \repo{scripts/check_lean_proof.py}로 \formalid{CdfProof} 전체를 다시 빌드하고 160개 정리 모두의 공리 의존성을 감사하였다(\repo{results/2026-12-04/lean-proof-audit.json}). 나머지 세 파일은 2026-12-03에 \formalid{theorem} 선언을 직접 세어 기록과 같은 수를 얻었고, 기록에 남은 소스 SHA-256이 현재 파일과 일치함을 확인하였다. 이 세 파일의 Lean 검사는 다시 실행하지 않았다.
+
+\section{모델과 추상화 수준}\label{sec:formal:model}
+
+\begin{definition}[최근접 반올림 모델]\label{thm:formal:nearest}
+표현 가능한 값의 집합 $F\subseteq\R$에 대해 \formalid{IsNearest F x q}는 $q\in F$이고 모든 $f\in F$에서 $(x-q)^2\le(x-f)^2$라는 명제다. \formalid{NearestRounding F}는 함수 $R:\R\to\R$와 모든 $x$에서 \formalid{IsNearest F x (R x)}라는 증명의 쌍이다.
+\end{definition}
+
+$F$는 임의의 실수 집합이므로 이 모델은 binary64 비트 패턴과 연결되어 있지 않고, 동점의 선택(ties-to-even)을 정하지 않으며, NaN·무한대·부호 있는 0·overflow를 다루지 않는다. MPFR 호출은 \formalid{DirectedOps}(모든 실수 $y$에서 $\mathrm{down}(y)\le y\le\mathrm{up}(y)$인 두 함수)로 추상화한다. 유한 지수 범위의 MPFR을 모든 실수에서 이렇게 동일시하는 것은 과하므로, 한 번의 평가에 필요한 개별 부등식만 전제로 하는 정리도 따로 두었다. \formalid{Variance}는 더 약하게 $\mathrm{rnd}:\R\to\R$의 단조성만 가정하고(일부 정리는 $\mathrm{rnd}\,0=0$, $\mathrm{rnd}\,1=1$ 추가), 라이브러리 커널을 $\mathrm{rnd}\circ f$로 모델링한다. 정수 범위 정리는 $\N,\Z$ 위의 명제이며 C++ 비트 연산 자체가 아니다. 모든 계약은 구조체 필드나 정리의 전제로 드러나고 새 전역 공리로 숨기지 않는다.
+
+\section{모듈별 정리}\label{sec:formal:modules}
+
+표~\ref{tab:formal:modules}가 모듈별 정리 수와 내용이다. 다음 정리들이 다른 장의 논증과 직접 연결된다.
+
+\begin{theorem}[\formalid{nearest_rounding_monotone}, \formalid{interval_rounding_sound}]\label{thm:formal:monotone}
+\formalid{NearestRounding F}의 $R$은 단조 비감소이다. 따라서 $L\le r\le U$이고 $R(L)=R(U)=v$이면 $R(r)=v$이다. \lvl{Lean}
+\end{theorem}
+\begin{proof}
+$a<b$인데 $R(b)<R(a)$라 하자. $a$에서 $R(b)$와, $b$에서 $R(a)$와 비교한 최근접 조건 $(a-R(a))^2\le(a-R(b))^2$, $(b-R(b))^2\le(b-R(a))^2$을 더하면 $2(b-a)(R(a)-R(b))\le0$이 되어 모순이다. 둘째 명제는 $R(L)\le R(r)\le R(U)$에서 나온다.
+\end{proof}
+
+이 정리는 \ref{ch:cr}의 판정 정리 $\RN(L)=\RN(U)\Rightarrow\RN(\Phi(x))=\RN(L)$의 모델 판이다. \formalid{rounded_probability_cdf_monotone}은 mathlib의 확률측도 $\mu$에 대해 $x\mapsto R(\mu((-\infty,x]))$가 단조임을 보이는데, CDF의 단조성을 가정하지 않고 측도론적 정의에서 끌어낸다.
+
+\begin{theorem}[\formalid{local_normal_interval_rounding_sound}]\label{thm:formal:local}
+$E$가 감소 함수이고, $c=1/\sqrt2$, $s=-x$, 부호에 맞춘 곱의 끝점 $p_l,p_u$에 대해
+\[
+ c_l\le c\le c_u,\quad z_l\le p_l,\quad p_u\le z_u,\quad e_l\le E(z_u),\quad E(z_l)\le e_u,\quad L\le e_l/2,\quad e_u/2\le U
+\]
+이고 $R(L)=R(U)=v$이면 $R(E(-x/\sqrt2)/2)=v$이다. \lvl{Lean}
+\end{theorem}
+
+$E=\erfc$라는 해석적 대응과 각 MPFR 호출이 위 부등식을 만족한다는 것은 정리의 전제, 즉 \lvl{가정}으로 남는다. SLZ 쪽의 핵심은 다음 두 정리다.
+
+\begin{theorem}[\formalid{slz_short_polynomial_zero}, \formalid{bounded_congruent_projection_unique}]\label{thm:formal:slz}
+유한 집합 $s$ 위의 정수 계수 $\alpha_i$와 $\abs{w_i}\le1$인 실수 가중치에 대해 $\sum_i\alpha_iw_i=V\in\Z$, $m\mid V$, $\sum_i\abs{\alpha_i}<m$이면 $V=0$이다. 또 $\abs x,\abs y\le B$, $2B<m$, $m\mid x-y$이면 $x=y$이다. \lvl{Lean}
+\end{theorem}
+
+첫째는 참 후보에서 원래 SLZ 행이 $C^\alpha$의 배수로 평가된다는 항등식 $t^i(Ck)^jC^{\alpha-j}=(t^ik^j)C^\alpha$와 함께, 정확히 검사한 짧은 정수 결합이 후보에서 0이 됨을 준다. 기저의 unimodularity나 LLL 감소 품질은 전제가 아니다. 둘째는 Hensel 올림 후 범위가 제한된 좌표의 유일성이다(\ref{ch:total}).
+
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{L{0.20\linewidth}cY}\toprule
+모듈 & 정리 & 주요 진술\\\midrule
+\formalid{Rounding} & 4 & 최근접 선택의 단조성, 포함 구간 판정, 반올림 영역 내부의 유일성, 단조 함수와의 합성\\
+\formalid{Cdf} & 1 & 확률측도의 CDF를 반올림한 함수의 단조성\\
+\formalid{Sqrt2} & 7 & $x,y\ge0$에서 $x/\sqrt2<y\iff x^2<2y^2$ ($\le$도), $0\ne x\in\Q$이면 $x/\sqrt2$는 무리수라 유리수 중점과 다름\\
+\formalid{IntegerBounds} & 20 & 디코딩한 유효숫자 $<2^{53}$, 지수 $\in[-1074,971]$, $m<2^{53}\Rightarrow m^2<2^{106}$, $s<2^{54}\Rightarrow s^2<2^{108}<2^{128}$, 정렬 시프트 범위, 지수 비교, 이분 단계의 감소 척도와 불변식\\
+\formalid{Search} & 1 & 자연수 이분 탐색 \formalid{bracketSearch}의 종료와, 비교기의 정확성·동점 부재를 전제로 인접 인덱스 $(l,l+1)$ 사이에 목표가 있음\\
+\formalid{Intervals} & 9 & $E(-x/\sqrt2)/2$의 단조성($E$ 감소 전제), 부호별 곱 끝점, 방향 연산의 합성, 정리~\ref{thm:formal:local}, 성공한 값의 순서\\
+\formalid{Halving} & 5 & $q=2\cdot{}$\texttt{DBL\_MIN} 경계의 포함 관계와 짝수 subnormal에서 $R(r/2)$의 정확성(이웃 간격과 동점 선택은 전제), 이중 반올림 예\\
+\formalid{Budget} & 3 & C++의 정밀도 갱신($p>\lfloor P/2\rfloor$이면 $P$, 아니면 $2p$)이 $\min(2p,P)$와 같고 $0<p<P$에서 $P-p$가 감소\\
+\formalid{Midpoint} & 2 & $\{0,1\}$ 위의 장난감 반올림에서 모든 $\varepsilon>0$에 대해 $[\tfrac12-\varepsilon,\tfrac12+\varepsilon]$의 끝점 판정이 실패(구간 수렴만으로 종료를 끌어낼 수 없다는 반례 모델)\\
+\formalid{HardCases} & 8 & 정수 결합의 배수 보존과 소거, 정리~\ref{thm:formal:slz}의 둘째, 더 엄격한 거리 기준의 난점 집합은 부분집합, 반열린 셀 분할의 정확한 덮개와 개수, 끝점에서 같은 값으로 반올림되는 단조 함수의 구간\\
+\formalid{Slz} & 5 & 원래 행의 정수 항등식과 배수 관계, 정규화 단항식 $\abs{u^iv^j}\le1$, $L^1$ norm 상한, 정리~\ref{thm:formal:slz}의 첫째\\
+\formalid{ConsistentRounding} & 24 & 정준 문턱값 반올림의 단조성, 충실성, 허용폭 밖에서의 최근접성, 오차 상한, 이분 탐색과 판정 술어의 정확성(\ref{ch:consistent}장)\\
+\formalid{Cr64} & 52 & binary64 전용 평가기(\ref{ch:cr64}장): 볼 연산 10종, 반지름 올림·내림의 표준 모델 건전성, 재정규화·잘라내기·긴 나눗셈의 정확성, 급수 꼬리, Laplace 연분수의 괄호, 지수의 범위 축소와 Taylor 나머지, $\ln2$·$\pi$ 급수, 중점 비교 판정, 인증서 아래의 종료\\
+\formalid{CrFamilies} & 19 & 39개 분포 평가기(\ref{ch:families}장): Ziv 반복의 결정과 종료(폭이 0으로 가는 포함 구간), 중점에서의 결정 불가능, 정확한 값의 반올림, 중점의 이진 유리수 분모, 유리수 거듭제곱의 판정(Bézout), 비율 $\rho<1$ 급수의 꼬리, 홀수 거듭제곱의 합이 2의 거듭제곱인 경우\\\midrule
+\formalid{Economization} & 3 & $\abs{v}\le1$에서 $\abs{T_n(v)}\le1$; $\abs{f-p}\le\epsilon$이면 $\abs{f-(p-\tfrac{a}{512}T_{10}(v)-\tfrac{b}{1024}T_{11}(v))}\le\epsilon+\tfrac{\abs a}{512}+\tfrac{\abs b}{1024}$; 계수 변환 오차 $\le\sum_j\abs{a_j-b_j}$\\
+\formalid{LazyRows} & 7 & 캐시 불변식의 유지와 읽기의 정확성, 전체 열 복원 행 $U B$의 정수·실수 평가 교환과 배수 관계, 지연 읽기 후에도 norm 검사로 0이 됨\\
+\formalid{Variance} & 64 & 분산 계산법의 건전성(\ref{ch:comp}): 관계 보조정리 15, 의미 보조정리 18, 유도 규칙 5, 건전성 5, 끝점 범위와 부호 7, 분기 접합 3, 분포 사례와 그 보조정리 11\\\bottomrule
+\end{tabularx}
+\caption{Lean 모듈별 정리 수(직접 센 값, 기록과 일치)와 내용. 위 14개가 \formalid{CdfProof}의 160개다.}\label{tab:formal:modules}
+\end{table}
+
+\formalid{Variance}의 중심은 \formalid{soundness}다. 유도 관계 $\mathrm{HasVar}(\mathrm{rnd},S,e,v)$가 성립하고 $\mathrm{rnd}$가 단조이면 $v=\mathrm{up}$일 때 평가 함수 $\mathrm{eval}(\mathrm{rnd},e)$가 $S$에서 단조 비감소, $\mathrm{down}$이면 비증가, $\mathrm{const}$이면 상수다. 끝점 보조정리는 부호 부대조건을 두 끝점 평가로 확인하는 근거이고, \formalid{junction_of_single_comparison}은 분기 접합을 경계 양옆 두 점의 비교 하나로 줄인다. 지수·로지스틱·Gumbel·Rayleigh·Student-$t$(자유도 2) 식의 단조성이 사례로 증명되어 있다. 규칙과 그 의미는 \ref{ch:comp}에서 설명한다.
+
+\section{검사 방법과 기록}\label{sec:formal:check}
+
+\cmd{python scripts/check_lean_proof.py}는 \formalid{CdfProof}의 모든 소스에서 주석을 지운 뒤 \formalid{sorry}, \formalid{admit}, \formalid{axiom}, \formalid{native_decide}, \formalid{unsafe}, \formalid{debug.skipKernelTC}가 있으면 중단한다. Lean 버전 문자열에 “version 4.19.0,”이 있는지 확인하고 \cmd{lake build}를 실행한 다음, 이름 공간과 섹션의 중첩을 따라 찾은 모든 \formalid{theorem}의 전체 이름(예: \formalid{CdfProof.Cr64.InBall.mono})에 대해 \texttt{\#print axioms}를 모은 감사 파일을 만들어 커널이 보고한 공리 의존성이 $\{\formalid{propext},\formalid{Classical.choice},\formalid{Quot.sound}\}$ 안에 있는지 검사한다. 검사 중 소스 해시가 바뀌면 실패하고, 마지막에 mathlib 리비전, 소스·\repo{lake-manifest.json}·빌드 로그·공리 로그의 SHA-256을 기록한다. 나머지 세 스크립트(\repo{scripts/check_variance_lean.py}, \repo{scripts/check_economization_lean.py}, \repo{scripts/check_lazy_row_proof.py})는 같은 금지어 검사를 한 뒤 \cmd{lake env lean}으로 파일을 검사하고, 파일 안의 \texttt{\#print axioms} 출력을 같은 허용 집합과 대조한다. \formalid{Variance} 스크립트는 출력에 error·warning이 없는지와 주요 정리 12개가 감사되었는지를, 다른 둘은 정리 수가 정확히 3과 7인지를 함께 확인한다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{lrY}\toprule
+기록 & 정리 & 공리 의존성\\\midrule
+\repo{results/2026-12-04/lean-proof-audit.json} & 160 & 세 공리 모두 141, \formalid{propext}$+$\formalid{Quot.sound} 14, \formalid{propext}만 5\\
+\repo{results/2026-12-02/variance-lean.json} & 64 & 세 공리 모두 63, 없음 1 (\formalid{Var.flip_flip})\\
+\repo{results/2026-11-11/economization-lean.json} & 3 & 세 공리 모두 3\\
+\repo{results/2026-11-10/lazy-row-lean.json} & 7 & 세 공리 모두 4, \formalid{propext}만 2, 없음 1\\\bottomrule
+\end{tabularx}
+\caption{모듈별 최신 커널 검사 기록. 모두 \formalid{sorry}·\formalid{admit}·새 전역 공리 없음.}\label{tab:formal:audit}
+\end{table}
+
+\formalid{CdfProof}의 이전 감사는 2026-10-15(52개), 2026-11-02(58개), 2026-11-03(65개)이며 보존되어 있다. 최종 생성기(\ref{ch:total}장)가 확인한 것은 2026-11-03 기록이다. 세 공리는 Lean·mathlib의 표준 기반이다.
+
+\section{신뢰 기반과 검증되지 않은 부분}\label{sec:formal:trust}
+
+Lean 정리를 믿는 데 필요한 것은 Lean 4.19.0 커널, mathlib의 고정 리비전, 세 기반 공리, 그리고 정리의 \emph{진술}이 종이 증명의 해당 단계와 같은 뜻이라는 사람의 판단이다. 마지막 대응은 형식적으로 검사되지 않는다. 다음은 Lean이 검증하지 않으며, 보고서는 각 항목을 증명이나 가정으로 따로 표시한다.
+\begin{enumerate}
+ \item \textbf{C++ 코드 전체.} \repo{src/}의 평가기(\formalid{normal_round_checked}, $x/\sqrt2$ 반올림, 중앙 빠른 경로, 연분수 앞단, binary64 전용 평가기 \formalid{normal_cdf_cr64}와 볼 연산, 39개 분포 평가기 \repo{src/cr_families.cpp}와 그 커널·정확 검사, 생성된 표와 헤더)와 Lean 모델의 대응. \formalid{CrFamilies}에서는 포함 구간 열이 구조 \formalid{Enclosures}의 전제로 들어간다. \formalid{NearestRounding}과 실제 binary64 비트, ties-to-even, \formalid{mpfr_get_d}의 연결도 포함한다.
+ \item \textbf{MPFR과 CORE-MATH.} 방향 반올림 계약(\formalid{DirectedOps}의 필드, 정리~\ref{thm:formal:local}의 전제)과 CORE-MATH $\erfc$의 correct rounding 계약 \lvl{가정}.
+ \item \textbf{컴파일러와 실행 환경.} GCC 옵션(\cmd{-ffp-contract=off} 등), IEEE 754 반올림 모드, 점진적 underflow, 하드웨어 FMA \lvl{가정}. \formalid{Cr64}는 오차 없는 변환(TwoSum, TwoProd)의 정확성과 binary64 연산의 표준 모델을 정리의 전제로 둔다.
+ \item \textbf{검색 소스.} BaCSeL\cite{bacsel}에서 파생한 C++ 검색과 FLINT\cite{flint}의 정수·LLL 연산. 정리~\ref{thm:formal:slz}는 후보 제외의 대수적 핵심이지만, 실제 행렬과 다항식의 대응, 방향 Taylor 포함 구간, Hensel 소스는 \ref{ch:total}의 계약(검색 소스와 SLZ 모델의 대응)에 남는다.
+ \item \textbf{해석적 사실.} $\erfc$의 감소성(정리의 전제 $E$ 감소), $E=\erfc$, DLMF 7.9.2의 연분수(\ref{ch:fast}), 로그--2차 표의 급수·미분 공식, 그리고 \formalid{Cr64}의 전제인 $\Phi$의 양수 항 급수 표현과 Mills 비의 Laplace 연분수 꼬리(\ref{ch:cr64}). 39개 분포 평가기의 커널 오차 한계(Stirling 나머지, 불완전 감마·베타 급수)와 근호 보조정리(\ref{ch:families}).
+ \item \textbf{인용한 정리와 추측.} Lindemann--Weierstrass, Gelfond--Schneider, Niven 정리와 Schanuel 추측(\ref{ch:families}). \formalid{CrFamilies}는 중점이 이진 유리수라는 것과 무리수가 중점이 아니라는 것까지만 검사하고, 각 분포의 값이 무리수라는 것은 이 정리들에 기댄다.
+ \item \textbf{검사기와 Lean 모델의 대응.} Python 검사기 \repo{monocdf/}가 \formalid{HasVar} 규칙을 올바르게 구현했는지(\ref{ch:comp}).
+ \item \textbf{종이 증명만 있는 결과.} 로그--2차 단조 표의 인증서(\ref{ch:logquad}), 중앙 빠른 경로와 연분수 앞단(\ref{ch:fast}), 고정 256비트 폭 정리와 완료 인증서(\ref{ch:total}), \formalid{Search}의 63회 상한.
+ \item \textbf{종이 증명만 있는 조건.} binary64 전용 평가기에서 6워드 단계의 폭 조건이 모든 입력에서 성립한다는 것(정리~\ref{thm:cr64:width}, 2026-12-05)과 정확한 재정규화 경로 \fastid{exact_renorm}의 정확성. Lean 정리는 없다(\ref{ch:cr64}).
+\end{enumerate}
+
+\scope{\lvl{Lean} 표시는 위 정리들이 명시한 전제 아래 실수·정수 모델에서 성립한다는 뜻이다. 반올림의 단조성과 포함 구간 판정, 국소 계약 아래의 정규 CDF 구간 판정, SLZ 후보 제외의 정수 핵심, economization·지연 행 오차 보조정리, 분산 계산법의 건전성, 정준 문턱값 반올림, binary64 전용 평가기의 볼 연산·포함 구간·판정·종료 논증, 39개 분포 평가기의 결정 층과 수론 보조정리가 여기에 속한다. 표준정규 전 입력 correct rounding(2026-11-22)은 Lean 정리가 아니라 \ref{ch:total}의 종이 증명, 완료한 계산, 위 1--4의 계약을 합친 결과다. 감사 기록(2026-11-03, 2026-12-04)의 “Normal CDF successful numerical totality and the 4096-bit bound are not proved.”는 Lean 범위에 대한 기록이며 지금도 맞다. binary64 전용 평가기에 대해서도 Lean은 인증서와 폭 조건을 전제로 둔 종료 논증만 검사한다. 폭 조건 자체는 종이 증명(정리~\ref{thm:cr64:width})이다.}

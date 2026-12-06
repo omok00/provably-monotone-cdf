@@ -1,0 +1,206 @@
+\providecommand{\fastid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\formalid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{binary64 연산만 쓰는 전 입력 평가기}\label{ch:cr64}
+
+\ref{ch:total}장의 전 입력 평가기 \fastid{normal_cdf_rn}은 꼬리 표 밖의 입력에서 정밀도를 256비트로 고정한 MPFR $\erfc$ 포함 구간을 계산한다. 2026-12-04부터는 런타임 평가기를 \fastid{normal_cdf_cr64}로 바꾸었다. 이 평가기는 같은 값 $\RN(\Phi(x))$를 \emph{binary64 연산만으로} 계산한다. 구현은 \repo{src/normal_cr64.cpp}, API는 \repo{src/normal_cr64.hpp}, 볼 연산은 \repo{src/multiword_ball.hpp}, 설명은 \repo{docs/NORMAL_CR64.md}, Lean 모델은 \repo{formal/CdfProof/Cr64.lean}(정리 52개)에 있다.
+\begin{itemize}
+ \item MPFR, GMP, \texttt{long double}, 128비트 정수를 쓰지 않는다. 쓰는 연산은 binary64의 사칙연산과 지수 조작(\fastid{ldexp}, \fastid{frexp}, \fastid{nextafter})이다. 하드웨어 FMA는 있으면 쓰고 없어도 된다.
+ \item \fastid{sqrt}(Newton 초기값)와 \fastid{nearbyint}(지수의 인수 환원)는 초기값을 고르는 데만 쓴다. 이 값들이 틀려도 반환값은 틀리지 않는다. 종료 증명(정리~\ref{thm:cr64:width})은 이 함수들이 C 표준 부록 F대로 동작한다고 가정한다. \fastid{log2}는 진단 출력에만 쓴다.
+ \item 상수 $\ln2$와 $1/\sqrt{2\pi}$도 실행 중에 같은 연산으로 계산한다. 미리 계산한 다중 정밀도 상수 표는 없다.
+\end{itemize}
+MPFR는 이제 런타임에 쓰지 않는다. 쓰는 곳은 세 군데이며 모두 오프라인이다. \ref{ch:total}장의 완료 인증서를 만든 검색, 꼬리 상수 표 끝점의 인증, 그리고 시험의 기준값이다. 이 장의 정리는 \ref{ch:cr}장의 판정 원리와 \ref{ch:total}장의 인증서 $H_{180}\setminus D=\varnothing$을 그대로 쓴다. 바뀌는 것은 포함 구간을 만드는 방법뿐이다.
+
+\section{연산 단위와 정밀도}\label{sec:cr64:why}
+
+binary64 하나(53비트)의 중간 계산으로는 정확한 반올림을 할 수 없다. 오차가 참값과 가장 가까운 반올림 중점 사이의 거리보다 작아야 하기 때문이다. \ref{ch:cr}장의 브루트포스에서 저장된 가장 가까운 경우 \hex{0x1.910f7e7f3b0c7p-51}만 해도 이 거리가 국소 간격의 $5.6\times10^{-18}$배(약 $2^{-57.3}$)이다. 완료 인증서는 꼬리 표 밖의 활성 입력에서 이 거리가 $2^{-180}g(\Phi(x))$보다 크다는 것만 보장한다(정의~\ref{def:total:hard}). 따라서 모든 입력을 다루려면 마지막 단계의 상대 폭이 약 $2^{-234}$ 이하여야 한다.
+
+그래서 ``binary64만''은 \emph{연산 단위}가 binary64라는 뜻이다. 정밀도는 binary64 여러 개의 평가하지 않은 합(expansion)으로 만든다. 이 합은 오차 없는 변환 TwoSum과 TwoProd\cite{dekker,eft}가 정확하게 유지한다. Dekker의 double-double, Shewchuk의 expansion\cite{shewchuk}, CORE-MATH의 double-double·triple-double 경로\cite{coremath}와 같은 계열의 방법이다. 평가기는 2워드(약 106비트), 3워드(약 159비트), 6워드(약 318비트)의 세 단계로 이루어진다. 앞 단계가 판정하지 못할 때만 다음 단계로 간다.
+
+\section{볼 연산}\label{sec:cr64:ball}
+
+\begin{definition}[볼]\label{def:cr64:ball}
+\texttt{Ball<N>}은 중심 $M=c_0+\cdots+c_{N-1}$(binary64 $N$개의 정확한 실수 합)과 반지름 $r\ge0$(binary64 하나)의 쌍이다. 이 쌍은 $\abs{v-M}\le r$인 모든 실수 $v$의 집합 $\langle M,r\rangle$을 나타낸다. Lean에서는 \formalid{InBall M r v}이다.
+\end{definition}
+
+모든 연산의 목표는 같다. 인수 볼의 임의 원소에 연산을 정확히 적용한 값이 결과 볼에 들어가야 한다. 증명은 세 층으로 나뉜다.
+
+\paragraph{오차 없는 변환.} \lvl{가정} TwoSum은 $a+b=s+e$를 정확히 준다(넘침이 없으면 subnormal에서도). TwoProd는 $ab=p+e$를 준다. 컴파일러가 하드웨어 FMA를 보장하면(\cmd{__FMA__}) $e=\mathrm{fma}(a,b,-p)$를, 아니면 Veltkamp 분할을 쓰는 Dekker 곱\cite{dekker}을 쓴다. 두 경우 모두 $\abs a,\abs b<2^{995}$이고 $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$이면 정확하다(상한이 없으면 Dekker 곱의 중간 곱이 넘칠 수 있다). $\abs{\fl(ab)}<2^{-960}$인 곱은 분할하지 않고 크기의 상계를 반지름에 넣는다. 이 두 사실은 잘 알려진 결과이며, Lean에서는 ``두 성분의 합이 정확한 합(곱)과 같다''는 전제로 둔다.
+
+\begin{remark}[라이브러리 \texttt{fma}]\label{rem:cr64:fma}
+이 PC의 MinGW-w64 소프트웨어 \fastid{fma}는 \cmd{-mfma} 없이 빌드하면 일부 입력에서 틀린 잔차를 낸다. 예를 들어 $a=\hex{0x1.123456789abcdp0}$, $b=\hex{0x1.fedcba9876543p0}$, $p=\RN(ab)$일 때 $\mathrm{fma}(a,b,-p)$의 정답은 \hex{0x1.476595fab5e9cp-54}인데 \hex{0x1.476593fab5e9cp-54}를 낸다 \lvl{측정}. 그래서 \fastid{two_prod}는 하드웨어 FMA가 보장될 때만 \fastid{fma}를 쓴다. \fastid{normal_cr64_check_environment()}는 반올림 모드와 점진적 언더플로에 더해 이 벡터를 포함한 세 벡터로 \fastid{two_prod}를 검사한다. \ref{ch:fast}장의 중앙 경로는 \cmd{-mfma}로 빌드했으므로 이 문제가 없다.
+\end{remark}
+
+\paragraph{반지름의 반올림.} 반지름은 최근접 반올림 뒤에 $\mathrm{up}(v)=(v+v\cdot2^{-48})+2^{-1070}$을 적용한다. 하계 $\mathrm{down}(v)=\max(0,(v-v\cdot2^{-48})-2^{-1070})$도 대칭이다.
+
+\begin{lemma}[반지름 반올림의 건전성]\label{thm:cr64:up}
+binary64 연산 하나의 표준 모델을 $\abs{\fl(q)-q}\le u\abs q+\eta$ ($u=2^{-53}$, $\eta=2^{-1075}$)로 두자. 음이 아닌 실수 $q$에 대해 $v=\fl(q)$이고 $\mathrm{up}(v)$의 세 연산도 이 모델을 따르면 $q\le\mathrm{up}(v)$이다. 같은 조건에서 $\mathrm{down}(v)\le q$이다. \lvl{Lean}
+\end{lemma}
+
+Lean의 \formalid{up_sound}와 \formalid{down_sound}는 $u\le1/8$, $c\ge8u$, $c_2\ge8\eta$인 기호 상수로 증명하고, \formalid{up_sound_binary64}와 \formalid{down_sound_binary64}가 $u=2^{-53}$, $c=2^{-48}$, $c_2=2^{-1070}$을 대입한다. 덧셈 항 $2^{-1070}$이 subnormal 범위의 절대 오차를 덮는다.
+
+\paragraph{볼 연산의 포함 관계.} 다음은 모두 \lvl{Lean}이다(괄호 안은 Lean 정리 이름).
+\begin{itemize}
+ \item \textbf{덧셈과 뺄셈}(\formalid{inBall_add}, \formalid{inBall_sub}). $r_a+r_b\le R$이면 $a\pm b\in\langle A\pm B,R\rangle$.
+ \item \textbf{곱셈}(\formalid{inBall_mul}). $\abs A\le S_A$, $\abs B\le S_B$이고 $S_Ar_b+S_Br_a+r_ar_b\le R$이면 $ab\in\langle AB,R\rangle$. 코드는 $S_A$로 $\sum_i\abs{c_i}$의 상계를 쓴다.
+ \item \textbf{재정규화}(\formalid{sweep_sum}, \formalid{renorm_pass_sum}). 누산기는 0을 버리고 크기순으로 정렬한 뒤 TwoSum으로 쓸어 올린다. TwoSum이 정확하면 정렬 결과와 관계없이 정확한 합이 변하지 않는다. 16패스 안에 비중첩 목록에 이르지 못하면 정확한 대체 경로 \fastid{exact_renorm}으로 넘어간다(2026-12-05 추가). 각 항을 26비트 정수 조각(limb)으로 나누어 합을 정확히 구한 뒤 선두 비트부터 53비트씩 다시 쓴다. 이 경로의 합 보존과 출력 조건(비중첩, 길이 40 이하)은 종이 증명이고 Lean 모델 밖이다 \lvl{증명}. 정렬은 ``절댓값이 크면 앞, 같으면 양수가 앞''인 전순서를 써서 결과가 정렬 알고리즘에 의존하지 않게 했다.
+ \item \textbf{잘라내기}(\formalid{inBall_recentre}, \formalid{truncate_sound}). 상위 $N$개만 남기고 버린 항의 절댓값 합의 상계 $d$를 반지름에 더한다.
+ \item \textbf{양수 상수로 나누기}(\formalid{divRem_invariant}, \formalid{inBall_div_const}). 몫 자리 $q_i=\fl(\mathrm{rem}_0/d)$를 정하고 $\mathrm{rem}\leftarrow\mathrm{rem}-q_id$를 TwoProd로 정확히 갱신한다. 어떤 자리 열에서도 $A=d\sum_iq_i+\mathrm{rem}$이 정확히 성립하고, $\abs{\mathrm{rem}}\le\rho$이면 $a/d\in\langle\sum_iq_i,(\rho+r_a)/d\rangle$이다.
+ \item \textbf{역수}(\formalid{inBall_inv}). Newton 반복으로 얻은 $Y$의 잔차가 $\abs{1-BY}\le\varepsilon<1$이고 $0<\ell_B\le\abs B$, $0<\ell_b\le\abs b$이면
+ \[
+  \abs{1/b-Y}\le\frac{\abs Y\varepsilon}{1-\varepsilon}+\frac{r_b}{\ell_B\ell_b}.
+ \]
+ \item \textbf{역제곱근}(\formalid{inBall_inv_sqrt}). $Z>0$이고 $\abs{1-wZ^2}\le\varepsilon<1$이면 $\abs{1/\sqrt w-Z}\le Z\varepsilon/(1-\varepsilon)$.
+ \item \textbf{합집합}(\formalid{inBall_hull}). 두 볼의 원소 $f_a,f_b$ 사이에 있는 값은 $\langle M,\ m+g/2+\max(r_a,r_b)\rangle$에 들어간다. 여기서 $\abs{M-(A+B)/2}\le m$, $\abs{A-B}\le g$이다.
+\end{itemize}
+
+\paragraph{정확한 합의 부호.} \fastid{sign_of_sum}은 TwoSum으로 재정규화한 뒤, 선두 항이 나머지 항 절댓값 합의 상계보다 큰지 확인한다. 확인되면 선두 항의 부호가 합의 부호이다(\formalid{sign_of_leading}, \lvl{Lean}). 확인되지 않으면 \fastid{exact_renorm}으로 모든 항이 합과 같은 부호인 목록을 만들고 그 선두 항의 부호를 반환한다 \lvl{증명}. 따라서 결과는 항상 정확한 부호이고 ``모름''은 없다(2026-12-05 변경; 전에는 ``모름''을 반환하고 판정하지 않았다).
+
+\section{\texorpdfstring{$\Phi$}{Phi}의 포함 구간}\label{sec:cr64:enclosure}
+
+$a=\abs x$의 제곱 $a^2=h+\ell$은 TwoProd로 정확하므로($\abs x>2^{-55}$) $y=x^2/2$도 두 워드로 정확하다.
+
+\paragraph{지수 $e^{-y}$.} $k=\mathrm{nearbyint}(y/\ln2)$로 잡는다. 어떤 정수여도 건전하다. 그러면
+\begin{equation}\label{eq:cr64:exp}
+ e^{-y}=2^{-k}\bigl(e^{u}\bigr)^{2^8},\qquad u=-\frac{y-k\ln2}{2^8}
+\end{equation}
+이다(\formalid{exp_range_reduction}, \lvl{Lean}). $e^u$는 Taylor 다항식 $\sum_{j\le M}u^j/j!$를 Horner 꼴 $H_0=1$, $H_{m+1}(s)=1+uH_m(s+1)/(s+1)$로 계산한다. Lean은 이 점화식이 Taylor 다항식과 같고(\formalid{hornerExp_taylor}), $\abs u\le1$에서 나머지가 $2\abs u^{M+1}/(M+1)!$ 이하임(\formalid{exp_taylor_two})을 보인다. 결과를 8번 제곱하고 $2^{-k}$는 정수로 따로 들고 다닌다. 그래서 $\Phi(-38)\approx2^{-1060}$처럼 subnormal이 되는 값도 중간에 언더플로가 없다.
+
+\paragraph{급수.} 2워드에서는 $\abs x<5$, 3워드와 6워드에서는 $\abs x<6$일 때 보조정리~\ref{thm:cr:seriesid}의 표현
+\[
+ \Phi(x)=\tfrac12+\sgn(x)\,\phi(a)\,S(a),\qquad S(a)=\sum_{n\ge0}t_n,\quad t_0=a,\ t_{n+1}=t_n\frac{a^2}{2n+3}
+\]
+을 쓴다. 항이 모두 양수이고 비 $a^2/(2n+3)$가 감소하므로 $2a^2\le2n+5$인 시점부터 꼬리는 다음 항의 2배 이하이다.
+
+\begin{lemma}[급수의 포함 구간]\label{thm:cr64:series}
+부분합 $\sum_{i\le n}t_i\in\langle M_s,r_s\rangle$, $t_n\le\tau$, $a^2\le\alpha$, $2\alpha\le2n+5$이면 $S(a)\in\langle M_s,\ r_s+2\tau\alpha/(2n+3)\rangle$이다. \lvl{Lean}
+\end{lemma}
+Lean 증명(\formalid{series_enclosure})은 일반적인 꼬리 보조정리 \formalid{tail_le_two}(항이 $Tq^i$, $q\le1/2$로 눌리면 꼬리는 $2T$ 이하), 항의 기하 감소 \formalid{phiTerm_geometric}, 수렴 \formalid{phiTerm_summable}로 이루어진다. 이 정리는 $S(a)$를 Lean의 \formalid{tsum}으로 정의하고 그 포함 구간을 준다. $\Phi$와 $S$를 잇는 항등식 자체는 \ref{ch:cr}장의 종이 증명이고 Lean에서는 전제이다. $x<0$에서는 $1/2$과 빼면서 상쇄가 생긴다. 상대 오차의 증폭은 $0.5/\Phi(x)$이고 $x=-6$에서 $2^{30}$이다. 6워드 단계의 여유를 가장 많이 줄이는 곳이 여기이다.
+
+\paragraph{연분수.} 그 밖의 활성 입력($-38.25<x<7.5$)에서는 Mills 비 $R(t)=(1-\Phi(t))/\phi(t)$의 Laplace 연분수
+\begin{equation}\label{eq:cr64:cf}
+ R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}}
+\end{equation}
+를 쓴다. 이는 \ref{ch:fast}장의 DLMF 7.9.2를 $t=\sqrt2z$로 바꾼 꼴이다. 부분 분자를 $a_1=1$, $a_i=i-1$ ($i\ge2$)로 두고 $P_i=tP_{i-1}+a_iP_{i-2}$, $Q_i=tQ_{i-1}+a_iQ_{i-2}$를 볼로 계산한다. $Q_i$가 $2^{200}$을 넘으면 네 값을 함께 $2^{-200}$배로 줄인다. 이 축소는 정확하고 비를 바꾸지 않는다(\formalid{ratio_rescale}).
+
+\begin{lemma}[연속한 수렴값의 괄호]\label{thm:cr64:bracket}
+$t>0$이고 \eqref{eq:cr64:cf}의 꼬리가 양수 열 $\rho_k\ge0$, $\rho_0=R$, $\rho_k=a_{k+1}/(t+\rho_{k+1})$로 주어지면, 모든 $n$에서 $R$은 $P_{n+2}/Q_{n+2}$와 $P_{n+1}/Q_{n+1}$ 사이에 있다. 두 수렴값의 볼이 주어지면 합집합 볼이 $R$을 포함한다. \lvl{Lean}
+\end{lemma}
+\begin{proof}[증명 개요]
+$n$단에서 꼬리 $\tau$로 자른 연분수는 Möbius 꼴 $(P_{n+1}+\tau P_n)/(Q_{n+1}+\tau Q_n)$와 같다(\formalid{cfTail_eq}, $n$에 대한 귀납법). $Q$들이 양수이고 $\tau\ge0$이면 이 매개 분수(mediant)는 $P_{n+1}/Q_{n+1}$과 $P_n/Q_n$ 사이에 있다(\formalid{mediant_between}). $\tau=\rho_{n+1}$을 넣으면 \formalid{mills_bracket}이고, 합집합 보조정리와 합치면 \formalid{cf_enclosure}이다.
+\end{proof}
+
+이 증명은 연분수의 수렴을 쓰지 않고 양수 꼬리의 존재만 쓴다. \ref{ch:fast}장의 보조정리~\ref{thm:fast:bracket}과 같은 사실이지만 증명 경로가 다르다. 양수 꼬리 $\rho_k$의 존재, 곧 \eqref{eq:cr64:cf}가 $R(t)$를 나타낸다는 해석적 사실은 Lean에서 구조체 \formalid{MillsTails}의 전제이다. 결과는 $\Phi(-t)=2^{-k}C\,E\,R$, $\Phi(t)=1-2^{-k}C\,E\,R$이다($C=1/\sqrt{2\pi}$, $E$는 \eqref{eq:cr64:exp}의 괄호). 멈춤 규칙은 이웃 수렴값의 차 $a_1\cdots a_i/(Q_iQ_{i-1})$의 엄밀한 상계를 \fastid{frexp} 지수와 위·아래 반올림으로 구해 목표값과 비교한다(2026-12-05 변경; 전에는 라이브러리 \fastid{log2}로 추정했다). 이 규칙은 폭에만 영향을 주고 건전성과는 무관하다.
+
+\paragraph{상수.} 둘 다 양항 또는 교대 급수이고, 꼬리의 상계를 반지름에 넣는다.
+\begin{itemize}
+ \item $\ln2=2\operatorname{artanh}(1/3)=\sum_k\frac{2}{2k+1}3^{-(2k+1)}$이고, $K+1$항 뒤의 꼬리는 다음 항의 2배 이하이다(\formalid{log_two_hasSum}, \formalid{log_two_tail}, \lvl{Lean}).
+ \item $\pi=16\arctan\frac15-4\arctan\frac1{239}$(Machin, \formalid{pi_machin}). $0\le x\le1/2$에서 $\arctan$ 급수의 꼬리는 다음 항의 2배 이하이다(\formalid{arctan_tail}). 둘 다 \lvl{Lean}이다. 그다음 $1/\sqrt{2\pi}$는 역제곱근 볼 연산으로 얻는다.
+\end{itemize}
+
+\section{판정과 종료}\label{sec:cr64:decide}
+
+포함 구간이 $2^{-K}[M-r,M+r]$이라 하자($M$은 $N$워드, $K$는 따로 든 지수). 후보 $y=\mathrm{ldexp}(c_0,-K)$와 이웃 $y^-=\mathrm{nextafter}(y,0)$, $y^+=\mathrm{nextafter}(y,2)$를 잡고 중점 $\mu^\pm=(y+y^\pm)/2$를 만든다. $2^K\mu^\pm$는 $\mathrm{ldexp}(y,K)/2+\mathrm{ldexp}(y^\pm,K)/2$, 즉 binary64 두 개의 정확한 합이며, 정확성은 실행 중에 확인한다. 그다음 $M-r-2^K\mu^-$와 $2^K\mu^+-M-r$의 부호를 정확히 계산한다. 각각 binary64 $N+3$개의 합이다. 둘 다 양수이면 $y$를 반환한다. 구간 전체가 $\mu^-$ 아래나 $\mu^+$ 위에 있으면 후보를 한 칸 옮기고(최대 8번), 중점이 구간과 겹치면 판정하지 않는다.
+
+\begin{theorem}[건전성]\label{thm:cr64:sound}
+\fastid{normal_cdf_cr64(x)}가 값을 반환하면 그 값은 $\RN(\Phi(x))$이다. ties-to-even 규칙도 포함한다. \lvl{증명}\,\lvl{Lean(핵심 단계)}
+\end{theorem}
+\begin{proof}
+NaN이면 NaN을 반환한다. 꼬리 표 $D=\{x\ge7.5\}\cup\{x\le-38.25\}$와 단축 $\abs x\le2^{-55}$는 \fastid{normal_cdf_rn}과 같은 코드, 같은 인증서이다(정리~\ref{thm:total:const}, 보조정리~\ref{lem:total:shortcut}). 나머지 입력에서는 \S\ref{sec:cr64:ball}--\S\ref{sec:cr64:enclosure}의 보조정리로 $2^K\Phi(x)\in\langle M,r\rangle$이다. 정확한 부호 비교는 닫힌 구간 $2^{-K}[M-r,M+r]$이 열린 구간 $(\mu^-,\mu^+)$ 안에 있음을 보인다. 부호가 정확하다는 것은 \formalid{sign_of_leading}(Lean)에서, 대체 경로를 탄 경우에는 \fastid{exact_renorm}의 종이 증명에서 나온다. 이 구간의 모든 실수는 $y$로 반올림되므로 동률 규칙과 무관하다. Lean의 \formalid{decide_sound}는 \formalid{NearestRounding} 모델(정의~\ref{thm:formal:nearest})에서 이 마지막 단계를 증명하며, \formalid{Rounding} 모듈의 \formalid{interior_cell_rounds}를 쓴다.
+\end{proof}
+
+이 정리는 어떤 탐색 결과에도 의존하지 않는다. 꼬리 표 밖에서는 MPFR 계약 (C2)도 쓰지 않는다. $2^{-180}$ 인증서가 틀렸더라도 반환값은 맞고, 그때는 판정을 못 하고 예외가 날 뿐이다. 종료는 인증서에 기댄다.
+
+\begin{theorem}[마지막 단계의 종료]\label{thm:cr64:term}
+$x\in A\setminus D$이고 $H_{180}\setminus D=\varnothing$이라 하자. 6워드 단계의 볼이 $2^K\Phi(x)\in\langle M,r\rangle$, $2^{e-1}\le M-r$을 만족하고
+\[
+ r\le r_{\max}:=\max\bigl(2^{K-1255},\ 2^{e-234}\bigr)
+\]
+이면 구간 $2^{-K}[M-r,M+r]$은 반올림 중점을 포함하지 않는다. 부호 계산은 항상 정확하므로(\S\ref{sec:cr64:ball}) 이 단계는 반드시 판정한다. \lvl{증명}\,\lvl{Lean}
+\end{theorem}
+\begin{proof}
+$\Phi(x)\ge2^{e-1-K}$이므로 $\lfloor\log_2\Phi(x)\rfloor\ge e-1-K$이다. $r\le2^{K-1255}$이면 폭 $2^{-K}\cdot2r$은 $2^{-180}\cdot2^{-1074}$ 이하이고, $r\le2^{e-234}$이면 $2^{-180}\cdot2^{e-53-K}$ 이하이다. 어느 쪽이든 $2^{-180}g(\Phi(x))$ 이하이다(\formalid{final_width}). 구간 안에 중점 $\mu$가 있다면 $\abs{\Phi(x)-\mu}\le2^{-180}g(\Phi(x))$, 즉 $x\in H_{180}$이다. $x\in A\setminus D$이고 $H_{180}\setminus D=\varnothing$이므로 모순이다(\formalid{final_phase_meets_no_midpoint}). Lean에서 인증서는 ``모든 중점 $\mu$에서 $2^{-180}g(\Phi)<\abs{\Phi-\mu}$''라는 전제 \formalid{hcert}이다.
+\end{proof}
+
+$r\le r_{\max}$는 매 호출의 마지막 단계에서 실행 중에 다시 확인한다. 6워드 단계가 판정하지 못하면 두 예외 중 하나를 던진다. 이 부등식이 성립하는데도 실패했다면 ``인증서 모순''이고, 성립하지 않으면 ``폭 조건 위반''이다. 어느 쪽에서도 값을 반환하지 않는다. 시험에서는 어느 쪽도 관측되지 않았고(\S\ref{sec:cr64:measure}), 다음 정리는 둘 다 일어나지 않음을 보인다. 이 검사는 방어용으로 남겨 둔다.
+
+\begin{theorem}[폭 조건의 사전 증명]\label{thm:cr64:width}
+(C1)의 IEEE 실행 환경, C 표준 부록 F의 라이브러리 동작, 오차 없는 변환의 정확성, 해석적 항등식(급수 표현과 Mills 비의 연분수)을 가정하고, C++ 코드가 증명의 모델대로 동작한다고 하자. 그러면 $2^{-55}<\abs x$, $-38.25<x<7.5$인 모든 binary64 $x$에서 6워드 단계는 예외 없이 끝나고, 마지막 볼의 상대 반지름은 $2^{-271.58}$ 이하이다. 따라서 $r\le r_{\max}$가 항상 성립한다. \lvl{증명}\,\lvl{가정}
+\end{theorem}
+\begin{proof}[증명 개요]
+증명 전문은 \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}에 있다. 누산 한 번이 더하는 상대 오차 $\theta\approx2^{-312}$를 증명하고, 연산별 규칙(덧셈, 곱셈, 상수 나눗셈, 양수 계수 선형 결합, 2의 거듭제곱 배, Newton 역수, 합집합)을 상대 반지름으로 정리한다. 반복 횟수에는 상한이 있다. 지수의 Taylor 차수는 25 이하, 급수 항은 176개 이하, 연분수 단계는 435 이하이다. 연분수 단계 수는 $Q_i(t)$가 음이 아닌 계수의 다항식이라 이웃 수렴값의 차가 $t$에 대해 감소한다는 데서 나온다. 상수 $\ln2$와 $1/\sqrt{2\pi}$의 반지름은 입력과 무관한 결정적 계산이므로 한 번 읽은 값을 쓴다. 이 규칙들을 지수, 급수, 연분수를 따라 합치면 최종 상대 반지름의 상계가 나온다. 반복 상한과 최종 상계는 \repo{scripts/check_cr64_termination.py}가 정확한 유리수로 계산했다(\repo{results/2026-12-05/cr64-termination.json}). 예외는 평가기의 출력을 정확한 유리수로 읽은 상수의 반지름이다. 상쇄 계수에 쓰는 $\Phi(-6)$은 mpmath 300비트 값이지만, \repo{scripts/check_cr64_range.py}가 연분수 수렴값과 유리수 상하계로 같은 계수를 다시 얻는다. 최종 상계는 급수 $x<0$에서 $2^{-271.58}$, 급수 $x>0$에서 $2^{-300.499}$, 연분수 $x<0$에서 $2^{-300.43}$, 연분수 $x>0$에서 $2^{-311.999}$이다. 필요한 값 $2^{-235}$와의 차이는 가장 작은 곳($x\to-6^+$의 급수 상쇄, 증폭 $0.5/\Phi(-6)\approx2^{28.92}$)에서도 36.58비트이다. 부호 계산은 정확하고 후보 이동은 4번 이하이므로 판정은 5번 안에 끝난다.
+\end{proof}
+
+이 정리를 위해 코드를 네 군데 고쳤다(2026-12-05). 재정규화와 \fastid{sign_of_sum}의 정확한 대체 경로, 정렬의 전순서, \fastid{log2}를 쓰지 않는 연분수 멈춤 규칙, 앞 단계(2·3워드)의 예외를 ``판정 못 함''으로 처리한 것이다. 건전성은 어느 변경과도 무관하다. 고친 코드는 \S\ref{sec:cr64:measure}의 비교를 모두 통과했다.
+
+\begin{theorem}[binary64 전용 평가기의 보장]\label{thm:cr64:closing}
+(C1)의 IEEE 실행 환경(환경 검사 함수 통과), C 표준 부록 F의 라이브러리 동작, 오차 없는 변환의 정확성, 꼬리 표의 인증(정리~\ref{thm:total:const}), 완료 인증서 $H_{180}\setminus D=\varnothing$(\ref{ch:total}장), C++ 코드와 증명 모델의 대응, 실행에 필요한 메모리 등 자원이 부족하지 않다는 것을 가정하자. 그러면 NaN이 아닌 모든 binary64 입력 $x$에 대해 \fastid{normal_cdf_cr64(x)}는 유한한 연산 후 예외 없이 $\RN(\Phi(x))$를 반환한다. 반환값은 입력에 대해 단조 비감소한다. \lvl{증명}\,\lvl{Lean(핵심 단계)}\,\lvl{가정}
+\end{theorem}
+\begin{proof}
+모든 반복에는 상한이 있다. 급수 항과 연분수 단계는 상한을 넘으면 예외를 던지고, 재정규화는 최대 16패스 뒤 유한한 정확 경로로 넘어가며, 후보 이동은 최대 8번이고, 상수와 지수의 Taylor 항 수는 기하 감소로 유한하다. 그러므로 연산은 유한하다. 꼬리 표, 단축, NaN은 \fastid{normal_cdf_rn}과 같다. 나머지 입력에서 2워드와 3워드 단계가 값을 반환하면 그 값은 정리~\ref{thm:cr64:sound}로 $\RN(\Phi(x))$이고, 판정하지 못하거나 예외(\fastid{std::runtime_error})를 던지면 다음 단계로 넘어간다. 6워드 단계는 정리~\ref{thm:cr64:width}로 예외 없이 $r\le r_{\max}$를 만족하는 볼을 만들고, 정리~\ref{thm:cr64:term}로 판정한다. 단조성은 $\Phi$와 $\RN$의 단조성에서 나온다(\ref{ch:bg}장).
+\end{proof}
+
+\scope{정리~\ref{thm:cr64:closing}은 이제 \fastid{normal_cdf_rn}의 닫는 정리(정리~\ref{thm:total:closing})처럼 \emph{모든 입력에서 값을 반환한다}는 것을 증명한다(2026-12-05). 다만 폭 조건의 증명(정리~\ref{thm:cr64:width})과 정확한 재정규화 경로의 증명은 종이 증명이고 Lean으로 검사하지 않았다. 상수의 반지름은 빌드마다 한 번 읽은 값이므로 워드 수, 급수 경계, 재정규화 구현을 바꾸면 계산을 다시 해야 한다. 반환값의 정확성은 런타임 MPFR 없이 성립하고, 꼬리 표 밖에서는 탐색 결과에도 기대지 않는다. C++ 코드와 증명 모델(Lean과 종이)의 대응은 사람이 확인한 것이다.}
+
+\section{Lean 형식화}\label{sec:cr64:lean}
+
+\repo{formal/CdfProof/Cr64.lean}은 \formalid{CdfProof} 라이브러리의 열세 번째 모듈이며 정리 52개를 담는다. 모든 정리는 실수 모델 위의 명제이다. 2026-12-04에 \cmd{python scripts/check_lean_proof.py --results-dir results/2026-12-04}로 전체 감사를 다시 실행하였고(\ref{ch:formal}장), 52개 모두 공리 의존성이 \formalid{propext}, \formalid{Classical.choice}, \formalid{Quot.sound}뿐이었다. 표~\ref{tab:cr64:lean}이 종이 논증의 단계와 Lean 정리의 대응이다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{L{0.30\linewidth}Y}\toprule
+단계 & Lean 정리\\\midrule
+볼의 기본 성질 & \formalid{InBall.radius_nonneg}, \formalid{InBall.mono}, \formalid{InBall.bounds}, \formalid{inBall_of_bounds}, \formalid{inBall_exact}\\
+볼 연산 & \formalid{inBall_add}, \formalid{inBall_neg}, \formalid{inBall_sub}, \formalid{inBall_mul}, \formalid{inBall_const_mul}, \formalid{inBall_recentre}, \formalid{inBall_div_const}, \formalid{inBall_inv}, \formalid{inBall_inv_sqrt}, \formalid{inBall_hull}\\
+반지름 반올림 & \formalid{up_sound}, \formalid{up_sound_binary64}, \formalid{down_sound}, \formalid{down_sound_binary64}, \formalid{abs_upper_sound}, \formalid{abs_lower_sound}\\
+재정규화·잘라내기·나눗셈·부호 & \formalid{sweep_sum}, \formalid{sum_filter_ne_zero}, \formalid{renorm_pass_sum}, \formalid{abs_list_sum_le}, \formalid{truncate_sound}, \formalid{divRem_invariant}, \formalid{sign_of_leading}\\
+급수 & \formalid{tail_le_two}, \formalid{phiTerm_nonneg}, \formalid{phiTerm_geometric}, \formalid{phiTerm_summable}, \formalid{series_enclosure}\\
+연분수 & \formalid{millsNum_pos}, \formalid{cfQ_pos}, \formalid{cfTail_eq}, \formalid{mediant_between}, \formalid{MillsTails.eq_cfTail}, \formalid{mills_bracket}, \formalid{ratio_rescale}, \formalid{cf_enclosure}\\
+지수와 상수 & \formalid{hornerExp_eq}, \formalid{hornerExp_taylor}, \formalid{exp_taylor_two}, \formalid{exp_range_reduction}, \formalid{log_two_hasSum}, \formalid{log_two_tail}, \formalid{pi_machin}, \formalid{arctan_tail}\\
+판정과 종료 & \formalid{decide_sound}, \formalid{final_width}, \formalid{final_phase_meets_no_midpoint}\\\bottomrule
+\end{tabularx}
+\caption{\texttt{Cr64.lean}의 정리 52개와 종이 논증의 대응(이름 공간 \formalid{CdfProof.Cr64}).}\label{tab:cr64:lean}
+\end{table}
+
+새 전역 공리는 없다. 증명하지 않은 사실은 모두 정리의 전제로 드러난다.
+\begin{enumerate}
+ \item \textbf{오차 없는 변환.} TwoSum과 TwoProd의 두 성분 합이 정확한 합·곱과 같다(\formalid{renorm_pass_sum}과 \formalid{divRem_invariant}의 전제). 곱이 아주 작은 경우($\abs{\fl(ab)}<2^{-960}$)는 C++가 걸러 내고, 값이 넘치지 않는다는 조건은 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 범위 보조정리가 종이 위에서 보인다.
+ \item \textbf{표준 반올림 모델.} binary64 연산 하나가 $\abs{\fl(q)-q}\le2^{-53}\abs q+2^{-1075}$를 만족한다(\formalid{StdRound}). 실제 binary64 비트와의 연결은 \ref{ch:formal}장의 다른 모듈과 마찬가지로 없다.
+ \item \textbf{해석적 항등식.} $\Phi(x)=\tfrac12+\sgn(x)\phi(a)S(a)$(보조정리~\ref{thm:cr:seriesid}, 종이 증명)와 Mills 비의 양수 꼬리(\formalid{MillsTails}).
+ \item \textbf{인증서.} $x\notin H_{180}$(\formalid{final_phase_meets_no_midpoint}의 전제 \formalid{hcert}). 이는 \ref{ch:total}장의 계산 결과이다.
+ \item \textbf{C++와 모델의 대응.} 각 C++ 함수가 해당 Lean 정리의 전제를 만족하는 값을 만든다는 것은 소스 검토로 확인했다. 예를 들어 반지름을 \fastid{up}으로 올리는 위치, 버린 워드의 크기 합 계산, Newton 잔차의 볼 계산이 여기에 속한다.
+ \item \textbf{Lean 밖의 종이 증명.} 재정규화의 정확한 대체 경로 \fastid{exact_renorm}(합 보존, 출력의 부호)과 폭 조건(정리~\ref{thm:cr64:width})은 Lean 모델에 없다. Lean의 \formalid{final_phase_meets_no_midpoint}는 폭 부등식을 전제 \formalid{hr}로 두며, 정리~\ref{thm:cr64:width}가 그 전제를 종이 위에서 채운다.
+\end{enumerate}
+
+\section{측정}\label{sec:cr64:measure}
+
+\cmd{python scripts/check_normal_cr64.py}의 기록 \repo{results/2026-12-05/normal-cr64.json}(코드 변경 뒤 다시 실행, 이전 기록은 \repo{results/2026-12-04/normal-cr64.json})을 표~\ref{tab:cr64:measure}에 정리했다 \lvl{측정}. 기준값은 256비트 MPFR 평가기 \fastid{normal_cdf_rn}이다. 이 평가기도 모든 입력에서 $\RN(\Phi(x))$를 반환한다고 증명되어 있고(정리~\ref{thm:total:closing}), 두 구현이 공유하는 것은 꼬리 표와 인증서뿐이다. 무작위 입력은 절반을 $\abs x\in(2^{-55},38.25)$에서 로그 균일로, 절반을 $(-38.25,7.5)$에서 균일로 뽑았다. 중점 근처 입력 25,765개는 11월의 전수 탐색이 만든 목록(\ref{ch:consistent}장과 같은 목록)이고, 최근접 입력 129개는 2026-11-02 심층 탐색의 128개와 \hex{0x1.910f7e7f3b0c7p-51}이다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{L{0.33\linewidth}Y}\toprule
+검사 & 결과\\\midrule
+전체 평가기, 비트 단위 & 무작위 200,000, 격자 20,000, 중점 근처 25,765, 경계 560, 최근접 129: 불일치 0, 예외 0. 무작위와 격자 220,000개는 모두 2워드 단계에서 판정\\
+단계를 하나씩 강제 & 2·3·6워드 단계 각각에서 무작위 20,000, 중점 근처 24,170, 경계 560(6워드는 격자 20,000 추가), 최근접 42개는 2--6워드 모두: 불일치 0\\
+강제한 단계의 미판정 & 6워드 0. 2워드 1개(\hex{0x1.910f7e7f3b0c7p-51})이며 3워드가 판정\\
+\cmd{-mfma} 빌드 & 무작위 25,000, 중점 근처 24,170(6워드 강제): 불일치 0\\
+정확한 재정규화를 강제한 빌드 & \cmd{-DMW_FORCE_EXACT_RENORM}. 무작위 20,000, 6워드 강제 무작위 5,000, 중점 근처·경계·최근접(6워드 강제) 24,772: 불일치 0\\
+정상 빌드의 대체 경로 사용 & 0회\\
+비교 합계 & 499,796\\
+6워드 단계의 최대 상대 반지름 & $2^{-286.9}$ ($x\approx-6$, 급수 상쇄). 필요한 값은 약 $2^{-234}$. 증명된 상계는 $2^{-271.58}$(정리~\ref{thm:cr64:width}). 정확한 재정규화 강제 빌드에서는 $2^{-281.9}$\\
+6워드 단계의 최소 여유 $\log_2(r_{\max}/r)$ & 53.4비트(정확한 재정규화 강제 빌드 48.5비트)\\
+실행 중 계산한 상수 & $\ln2$, $1/\sqrt{2\pi}$: 2--6워드 모두 2000비트 MPFR 값과의 오차가 반지름 이하. 6워드 오차 $2^{-325}$\\
+호출당 시간(무작위 2만 개) & \fastid{normal_cdf_cr64} 12.5\,$\mu$s (\cmd{-mfma} 11.8\,$\mu$s), \fastid{normal_cdf_rn} 928\,$\mu$s. MPFR 쪽 시간은 실행마다 흔들린다(12-04 기록 781\,$\mu$s)\\
+영역별 시간 & 2워드: $\abs x<1$에서 6--20\,$\mu$s, 그 밖 20--54\,$\mu$s. 6워드: 0.07--0.84\,ms(가장 비싼 곳은 연분수의 시작점 $\abs x\approx6$, 432단계)\\\bottomrule
+\end{tabularx}
+\caption{\fastid{normal_cdf_cr64}의 진단 측정(2026-12-05, 한 PC, 12스레드에서 약 2분).}\label{tab:cr64:measure}
+\end{table}
+
+일치 검사와 시간은 표본 진단이다. 모든 입력에서 반환값의 정확성은 정리~\ref{thm:cr64:sound}가 보장하고, 종료는 정리~\ref{thm:cr64:term}와 정리~\ref{thm:cr64:width}가 보장한다. 2워드 단계가 거의 모든 입력을 판정하므로 평균 비용은 \fastid{normal_cdf_rn}의 약 1/60--1/75이고 \ref{ch:fast}장의 연분수 앞단(약 32\,$\mu$s)보다도 작다. 다만 두 측정은 표본과 시점이 다르다.
+
+\section{한계}\label{sec:cr64:limits}
+
+\begin{itemize}
+ \item \textbf{종료 증명의 수준.} 폭 조건(정리~\ref{thm:cr64:width})은 종이 증명이며 Lean으로 검사하지 않았다. 증명은 C++ 소스를 한 줄씩 따른 모델 위에서 하고, 상수의 반지름은 빌드마다 한 번 읽은 값이다. 여유가 가장 작은 곳은 $x\to-6^+$의 급수 상쇄(36.58비트)이다.
+ \item \textbf{환경.} IEEE binary64, 최근접 짝수 반올림, 점진적 언더플로, \cmd{-ffp-contract=off}, fast-math 금지가 필요하다. 하드웨어 FMA 없이 빌드하면 Dekker 곱을 쓰고, 라이브러리 \fastid{fma}에는 의존하지 않는다.
+ \item \textbf{속도.} 2워드 단계는 정렬을 포함한 범용 누산기를 써서 전용 double-double 코드보다 느리다. 6워드 단계는 호출당 0.07--0.84\,ms로 256비트 MPFR와 비슷하다. 실제로는 거의 쓰이지 않는다.
+ \item \textbf{Lean의 범위.} Lean은 실수 모델의 정리이다. C++ 코드, binary64 비트 패턴, 컴파일러와의 대응은 검증하지 않았다.
+\end{itemize}

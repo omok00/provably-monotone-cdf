@@ -1,0 +1,673 @@
+\documentclass[11pt,a4paper,openany]{report}
+\def\EnglishTerms{}
+\input{research_report/preamble.tex}
+\newcommand{\fastid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\up}{\operatorname{up}}
+\newcommand{\down}{\operatorname{down}}
+\newcommand{\Mag}{\operatorname{mag}}
+% References used inside the shared chapters (docs/cr64_proof/).
+\newcommand{\UpSoundRef}{Lemma~\ref{lem:upsound}(radius의 upward rounding)}
+\newcommand{\WidthDecidesRef}{Lemma~\ref{lem:nomid}}
+\newcommand{\ShortcutRef}{Lemma~\ref{lem:shortcut}}
+\newcommand{\MainProofTitle}{Termination 정리의 증명}
+\newcommand{\MillsRef}{Lemma~\ref{lem:mills}}
+\newcommand{\TailTableRef}{Lemma~\ref{lem:tailtable}}
+\newcommand{\SoundnessRef}{Theorem~\ref{thm:sound}}
+\newcommand{\EnclosureSentence}{Lemma~\ref{lem:range}($N=6$)에 따라 계산은 in range이고, Lemma~\ref{lem:enclosure}에 따라 마지막 ball $(m,K)$는 $K\ge0$, $2^K\Phi(x)\in\langle M,r\rangle$을 만족한다.}
+\newcommand{\EarlyPhaseSentence}{Lemma~\ref{lem:range}와 Theorem~\ref{thm:sound}(b)에 따라 2-word와 3-word phase는 in range이고, 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다. 첫 호출에서 \fastid{constants<N>()}가 실행하는 arctan loop(상한이 code에 없는 loop)도 여기에 포함된다. \repo{src/multiword_ball.hpp}와 \repo{src/normal_cr64.cpp}에서 phase 안의 모든 \fastid{throw}는 \fastid{std::runtime_error}이고, 소스에는 \fastid{new}나 container가 없다. 그래도 runtime은 phase 안에서 자원을 할당할 수 있다. \fastid{throw} 식은 exception 객체와 message string을 할당한다. MinGW-w64 GCC에서는 \fastid{exact_renorm_count()}의 \fastid{thread_local}이 emutls로 구현되어 thread마다 처음 쓸 때 memory를 할당하고, \fastid{constants<N>()}의 static 초기화 guard는 처음 잠글 때 memory를 할당할 수 있는 winpthreads mutex를 쓰고, 다른 thread가 같은 초기화를 하는 중이면 처음 기다릴 때 memory를 할당할 수 있는 condition variable도 쓴다. 이 할당이 실패하면 \fastid{std::bad_alloc}이나 \fastid{__gnu_cxx}의 \fastid{__concurrence_lock_error}, \fastid{__concurrence_wait_error} 같은 exception이 나거나(모두 \fastid{std::runtime_error}가 아니다) \fastid{std::terminate}나 \fastid{abort}로 program이 끝날 수 있다. (G6)의 자원 가정 아래에서는 이 할당이 모두 성공하므로, phase를 빠져나오는 exception은 \fastid{std::runtime_error}이다.}
+
+\title{\textbf{표준 정규분포 CDF의 correct rounding}\\[4pt]
+\Large \fastid{normal_cdf_cr64}의 soundness와 termination: 전체 증명}
+\author{이유담}
+\date{2026년 12월 5일}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp})는 binary64 연산만으로 standard normal CDF $\Phi$의 correctly rounded 값을 계산한다. 이 문서는 다음 정리의 증명 전체를 한곳에 모은다(Theorem~\ref{thm:cr}). NaN이 아닌 모든 binary64 입력 $x$에서 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다.
+
+증명은 두 부분이다. \emph{Soundness}는 반환한 값이 맞다는 것이다(Theorem~\ref{thm:sound}). 평가기는 $\Phi(x)$를 담는 ball을 rigorous하게 계산하고, 그 enclosure가 한 rounding cell 안에 있다는 것을 정확한 비교로 확인한 뒤에만 반환한다. 이 부분은 search 결과를 쓰지 않는다. \emph{Termination}은 언제나 반환한다는 것이다(Corollary~\ref{cor:total}). 마지막 6-word phase의 relative radius는 $2^{-271.58}$ 이하이고($2^{-235}$이면 충분하다), hard-case certificate $H_{180}\setminus D=\varnothing$에 따라 그런 enclosure에는 midpoint가 없다.
+
+가정은 IEEE binary64 실행 환경, C library의 표준 동작, error-free transformation, certificate와 tail table, Laplace의 continued fraction, C++ 소스와 증명 model의 대응, 충분한 실행 자원이다(\S\ref{sec:assumptions}). Termination의 iteration bound와 최종 bound, range lemma의 상수, termination script가 본문에서 가져오는 입력 상수는 script가 정확한 유리수로 계산하거나 확인한다. 본문이 쓰는 $\Phi$ 값의 비교와 cancellation 계수 $\kappa$도 Lemma~\ref{lem:mills}의 convergent와 $e^{-1}$, $\pi$의 유리수 bound로 확인한다. 이 계산에서 예외는 6-word constants의 radius bound(Lemma~\ref{lem:constants})이다. 이 값은 script가 compile한 평가기의 출력을 정확한 유리수로 읽은 것이다. 그 밖에 증명 안의 짧은 수치 부등식(예: $(1+2^{-46})^{435}\le1+2^{-37.2}$)과 2의 거듭제곱의 비교는 본문에서 손으로 확인한다. Lean으로 검사한 부분과 종이 위의 부분은 \S\ref{sec:limits}에 정리했다.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\chapter{주 정리와 증명의 구조}\label{ch:statement}
+
+\section{평가기}
+
+\fastid{normal_cdf_cr64}는 binary64 입력 $x$에 대해 다음 순서로 값을 정한다.
+\begin{lstlisting}
+normal_cdf_cr64(x):
+  first call: check the environment (rounding mode, gradual underflow, TwoProd)
+  every call: the rounding mode must be round-to-nearest
+  if x >= 7.5 or x <= -38.25 (including +-inf): return the tail table value
+  if x is NaN:        return a quiet NaN
+  if x <= -40:        return 0            (not reached: the table covers it)
+  if x >= 9:          return 1            (not reached)
+  if |x| <= 2^-55:    return 1/2
+  for N in 2, 3:  try { if phase(N, x) decides: return its value } catch runtime_error {}
+  phase(6, x): return its value if it decides, otherwise throw
+
+phase(N, x):
+  (m, K) = series(N, x)   if |x| < L_N      (L_2 = 5, L_3 = L_6 = 6)
+           cf(N, x)       otherwise
+  decide(m, K)            -- Phi(x) lies in 2^-K [M - r, M + r]
+\end{lstlisting}
+각 phase는 $N$-word ball(\ref{ch:ballsound}장)로 $2^K\Phi(x)$를 담는 ball $m$과 정수 $K\ge0$을 만든다. 그리고 enclosure $2^{-K}[M-r,M+r]$가 한 rounding cell 안에 있음을 정확한 비교로 확인할 때만 값을 낸다.
+
+$\F$는 유한 binary64 수의 집합이다. $A=\{x\in\F:\ -40<x<9,\ \abs x>2^{-55}\}$를 active domain, $D=\{x:\ x\ge7.5\text{ 또는 }x\le-38.25\}$를 tail table이 처리하는 입력이라 하자. Phase가 실행되는 입력은 정확히
+\[
+ A\setminus D=\{x\in\F:\ 2^{-55}<\abs x,\ -38.25<x<7.5\}
+\]
+이다.
+
+\section{주 정리}
+
+$\phi(t)=e^{-t^2/2}/\sqrt{2\pi}$, $\Phi(x)=\int_{-\infty}^x\phi$이고 $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 둔다. $\RN$은 ties-to-even의 round-to-nearest이며 subnormal 결과를 포함한다(Definition~\ref{def:cell}).
+
+\begin{theorem}[correct rounding]\label{thm:cr}
+\S\ref{sec:assumptions}의 가정 (G1)--(G6) 아래에서, NaN이 아닌 모든 binary64 $x$에 대해 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다. NaN에는 quiet NaN을 반환한다.
+\end{theorem}
+
+증명은 두 부분으로 나뉜다.
+\begin{itemize}
+ \item \textbf{Soundness}(Theorem~\ref{thm:sound}). \fastid{normal_cdf_cr64(x)}가 값을 반환하면 그 값은 $\RN(\Phi(x))$이다. 또 모든 호출은 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다. Certificate는 쓰지 않는다.
+ \item \textbf{Termination}(Corollary~\ref{cor:total}). Exception은 일어나지 않는다. 마지막 6-word phase의 enclosure는 relative radius가 $2^{-271.58}$ 이하로 좁고, certificate $H_{180}\setminus D=\varnothing$에 따라 그런 enclosure에는 midpoint가 없다.
+\end{itemize}
+
+\section{가정}\label{sec:assumptions}
+
+\begin{description}
+ \item[(G1) IEEE binary64.] $+,-,\times,\div,\sqrt{\ }$는 round-to-nearest-even으로 correctly rounded이고, gradual underflow가 있다. x87 extended precision, FMA contraction, reassociation이 없다(\fastid{-ffp-contract=off -fno-fast-math}). 이 조건은 process 전체에서 성립한다고 가정한다. Code는 rounding mode를 \fastid{normal_cdf_cr64}의 매 호출에서, gradual underflow(FTZ/DAZ가 없다는 것)를 첫 호출에서만 검사한다. 그런데 캐시되는 \fastid{constants<N>()}는 검사가 없는 \fastid{normal_cr64_phase}나 \fastid{normal_cr64_constant}에서 먼저 계산될 수 있다. 따라서 이 검사는 가정을 대신하지 않는다.
+ \item[(G2) C library.] \fastid{frexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}는 정확하고, \fastid{ldexp}는 correctly rounded(결과가 표현 가능하면 정확)이며, \fastid{nearbyint}는 현재 rounding mode(가장 가까운 정수, ties-to-even)를 따른다. C Annex F가 요구하는 동작이다.
+ \item[(G3) Error-free transformation.] TwoSum은 overflow가 없으면 정확하다(Knuth). TwoProd는 hardware FMA 판이든 Dekker 판이든 $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$에서 정확하다. 상한이 없으면 Dekker 판은 틀릴 수 있다. 예를 들어 $a=b=2^{512}-2^{485}$이면 $\fl(ab)$는 유한하지만 high part의 곱 $2^{1024}$가 overflow한다. 잘못된 software \fastid{fma}는 시작할 때 test vector로 걸러낸다.
+ \item[(G4) Certificate와 tail table.] (a) \emph{Tail table.} \repo{src/normal_tail_table.hpp}의 각 block에 저장된 값은 그 block의 모든 입력 $x$에서 $\RN(\Phi(x))$이다. (b) \emph{Certificate.} $H_{180}\setminus D=\varnothing$이다(Definition~\ref{def:hard}). 둘 다 MPFR의 directed rounding과 search source에 대한 외부 계약 아래의 계산 결과이다(\S\ref{sec:cert}). Soundness는 (a)만 쓴다.
+ \item[(G5) Analysis.] Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$의 Laplace continued fraction이 $t>0$에서 $R(t)$로 수렴하고 그 tail이 nonnegative라는 사실. 표준적인 사실이고 Lean model에서도 hypothesis(\fastid{MillsTails})이다. Series identity, convergent의 bracketing, 두 determinant identity는 이 문서에서 증명한다(Lemma~\ref{lem:seriesid}, \ref{lem:mills}).
+ \item[(G6) Code와 model의 대응.] 증명은 \repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}, \repo{src/normal_tail_table.hpp}의 소스를 한 줄씩 따른다. 컴파일된 binary가 소스의 의미대로 동작한다고 가정한다. 또 실행에 필요한 stack, heap, OS 자원(exception 객체와 message string, emutls 저장소, static 초기화 guard의 mutex와 condition variable)은 부족하지 않다고 가정한다. 자원 부족은 가정 밖이다.
+\end{description}
+
+그 밖에 쓰는 것은 finite computation뿐이다. Termination의 iteration bound와 최종 bound는 \repo{scripts/check_cr64_termination.py}가 정확한 유리수로 계산한다. Range lemma의 상수, 본문이 쓰는 $\Phi$ 값의 비교, termination script가 본문에서 가져오는 입력 상수는 \repo{scripts/check_cr64_range.py}가 정확한 유리수로 확인한다. $\kappa$는 termination script가 mpmath로 계산하지만, range script가 Lemma~\ref{lem:mills}의 convergent로 같은 값을 다시 얻는다. 예외는 constants의 radius이다. 이 값은 정상 build와 \fastid{MW_FORCE_EXACT_RENORM} build의 평가기가 출력한 binary64 값을 정확한 유리수로 읽은 것이고, $\rho_c=r/(C-r)$만 \fastid{Fraction}으로 계산한다. 따라서 이 값은 Lemma~\ref{lem:determinism}과, 그 두 build에서 (G1)--(G3), (G6)이 성립한다는 것에 기댄다(Lemma~\ref{lem:constants}, \S\ref{sec:computation}).
+
+\section{증명의 구조}
+
+\begin{enumerate}
+ \item \textbf{\ref{ch:rounding}장.} Binary64, $\RN$, rounding cell, gap function, \fastid{up}/\fastid{down}의 soundness.
+ \item \textbf{\ref{ch:model}--\ref{ch:renorm}장.} Termination 문서(\repo{docs/NORMAL_CR64_TERMINATION_KO.pdf})와 공유하는 기초이다. Radius rounding의 정량적 bound, ball, renormalization, exact sign을 다룬다. \ref{ch:model}장의 상수 $\theta,\lambda,\ldots$는 \ref{ch:ops}--\ref{ch:assembly}장에서 쓴다.
+ \item \textbf{\ref{ch:ballsound}장.} Ball 연산이 enclosure를 만든다는 것.
+ \item \textbf{\ref{ch:enclosure}장.} $\Phi$의 해석적 성질과 kernel(constants, exponential, series, continued fraction). 각 phase의 결과가 $\Phi(x)$를 담는다.
+ \item \textbf{\ref{ch:range}장.} Overflow가 없고(range condition) 모든 loop가 유한하다.
+ \item \textbf{\ref{ch:soundness}장.} Decision procedure, 특수 경우, tail table, soundness 정리.
+ \item \textbf{\ref{ch:cert}장.} Hard-case certificate, width가 작으면 midpoint가 없다는 것, termination 정리의 statement.
+ \item \textbf{\ref{ch:ops}--\ref{ch:assembly}장.} Termination의 정량 분석(공유). 한 accumulation의 오차, relative rule, kernel별 bound, 최종 bound와 termination 정리의 증명.
+ \item \textbf{\ref{ch:final}장.} 주 정리의 증명, finite computation, 가정과 한계. 부록~\ref{app:map}은 code와 lemma의 대응이다.
+\end{enumerate}
+
+Lean(\repo{formal/CdfProof/Cr64.lean})으로 검사한 사실은 해당 lemma의 증명 끝에 정리 이름을 적었다.
+
+%======================================================================
+\chapter{Binary64와 rounding cell}\label{ch:rounding}
+
+\section{Binary64와 RN}
+
+양의 binary64 수는 normal number $m2^q$($2^{52}\le m<2^{53}$, $-1074\le q\le971$, $m,q$는 정수)와 subnormal number $m2^{-1074}$($1\le m<2^{52}$)이다. $\F$는 이들과 그 음수, 0으로 이루어진다. $u=2^{-53}$으로 둔다. 양수 $y\in\F$에 대해 $\predf(y)$는 $y$보다 작은 $\F$의 원소 중 가장 큰 것(0일 수 있다), $\succf(y)$는 $y$보다 큰 원소 중 가장 작은 것이다. $0<y<1$이면 C의 \fastid{nextafter(y, 0.0)}과 \fastid{nextafter(y, 2.0)}이 각각 $\predf(y)$와 $\succf(y)\le1$을 준다(G2).
+
+\begin{definition}[RN, midpoint, rounding cell]\label{def:cell}
+Overflow 범위 밖의 실수 $w$에 대해 $\RN(w)$는 $\F$에서 $w$에 가장 가까운 원소이고, 그런 원소가 둘이면 significand가 짝수인 쪽이다. $\max\F$보다 작은 양수 $y\in\F$의 두 \emph{midpoint}는
+\[
+ \mu^-(y)=\frac{\predf(y)+y}2,\qquad \mu^+(y)=\frac{y+\succf(y)}2
+\]
+이고, 열린 구간 $(\mu^-(y),\mu^+(y))$를 $y$의 \emph{open rounding cell}이라 한다.
+\end{definition}
+
+\begin{lemma}[rounding cell]\label{lem:cell}
+\begin{enumerate}[label=(\alph*)]
+ \item $y\in\F$, $0<y<\max\F$이고 $\mu^-(y)<w<\mu^+(y)$이면 $\RN(w)=y$이다. Tie 규칙은 쓰이지 않는다.
+ \item $0\le w<2^{-1075}$이면 $\RN(w)=0$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $f\in\F$, $f\ne y$이면 $f\le\predf(y)$ 또는 $f\ge\succf(y)$이다. $f\le\predf(y)$인 경우를 보자. $w\le y$이면 $\abs{w-y}=y-w<y-\mu^-(y)=(y-\predf(y))/2<w-\predf(y)\le w-f$이다. $w>y$이면 $\abs{w-y}=w-y<w-\predf(y)\le w-f$이다. $f\ge\succf(y)$인 경우도 대칭이다. 따라서 $y$가 유일하게 가장 가까운 원소이다. (b) $\abs{w-0}<2^{-1075}<2^{-1074}-w$이고 $2^{-1074}$이 가장 작은 양수 원소이다. 음수 원소는 더 멀다. Lean: \fastid{decide_sound}가 (a)를 쓴다.
+\end{proof}
+
+\section{Gap function}
+
+\begin{definition}[gap]\label{def:gap}
+$F>0$에 대해 $g(F)=\max\bigl(2^{-1074},\,2^{\lfloor\log_2F\rfloor-52}\bigr)$로 둔다.
+\end{definition}
+
+$2^{-1022}\le F<1$이고 $2^q\le F<2^{q+1}$이면 $g(F)=2^{q-52}$는 그 binade에서 binary64 수의 간격, 즉 $\ulp(F)$이다. $F<2^{-1022}$이면 $\lfloor\log_2F\rfloor-52\le-1075$이므로 $g(F)=2^{-1074}$, 곧 subnormal 간격이다. 따라서 ``$F$가 모든 midpoint에서 $2^{-180}g(F)$보다 멀다''는 것은 ``$2^{-180}$ ulp보다 멀다''는 뜻이다. Lean에서는 \fastid{gap}이다.
+
+\section{Standard model과 radius rounding}
+
+(G1)에서 다음 \emph{standard model}이 나온다. $a,b\in\F$와 $\circ\in\{+,-,\times,\div\}$에 대해 정확한 결과 $w=a\circ b$가 overflow하지 않으면, 계산값 $\fl(w)=\RN(w)$는
+\[
+ \abs{\fl(w)-w}\le u\abs w+2^{-1075}
+\]
+을 만족한다. $w$가 normal 범위이면 absolute 항이 필요 없고, $+$와 $-$의 결과가 subnormal 범위이면 $\fl(w)=w$이다. $\sqrt{\ }$도 같다. Lean에서는 \fastid{StdRound}이다.
+
+Code는 radius 같은 nonnegative 양을 \fastid{up(v) = v + v*0x1p-48 + 0x1p-1070}으로 올리고, \fastid{down(v)}으로 내린다. \fastid{down}은 $d=$\fastid{v - v*0x1p-48 - 0x1p-1070}이 양수이면 $d$, 아니면 0이다. 둘 다 왼쪽부터 binary64로 계산한다.
+
+\begin{lemma}[radius의 upward rounding]\label{lem:upsound}
+$v\in\F$, $v\ge0$이고 $w\ge0$은 실수이다.
+\begin{enumerate}[label=(\alph*)]
+ \item $v=\fl(w)$(한 번의 rounding)이거나 $v\ge w$이면 $\up(v)\ge w$이다.
+ \item $v=\fl(w)$이거나 $v\le w$이면 $\down(v)\le w$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) 두 경우 모두 $v\ge(1-u)w-2^{-1075}$이다. Standard model로 $p=\fl(v2^{-48})\ge(1-u)v2^{-48}-2^{-1075}$이다. 덧셈 $s=\fl(v+p)$와 $t=\fl(s+2^{-1070})$은 nonnegative이고 absolute 항이 없으므로 $s\ge(1-u)(v+p)$, $t\ge(1-u)(s+2^{-1070})$이다. 차례로 넣으면
+\[
+ t\ \ge\ (1-u)^3\bigl(1+(1-u)2^{-48}\bigr)w-(1-u)^2\bigl(2+2^{-48}\bigr)2^{-1075}+(1-u)2^{-1070}
+\]
+이다. $w$의 계수는 $(1-u)^3(1+2^{-48}-2^{-101})\ge(1-3u)(1+2^{-48}-2^{-101})>1$이다($2^{-48}=32u$). 상수항은 $2^{-1075}\bigl(32(1-u)-(1-u)^2(2+2^{-48})\bigr)\ge2^{-1075}(31.9-2.01)>0$이다. 따라서 $\up(v)=t\ge w$이다.
+
+(b) $d\le0$이면 결과 0은 $w$ 이하이다. $d>0$이면 $s=\fl(v-p)$에서 $s-2^{-1070}>0$이고, $v\le(1+u)w+2^{-1075}$, $s\le(1+u)(v-p)$, $d\le(1+u)(s-2^{-1070})$이다. 차례로 넣으면
+\[
+ d\ \le\ (1+u)^3\bigl(1-(1-u)2^{-48}\bigr)w+\bigl((1+u)^3+(1+u)^2\bigr)2^{-1075}-(1+u)2^{-1070}
+\]
+이다. $w$의 계수는 $(1+u)^3(1-2^{-48}+2^{-101})\le(1+4u)(1-2^{-48}+2^{-101})<1$이고, 상수항 $2^{-1075}(1+u)\bigl((1+u)^2+(1+u)-32\bigr)$은 음수이므로 $d\le w$이다. Lean: \fastid{up_sound_binary64}, \fastid{down_sound_binary64}.
+\end{proof}
+
+%======================================================================
+% Chapters shared with docs/NORMAL_CR64_TERMINATION_KO.tex
+\input{cr64_proof/t2_model.tex}
+\input{cr64_proof/t3_renorm.tex}
+
+%======================================================================
+\chapter{Ball 연산의 soundness}\label{ch:ballsound}
+
+이 장은 \repo{src/multiword_ball.hpp}의 연산이 enclosure를 만든다는 것을 증명한다. Definition~\ref{def:ball}은 6-word로 썼지만 같은 정의를 $N\in\{2,3,6\}$에 쓴다. Ball $b$의 center를 $M(b)$ 또는 대문자($A$, $B$)로, radius를 $r_b$로 쓴다. $b$가 실수 $v$를 \emph{담는다}($v\in\langle b\rangle$)는 것은 $\abs{v-M(b)}\le r_b$라는 뜻이다. 또
+\[
+ \Mag(b)=\sum_i\abs{c_i}+r_b
+\]
+로 둔다. $\langle b\rangle$의 모든 원소는 절댓값이 $\Mag(b)$ 이하이다. Ball의 center는 $N$과 무관하게 well formed이다(\ref{ch:model}장). Lemma~\ref{lem:wellformed}의 계산은 component가 6개 이하이면 그대로 성립한다.
+
+\begin{definition}[range condition]\label{def:range}
+계산이 \emph{in range}라는 것은, 그 계산에서 ball 연산, kernel, decision procedure가 만들거나 읽는 모든 binary64 값이 유한하고 절댓값이 $2^{400}$ 미만이라는 뜻이다. 단, TwoProd 내부의 중간값(Dekker splitting의 \fastid{134217729.0 * a} 등)은 제외한다. 입력과 $\fl(ab)$가 $2^{400}$ 미만이면 이 값들은 $2^{428}$ 미만이라 overflow하지 않고, 정확성은 (G3)이 다룬다. \fastid{run_phase}가 진단용으로 계산하는 relative radius, allowed radius, slack은 제외한다. 이 값들은 $\pm\infty$일 수 있지만 반환값에 영향을 주지 않는다.
+\end{definition}
+
+이 장과 다음 장은 range condition을 가정한다. 그것이 실제로 성립한다는 것은 \ref{ch:range}장에서 증명한다. Range condition 아래에서는 overflow가 없으므로 standard model이 모든 연산에 쓰이고, TwoSum은 정확하며, TwoProd는 $\abs{\fl(ab)}\ge2^{-960}$이면 정확하다(G3). Renormalization에 들어가는 배열은 길이가 176 이하이고, 크기가 40 이상이며, 절댓값의 합이 $2^{1000}$ 미만이다. 따라서 Lemma~\ref{lem:renorm}과 Lemma~\ref{lem:sign}이 쓰인다.
+
+\section{절댓값의 bound}
+
+\begin{lemma}[abs\_upper와 abs\_lower]\label{lem:abssound}
+모든 $v\in\langle b\rangle$에 대해 $\mathrm{abs\_lower}(b)\le\abs v\le\Mag(b)\le\mathrm{abs\_upper}(b)$이다. $\mathrm{abs\_lower}(b)>0$이면 $\mathrm{abs\_lower}(b)\le\abs{M(b)}-r_b$이다.
+\end{lemma}
+\begin{proof}
+\fastid{abs_upper}는 $s\leftarrow\up(\fl(s+\abs{c_i}))$를 $i=0,\dots,N-1$에 하고 $\up(\fl(s+r_b))$를 반환한다. Lemma~\ref{lem:upsound}(a)로 매 단계의 $s$는 정확한 부분합 이상이다. 따라서 결과는 $\Mag(b)\ge\abs{M(b)}+r_b\ge\abs v$ 이상이다. \fastid{abs_lower}는 같은 방법으로 $s'\ge\sum_{i\ge1}\abs{c_i}+r_b$를 만들고, $\ell=\down(\abs{c_0})\le\abs{c_0}$을 계산한다. $\ell>s'$이면 반환값 $\down(\fl(\ell-s'))$는
+\[
+ \ell-s'\ \le\ \abs{c_0}-\sum_{i\ge1}\abs{c_i}-r_b\ \le\ \abs{M(b)}-r_b\ \le\ \abs v
+\]
+이하이다(Lemma~\ref{lem:upsound}(b)). 아니면 0을 반환한다. Lean: \fastid{abs_upper_sound}, \fastid{abs_lower_sound}.
+\end{proof}
+
+\section{Accumulator}
+
+\begin{lemma}[accumulator]\label{lem:accsound}
+\fastid{Acc<N>}에 \fastid{add(x)}와 \fastid{add_prod(a,b)}로 넣은 항의 정확한 합(곱은 정확한 곱 $ab$로 센다)을 $T$라 하고, \fastid{finish(e)}가 반환한 ball을 $o$라 하자. $\abs{v-T}\le e$인 모든 실수 $v$는 $\langle o\rangle$에 속한다.
+\end{lemma}
+\begin{proof}
+배열에 있는 값의 정확한 합을 $S_{\mathrm{arr}}$, 배열에 넣지 않은 곱의 합을 $S_{\mathrm{small}}$이라 하자. 매 순간 $S_{\mathrm{arr}}+S_{\mathrm{small}}=T$이고 $\mathrm{err}\ge\abs{S_{\mathrm{small}}}$임을 보인다.
+\begin{itemize}
+ \item \fastid{add(x)}. $x=0$이면 아무것도 하지 않는다. 배열이 가득 차면 renormalization을 한다. 이때 합은 변하지 않고 길이는 40 이하가 된다(Lemma~\ref{lem:renorm}). 그다음 $x$를 넣는다.
+ \item \fastid{add_prod(a,b)}. $p=\fl(ab)$이다. $p=0$이고 $a=0$ 또는 $b=0$이면 $ab=0$이다. $\abs p<2^{-960}$이면 $\abs p=\fl(\abs{ab})$이므로 $\up(\abs p)\ge\abs{ab}$이고, $\mathrm{err}\leftarrow\up(\fl(\mathrm{err}+\up(\abs p)))$는 $\mathrm{err}+\abs{ab}$ 이상이다(Lemma~\ref{lem:upsound}). 그 밖에는 $\abs{\fl(ab)}\ge2^{-960}$이므로 TwoProd가 정확하여 $ab=s+e$이고, 두 항을 넣는다.
+\end{itemize}
+\fastid{finish(e)}는 renormalization으로 합이 $S_{\mathrm{arr}}$인 목록 $v_0,\dots,v_{k-1}$을 만들고, 앞의 $N$개를 center $M$으로 둔다. \fastid{dropped}는 $\sum_{i\ge N}\abs{v_i}\ge\abs{S_{\mathrm{arr}}-M}$의 up chain이고, radius는 $\up(\fl(\up(\fl(e+\mathrm{err}))+\mathrm{dropped}))\ge e+\mathrm{err}+\sum_{i\ge N}\abs{v_i}$이다. 따라서 $\abs{v-T}\le e$이면
+\[
+ \abs{v-M}\le\abs{v-T}+\abs{T-S_{\mathrm{arr}}}+\abs{S_{\mathrm{arr}}-M}\le e+\mathrm{err}+\sum_{i\ge N}\abs{v_i}\le r_o
+\]
+이다. Lean: \fastid{renorm_pass_sum}, \fastid{truncate_sound}.
+\end{proof}
+
+\section{기본 연산}
+
+\begin{lemma}[기본 연산]\label{lem:opsound}
+$v_a\in\langle a\rangle$, $v_b\in\langle b\rangle$, $d,s,t\in\F$, $k\in\Z$이면 다음이 성립한다.
+\[
+\begin{gathered}
+ v_a\pm v_b\in\langle\mathrm{add}(a,b)\rangle,\ \langle\mathrm{sub}(a,b)\rangle,\qquad -v_a\in\langle\mathrm{neg}(a)\rangle,\qquad v_av_b\in\langle\mathrm{mul}(a,b)\rangle,\\
+ dv_a\in\langle\mathrm{mul\_d}(a,d)\rangle,\qquad sv_a+tv_b\in\langle\mathrm{lin2}(a,s,b,t)\rangle,\qquad 2^kv_a\in\langle\mathrm{scale2}(a,k)\rangle.
+\end{gathered}
+\]
+\end{lemma}
+\begin{proof}
+\fastid{neg}는 component의 sign만 바꾼다. \fastid{sub(a,b)}는 \fastid{add(a,neg(b))}이다. \fastid{add}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}는 center의 정확한 결과 $T$를 accumulator에 모은 뒤 \fastid{finish(e)}를 부른다. 따라서 Lemma~\ref{lem:accsound}에 따라 $\abs{\mathrm{op}(v_a,v_b)-T}\le e$만 보이면 된다. 아래에서 $e$의 각 \fastid{up}은 한 번의 rounding 뒤에 오거나 이미 upper bound인 값에 쓰이므로, Lemma~\ref{lem:upsound}(a)에 따라 $e$는 해당하는 정확한 식 이상이다.
+\begin{itemize}
+ \item \fastid{add}: $T=A+B$이고 $\abs{(v_a+v_b)-T}\le r_a+r_b\le\up(\fl(r_a+r_b))=e$이다.
+ \item \fastid{mul}: 모든 component 곱 $a_ib_j$를 넣으므로 $T=AB$이다. $v_av_b-AB=A(v_b-B)+B(v_a-A)+(v_a-A)(v_b-B)$에서 $\abs{v_av_b-AB}\le\abs Ar_b+\abs Br_a+r_ar_b$이다. Code의 $\mathrm{mid}_a$는 $\sum\abs{a_i}\ge\abs A$의 up chain이고 $e=\up(\up(\up(\mathrm{mid}_ar_b)+\up(\mathrm{mid}_br_a))+\up(r_ar_b))$는 이 bound 이상이다. Lean: \fastid{inBall_mul}.
+ \item \fastid{mul_d}: $T=dA$이고 $e=\up(\fl(r_a\abs d))\ge\abs d\,r_a$이다. \fastid{lin2}: $T=sA+tB$이고 $e\ge\abs s\,r_a+\abs t\,r_b$이다.
+ \item \fastid{scale2}: $o.c_i=\mathrm{ldexp}(c_i,k)=\RN(2^kc_i)$이다(G2). Range condition 아래에서 $o.c_i\ne2^kc_i$인 경우는 $k<0$이고 결과가 subnormal 범위로 rounding된 경우뿐이다. 그때 $\abs{o.c_i-2^kc_i}\le2^{-1075}$이다. 또 $2^{-k}o.c_i$는 정확히 계산되어 $c_i$와 다르므로 code의 검사 \fastid{ldexp(o.c[i], -k) != c[i]}가 그 경우를 찾고 \fastid{extra}에 $2^{-1074}$을 더한다. Radius $\up(\fl(\up(\mathrm{ldexp}(r_a,k))+\mathrm{extra}))$는 $2^kr_a+\sum_i\abs{o.c_i-2^kc_i}$ 이상이다.
+\end{itemize}
+\end{proof}
+
+\section{Long division}
+
+\begin{lemma}[long division]\label{lem:divsound}
+$d\in\F$, $d\ge1$이면 모든 $v\in\langle a\rangle$에 대해 $v/d\in\langle\mathrm{div\_d}(a,d)\rangle$이다.
+\end{lemma}
+\begin{proof}
+Remainder 배열은 $a$의 0 아닌 component로 시작하므로 처음에는 정확한 합이 $A$이다. Accumulator에 넣은 몫의 합을 $Q_s$, remainder 배열의 정확한 합을 $\mathrm{Rem}$이라 하면 $A=dQ_s+\mathrm{Rem}$이 계속 성립한다. 매 step에서 remainder를 renormalization하고(합은 변하지 않는다), 비었으면 멈춘다. $q=\fl(\mathrm{rem}_0/d)$에서 $\abs q<2^{-900}$이면 멈춘다. 아니면 $q$를 accumulator에 넣는다. $\abs q\ge2^{-900}$이고 $d\ge1$이므로 $\abs{\fl(qd)}\ge2^{-900}$이고, TwoProd$(q,d)=(s,e)$는 정확하다. $-s,-e$를 remainder에 넣으면 합은 $\mathrm{Rem}-qd$가 된다. 배열 크기 $3N+4+40$은 renormalization 뒤의 길이 40에 2를 더한 것을 담는다.
+
+끝에서 \fastid{rest}는 $\sum\abs{\mathrm{rem}_i}\ge\abs{\mathrm{Rem}}$의 up chain이고, \fastid{finish}에 넘기는 $e=\up(\fl(\up(\fl(\mathrm{rest}/d))+\up(\fl(r_a/d))))$는 $(\abs{\mathrm{Rem}}+r_a)/d$ 이상이다. Accumulator의 정확한 합은 $Q_s$이고 $v\in\langle a\rangle$이면
+\[
+ \Bigl|\frac vd-Q_s\Bigr|=\frac{\abs{(v-A)+\mathrm{Rem}}}d\le\frac{r_a+\abs{\mathrm{Rem}}}d\le e
+\]
+이므로 Lemma~\ref{lem:accsound}이 결론을 준다. Lean: \fastid{divRem_invariant}, \fastid{inBall_div_const}.
+\end{proof}
+
+\section{Hull, reciprocal, inverse square root}
+
+\begin{lemma}[hull]\label{lem:hullsound}
+$f_a\in\langle a\rangle$, $f_b\in\langle b\rangle$이면 $f_a$와 $f_b$ 사이의 모든 실수 $w$는 $\langle\mathrm{hull}(a,b)\rangle$에 속한다.
+\end{lemma}
+\begin{proof}
+$a_0,b_0$은 radius를 0으로 둔 ball이다. Lemma~\ref{lem:opsound}로 $\mathrm{mid}=\mathrm{scale2}(\mathrm{add}(a_0,b_0),-1)$은 $(A+B)/2$를 담는다. 즉 $\abs{M-(A+B)/2}\le r_{\mathrm{mid}}$이다. $\mathrm{sub}(a_0,b_0)$은 $A-B$를 담으므로 \fastid{abs_upper}는 $\abs{A-B}$ 이상이고, $\mathrm{half\_gap}=\up(\fl(\mathrm{abs\_upper}\cdot0.5))\ge\abs{A-B}/2$이다. 출력 radius $\up(\fl(\up(\fl(r_{\mathrm{mid}}+\mathrm{half\_gap}))+\max(r_a,r_b)))$는 $r_{\mathrm{mid}}+\abs{A-B}/2+\max(r_a,r_b)$ 이상이다. $A\le B$라 하면 $w\ge\min(f_a,f_b)\ge A-\max(r_a,r_b)$, $w\le B+\max(r_a,r_b)$이므로 $\abs{w-(A+B)/2}\le\abs{A-B}/2+\max(r_a,r_b)$이다. $A>B$도 같다. Lean: \fastid{inBall_hull}.
+\end{proof}
+
+\begin{lemma}[Newton reciprocal]\label{lem:invsound}
+\fastid{inv(b)}는 exception을 던지거나, 모든 $v\in\langle b\rangle$에 대해 $1/v$를 담는 ball을 반환한다. 따라서 \fastid{div(a,b)}$=$\fastid{mul(a,inv(b))}는 $v_a/v_b$를 담는다.
+\end{lemma}
+\begin{proof}
+$\mathrm{lb}=\mathrm{abs\_lower}(b)>0$이 아니면 exception이다. 따라서 모든 $v\in\langle b\rangle$은 $\abs v\ge\mathrm{lb}>0$이다(Lemma~\ref{lem:abssound}). Newton loop는 radius 0인 center $B$에서 ball $y$(radius 0)를 만든다. 그 center $Y$가 어떤 값이든 다음 논증이 성립한다. $e=\mathrm{sub}(1,\mathrm{mul}(\mathrm{mid},y))$는 $1-BY$를 담으므로 $\epsilon=\mathrm{abs\_upper}(e)\ge\abs{1-BY}$이고, $\epsilon<1/2$가 아니면 exception이다. $r_1=\up(\fl(\up(\fl(\mathrm{abs\_upper}(y)\epsilon))/\down(\fl(1-\epsilon))))$는 $\abs Y\epsilon/(1-\epsilon)$ 이상이다. 여기서 $\down(\fl(1-\epsilon))\le1-\epsilon$이고 양수이다. $r_b=0$이면 $\langle b\rangle=\{B\}$이고 $r_2=0$이다. 이 경우 \fastid{mid}는 $b$와 같으므로 $\ell_B:=\mathrm{abs\_lower}(\mathrm{mid})=\mathrm{lb}>0$이고, $B\in\langle b\rangle$이므로 Lemma~\ref{lem:abssound}로 $\ell_B\le\abs B$이다. 아래 \fastid{inBall_inv}의 둘째 항은 0이다. 아니면 $r_b>0$이다. Range condition에 따라 $r_2$는 유한하므로 $\down(\fl(\ell_B\,\mathrm{lb}))>0$이다(0이면 $r_b/0=+\infty$이다). 따라서 $\ell_B=\mathrm{abs\_lower}(\mathrm{mid})>0$이고, Lemma~\ref{lem:abssound}를 radius 0인 \fastid{mid}에 쓰면 $\ell_B\le\abs B$이다. Lemma~\ref{lem:upsound}(b)로 $\down(\fl(\ell_B\,\mathrm{lb}))\le\ell_B\,\mathrm{lb}$이므로 $r_2=\up(\fl(r_b/\down(\fl(\ell_B\,\mathrm{lb}))))\ge r_b/(\ell_B\,\mathrm{lb})$이다. Radius $\up(\fl(r_1+r_2))$에 대해 Lean \fastid{inBall_inv}는
+\[
+ \Bigl|\frac1v-Y\Bigr|\le\frac{\abs Y\epsilon}{1-\epsilon}+\frac{r_b}{\ell_B\,\mathrm{lb}}\qquad(v\in\langle b\rangle)
+\]
+를 준다($1/B-Y=YE/(1-E)$, $E=1-BY$와 $\abs{1/v-1/B}=\abs{v-B}/(\abs v\abs B)$에서 나온다).
+\end{proof}
+
+\begin{lemma}[inverse square root]\label{lem:invsqrtsound}
+\fastid{inv_sqrt(v)}는 exception을 던지거나 ball을 반환한다. 반환한 ball의 center $Z$가 양수이면 그 ball은 모든 $w\in\langle v\rangle$에 대해 $1/\sqrt w$를 담는다. Code는 $Z>0$을 검사하지 않으므로 이 조건은 쓰는 곳에서 따로 보인다(Lemma~\ref{lem:constsound}).
+\end{lemma}
+\begin{proof}
+$\mathrm{abs\_lower}(v)>0$이고 $v.c_0>0$이 아니면 exception이므로 $\langle v\rangle$의 원소는 모두 양수이다. Loop 뒤의 $z$는 radius 0이다. $\mathrm{sub}(1,\mathrm{mul}(v,\mathrm{mul}(z,z)))$는 모든 $w\in\langle v\rangle$에 대해 $1-wZ^2$을 담으므로 $\epsilon=\mathrm{abs\_upper}(\cdots)\ge\abs{1-wZ^2}$이다. $\epsilon<1/2$가 아니면 exception이다. Radius $\up(\fl(\up(\fl(\mathrm{abs\_upper}(z)\epsilon))/\down(\fl(1-\epsilon))))\ge Z\epsilon/(1-\epsilon)$이고, Lean \fastid{inBall_inv_sqrt}는 $Z>0$, $\abs{1-wZ^2}\le\epsilon<1$에서 $\abs{1/\sqrt w-Z}\le Z\epsilon/(1-\epsilon)$을 준다.
+\end{proof}
+
+정확한 합의 sign은 Lemma~\ref{lem:sign}이 준다. 이 장의 lemma들은 ``exception이 없으면 결과 ball이 참값을 담는다''는 꼴이다. Exception은 값을 내지 않으므로 soundness를 해치지 않는다.
+
+%======================================================================
+\chapter{\texorpdfstring{$\Phi$}{Phi}의 enclosure}\label{ch:enclosure}
+
+\section{해석학 사실}
+
+\begin{lemma}[series identity]\label{lem:seriesid}
+$a\ge0$에 대해 $t_n(a)=a^{2n+1}/(2n+1)!!$, $S(a)=\sum_{n\ge0}t_n(a)$로 두면 $\Phi(a)=\tfrac12+\phi(a)S(a)$이다. 따라서 $x\in\R$, $a=\abs x$이면 $\Phi(x)=\tfrac12+\sgn(x)\,\phi(a)S(a)$이다.
+\end{lemma}
+\begin{proof}
+$t_{n+1}/t_n=a^2/(2n+3)\to0$이므로 급수는 모든 $a$에서 수렴하고 항별로 미분할 수 있다. $(2n+1)/(2n+1)!!=1/(2n-1)!!$($(-1)!!=1$)이므로
+\[
+ S'(a)=\sum_{n\ge0}\frac{a^{2n}}{(2n-1)!!}=1+\sum_{m\ge1}\frac{a^{2m}}{(2m-1)!!}=1+aS(a)
+\]
+이다. $\phi'(a)=-a\phi(a)$와 합치면 $(\phi S)'=-a\phi S+\phi(1+aS)=\phi$이다. $\phi(0)S(0)=0$, $\Phi(0)=\tfrac12$이므로 $\phi(a)S(a)=\int_0^a\phi=\Phi(a)-\tfrac12$이다. $x<0$이면 대칭성 $\Phi(-a)=1-\Phi(a)$를 쓴다.
+\end{proof}
+
+\begin{lemma}[series의 tail]\label{lem:seriestail}
+$a\ge0$, $n\ge0$이고 $a^2\le\alpha$, $2\alpha\le2n+5$, $\tau\ge t_n(a)$이면
+\[
+ 0\le S(a)-\sum_{k\le n}t_k(a)\le\frac{2\tau\alpha}{2n+3}
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$k\ge n+1$이면 $t_{k+1}/t_k=a^2/(2k+3)\le\alpha/(2n+5)\le\tfrac12$이므로 tail은 $t_{n+1}(1+\tfrac12+\tfrac14+\cdots)=2t_{n+1}$ 이하이다. $t_{n+1}=t_na^2/(2n+3)\le\tau\alpha/(2n+3)$이다. Lean: \fastid{tail_le_two}, \fastid{phiTerm_geometric}, \fastid{series_enclosure}.
+\end{proof}
+
+\begin{lemma}[Mills ratio의 continued fraction]\label{lem:mills}
+$t>0$이고 $R(t)=(1-\Phi(t))/\phi(t)$이다. $P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$, $a_1=1$, $a_i=i-1$($i\ge2$)에서
+\[
+ P_i=tP_{i-1}+a_iP_{i-2},\qquad Q_i=tQ_{i-1}+a_iQ_{i-2}
+\]
+로 두고 $f_i=P_i/Q_i$라 하자. 그러면 $i\ge0$에서 $Q_i>0$, $0\le P_i\le Q_i/t$이고, $i\ge1$에서 $R(t)$는 $f_{i-1}$과 $f_i$ 사이에 있다. 또 $P_iQ_{i-1}-P_{i-1}Q_i=(-1)^{i-1}a_1\cdots a_i$이고, $i\ge2$에서 $P_iQ_{i-2}-P_{i-2}Q_i=(-1)^ita_1\cdots a_{i-1}$이다. 따라서 $i\ge1$에서 $f_i\in[f_2,f_1]=[t/(t^2+1),\,1/t]$이다.
+\end{lemma}
+\begin{proof}
+(G5)에 따라 $R(t)=1/(t+1/(t+2/(t+3/(t+\cdots))))$이고, tail $\rho_i\ge0$은 $\rho_0=R(t)$, $\rho_{i-1}=a_i/(t+\rho_i)$를 만족한다. 귀납으로 $i\ge0$에서
+\[
+ R(t)=\frac{P_i+\rho_iP_{i-1}}{Q_i+\rho_iQ_{i-1}}
+\]
+이다. $i=0$이면 $\rho_0P_{-1}/Q_0=\rho_0$이다. $i-1$에서 $i$로 갈 때는 $\rho_{i-1}=a_i/(t+\rho_i)$를 넣고 분자와 분모에 $t+\rho_i$를 곱하면 $(tP_{i-1}+a_iP_{i-2}+\rho_iP_{i-1})/(\cdots)$가 된다. $Q_0=1$, $Q_1=t$이고 계수가 양수이므로 $i\ge0$에서 $Q_i>0$이다. $i\ge1$이면 $Q_{i-1}>0$이고 $R(t)$는 $f_i$와 $f_{i-1}$의 mediant이므로 둘 사이에 있다. Determinant $D_i=P_iQ_{i-1}-P_{i-1}Q_i$는 점화식으로 $D_i=-a_iD_{i-1}$이고 $D_0=-1$이다. 점화식을 넣으면 $P_iQ_{i-2}-P_{i-2}Q_i=t(P_{i-1}Q_{i-2}-P_{i-2}Q_{i-1})=tD_{i-1}=(-1)^ita_1\cdots a_{i-1}$이다. $Q_iQ_{i-2}>0$으로 나누면 $f_i-f_{i-2}$의 sign이 $(-1)^i$이므로 odd convergent $f_1,f_3,\dots$는 감소하고 even convergent $f_2,f_4,\dots$는 증가한다. 또 $f_i-f_{i-1}=D_i/(Q_iQ_{i-1})$의 sign은 $(-1)^{i-1}$이므로 연속한 두 convergent 중 index가 odd인 쪽이 크다. Bracketing에 따라 $R(t)$는 그 사이에 있으므로 even convergent는 $R(t)$ 이하이고 odd convergent는 $R(t)$ 이상이다. 따라서 모든 $f_i$($i\ge1$)는 $[f_2,f_1]$에 있다. $tP_i\le Q_i$는 $i=0,1,2$에서 직접 확인되고($0\le1$, $t\le t$, $t^2\le t^2+1$), $i\ge3$에서는 $tP_i=t(tP_{i-1})+a_i(tP_{i-2})\le Q_i$이다. Lean: \fastid{mediant_between}, \fastid{mills_bracket}.
+\end{proof}
+
+\section{Constants}
+
+\begin{lemma}[constants]\label{lem:constsound}
+$N\in\{2,3,6\}$에 대해 \fastid{make_constants<N>()}가 반환하는 두 ball은 각각 $\ln2$와 $1/\sqrt{2\pi}$를 담는다.
+\end{lemma}
+\begin{proof}
+\fastid{arctan_inverse(m, sgn)}($m\in\{3,5,239\}$)은 $T_k=m^{-(2k+1)}/(2k+1)$에 대해 sgn$=+1$이면 $\operatorname{atanh}(1/m)=\sum_kT_k$, sgn$=-1$이면 $\arctan(1/m)=\sum_k(-1)^kT_k$를 담는 ball을 반환한다. $m^2\in\{9,25,57121\}$은 정확하다. Lemma~\ref{lem:divsound}와 Lemma~\ref{lem:opsound}로 \fastid{power}는 $m^{-(2k+1)}$, \fastid{term}은 $T_k$, \fastid{sum}은 부분합을 담는다. Tail은 atanh에서 $\sum_{j>k}T_j\le T_{k+1}/(1-m^{-2})\le2T_{k+1}$이고, arctan에서는 절댓값이 감소하는 alternating series이므로 $T_{k+1}$ 이하이다. $\mathrm{next}=\up(\fl(\up(\fl(\mathrm{abs\_upper}(\mathrm{power})/m^2))/(2k+3)))\ge m^{-(2k+3)}/(2k+3)=T_{k+1}$이므로 radius에 $2\,\mathrm{next}$를 더한 \fastid{sum}은 극한을 담는다.
+
+$\ln2=2\operatorname{atanh}(1/3)$이므로 \fastid{scale2(·,1)}이 $\ln2$를 담는다. Machin의 공식 $\pi=16\arctan(1/5)-4\arctan(1/239)$로 \fastid{pi}가 $\pi$를, \fastid{scale2(pi,1)}이 $2\pi$를 담는다. Lean: \fastid{log_two_hasSum}, \fastid{log_two_tail}, \fastid{pi_machin}, \fastid{arctan_tail}.
+
+마지막으로 \fastid{inv_sqrt}에 Lemma~\ref{lem:invsqrtsound}를 쓰려면 반환된 center $Z$가 양수여야 한다. $2\pi$ ball을 $v$, 그 leading component를 $c_0$, center를 $V$, radius를 $r_v$라 하자. \fastid{inv_sqrt}는 $\mathrm{abs\_lower}(v)>0$과 $c_0>0$을 검사하므로(아니면 exception) Lemma~\ref{lem:abssound}로 $r_v<\abs V$이다. $2\pi\in\langle v\rangle$이므로 $\abs{2\pi-V}\le r_v<\abs V$이고, 이것은 $V>\pi$일 때만 가능하다($V<0$이면 $\abs{2\pi-V}>\abs V$이고, $0<V\le\pi$이면 $2\pi-V\ge V$이다). Lemma~\ref{lem:wellformed}의 $\abs{c_0-V}\le2^{-52}(1+2^{-50})V+2^{-1068}$에서 $c_0>3$이고 $V\le(1+2^{-51})c_0$이다. 시작값 $Z_0=\fl(1/\fl(\sqrt{c_0}))>0$은 $c_0Z_0^2\le(1+u)^2/(1-u)^2$를 만족하므로 $VZ_0^2\le(1+2^{-51})(1+u)^2/(1-u)^2\le1+2^{-48}$이다. Loop의 한 step은 $z\leftarrow\mathrm{add}(z,\mathrm{scale2}(\mathrm{mul}(z,e),-1))$, $e=\mathrm{sub}(1,\mathrm{mul}(\mathrm{mid},\mathrm{mul}(z,z)))$이고 radius를 0으로 둔다. 정확히 계산하면 이것은 $Z\mapsto g(Z)=Z(3-VZ^2)/2$이다. $Z>0$, $VZ^2\le2$이면 $Z/2\le g(Z)\le1/\sqrt V$이므로 $Vg(Z)^2\le1$이다($Z>0$에서 $g$의 최댓값은 $Z=1/\sqrt V$에서의 $1/\sqrt V$이다). Lemma~\ref{lem:range}의 (1)은 이 lemma를 쓰기 전에 $2\pi$ ball의 $\Mag(v)\le7$을 얻는다. 거기서 iteration 수의 상한 106/73/22는 (C2)와 Lemma~\ref{lem:wellformed}로 \fastid{sum}의 leading component를 아래로, (C1)과 Lemma~\ref{lem:chain}으로 \fastid{abs_upper(term)}을 위로 bound해서 얻는다. $\Mag$의 bound는 그 iteration 수와 (C1), Lemma~\ref{lem:updown}, \fastid{scale2}의 bound에서 나온다. Lemma~\ref{lem:updown}, \ref{lem:chain}, \ref{lem:wellformed}, \ref{lem:crude}는 이 lemma를 쓰지 않으므로 이 bound는 이 lemma에 의존하지 않는다. 따라서 $c_0,V\le\Mag(v)\le7$이고 $Z_0\ge(1-u)^2/\sqrt7>0.37$이다. Loop는 3 step 이하이다(\fastid{bits}$=50,100,200$). 귀납 가정을 $VZ_j^2\le1+2^{-48}$, $Z_j\ge0.37\cdot0.49^j$로 둔다. $V>\pi$이므로 $Z_j<0.57$이다. $z$의 radius는 0이므로 Lemma~\ref{lem:wellformed}로 $\Mag(z)\le(1+2^{-50})Z_j+2^{-1067}<0.58$이고, $\Mag(\mathrm{mid})\le\Mag(v)\le7$이다. (C1)과 \fastid{scale2}의 bound를 차례로 쓰면 \fastid{mul(z,z)}, $\mathrm{mid}$와의 \fastid{mul}, \fastid{sub}, \fastid{mul(z,e)}, \fastid{add}의 $\mathrm{Op}^+$는 각각 $0.34$, $2.39$, $3.4$, $2$, $1.6$ 이하이다. 따라서 각 연산의 입력의 $\Mag$와 $\mathrm{Op}^+$는 7 이하이고 Lemma~\ref{lem:crude}가 쓰인다. $s=VZ_j^2$, $\delta=2^{-100}$이라 하자. (C2)로 $\mathrm{mul}(\mathrm{mid},\mathrm{mul}(z,z))$의 center $A_2$는 $\abs{A_2-s}\le(2+\delta)\delta s+9\cdot2^{-880}$을, \fastid{sub}의 center $E$는 $\abs{E-(1-s)}\le(2+2^{-46})\delta+2^{-875}$를 만족한다. $1-s$의 cancellation 때문에 $E$의 relative error는 클 수 있지만, 이 absolute error는 $Z_j/2$배로만 결과에 들어간다. \fastid{mul(z,e)}, \fastid{scale2}의 오차 $6\cdot2^{-1075}$, \fastid{add}를 더하면 $\abs{Z_{j+1}-g(Z_j)}\le3.01\,\delta Z_j+2^{-870}$이다. $j\le2$에서 $g(Z_j)\ge Z_j/2\ge2^{-6}$이므로 relative error는 $6.03\,\delta<2^{-97}$ 이하이다. 따라서 $Z_{j+1}\ge0.49Z_j$, $VZ_{j+1}^2\le(1+2^{-97})^2\le1+2^{-95}$이고 귀납 가정이 유지된다. 그러므로 반환된 center는 양수이다. 실제 값은 $0.3989\ldots$이다(\S\ref{sec:computation}).
+\end{proof}
+
+\section{Exponential}
+
+\begin{lemma}[exponential]\label{lem:expsound}
+$y$가 radius 0인 ball이고 center가 $0\le Y<800$이면, \fastid{exp_neg(y, k)}는 exception을 던지거나 $2^ke^{-Y}$를 담는 ball $E$를 반환한다. 여기서 $k$는 code가 정한 정수이다.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:wellformed}로 $\abs{y.c_0-Y}\le2^{-51}Y+2^{-1068}$이므로 $\fl(y.c_0\cdot1.4426950408889634)$는 $-2^{-1060}$ 이상 $1154.2$ 이하이다. 따라서 $kd=\mathrm{nearbyint}(\cdots)$는 0 이상 1154 이하의 정수이고, \fastid{static_cast<int>}는 그 값을 그대로 $k$로 준다. 아래 논증은 어떤 정수 $k$에서도 성립한다. $\varrho=Y-k\ln2$라 하자. Lemma~\ref{lem:constsound}와 Lemma~\ref{lem:opsound}로 $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,k))$는 $\varrho$를 담고, $u=\mathrm{scale2}(\mathrm{neg}(r),-8)$은 $u^*=-\varrho/256$을 담는다. $\mathrm{ub}=\mathrm{abs\_upper}(u)$는 $\langle u\rangle$의 모든 원소의 절댓값 이상이다. $\mathrm{ub}\le1/4$가 아니면 exception이다.
+
+\emph{Taylor 차수.} $\mathrm{term}_0=1$, $\mathrm{next}_M=\up(\fl(\up(\fl(\mathrm{term}_M\mathrm{ub}))/(M+1)))$, $\mathrm{term}_{M+1}=\mathrm{next}_M$이다. 귀납으로 $\mathrm{next}_M\ge\mathrm{ub}^{M+1}/(M+1)!$이다. Loop는 어떤 $M$에서 멈춘다(Lemma~\ref{lem:range}).
+
+\emph{Horner.} $h_{M+1}(z)=1$, $h_n(z)=1+zh_{n+1}(z)/n$으로 두면 $h_1(z)=\sum_{j=0}^Mz^j/j!$이다(Lean \fastid{hornerExp_eq}, \fastid{hornerExp_taylor}). Code의 $e_{M+1}=1$, $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$에 대해 귀납으로 $e_n$은 모든 $z\in\langle u\rangle$에서 $h_n(z)$를 담는다(Lemma~\ref{lem:opsound}, \ref{lem:divsound}).
+
+\emph{Tail과 squaring.} $\abs z\le\mathrm{ub}\le1/4$이면 $\abs{e^z-h_1(z)}\le2\abs z^{M+1}/(M+1)!\le2\,\mathrm{next}_M$이다(Lean \fastid{exp_taylor_two}). Radius에 $2\,\mathrm{next}_M$을 더하면 $e_1$은 $e^z$를 담는다. 8번의 \fastid{mul(e,e)}는 $e^{256z}$를 담는다. $z=u^*$이면 $e^{256u^*}=e^{-\varrho}=2^ke^{-Y}$이다(Lean \fastid{exp_range_reduction}).
+\end{proof}
+
+\section{Series와 continued fraction}
+
+$a=\abs x>2^{-55}$이면 $(s,e)=\mathrm{TwoProd}(a,a)$는 정확하다($a^2>2^{-110}$). $a$는 $2^{-107}$의 배수이므로 $s$와 $e$는 0이거나 절댓값이 $2^{-214}$ 이상이고, 둘을 반으로 나누는 것도 정확하다. 따라서 \fastid{half_square(a)}는 radius 0으로 정확히 $a^2/2$를 나타내고, series의 \fastid{a2}는 정확히 $a^2$를 나타낸다. $a<38.25$이면 $a^2/2<800$이므로 \fastid{exp_neg(half_square(a), k)}에 Lemma~\ref{lem:expsound}를 쓸 수 있다.
+
+\begin{lemma}[series path]\label{lem:seriessound}
+$2^{-55}<\abs x<38.25$이면 \fastid{phi_series<N>(x)}는 exception을 던지거나 $\Phi(x)$를 담는 ball $m$과 $K=0$을 반환한다.
+\end{lemma}
+\begin{proof}
+$a=\abs x$, $t_n=t_n(a)$라 하자. $\mathrm{term}_0=\mathrm{ball}(a)$는 $t_0=a$를 담는다. $\mathrm{term}_n=\mathrm{div\_d}(\mathrm{mul}(\mathrm{term}_{n-1},a2),2n+1)$은 $t_{n-1}a^2/(2n+1)=t_n$을 담고, $\mathrm{sum}_n$은 $\sum_{k\le n}t_k$를 담는다. $\mathrm{a2u}=\up(\fl(s+\abs e))\ge a^2$이다. Loop가 멈출 때 $2n+5\ge2\,\mathrm{a2u}$이다. 이 비교는 binary64에서 정확하다. $\tau=\mathrm{abs\_upper}(\mathrm{term})\ge t_n$이고 $\mathrm{next}=\up(\fl(\up(\fl(\tau\,\mathrm{a2u}))/(2n+3)))\ge\tau\,\mathrm{a2u}/(2n+3)$이다. 따라서 radius에 $2\,\mathrm{next}$를 더한 \fastid{sum}은 Lemma~\ref{lem:seriestail}에 따라 $S(a)$를 담는다. 멈춤 조건의 나머지 부분은 width에만 관계한다.
+
+$a<38.25$이므로 $E=\mathrm{exp\_neg}(\mathrm{half\_square}(a))$는 $2^ke^{-a^2/2}$를 담고(Lemma~\ref{lem:expsound}), 상수 ball은 $1/\sqrt{2\pi}$를 담는다(Lemma~\ref{lem:constsound}). 따라서 $\mathrm{mul}(\mathrm{mul}(c,E),\mathrm{sum})$은 $2^k\phi(a)S(a)$를, 그것의 \fastid{scale2(·,-k)}는 $\phi(a)S(a)$를 담는다. $\tfrac12$에 더하거나 빼면 Lemma~\ref{lem:seriesid}에 따라 $\Phi(x)$를 담는다.
+\end{proof}
+
+\begin{lemma}[continued fraction path]\label{lem:cfsound}
+$t=\abs x>0$이면 \fastid{mills_cf<N>(t)}는 exception을 던지거나 $R(t)$를 담는 ball을 반환한다. $2^{-55}<\abs x<38.25$이면 \fastid{phi_cf<N>(x)}는 exception을 던지거나 $2^K\Phi(x)$를 담는 ball $m$과 $K\ge0$을 반환한다.
+\end{lemma}
+\begin{proof}
+$\sigma_i$를 step $i$ 뒤의 \fastid{scale}이라 하자. Step $i\ge1$ 뒤에 \fastid{p}, \fastid{q}, \fastid{p_old}, \fastid{q_old}가 각각 $2^{-\sigma_i}P_i$, $2^{-\sigma_i}Q_i$, $2^{-\sigma_i}P_{i-1}$, $2^{-\sigma_i}Q_{i-1}$을 담음을 귀납으로 보인다. Step 1 전에는 정확한 ball $1,0,0,1$이 $P_{-1},P_0,Q_{-1},Q_0$이다. \fastid{lin2(p, t, p_old, a_i)}는 $2^{-\sigma}(tP_{i-1}+a_iP_{i-2})=2^{-\sigma}P_i$를 담는다($a_i$는 정확한 정수값 binary64). $Q$도 같다. Rescaling은 네 ball에 같은 \fastid{scale2(·,-200)}을 쓰고 \fastid{scale}에 200을 더한다(Lemma~\ref{lem:opsound}).
+
+Loop는 $i\ge2$에서만 멈춘다. Lemma~\ref{lem:invsound}로 $\mathrm{div}(p,q)$는 $(2^{-\sigma}P_i)/(2^{-\sigma}Q_i)=f_i$를, $\mathrm{div}(p_{\mathrm{old}},q_{\mathrm{old}})$는 $f_{i-1}$을 담는다. Lemma~\ref{lem:mills}에 따라 $R(t)$는 그 사이에 있으므로 Lemma~\ref{lem:hullsound}의 hull이 $R(t)$를 담는다. 멈춤 규칙은 언제 멈출지만 정하고 soundness와 무관하다. Lean: \fastid{cf_enclosure}, \fastid{ratio_rescale}.
+
+\fastid{phi_cf}에서 \fastid{half_square(t)}는 정확히 $t^2/2$를 나타내고, 그 leading component $\fl(t^2)/2$가 양수이므로 \fastid{exp_neg}의 $k$는 0 이상이다. Lemma~\ref{lem:expsound}로 $E$는 $2^ke^{-t^2/2}$를 담으므로 $m=\mathrm{mul}(\mathrm{mul}(c,E),R)$은 $2^k\phi(t)R(t)=2^k(1-\Phi(t))=2^k\Phi(-t)$를 담는다. $x<0$이면 $(m,k)$를 반환한다. $x>0$이면 $\mathrm{sub}(1,\mathrm{scale2}(m,-k))$가 $1-\phi(t)R(t)=\Phi(t)$를 담고 $K=0$이다.
+\end{proof}
+
+\begin{lemma}[phase의 enclosure]\label{lem:enclosure}
+Range condition 아래에서, $N\in\{2,3,6\}$이고 $x\in A\setminus D$일 때 \fastid{run_phase<N>(x)}가 $(m,K)$를 계산하면 $K\ge0$이고 $2^K\Phi(x)\in\langle m\rangle$이다.
+\end{lemma}
+\begin{proof}
+$\abs x<L_N$이면 Lemma~\ref{lem:seriessound}, 아니면 Lemma~\ref{lem:cfsound}이다. $K$는 0이거나, nonnegative 값의 \fastid{nearbyint}인 $k$이다.
+\end{proof}
+
+%======================================================================
+\chapter{Range와 유한성}\label{ch:range}
+
+이 장은 range condition(Definition~\ref{def:range})이 실제로 성립하고 모든 loop가 유한함을 보인다. Termination의 정량 분석(\ref{ch:ops}--\ref{ch:assembly}장)과 달리 6-word phase만이 아니라 2-word, 3-word phase도 다루어야 한다. 그래서 상수를 크게 잡은 대신 $N$과 무관한 bound를 쓴다. $\omega=1+2^{-46}$이다.
+
+\begin{lemma}[한 연산의 crude bound]\label{lem:crude}
+$N\in\{2,3,6\}$이다. \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}($d\ge1$)의 입력 ball의 $\Mag$와 scalar의 절댓값, 그리고 아래의 $\mathrm{Op}^+$가 모두 $2^{390}$ 이하라고 하자. \fastid{mul}에서는 두 입력의 radius도 $2^{180}$ 이하라고 하자. 그러면 그 연산은 in range이다. 또 center에 대한 정확한 결과 $\tilde T$($A\pm B$, $AB$, $dA$, $sA+tB$, $A/d$)에 대해 출력 $o$는
+\[
+ \text{(C1)}\quad\Mag(o)\le(1+2^{-39})\,\mathrm{Op}^++2^{-880},\qquad
+ \text{(C2)}\quad\abs{M(o)-\tilde T}\le2^{-100}\abs{\tilde T}+2^{-880}
+\]
+을 만족한다. 여기서 $\mathrm{Op}^+$는 연산에 따라 $\Mag(a)+\Mag(b)$, $\Mag(a)\Mag(b)$, $\abs d\Mag(a)$, $\abs s\Mag(a)+\abs t\Mag(b)$, $\Mag(a)/d$이다. \fastid{scale2(a,k)}는 결과가 $2^{390}$ 이하이면 $\Mag(o)\le(1+2^{-44})2^k\Mag(a)+2^{-1065}$, $\abs{M(o)-2^kA}\le6\cdot2^{-1075}$을 만족한다. \fastid{hull(a,b)}는 $\Mag(o)\le(1+2^{-38})(\Mag(a)+\Mag(b))+2^{-870}$을 만족한다.
+\end{lemma}
+\begin{proof}
+Accumulator에 들어가는 항은 component이거나 TwoProd의 두 항이므로 절댓값이 $(1+2^{-52})\mathrm{Op}^+$ 이하이고, 개수는 176 이하이다. Renormalization의 중간값은 이 절댓값들의 합의 $(1+2^{-26})$배 이하이거나 \fastid{exact_renorm}의 limb 계산에서 나오는 $2^{78}$ 미만의 값이다(Lemma~\ref{lem:renorm}의 증명). Radius 식의 각 항은 $\mathrm{Op}^+$의 한 항의 2배에 $2^{-880}$을 더한 값 이하이다. 연산이 따로 만드는 값도 있다. \fastid{mul}의 $\mathrm{mid}_a$, $\mathrm{mid}_b$는 $\sum\abs{a_i}$, $\sum\abs{b_j}$의 up chain이므로 $(1+2^{-40})\Mag(a)+2^{-1065}$, $(1+2^{-40})\Mag(b)+2^{-1065}$ 이하이다(Lemma~\ref{lem:chain}). \fastid{div_d}의 remainder 배열은 $a$의 component, 또는 renormalization의 출력과 $\mathrm{TwoProd}(q,d)$의 두 항으로 이루어지므로 절댓값의 합이 $2(1+2^{-49})\Mag(a)$ 이하이고(아래에서 보듯 $\abs{\mathrm{Rem}}\le\abs A$이다), 몫 $q$는 $(1+2^{-49})\mathrm{Op}^+$ 이하이다. 따라서 모든 값이 $2^{399}$ 미만이다.
+
+\emph{(C2).} 배열의 정확한 합을 $S$, renormalization 출력을 $v_0,v_1,\dots$라 하자. Lemma~\ref{lem:tail}에서
+\[
+ \sum_{i\ge N}\abs{v_i}\le2^{-52N}(1+2^{-50})\abs S+2^{-1066}\le2^{-103}\abs S+2^{-1066},\qquad\sum_i\abs{v_i}\le(1+2^{-50})\abs S+2^{-1066}
+\]
+이다. 배열에 넣지 않은 곱은 $N^2\le36$개 이하이고 각각 $2^{-960}(1+2u)$ 이하이므로 $\abs{S-\tilde T}\le2^{-954}$이다. \fastid{div_d}에서는 $\abs{S-A/d}=\abs{\mathrm{Rem}}/d$이다. 각 step에서 leading component $\mathrm{rem}_0$에 대해 $q=\fl(\mathrm{rem}_0/d)$는 $\abs q\ge2^{-900}$이면 normal number이므로 $\abs{\mathrm{rem}_0-qd}\le u\abs{\mathrm{rem}_0}$이다. 나머지 component의 합은 Lemma~\ref{lem:tail}($j=1$)로 $\nu(1+2\nu)\abs{\mathrm{rem}_0}+40\cdot2^{-1074}$ 이하이므로 새 remainder는 $\abs{\mathrm{Rem}'}\le(u+\nu(1+2\nu))\abs{\mathrm{rem}_0}+40\cdot2^{-1074}$을 만족한다. Step이 진행되면 $\abs{\mathrm{rem}_0}\ge2^{-900}$이다($d$는 1 이상의 binary64이다). Lemma~\ref{lem:tail}의 둘째 식으로 $\abs{\mathrm{rem}_0}\le(1+2^{-51})\abs{\mathrm{Rem}}+2^{-1067}$이고, 따라서 $\abs{\mathrm{Rem}}\ge2^{-901}$이다. 이것으로 absolute 항을 흡수하면 $\abs{\mathrm{Rem}'}\le3u(1+2^{-49})\abs{\mathrm{Rem}}$이다. 곧 remainder는 매 step $3u(1+2^{-49})$배 이하로 줄어든다. $\abs q<2^{-900}$에서 멈추면 $\abs{\mathrm{Rem}}\le2^{-899}d$이다. 따라서 $\abs{\mathrm{Rem}}\le(3u(1+2^{-49}))^N\abs A+2^{-899}d\le2^{-102}\abs A+2^{-899}d$이다. 어느 경우든 $\abs{M(o)-\tilde T}\le\abs{M(o)-S}+\abs{S-\tilde T}$가 (C2)를 준다.
+
+\emph{(C1).} $\Mag(o)=\sum_{i<N}\abs{v_i}+r_o$이다. Radius는 많아야 50번의 \fastid{up}을 거친 up chain이다. 곧 \fastid{err}의 chain 37단계, \fastid{dropped}의 chain 40단계 이하, $e$와 \fastid{rest}의 계산, \fastid{finish}의 두 \fastid{up}이다. 따라서 Lemma~\ref{lem:chain}으로 $r_o\le\omega^{50}\bigl(e^\ast+\sum_{\mathrm{small}}\abs{ab}+\sum_{i\ge N}\abs{v_i}\bigr)+2^{-1050}$이다. 여기서 $e^\ast$는 $e$에 해당하는 정확한 식이다. 단 \fastid{mul}의 $e$는 $\mathrm{mid}_ar_b$와 $\mathrm{mid}_br_a$를 쓰고 Lemma~\ref{lem:chain}으로 $\mathrm{mid}_a\le\omega^6\sum\abs{a_i}+6\omega^62^{-1068}$이므로, 이 absolute 항이 $r_b$배($\mathrm{mid}_b$는 $r_a$배)가 되어 위 식에 $6\omega^{56}2^{-1068}(r_a+r_b)\le6\omega^{56}2^{-887}\le2^{-884}$이 더해진다. \fastid{mul}이면 $\sum_{\mathrm{big}}\abs{a_ib_j}+\sum_{\mathrm{small}}\abs{a_ib_j}+e^\ast\le\Mag(a)\Mag(b)$이고, 다른 연산도 같은 방법으로 $\mathrm{Op}^+$가 된다. $\omega^{50}(1+2^{-50})\le1+2^{-39}$이고 absolute 항은 $2^{-1050}+\omega^{50}2^{-1066}+2^{-884}\le2^{-880}$이다.
+
+\fastid{scale2}와 \fastid{hull}은 코드에서 바로 읽는다. \fastid{scale2}에서 subnormal로 떨어진 component는 $2^{-1075}$ 이하로 달라진다. \fastid{hull}의 center와 radius는 \fastid{add}, \fastid{scale2}, \fastid{sub}, \fastid{abs_upper}와 \fastid{up} 몇 번이다.
+\end{proof}
+
+\begin{lemma}[range와 유한성]\label{lem:range}
+$N\in\{2,3,6\}$, $x\in A\setminus D$이면 \fastid{constants<N>()}와 \fastid{run_phase<N>(x)}의 계산은 in range이다. 모든 loop는 다음 횟수 안에 끝나거나 \fastid{std::runtime_error}를 던진다. Arctan series 106번, Taylor 차수 52, series 100{,}001 term, continued fraction 200{,}000 step, Newton 2--3 step, \fastid{decide} 8번, renormalization 16 passes와 exact fallback 한 번이다. 따라서 \fastid{run_phase<N>(x)}는 유한 번의 연산 뒤 끝난다.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:crude}를 각 kernel에 차례로 쓴다. 입력 ball을 포함한 아래 bound는 모두 $2^{390}$보다 훨씬 작으므로 매번 lemma의 가정이 성립한다. \fastid{mul}의 입력 radius는 그 $\Mag$ 이하이므로, (1)--(3)의 \fastid{mul}과 (4)의 $\mathrm{mul}(c,E)$, $\mathrm{mul}(\mathrm{mul}(c,E),R)$에서는 $2^{123}$ 이하이다. (4)의 \fastid{inv} 안에서는 0이거나 residual ball의 radius(257 이하)이고, \fastid{div(p, q)}와 \fastid{div(p_old, q_old)}에서는 아래에서 보듯 $2^{178}$ 이하이다. 아래의 수치 부등식은 \repo{scripts/check_cr64_range.py}가 정확한 유리수로 확인한다(\S\ref{sec:computation}). $2^{-880}/2^{-19}=2^{-861}$처럼 2의 거듭제곱만으로 바로 보이는 비교는 script에 넣지 않았다.
+
+\emph{(1) Constants.} $x$와 무관하다. \fastid{arctan_inverse}에서 (C1)로
+\[
+ \Mag(\mathrm{power}_k)\le(1+2^{-39})^{k+1}m^{-(2k+1)}+2^{-870},\qquad\Mag(\mathrm{term}_k)\le(1+2^{-39})^{k+2}T_k+2^{-870}
+\]
+이고(absolute 항은 \fastid{power}에서 $2^{-880}/(1-(1+2^{-39})/9)$, \fastid{term}에서 그 $(1+2^{-39})/3$배에 $2^{-880}$을 더한 값이며 둘 다 $2^{-870}$ 이하이다), ball의 component, radius, $\Mag$는 1 이하이다. Scalar $m^2$와 $2k+1$은 $57121$ 이하이다. (C2)의 오차를 각 step의 세 연산에 대해 더하면 \fastid{sum}의 center는 부분합 $s_k\ge(1-\tfrac1{3m^2})/m$과 relative $2^{-80}$ 이내이고, Lemma~\ref{lem:wellformed}로 leading component는 $0.95/m$ 이상이다. Lemma~\ref{lem:chain}으로 $\mathrm{abs\_upper}(\mathrm{term})\le(1+2^{-30})T_k+2^{-860}$이므로 멈춤 검사 $\mathrm{abs\_upper}(\mathrm{term})<2^{-(53N+24)}\,\mathrm{sum}.c_0$은
+\[
+ (1+2^{-30})\,T_k+2^{-860}\ <\ 2^{-342}\cdot0.95/m
+\]
+이면 통과한다. 정확한 계산으로 $m=3,5,239$에서 각각 $k=106,73,22$이면 충분하다. Loop 뒤 radius에 더하는 $2\,\mathrm{next}$(Lemma~\ref{lem:updown}(b))를 포함해 \fastid{sum}의 $\Mag$는 $(1+2^{-30})m^{-1}/(1-m^{-2})+2^{-860}$ 이하이므로 $\ln2$ ball은 1 이하, \fastid{pi}는 3.4 이하, $2\pi$ ball은 7 이하이다. 여기까지의 계산은 in range이므로 Lemma~\ref{lem:constsound}의 증명이 쓰인다. 곧 \fastid{inv_sqrt}가 처음 검사에서 exception을 던지지 않으면 $2\pi$ ball의 leading component는 $c_0>3$이고, 시작값은 $Z_0\le(1+2^{-50})/\sqrt3<0.5775$이다. Newton 3 step(2-word와 3-word에서는 2 step)에 (C1)을 쓰면 $\Mag(z)\le2^{14}$, residual ball은 $2^{30}$ 이하이다. 마지막 radius는 $\epsilon<1/2$일 때만 계산되므로 $2^{14}$ 이하이고, $1/\sqrt{2\pi}$ ball은 $\Mag(c)\le2^{15}$이다.
+
+\emph{(2) Exponential.} $a<40$이므로 $y=a^2/2<800$이고 $k\le1154$이다. (C1)로 $\mathrm{mul\_d}(\ln2,k)$는 $2^{12}$ 이하, $r$은 $2^{13}$ 이하, $u$는 $2^5$ 이하이다. $\mathrm{ub}>1/4$이면 exception이다. 아니면 $\Mag(u)\le\mathrm{ub}\le1/4$이다(Lemma~\ref{lem:abssound}). Lemma~\ref{lem:updown}(b)를 두 번 쓰면 $\mathrm{next}_M\le\omega^2\mathrm{term}_M\mathrm{ub}/(M+1)+(1+\omega)2^{-1068}\le\omega^2\mathrm{term}_M\mathrm{ub}/(M+1)+2^{-1066}$이므로, 귀납으로 $\mathrm{next}_M\le(\omega^2/4)^{M+1}/(M+1)!+2^{-1066}/(1-\omega^2/4)\le(\omega^2/4)^{M+1}/(M+1)!+2^{-1065}$이다. 이 값은 $M=52$에서 $2^{-337}$보다 작고, 가장 작은 목표값 $2^{-(53\cdot6+16)}=2^{-334}$ 아래이다. Loop는 $\mathrm{next}_M<\mathrm{target}$에서 멈추므로 Horner 차수는 $M\le52$이다. Horner는 $\Mag(e_n)\le(1+2^{-39})\bigl(1+(1+2^{-39})^2\Mag(e_{n+1})/(4n)\bigr)+2^{-870}$이므로 귀납으로 $\Mag(e_n)\le4/3+2^{-30}$이다. Squaring 전에 radius에 $2\,\mathrm{next}_M<2^{-(53N+15)}\le2^{-121}$을 더하므로, Lemma~\ref{lem:updown}(b)로 그 ball은 $\Mag\le\omega(4/3+2^{-30})+2^{-120}\le4/3+2^{-29}$이다. 8번의 squaring은 $\Mag\leftarrow(1+2^{-39})\Mag^2+2^{-880}$이므로 $\Mag(E)\le2^{107}$이다.
+
+\emph{(3) Series}($a<L_N\le6$). $a^2\le36$, $\mathrm{a2u}\le37$이다. (C1)로
+\[
+ \Mag(\mathrm{term}_n)\le(1+2^{-38})^{2n}t_n+2^{-830},\qquad\Mag(\mathrm{sum}_n)\le(1+2^{-38})^{3n}\sum_{k\le n}t_k+2^{-830}
+\]
+이다. Loop는 $n>100000$이면 exception이므로 $n\le100001$이고 $(1+2^{-38})^{3n}\le1+2^{-19}$이다. Step $j$에서 \fastid{term}에 생기는 absolute 항 $(1+2^{-39})2^{-880}/(2j+1)+2^{-880}$은 step $n$까지 $(1+2^{-38})^{2n}t_n/t_j$배 이하로 커지고, $t_n/t_j=\prod_{k=j+1}^na^2/(2k+1)\le(a^2/2)^{n-j}/(n-j)!$이므로 $\sum_{j\le n}t_n/t_j\le e^{a^2/2}\le2^{26}$이다. \fastid{sum}의 absolute 항은 매 step에 $(1+2^{-39})$배 커지고 \fastid{term}의 absolute 항과 $2^{-880}$이 더해지므로, 그 합의 $100001(1+2^{-38})^{3n}$배 이하이다. 둘 다 $2^{-830}$ 이하이다. $t_n\le S(a)\le S(6)<2^{26.3}$이므로 \fastid{term}과 \fastid{sum}의 $\Mag$는 $2^{27}$ 이하이다. Loop 뒤에 radius에 더하는 $2\,\mathrm{next}$는 멈춤 조건 $\mathrm{abs\_upper}(\mathrm{term})<2^{-(53N+16)}\mathrm{sum}.c_0\le2^{-95}$와 $\mathrm{a2u}\le37$, $2n+3\ge5$에서 $2^{-91.1}$ 이하이다. 따라서 Lemma~\ref{lem:updown}(b)로 마지막 \fastid{sum}도 $\Mag\le\omega\bigl((1+2^{-19})S(6)+2^{-830}\bigr)+2^{-91}\le2^{27}$이다. $\mathrm{mul}(\mathrm{term}_{n-1},\mathrm{a2})$의 정확한 값은 $t_{n-1}a^2=(2n+1)t_n\le2^{28.06}$이므로 그 ball의 $\Mag$는 $2^{28.07}$ 이하이다. \fastid{div_d}의 remainder 배열(절댓값의 합 $2(1+2^{-49})\Mag$ 이하)을 포함해 모든 값은 $2^{30}$ 이하이다. 마지막 ball은
+\[
+ \Mag\le(1+2^{-38})^2\,\Mag(c)\Mag(E)\Mag(\mathrm{sum})+1\le(1+2^{-38})^2\cdot2^{15}\cdot2^{107}\cdot2^{27}+1\le2^{150}
+\]
+이다.
+
+\emph{(4) Continued fraction}($t\in[5,38.25)$). $i\le200000$이고 $t+a_i<2^{18}$이다. $\hat P_i=2^{-\sigma_i}P_i$, $\hat Q_i=2^{-\sigma_i}Q_i$로 둔다. 둘 다 양의 계수의 점화식을 따른다.
+\begin{itemize}
+ \item (C2)로 center는 양의 점화식을 relative $2^{-100}$ 이내로 따르므로 $M(q_i)\ge(1-2^{-99})^i\hat Q_i$이다. Absolute 항 $2^{-880}$은 $\hat Q_j\ge2^{-19}$(아래)에 대해 relative $2^{-861}$ 이하이다. 또 $\abs{c_0-M}\le2^{-52}(1+2^{-50})M+2^{-1068}$이다(Lemma~\ref{lem:wellformed}).
+ \item (C1)과 rescaling의 \fastid{scale2}로 $\Mag(q_i)\le(1+2^{-38.9})^i\hat Q_i$, $\Mag(p_i)\le(1+2^{-38.9})^i\hat P_i$이다. 여기서도 absolute 항 $2^{-880}$은 relative $2^{-855}$ 이하로 흡수된다. $\mathrm{Op}^+$가 ball이 담는 참값 $\hat Q_i\ge2^{-19}$, $\hat P_i\ge2^{-25}$($i\ge1$, 아래) 이상이기 때문이다. $(1+2^{-38.9})^{200000}\le1+2^{-21.2}$이다.
+ \item Rescaling은 $q.c_0>2^{200}$일 때 일어난다. 따라서 저장된 $q.c_0$는 $2^{200}$ 이하이고, $\hat Q_i\le M(q_i)/(1-2^{-99})^i\le2^{201}$이다. 저장된 네 ball의 component, radius, $\Mag$는 $2^{202}$ 이하이고, rescaling 전의 값도 $(t+a_i)2^{202}<2^{220}$ 이하이다. Rescaling 직후 $q.c_0>1$이므로 $M(q_i)\ge1-2^{-51}$이고, $\hat Q_i\ge M(q_i)/(1+2^{-38.9})^i\ge1-2^{-21}$이다. Rescaling 없이 $\hat Q$는 증가하고 $Q_1=t\ge5$이므로 $i\ge1$에서 $\hat Q_i\ge1-2^{-21}$이다. Step $i$ 뒤에 \fastid{q_old}가 담는 값은 $\hat Q'_{i-1}:=2^{-\sigma_i}Q_{i-1}$이다(rescaling이 있으면 $2^{-200}\hat Q_{i-1}$). $Q_{i-2}\le Q_{i-1}$에서 $\hat Q_i\le(t+a_i)\hat Q'_{i-1}$이므로 $\hat Q'_{i-1}\ge2^{-19}$이다. 이 항목의 위와 아래에서 \fastid{p_old}, \fastid{q_old}의 bound는 $\hat P'_{i-1}:=2^{-\sigma_i}P_{i-1}$, $\hat Q'_{i-1}$로 읽는다. Lemma~\ref{lem:mills}로 $\hat P_j\le\hat Q_j/t$($j\ge0$)이고, $j\ge1$에서 $f_j\ge f_2$이고 $t/(t^2+1)$은 $t\ge1$에서 감소하므로 $\hat P_j\ge\hat Q_j\,t/(t^2+1)\ge\hat Q_j/38.3\ge2^{-25}$이다($\hat P'_{i-1}$도 같다). 이 bound들은 $i$에 대한 귀납으로 함께 얻는다.
+ \item 위 두 bound를 합치면 radius가 작다. $\Mag(q)\ge\abs{M(q)}+r_q$이므로
+ \[
+  r_{q_i}\le\Mag(q_i)-M(q_i)\le\bigl((1+2^{-38.9})^i-(1-2^{-99})^i\bigr)\hat Q_i\le2^{-21}\hat Q_i
+ \]
+ 이다. Lemma~\ref{lem:wellformed}로 $\mathrm{abs\_lower}(q_i)\ge(1-2^{-20})\hat Q_i\ge2^{-20}$이다. \fastid{q_old}도 $\hat Q'_{i-1}$에 대해 같다. 같은 방법으로 $M(p_i)\ge(1-2^{-99})^i\hat P_i$이므로 $r_{p_i}\le2^{-21}\hat P_i\le2^{-21}\hat Q_i/t\le2^{180}/5<2^{178}$이고, \fastid{p_old}도 $\hat P'_{i-1}\le\hat Q'_{i-1}/t$로 같다.
+ \item 멈춤 규칙의 값은 유한하다. $\mathrm{ql},\mathrm{qol}>0$, $m_1,m_2\in[\tfrac12,1)$, $\down(\fl(m_1m_2))\ge0.24$이고, \fastid{num_m}은 $[\tfrac12,1)$, \fastid{num_e}와 \fastid{scale}은 $4\cdot10^7$ 이하의 정수이다.
+ \item \fastid{inv(q)}에서 $\Mag(y_0)\le(1+u)/c_0$이고 $\Mag(\mathrm{mid})\Mag(y_0)\le1+2^{-50}$이다. Newton 2--3 step에 (C1)을 쓰면($y$의 absolute 항에는 $\Mag(\mathrm{mid})\le2^{202}$이 곱해진다) $\Mag(\mathrm{mid})\Mag(y_j)\le256$, 곧 $\Mag(y_j)\le256/\abs{c_0}$이고 residual ball은 257 이하이다. $\epsilon<1/2$일 때만 radius를 계산한다. $\ell_B=\mathrm{abs\_lower}(\mathrm{mid})$와 $\mathrm{lb}$는 Lemma~\ref{lem:wellformed}와 위 항목으로 $(1-2^{-20})\hat Q_i\ (\ge2^{-20})$ 이상이다. 따라서 $r_2$의 분모 $\down(\fl(\ell_B\,\mathrm{lb}))$는 $(1-2^{-19})\hat Q_i^2\ (\ge2^{-41})$ 이상이고, $r_{q_i}\le2^{-21}\hat Q_i$에서 $r_2\le\omega2^{-21}\hat Q_i/((1-2^{-19})\hat Q_i^2)+2^{-1068}\le2^{-20}/\hat Q_i$이다(\fastid{q_old}는 $\hat Q'_{i-1}$로 같다). 분모의 곱은 위로도 bound해야 한다. $\hat Q_i\le2^{201}$로는 $2^{402}$까지만 bound되므로 code를 직접 본다. \fastid{abs_lower}는 $\mathrm{lead}=\down(\abs{c_0})$ 이하를 반환한다. $\abs{c_0}\ge1$이면 $\fl(\abs{c_0}2^{-48})$이 정확하므로 $\down(\abs{c_0})\le(1-2^{-48})(1+u)\abs{c_0}$이고, $\abs{c_0}<1$이면 $\down(\abs{c_0})<1$이다. 저장된 $q.c_0$와 $q_{\mathrm{old}}.c_0$는 $2^{200}$ 이하이므로 $\ell_B,\mathrm{lb}\le(1-2^{-48})(1+u)2^{200}$이고, $\down(\fl(\ell_B\,\mathrm{lb}))\le\fl(\ell_B\,\mathrm{lb})\le(1-2^{-48})^2(1+u)^3\,2^{400}<(1-2^{-48})2^{400}$이다. 이 곱은 실제로 $2^{400}$에 가깝다(예: $N=6$, $x=-19.0015875$에서 $2^{399.9955}$). \fastid{inv}의 나머지 값은 $2^{202}$ 이하이다(가장 큰 것은 \fastid{mul(mid,y)}의 $\mathrm{mid}_a\le(1+2^{-40})\Mag(q)+2^{-1065}$이다). 따라서 $\Mag(\mathrm{inv}(q))\le2^{10}/\hat Q_i$이고, $\mathrm{div}(p,q)$는 $2^{10.1}\hat P_i/\hat Q_i\le2^{11}$ 이하, hull은 $2^{13}$ 이하이다. $\mathrm{mul}(\mathrm{mul}(c,E),R)$은 $(1+2^{-39})^2\cdot2^{15}\cdot2^{107}\cdot2^{13}\le2^{136}$ 이하이고, $x>0$에서 \fastid{scale2}와 $\mathrm{sub}(1,\cdot)$을 거친 마지막 ball도 $2^{137}$ 이하이다.
+\end{itemize}
+
+\emph{(5) Decision.} \fastid{compare_edge}의 배열은 center component, $\pm r$, midpoint의 두 부분이다. Candidate $y$는 $\mathrm{ldexp}(c_0,-K)$(0이면 $2^{-1074}$)에서 많아야 8칸 움직인다. 시작값이 normal number이면 $\mathrm{ldexp}(y,K)\le(1+2^{-48})c_0$이다. 시작값은 $2^{-K}c_0$ 자체이거나, $2^{-K}c_0<2^{-1022}$를 $2^{-1022}$로 올림한 값(오차 $2^{-1075}$ 이하)이므로 $2^{-K}c_0/(1-u)$ 이하이다. $y$와 그 위의 이웃은 시작값보다 많아야 9칸 위에 있고, normal number에서 한 칸은 $1+2^{-52}$배 이하이며, $(1+2^{-52})^9/(1-u)\le1+2^{-48}$이다. 시작값이 subnormal number이면 $y\le2^{-1021}$이므로 $\mathrm{ldexp}(y,K)\le2^{K-1021}\le2^{133}$이다($K\le1154$). 이웃과 midpoint의 scaling도 같다. 마지막 ball의 $\Mag$는 (3), (4)로 $2^{150}$ 이하이므로 이 값들은 $(1+2^{-48})2^{150}$ 이하이고, 배열의 절댓값 합은 $2^{152}$ 이하이다. 따라서 모든 값은 $2^{152}$ 이하이다.
+
+\emph{(6) Loop.} 위에서 Taylor, series, continued fraction, arctan의 횟수를 보였다. Newton은 \fastid{bits} 50에서 시작해 두 배씩 $53N+8$까지 가므로 $N=2,3$에서 2번, $N=6$에서 3번이다. \fastid{decide}는 8번 이하이다. Renormalization은 16 passes 뒤 많아야 한 번 \fastid{exact_renorm}을 부르고, 그 loop는 limb 수와 출력 길이 40으로 유한하다(Lemma~\ref{lem:renorm}).
+\end{proof}
+
+%======================================================================
+\chapter{Decision과 soundness}\label{ch:soundness}
+
+\section{Decision procedure}
+
+\begin{lemma}[midpoint의 scaling]\label{lem:scaledmid}
+$y,z\in\F$, $K\in\Z$일 때 \fastid{scaled_mid(y, z, K)}는 exception을 던지거나, $\alpha+\beta=2^K(y+z)/2$를 정확히 만족하는 binary64 두 개 $(\alpha,\beta)$를 반환한다.
+\end{lemma}
+\begin{proof}
+$y_s=\mathrm{ldexp}(y,K)=\RN(2^Ky)$이다. $y_s\ne2^Ky$라 하자. $K\ge0$이면 2의 거듭제곱을 곱하는 것은 overflow가 없으면 정확하므로 $y_s=\pm\infty$이고, $\mathrm{ldexp}(y_s,-K)=\pm\infty\ne y$이다. $K<0$이면 $2^{-K}y_s$는 binary64 수를 키우는 것이므로 정확히 계산되거나 overflow하고, 어느 쪽이든 $y$와 다르다. 따라서 검사 $\mathrm{ldexp}(y_s,-K)=y$가 통과하면 $y_s=2^Ky$이다. $\alpha=\fl(y_s/2)$이고 $2\alpha=y_s$이면 $\alpha=y_s/2$이다. 두 배는 정확하고 단사이므로 $\alpha\ne y_s/2$이면 $2\alpha\ne y_s$이다. $z$도 같다.
+\end{proof}
+
+\begin{lemma}[decide의 soundness]\label{lem:decide-sound}
+Range condition 아래에서 $2^K\Phi(x)\in\langle m\rangle$이고 \fastid{decide((m, K), answer)}가 \texttt{true}를 반환하면 $\mathrm{answer}=\RN(\Phi(x))$이다.
+\end{lemma}
+\begin{proof}
+\texttt{true}는 한 iteration에서 다음이 모두 성립할 때만 반환된다. $0<y<1$이다(iteration의 처음에 검사한다). $\mathrm{below}=\predf(y)$, $\mathrm{above}=\succf(y)$이다(G2). Lemma~\ref{lem:scaledmid}에 따라 $\mathrm{lo}$와 $\mathrm{hi}$는 $2^K\mu^-(y)$와 $2^K\mu^+(y)$를 정확히 나타낸다. \fastid{compare_edge(m, s, mid)}는 $M+sr-(\alpha+\beta)$의 정확한 sign이다. 배열은 binary64 $N+3$개이고 $s=\pm1$이므로 $sr$도 정확하며, Lemma~\ref{lem:sign}이 쓰인다. 그리고 $\mathrm{above\_lo}>0$, $\mathrm{below\_hi}>0$이다. 즉
+\[
+ M-r>2^K\mu^-(y),\qquad M+r<2^K\mu^+(y)
+\]
+이다. $2^K\Phi(x)\in[M-r,M+r]$이므로 $\mu^-(y)<\Phi(x)<\mu^+(y)$이고, Lemma~\ref{lem:cell}(a)로 $\RN(\Phi(x))=y=\mathrm{answer}$이다. Candidate를 옮기는 분기와 \texttt{false}를 반환하는 분기는 soundness와 무관하다. Lean: \fastid{decide_sound}.
+\end{proof}
+
+\section{특수 경우}
+
+\begin{lemma}[analytic shortcut]\label{lem:shortcut}
+$x\le-40$이면 $\RN(\Phi(x))=0$, $x\ge9$이면 $\RN(\Phi(x))=1$, $\abs x\le2^{-55}$이면 $\RN(\Phi(x))=\tfrac12$이다($\pm\infty$, $\pm0$ 포함).
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:mills}의 $i=1$에서 $R(t)\le f_1=1/t$, 즉 $1-\Phi(t)\le\phi(t)/t$이다. $t=40$이면 $\Phi(-40)=1-\Phi(40)\le e^{-800}/(40\sqrt{2\pi})<2^{-1160}$이다. $\Phi$가 증가하므로 $x\le-40$에서 $0\le\Phi(x)<2^{-1075}$이고, Lemma~\ref{lem:cell}(b)로 $\RN(\Phi(x))=0$이다. $t=9$이면 $1-\Phi(9)\le e^{-40.5}/(9\sqrt{2\pi})<2^{-62}$이므로 $x\ge9$에서 $\Phi(x)\in(1-2^{-54},1]$이다. 1의 open rounding cell은 $(1-2^{-54},1+2^{-53})$이므로 $\RN(\Phi(x))=1$이다. 마지막으로 $\phi(0)=1/\sqrt{2\pi}<\tfrac12$이므로 $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs x<2^{-56}$이고, $\tfrac12$의 open rounding cell은 $(\tfrac12-2^{-55},\tfrac12+2^{-54})$이다.
+\end{proof}
+
+\begin{lemma}[tail table]\label{lem:tailtable}
+(G4a) 아래에서 \fastid{normal_tail_certified(x, value)}는 $x\ge7.5$ 또는 $x\le-38.25$인 모든 binary64 $x$($\pm\infty$ 포함)에서 \texttt{true}와 $\RN(\Phi(x))$를 반환하고, 그 밖의 $x$(NaN 포함)에서는 \texttt{false}를 반환한다.
+\end{lemma}
+\begin{proof}
+양수 binary64의 bit pattern 순서는 수의 순서와 같다. 함수는 $\abs x$의 bit pattern으로 sign에 따라 두 표 중 하나를 고른다. \fastid{right}는 288개, \fastid{left}는 4{,}210개 block $[\mathrm{first},\mathrm{end})$로 이루어진다. 두 표 모두 block이 비어 있지 않고 연속이다($\mathrm{end}_j=\mathrm{first}_{j+1}$). 첫 block은 7.5와 38.25의 bit pattern에서 시작하고, 마지막 block은 $+\infty$의 pattern \hex{0x7ff0000000000000} 바로 다음인 \hex{0x7ff0000000000001}에서 끝난다. Binary search는 $\mathrm{end}>\abs x$인 첫 block을 찾고, $\abs x\ge\mathrm{first}$이면 그 block의 값을 반환한다. 따라서 $\abs x$가 표의 범위 $[\mathrm{first}_0,\mathrm{end}_{\mathrm{last}})$에 있을 때만, 그리고 정확히 그 block에서 \texttt{true}이다. NaN의 pattern은 \hex{0x7ff0000000000001} 이상이므로 \texttt{false}이다. 값이 맞다는 것은 (G4a)이다. 이 가정은 다음 방법으로 얻었다. 생성기 \repo{scripts/certify_normal_tails.py}는 각 block의 첫 입력과 마지막 입력에서 directed rounding으로 계산한 enclosure $[\ell,h]$가 저장된 값 $y$로 rounding되는 구간 안에 있음을 정확한 유리수로 확인한다. $y$의 significand가 홀수이면 $\mu^-(y)<\ell\le h<\mu^+(y)$(open rounding cell)를 요구하고, 짝수이면 ties-to-even에 따라 $\mu^-(y)\le\ell\le h\le\mu^+(y)$를 허용한다. $y=0$이면 구간을 $[0,2^{-1075}]$으로 둔다. $2^{-1075}$는 0과 $2^{-1074}$의 midpoint이고, tie는 significand가 짝수인 0으로 rounding된다. 그다음 $\Phi$와 $\RN$이 nondecreasing이므로 두 끝점의 값이 같으면 사이의 모든 입력에서 같다. 마지막 block은 값이 1과 0이고 $0\le\Phi\le1$이므로 $\pm\infty$까지 확장된다.
+\end{proof}
+
+\section{Soundness 정리}
+
+\begin{theorem}[soundness]\label{thm:sound}
+(G1)--(G3), (G4a), (G5), (G6) 아래에서 모든 binary64 $x$에 대해 다음이 성립한다.
+\begin{enumerate}[label=(\alph*)]
+ \item \fastid{normal_cdf_cr64(x)}가 값을 반환하면, 그 값은 $x$가 NaN이 아닐 때 $\RN(\Phi(x))$이고 NaN일 때 quiet NaN이다.
+ \item 모든 호출은 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다.
+\end{enumerate}
+Certificate (G4b)는 쓰지 않는다.
+\end{theorem}
+\begin{proof}
+Code의 순서를 따른다. 첫 호출의 environment check와 매 호출의 rounding mode 검사는 값을 내지 않는다(실패하면 exception이다). $x\in D$이면 Lemma~\ref{lem:tailtable}이 $\RN(\Phi(x))$를 준다. 그 밖에서 NaN이면 quiet NaN을 반환한다. $x\le-40$, $x\ge9$, $\abs x\le2^{-55}$이면 Lemma~\ref{lem:shortcut}이다. 남은 입력은 $x\in A\setminus D$이다.
+
+각 phase $N\in\{2,3,6\}$에서 Lemma~\ref{lem:range}로 계산은 in range이고 유한 번에 끝난다. Lemma~\ref{lem:enclosure}로 $2^K\Phi(x)\in\langle m\rangle$이고, Lemma~\ref{lem:decide-sound}로 \fastid{decide}가 \texttt{true}이면 그 값은 $\RN(\Phi(x))$이다. \fastid{normal_cdf_cr64}는 \fastid{run_phase<2>}나 \fastid{run_phase<3>}가 \texttt{true}를 반환할 때, 또는 \fastid{run_phase<6>}가 반환할 때만 값을 낸다. \fastid{run_phase<6>}는 \fastid{decide}가 실패하면 exception을 던지므로, 반환했다면 \fastid{decide}가 \texttt{true}였다. 따라서 (a)가 성립한다. (b)는 Lemma~\ref{lem:range}와 표 조회의 유한성에서 나온다.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:sound}는 search 결과와 무관하다. Certificate가 틀렸다면 잘못된 값이 나오는 대신 마지막 phase가 exception을 던진다. 그 phase는 실행 중에 width를 다시 검사하고, 실패 이유를 exception message로 구분한다(\fastid{run_phase}).
+\end{remark}
+
+%======================================================================
+\chapter{Certificate와 termination의 statement}\label{ch:cert}
+
+\section{Hard set과 certificate}\label{sec:cert}
+
+\begin{definition}[hard set]\label{def:hard}
+$\mathcal M$을 $[0,1]$에서 이웃한 두 nonnegative binary64 수의 midpoint 전체의 집합이라 하자($2^{-1075}$ 포함). $x\in A$에 대해
+\[
+ \rho(x)=\min_{\mu\in\mathcal M}\abs{\Phi(x)-\mu},\qquad H_m=\{x\in A:\ \rho(x)\le2^{-m}g(\Phi(x))\}
+\]
+로 둔다($g$는 Definition~\ref{def:gap}).
+\end{definition}
+
+$\Phi(x)$가 midpoint와 같은 tie는 $\rho(x)=0$이므로 $H_m$에 속한다. $m\le m'$이면 $H_{m'}\subseteq H_m$이다. (G4b)는 $H_{180}\setminus D=\varnothing$이다. 곧 tail table 밖의 모든 active input에서 $\Phi(x)$는 모든 midpoint에서 $2^{-180}$ ulp보다 멀다. 특히 tie가 없다. 이 사실은 해석적 정리가 아니라 다음 계산의 결과이다(\repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf}, \repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}).
+\begin{itemize}
+ \item Active input은 533{,}113{,}605{,}889{,}982{,}462개이고, 이를 sign과 binade에 따라 120개 영역(job)으로 나누었다. 그중 $A\setminus D$의 531{,}741{,}415{,}378{,}518{,}014개(119개 영역; 양수 binade $[8,9)$는 전부 $D$에 속해 탐색한 입력이 0개)에서 Stehlé--Lefèvre--Zimmermann(SLZ)의 lattice 방법을 BaCSeL 4.0에 $\Phi$와 $1-\Phi$를 더해 적용하고, 384비트 작업 정밀도로 $H_{180}\setminus D$의 후보를 빠짐없이 찾았다. 2026-11-22에 120개 영역을 모두 마쳤고 후보는 0개였다. $A\cap D$의 1{,}372{,}190{,}511{,}464{,}448개는 tail table의 constant interval 인증으로 덮었다. 이 인증은 $\RN$ 값을 보이는 것이고 $H_{180}$에 속하지 않음을 보이는 것은 아니므로, certificate는 $H_{180}\setminus D=\varnothing$이다.
+ \item 신뢰하는 것은 MPFR의 directed rounding, GMP와 FLINT의 정확한 정수 연산, 그리고 search source가 문서화한 SLZ/Hensel 알고리즘을 구현한다는 것이다. 마지막 것은 source review와 시험으로 뒷받침했고 기계 검증하지 않았다. 또 search 도구, tail certificate 도구, coverage audit script를 실행한 compiler와 실행 환경(IEEE binary64, MPFR exponent range $[-4096,4096]$)이 소스의 의미대로 동작한다는 것도 신뢰한다. (G6)은 \fastid{normal_cdf_cr64}의 binary만 다룬다. Lean은 대수적 핵심(짧은 row의 소거, lazy row 복원, Chebyshev economization의 bound)을 검사한다.
+\end{itemize}
+이 문서는 certificate를 다시 검증하지 않는다.
+
+\section{Width가 작으면 midpoint가 없다}
+
+\begin{lemma}[midpoint 부재]\label{lem:nomid}
+(G4b) 아래에서 $x\in A\setminus D$, $K,e\in\Z$이고 $2^K\Phi(x)\in\langle M,r\rangle$, $2^{e-1}\le M-r$, $r\le\max(2^{K-1255},2^{e-234})$라 하자. 그러면 enclosure $2^{-K}[M-r,M+r]$에는 $\mathcal M$의 원소가 없다. 예를 들어 $2^{K}\Phi(x)\in\langle M,r\rangle$이고 $2^{e-1}\le\mathrm{abs\_lower}(m)$이면 $2^{e-1}\le M-r$이다. Lemma~\ref{lem:abssound}로 $2^{e-1}\le\abs M-r$이고, $M<0$이면 $2^K\Phi(x)\le M+r<0$이 되어 모순이므로 $M>0$이기 때문이다.
+\end{lemma}
+\begin{proof}
+$F=\Phi(x)\ge2^{-K}(M-r)\ge2^{e-1-K}$이므로 $\lfloor\log_2F\rfloor\ge e-1-K$이고 $g(F)\ge\max(2^{-1074},2^{e-53-K})$이다. Enclosure의 width는 $2^{-K}\cdot2r$이다. $r\le2^{K-1255}$이면 width는 $2^{-1254}=2^{-180}\cdot2^{-1074}\le2^{-180}g(F)$ 이하이다. $r\le2^{e-234}$이면 width는 $2^{e-233-K}=2^{-180}\cdot2^{e-53-K}\le2^{-180}g(F)$ 이하이다. Midpoint $\mu$가 enclosure에 있다면 $F$도 enclosure에 있으므로 $\abs{F-\mu}\le2^{-180}g(F)$, 즉 $x\in H_{180}$이다. $x\notin D$이므로 (G4b)에 모순이다. Lean: \fastid{final_width}, \fastid{final_phase_meets_no_midpoint}.
+\end{proof}
+
+\fastid{decide}가 쓰는 midpoint $\mu^\pm(y)$($0<y<1$)는 모두 $\mathcal M$에 속한다. 따라서 이 lemma의 조건을 만족하는 enclosure는 \fastid{decide}가 비교하는 어떤 midpoint와도 겹치지 않는다.
+
+\section{Termination 정리}
+
+\begin{theorem}[6-word phase의 termination]\label{thm:main}
+(G1)--(G6) 아래에서, $2^{-55}<\abs x$, $-38.25<x<7.5$인 모든 binary64 $x$에 대해 \fastid{run_phase<6>}는 exception 없이 끝나고 \texttt{true}와 $\RN(\Phi(x))$를 반환한다. 이때 마지막 ball의 relative radius는 $2^{-271.58}$ 이하이다.
+\end{theorem}
+
+\begin{corollary}[totality]\label{cor:total}
+같은 가정 아래에서 \fastid{normal_cdf_cr64(x)}는 NaN이 아닌 모든 binary64 $x$에 대해 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다.
+\end{corollary}
+
+두 결과는 \S\ref{sec:proof-main}에서 증명한다. 증명의 핵심은 Lemma~\ref{lem:nomid}의 조건이 relative radius $\rho=r/M\le2^{-235}$에서 성립한다는 것이다. \ref{ch:ops}장은 한 번의 accumulation이 relative radius에 더하는 양 $\theta\approx2^{-312}$와 연산별 규칙을 증명한다. \ref{ch:kernels}장은 kernel마다 iteration 수와 relative radius를 bound한다. \ref{ch:assembly}장은 네 경우의 최종 bound(최악 $2^{-271.58}$)와 \fastid{decide}의 성공을 보인다. 이 세 장은 6-word phase만 다룬다. 2-word와 3-word phase는 실패해도 되고, 그 경우 다음 phase로 넘어간다.
+
+%======================================================================
+% Chapters shared with docs/NORMAL_CR64_TERMINATION_KO.tex
+\input{cr64_proof/t4_ops.tex}
+\input{cr64_proof/t5_kernels.tex}
+\input{cr64_proof/t6_assembly.tex}
+
+%======================================================================
+\chapter{주 정리의 증명과 정리}\label{ch:final}
+
+\section{주 정리의 증명}
+
+\begin{proof}[Theorem~\ref{thm:cr}의 증명]
+(G1), (G3), (G6) 아래에서 첫 호출의 environment check와 매 호출의 rounding mode 검사는 exception 없이 통과한다. Environment check의 TwoProd test vector 세 개는 기대값 $(s,e)$가 정확한 곱에서의 $s=\RN(ab)$, $e=ab-s$와 같기 때문이다. 또 첫 호출의 check는 static 변수 \fastid{environment_checked}의 초기화 안에서 실행되고, 그 guard가 하는 할당은 (G6)의 자원 가정에 따라 성공한다. $x$가 NaN이면 tail table은 \texttt{false}를 반환하고(Lemma~\ref{lem:tailtable}), 다음 검사가 quiet NaN을 반환한다. NaN이 아니면 Corollary~\ref{cor:total}에 따라 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 값을 반환하고, 그 값은 $\RN(\Phi(x))$이다. 유한성은 Theorem~\ref{thm:sound}(b)(Lemma~\ref{lem:range})로도, 반환값이 맞다는 것은 Theorem~\ref{thm:sound}(a)로도 따로 보장된다.
+\end{proof}
+
+\begin{corollary}[monotonicity]\label{cor:mono}
+Theorem~\ref{thm:cr}의 가정 (G1)--(G6) 아래에서, NaN이 아닌 binary64 $x\le x'$에 대해
+\[
+ \mathrm{normal\_cdf\_cr64}(x)\le\mathrm{normal\_cdf\_cr64}(x')
+\]
+이다.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:cr}에 따라 두 호출은 exception 없이 각각 $\RN(\Phi(x))$와 $\RN(\Phi(x'))$를 반환한다. $\Phi$와 $\RN$이 nondecreasing이므로 $\RN(\Phi(x))\le\RN(\Phi(x'))$이다. (G4b)가 없어도 Theorem~\ref{thm:sound}(a)에 따라, 두 호출이 모두 값을 반환하면 같은 부등식이 성립한다.
+\end{proof}
+
+\section{Finite computation}\label{sec:computation}
+
+증명이 쓰는 finite computation은 다음과 같다. Termination의 계산은 \repo{scripts/check_cr64_termination.py}가 Python의 정수와 \fastid{Fraction}으로 정확하게 하고, 결과와 소스 파일의 SHA-256을 \repo{results/2026-12-05/cr64-termination.json}에 남긴다. $\kappa$는 $\Phi(-6)$을 mpmath 300비트로 계산하고, $0.5/\Phi(-6)$을 $10^{-6}$ 단위로 위로 반올림한 뒤 $1+2^{-200}$을 곱한 값이다(Lemma~\ref{lem:series}). \repo{scripts/check_cr64_range.py}는 $\Phi(-6)$을 아래 목록의 방법으로 폭이 relative $2^{-100}$ 이하인 유리수 구간에 넣고, 그 구간에서 $\lfloor10^6\cdot0.5/\Phi(-6)\rfloor$가 하나로 정해짐을 확인한 뒤, 같은 식의 $\kappa$가 JSON의 값과 같고 $2\kappa\Phi(-6)(1-2^{-260})\ge1$임을 확인한다. 따라서 $\kappa$는 mpmath에 기대지 않는다. 예외는 constants의 radius이다. Script는 이 값을 직접 계산하지 않는다. Script는 정상 build와 \fastid{MW_FORCE_EXACT_RENORM} build를 compile하고, 두 평가기가 \fastid{constants} 명령으로 출력한 center component와 radius를 정확한 유리수로 읽어 큰 쪽을 쓴다. 따라서 이 값은 Lemma~\ref{lem:determinism}과 그 build에서의 (G1)--(G3), (G6)에 기댄다(\S\ref{sec:limits}의 Build 의존성).
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l Y r}\toprule
+계산 & 쓰이는 곳 & 결과\\\midrule
+Taylor 차수 & Lemma~\ref{lem:taylor} & $M^*=25$\\
+Series term 수 & Lemma~\ref{lem:series-loop} & $n^*=176$\\
+Continued fraction step & Lemma~\ref{lem:cf-loop}(d) & $435/271/108/61$\\
+Constants의 radius & Lemma~\ref{lem:constants} & $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$\\
+$\theta$, $\theta_D$ & Definition~\ref{def:constants} & $\theta\approx2^{-312}$, $\theta_D\le2^{-308.49}$\\
+Exponential & Lemma~\ref{lem:exp} & $\rho_E(27)\le2^{-302.93}$, $\rho_E(1056)\le2^{-301.67}$\\
+Series 합, $\rho_p$ & Lemma~\ref{lem:series} & $\rho_{\mathrm{sum}}\le2^{-300.79}$, $\rho_p\le2^{-300.49}$\\
+Mills ratio & Lemma~\ref{lem:cf} & $\rho_f\le2^{-302.22}$, $\rho_R\le2^{-301.22}$\\
+Cancellation 계수 & Lemma~\ref{lem:series} & $\kappa\approx2^{28.92}$\\
+최종 bound & Theorem~\ref{thm:final} & 최악 $2^{-271.58}$\\\bottomrule
+\end{tabularx}
+\caption{Termination의 finite computation. $\le$로 쓴 $\log_2$ 값은 위로 반올림한 표시값이고, 비교는 유리수로 했다.}
+\end{table}
+
+그 밖의 계산은 다음과 같다.
+\begin{itemize}
+ \item \textbf{Range의 crude bound}(Lemma~\ref{lem:upsound}, \ref{lem:renorm}, \ref{lem:constsound}, \ref{lem:crude}, \ref{lem:range}, \ref{lem:shortcut}). \repo{scripts/check_cr64_range.py}가 Python의 \fastid{Fraction}과 정수로 각 부등식을 정확하게 확인하고, 결과를 \repo{results/2026-12-05/cr64-range.json}에 남긴다. 2의 거듭제곱만으로 바로 보이는 비교는 넣지 않았다. 무리수는 증명된 유리수 bound로만 들어간다($e^{-1}$, $e^{-1/2}$, $e$는 tail bound가 있는 급수, $\pi$는 Machin 공식의 alternating 부분합). Arctan의 iteration 수는 106/73/22이고, 그때 \fastid{sum}의 center와 부분합의 relative 차이는 $2^{-93.03}\le2^{-80}$이다. Taylor 차수는 $M\le52$($M=52$에서 $\mathrm{next}<2^{-337.30}$)이다. Exponential의 majorant는 $2^{106.25}\le2^{107}$, $S(6)\le2^{26.295}<2^{26.3}$, continued fraction의 sandwich 계수는 $2^{-21.29}\le2^{-21}$이다. \fastid{inv}의 Newton majorant는 $255.0001\le256$, residual은 $256.0001\le257$이고, \fastid{inv_sqrt}의 결과는 $\Mag(c)\le2^{14.56}\le2^{15}$이다. 비교가 정확하므로 여유가 작아도(예: $S(6)$와 Newton에서 약 0.006비트) 된다.
+ \item \textbf{$\Phi$의 값과 $\kappa$}(Lemma~\ref{lem:series}, \ref{lem:cf}, \ref{lem:decide}, \S\ref{sec:proof-main}). \repo{scripts/check_cr64_range.py}가 같은 방법으로 확인한다. $\Phi(-t)=\phi(t)R(t)$에 Lemma~\ref{lem:mills}의 bracketing(even convergent $\le R(t)\le$ odd convergent, 400개의 convergent)을 쓰고, $e^{-t^2/2}$는 $e^{-1}$의 alternating 부분합의 거듭제곱과 소수 부분의 alternating 부분합으로, $\sqrt{2\pi}$는 Machin 공식의 $\pi$ bound와 정수 제곱근으로 넣는다. 그 결과 $\Phi(-6)=2^{-29.9168\ldots}$이고, Lemma~\ref{lem:cf}가 인용하는 $\phi(6)f_3(6)$($f_3(6)=38/234$)도 $2^{-29.9166}$ 이하이다. 따라서 $\Phi(-6)>2^{-30}$, $\Phi(-6)(1+2^{-270})+6\cdot2^{-1075}<2^{-29.9}$이다. 또 $\Phi(-7.5)\ge2^{-44.84}>2^{-45}$이므로 $\Phi(7.5)<1-2^{-45}$이고, $\Phi(-38.25)\ge2^{-1061.97}>2^{-1063}$이다. $\kappa$도 위의 방법으로 다시 얻는다. Lemma~\ref{lem:decide}의 midpoint scaling에 쓰는 bound(candidate와 neighbor가 $2^{-K}M$에서 relative $2^{-9}$ 이내)도 확인한다.
+ \item \textbf{Termination의 입력 상수}(Lemma~\ref{lem:horner-values}, \ref{lem:exp}, \ref{lem:series}, \ref{lem:cf}). \repo{scripts/check_cr64_termination.py}가 본문에서 가져오는 상수도 \repo{scripts/check_cr64_range.py}가 확인한다. $\ln2=2\operatorname{atanh}(1/3)$의 유리수 bound로 $(2/\ln2+1+u)\le3.886$, $3.886\cdot731.6\,u<2^{-41.5}$, $\ln2(\tfrac12+2^{-41.5})<r_{\max}=0.346574$, $L\le0.69315$, $kd$의 상한(1055, 26)을 확인한다. $r_l\le2^{-317}$로 $r_r\le2^{-302.4}$, $r_u\le2^{-310.4}$이고 $\mathrm{ub}<0.0013540\le\mathrm{ub}^+=0.0013811$, $\mathrm{ub}^+/(1-\mathrm{ub}^+)<0.001384$이다. $e^{\pm r_{\max}}$의 bound로 $E$의 center는 $[0.707,1.415]$, $c\cdot E$는 $[0.2820,0.5642]\subset[0.28,0.57]$에 있다. $R\in[f_2(38.25),1/6]\subset[1/39.3,1/6]$이고 Lemma~\ref{lem:cf}의 증명에서처럼 center $M$은 값에서 relative $2^{-270}$ 이내이므로, $x<0$인 continued fraction의 $M$은 $[0.2820\,f_2(38.25)(1-2^{-270}),\,0.5642(1+2^{-270})/6]\subset[2^{-7.09},2^{-3.41}]\subset[2^{-7.2},2^{-3.4}]$에 있다. $x>0$의 계수는 $(1+2^{-44})2^{-29.9}/(1-2^{-29.9})+2^{-752}\le2^{-29}$이다.
+ \item \textbf{Constants의 center}(Lemma~\ref{lem:constsound}, \ref{lem:constants}). Soundness의 Lemma~\ref{lem:constsound}는 $Z>0$을 귀납으로 보이므로 이 값이 필요하지 않다. Termination의 Lemma~\ref{lem:constants}는 6-word center $C$를 $\rho_c=r/(C-r)$에 쓴다. 이 $C$는 radius와 함께 평가기의 출력에서 읽은 값이므로 위의 예외에 속한다. 그 값은 $0.3989\ldots$이고, Lemma~\ref{lem:determinism}에 따라 고정된 값이다.
+ \item \textbf{Tail table의 구조}(Lemma~\ref{lem:tailtable}). Block의 연속성, 첫 pattern, 마지막 pattern은 \repo{src/normal_tail_table.hpp}를 직접 읽어 확인했다.
+ \item \textbf{손으로 확인한 부등식.} Lemma 증명 안의 짧은 수치 부등식은 script에 넣지 않고 손으로 확인했다. 예를 들어 Lemma~\ref{lem:updown}(b)의 $(1+2^{-48}(1+u))(1+u)^2\le1+2^{-47}$, Lemma~\ref{lem:acc}의 $\omega^{35}(1+2^{-50})\le1+2^{-40}$, Lemma~\ref{lem:series-loop}의 $2^{-334.01}a^3/353>2^{-508}$($a>2^{-55}$에서 $2^{899}>353^{100}$과 같다), Lemma~\ref{lem:cf-loop}(c)의 $(1+2^{-46})^{435}\le1+2^{-37.2}$이다.
+ \item \textbf{Certificate와 tail table의 값}(G4). Certificate는 2026-11-22에 끝난 외부 계산이다(\S\ref{sec:cert}). Tail table은 \repo{scripts/certify_normal_tails.py}가 \repo{results/2026-11-02/normal-tail-certificate.json}에서 만든 것이고, 그 SHA-256이 \repo{src/normal_tail_table.hpp}의 header에 있다.
+\end{itemize}
+
+재현 명령은 다음과 같다.
+\begin{lstlisting}
+python scripts/check_cr64_termination.py      # termination computations, about 20 seconds
+python scripts/check_cr64_range.py            # rounding, range, shortcut, Phi values, kappa, under a second
+python scripts/check_normal_cr64.py           # bit-exact comparison with MPFR (a test, not part of the proof)
+\end{lstlisting}
+
+\section{가정과 한계}\label{sec:limits}
+
+\begin{itemize}
+ \item \textbf{Lean의 범위.} \repo{formal/CdfProof/Cr64.lean}은 \fastid{add}, \fastid{sub}, \fastid{mul}, 상수배, truncation, \fastid{div_d}, \fastid{inv}, \fastid{inv_sqrt}, \fastid{hull}의 실수 enclosure, \fastid{up}/\fastid{down}의 soundness, TwoSum sweep의 합 보존, long division의 불변식, $S(a)$와 \fastid{MillsTails}의 $R$에 대한 enclosure, exponential의 range reduction과 Taylor 나머지, $\ln2$와 $\pi$의 급수, \fastid{decide_sound}, \fastid{final_phase_meets_no_midpoint}를 검사한다. Hypothesis로 남은 것은 EFT의 정확성(\fastid{hts}, \fastid{htp}), standard model(\fastid{StdRound}), RN과 이웃의 model(\fastid{NearestRounding}, \fastid{hleft}, \fastid{hright}), \fastid{MillsTails}, certificate(\fastid{hcert})이다. Lean에는 $\Phi$와 $\phi$가 정의되어 있지 않고, $\Phi$는 임의의 실수 변수이다. 따라서 series identity, $R(t)=(1-\Phi(t))/\phi(t)$, kernel의 결과를 $\Phi(x)$의 enclosure로 조립하는 단계(Lemma~\ref{lem:seriesid}, \ref{lem:seriessound}, \ref{lem:cfsound}, \ref{lem:enclosure})는 Lean의 hypothesis로도 나타나지 않는다. 이 문서가 종이 위에서 증명한다. C++ 소스와 model의 대응은 \ref{ch:ballsound}장의 종이 위 논증과 (G6)이 맡는다.
+ \item \textbf{종이 위의 부분.} Lean의 정리는 실수에 대한 부등식이고, \fastid{up}, \fastid{down} 말고는 code의 binary64 연산을 model하지 않는다. 따라서 인용한 정리의 hypothesis를 code에서 채우는 부분(up chain, \fastid{add_prod}의 \fastid{err}, \fastid{scale2}의 subnormal 보정, \fastid{lin2}, \fastid{inv}의 분모)은 종이 위의 증명이다. Lemma~\ref{lem:cell}(b), Lemma~\ref{lem:mills}의 두 determinant identity와 $P_i\le Q_i/t$, Lemma~\ref{lem:constsound}의 $Z>0$, Lemma~\ref{lem:scaledmid}, \ref{lem:shortcut}, \ref{lem:tailtable}, \ref{lem:wellformed}, \ref{lem:tail}, \ref{lem:determinism}, Lemma~\ref{lem:sign}의 exact fallback, \fastid{exact_renorm}(Lemma~\ref{lem:renorm}), range condition(Lemma~\ref{lem:crude}, \ref{lem:range}), termination의 정량 분석(\ref{ch:ops}--\ref{ch:assembly}장)도 Lean으로 검사하지 않았다.
+ \item \textbf{Lean 정리의 hypothesis를 채우는 곳.} \fastid{final_phase_meets_no_midpoint}의 width 조건 \fastid{hr}과 \fastid{hlb}는 \S\ref{sec:proof-main}의 width 논증(Theorem~\ref{thm:final}, Lemma~\ref{lem:wellformed}, \ref{lem:abssound})이 채운다. Enclosure 조건 $2^K\Phi(x)\in\langle M,r\rangle$은 Lemma~\ref{lem:range}와 \ref{lem:enclosure}가, \fastid{hcert}는 (G4b)가 채운다.
+ \item \textbf{C++와 model의 대응}(G6)은 소스를 읽고 확인했다. 컴파일러 버그, 비표준 library, 자원 부족(memory 할당 실패 등)은 가정 밖이다.
+ \item \textbf{Certificate와 tail table}(G4)은 MPFR과 search source에 대한 외부 계약을 포함한다. 이 문서는 그것을 다시 검증하지 않는다. Soundness는 tail table만 쓰고, certificate는 termination에만 쓴다.
+ \item \textbf{Build 의존성.} Constants의 radius는 deterministic computation으로 한 번 읽은 값이다. \fastid{N}, series 경계 macro, renormalization의 구현을 바꾸면 script를 다시 돌려야 한다.
+ \item \textbf{공유 source.} \ref{ch:model}, \ref{ch:renorm}, \ref{ch:ops}--\ref{ch:assembly}장은 \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}의 2--6장과 같은 source(\repo{docs/cr64_proof/})이다.
+\end{itemize}
+
+%======================================================================
+\appendix
+\chapter{Code와 lemma의 대응}\label{app:map}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.40\linewidth} Y}\toprule
+코드 & 이 문서\\\midrule
+\fastid{up}, \fastid{down} & Lemma~\ref{lem:upsound}, \ref{lem:updown}, \ref{lem:chain}\\
+\fastid{abs_upper}, \fastid{abs_lower} & Lemma~\ref{lem:abssound}, \ref{lem:wellformed}\\
+\fastid{renorm}, \fastid{exact_renorm} & Lemma~\ref{lem:renorm}, \ref{lem:tail}, \ref{lem:determinism}\\
+\fastid{sign_of_sum}, \fastid{compare_edge} & Lemma~\ref{lem:sign}, \ref{lem:decide-sound}, \ref{lem:decide}\\
+\fastid{Acc::add}, \fastid{add_prod}, \fastid{finish} & Lemma~\ref{lem:accsound}, \ref{lem:acc}, \ref{lem:crude}\\
+\fastid{add}, \fastid{sub}, \fastid{neg}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2} & Lemma~\ref{lem:opsound}, \ref{lem:crude}, \ref{lem:ops}, \ref{lem:rules}\\
+\fastid{div_d} & Lemma~\ref{lem:divsound}, \ref{lem:divd}\\
+\fastid{inv}, \fastid{div} & Lemma~\ref{lem:invsound}, \ref{lem:inv}\\
+\fastid{inv_sqrt} & Lemma~\ref{lem:invsqrtsound}\\
+\fastid{hull} & Lemma~\ref{lem:hullsound}, \ref{lem:hull}\\
+\fastid{arctan_inverse}, \fastid{make_constants} & Lemma~\ref{lem:constsound}, \ref{lem:constants}\\
+\fastid{exp_neg}, \fastid{half_square} & Lemma~\ref{lem:expsound}, \ref{lem:horner-values}, \ref{lem:taylor}, \ref{lem:exp}\\
+\fastid{phi_series} & Lemma~\ref{lem:seriesid}, \ref{lem:seriestail}, \ref{lem:seriessound}, \ref{lem:series-loop}, \ref{lem:series}\\
+\fastid{mills_cf}, \fastid{phi_cf} & Lemma~\ref{lem:mills}, \ref{lem:cfsound}, \ref{lem:cf-loop}, \ref{lem:cf}\\
+\fastid{run_phase} & Lemma~\ref{lem:enclosure}, \ref{lem:range}, Theorem~\ref{thm:main}\\
+\fastid{scaled_mid}, \fastid{decide} & Lemma~\ref{lem:scaledmid}, \ref{lem:decide-sound}, \ref{lem:decide}\\
+\fastid{normal_tail_certified} & Lemma~\ref{lem:tailtable}\\
+\fastid{normal_cdf_cr64} & Lemma~\ref{lem:shortcut}, Theorem~\ref{thm:sound}, Corollary~\ref{cor:total}, Theorem~\ref{thm:cr}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}

@@ -1,0 +1,71 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{재현 방법과 결과 파일}\label{app:repro}
+
+\section{환경}\label{sec:repro:env}
+
+\begin{itemize}
+\item Windows 11, MinGW-w64 GCC~14.2.0, MPFR~4.2.1, GMP, Python. \repo{C:\msys64\mingw64\bin}이 \cmd{PATH}에 있어야 한다. CORE-MATH를 쓰는 정규 빌드에는 SSE4.1, AVX, FMA를 지원하는 CPU가 필요하다.
+\item 컴파일 옵션은 \cmd{-std=c++17 -O2 -fno-fast-math -ffp-contract=off}를 기본으로 한다. API를 쓰기 전에 \cmd{check_fp_environment()}로 최근접 짝수 반올림과 점진적 언더플로를 확인한다.
+\item 표준정규 완전 검색은 BaCSeL~4.0을 수정한 \repo{research/bacsel_normal/}과 FLINT를 쓴다. 이 부분의 라이선스는 GPL-2.0-or-later이다.
+\item 형식 검증은 Lean~4 v4.19.0과 mathlib(\repo{formal/lakefile.toml})을 쓴다.
+\item SciPy 스캔은 버전을 고정하여 \cmd{uv run --no-project --python 3.12} \cmd{--with scipy==1.18.1} \cmd{--with numpy==2.4.2}로 실행한다.
+\item 이 보고서는 \repo{build/tools/tectonic/tectonic.exe}(Tectonic)로 빌드한다: \cmd{python} \repo{scripts/build_research_report.py}.
+\end{itemize}
+
+\section{장별 재현 명령}\label{sec:repro:commands}
+
+모든 스크립트는 저장소 최상위 폴더에서 \cmd{python}으로 실행한다. 큰 표와 실행 파일은 \repo{build/}에 생기며 Git에서 제외된다. 작은 인증서와 해시는 \repo{results/}의 날짜 폴더에 보존한다.
+
+\begin{center}\small
+\begin{longtable}{@{}L{13mm}L{72mm}L{68mm}@{}}
+\toprule
+장 & 스크립트와 인수 & 결과 기록\\
+\midrule
+\endhead
+\ref{ch:base} & \repo{scripts/build.py}\newline \repo{scripts/run_research.py} & \repo{results/2026-10-05/}\\
+\ref{ch:cr} & \repo{scripts/run_rounding.py} & \repo{results/2026-10-15/}\\
+ & \repo{scripts/check_normal_series.py} & \repo{results/2026-11-02/normal-series.json}\\
+ & \repo{scripts/certify_normal_ulp.py}\newline \repo{scripts/build_normal_ulp_proof.py} & \repo{results/2026-10-16/normal-ulp-certificate.json}\\
+ & \repo{scripts/bruteforce_normal.py} \cmd{--threads 4}\newline \repo{scripts/bruteforce_midpoints.py}\newline \repo{scripts/bruteforce_transform.py}\newline \repo{scripts/summarize_normal_bruteforce.py} & \repo{results/2026-11-02/normal-bruteforce-summary.json}\\
+\ref{ch:total} & \repo{scripts/check_normal_width.py}\newline \repo{scripts/certify_normal_tails.py}\newline \repo{scripts/check_bacsel_normal.py} & \repo{results/2026-11-02/normal-width-regression.json}\newline \repo{results/2026-11-02/normal-tail-validation.json}\newline \repo{results/2026-11-02/bacsel-validation/}\\
+ & \repo{scripts/run_normal_full_campaign.py}\newline \repo{scripts/normal_campaign_status.py}\newline \repo{scripts/finalize_normal_totality.py} & \repo{results/2026-11-03/normal-totality-status.json}\newline \repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}\\
+\ref{ch:fast} & \repo{scripts/check_normal_central_fast.py}\newline \repo{scripts/check_normal_central_standalone.py} & \repo{results/2026-11-09/normal-central-fast.json}\newline \repo{results/2026-11-09/normal-central-standalone.json}\\
+ & \repo{scripts/check_normal_rn_fast.py} & \repo{results/2026-12-02/normal-rn-fast.json}\\
+\ref{ch:cr64} & \repo{scripts/check_normal_cr64.py} & \repo{results/2026-12-05/normal-cr64.json}\\
+ & \repo{scripts/check_cr64_termination.py} & \repo{results/2026-12-05/cr64-termination.json}\\
+ & \repo{scripts/check_cr64_range.py} & \repo{results/2026-12-05/cr64-range.json}\\
+\ref{ch:comp} & \repo{scripts/run_monocdf.py} \cmd{--stress-scale 2} & \repo{results/2026-12-02/monocdf-summary.md}\newline \repo{results/2026-12-02/monocdf-certificates.json}\\
+ & \repo{scripts/check_cr_ziv.py} & \repo{results/2026-12-02/cr-ziv-check.json}\\
+ & \repo{scripts/scan_scipy_monotonicity.py} (위의 \cmd{uv run}으로) & \repo{results/2026-12-02/scipy-scan.md}\\
+\ref{ch:logquad} & \repo{scripts/run_gamma_tables.py}\newline \repo{scripts/run_beta_tables.py} & \repo{results/2026-12-02/gamma-tables.md}\newline \repo{results/2026-12-02/beta-tables.md}\\
+\ref{ch:families} & \repo{scripts/check_cr_families.py}\newline \cmd{--per-family 2000}\newline \repo{scripts/gen_stirling.py} \cmd{--check} & \repo{results/2026-12-04/cr-families.json}\\
+\ref{ch:formal} & \repo{scripts/check_lean_proof.py}\newline \cmd{--results-dir results/2026-12-04} & \repo{results/2026-12-04/lean-proof-audit.json}\\
+ & \repo{scripts/check_variance_lean.py} & \repo{results/2026-12-02/variance-lean.json}\\
+ & \repo{scripts/check_economization_lean.py} & \repo{results/2026-11-11/economization-lean.json}\\
+ & \repo{scripts/check_lazy_row_proof.py} & \repo{results/2026-11-10/lazy-row-lean.json}\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\section{주요 문서}\label{sec:repro:docs}
+
+이 보고서의 각 장은 아래 문서를 요약하고 재구성한 것이다. 증명의 세부와 결과물의 해시는 원 문서에 있다.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}L{13mm}Y@{}}
+\toprule
+장 & 원 문서\\
+\midrule
+\ref{ch:bg} & \repo{docs/SPEC.md}, \repo{docs/LITERATURE.md}, \repo{docs/NORMAL_CORRECT_ROUNDING_EN.pdf}\\
+\ref{ch:base} & \repo{docs/TABLE_PROOF.md}, \repo{docs/IMPLEMENTATION_STATUS.md}, \repo{docs/CERTIFICATION.md}\\
+\ref{ch:cr} & \repo{docs/NORMAL_CORRECT_ROUNDING.pdf}, \repo{docs/NORMAL_SERIES_CERTIFICATE.pdf}, \repo{docs/NORMAL_ULP_BOUND.pdf}, \repo{docs/NORMAL_BRUTE_FORCE.md}\\
+\ref{ch:total} & \repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf}, \repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}, \repo{docs/NORMAL_ECONOMIZED_SEARCH.pdf}, \repo{docs/NORMAL_SEARCH_REFINEMENTS.pdf}, \repo{docs/NORMAL_IMPLEMENTATION_PROOF_KO.pdf}, \repo{research/bacsel_normal/README.md}\\
+\ref{ch:fast} & \repo{docs/NORMAL_CENTRAL_FAST.pdf}, \repo{docs/NORMAL_RN_FAST.md}\\
+\ref{ch:cr64} & \repo{docs/NORMAL_CR64.md}, \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}, \repo{formal/CdfProof/Cr64.lean}\\
+\ref{ch:comp} & \repo{docs/COMPOSITIONAL_MONOTONE_CDF.md}, \repo{docs/SCIPY_MONOTONICITY.md}\\
+\ref{ch:logquad} & \repo{docs/MONOTONE_LOGQUAD_TABLES.md}\\
+\ref{ch:families} & \repo{docs/CR_FAMILIES.md}, \repo{formal/CdfProof/CrFamilies.lean}\\
+\ref{ch:formal} & \repo{formal/README.md}\\
+\bottomrule
+\end{tabularx}
+\end{center}

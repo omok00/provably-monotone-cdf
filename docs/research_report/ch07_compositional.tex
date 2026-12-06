@@ -1,0 +1,343 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\compUp}{\mathsf{up}}
+\providecommand{\compDown}{\mathsf{down}}
+\providecommand{\compConst}{\mathsf{const}}
+\providecommand{\compFlip}{\operatorname{flip}}
+\providecommand{\compOp}[1]{\operatorname{#1}}
+\providecommand{\compCtb}{\mathcal{C}}
+\providecommand{\compRel}{\operatorname{Rel}}
+\providecommand{\compRnd}{\mathit{rnd}}
+
+\chapter{합성으로 증명되는 단조 CDF}\label{ch:comp}
+
+지도교수의 두 질문 가운데 첫째는 ``correctly rounded libm이 주어지면 어떤 CDF를 단조롭게 구현할 수 있는가''였다. 대부분의 CDF는 $\exp$, $\log$, $\erf$, $\arctan$ 같은 라이브러리 커널과 사칙연산의 합성이다. 그런 합성 전체의 정확한 반올림을 증명하는 일은 표준정규 하나에도 \ref{ch:cr}장과 \ref{ch:total}장의 작업이 필요했다. 이 장은 정확한 반올림을 증명하지 않고 \emph{단조성만} 증명하는 경로를 다룬다.
+
+출발점은 최근접 반올림 $\RN$이 단조 비감소라는 사실이다(\ref{ch:bg}장). 실수 연산이 한 인수에 대해 단조이면 그 부동소수점 결과도 같은 방향으로 단조이고, 그 방향은 \emph{계산된} 다른 피연산자의 부호에만 의존한다. 이 관찰을 분산(variance) 계산법이라는 작은 타입 체계로 만들고, 부호 조건을 끝점에서의 실제 실행으로 결정하는 검사기를 구현했다. 검사기가 인증한 식(29개 분포군, 76개 인스턴스)은 NaN이 아닌 모든 binary64 입력에서 단조 비감소이고 출력이 NaN이 아니다 \lvl{증명}\lvl{가정}. 계산법 규칙의 건전성은 실수 위의 추상 모델에서 기계 검증했다 \lvl{Lean}. Ziv 평가기 7종이 반환하는 값은 correctly rounded이고, 정밀도에 상한을 두지 않으면 입력마다 유한 번에 종료한다 \lvl{증명}. 스트레스 검사, 정확도, SciPy 스캔은 표본 관측이다 \lvl{측정}. 주 자료는 \repo{docs/COMPOSITIONAL_MONOTONE_CDF.md}, 기록은 \repo{results/2026-12-02/}이다.
+
+\section{실행 모델과 커널}\label{sec:comp:model}
+
+식(expression)은 binary64 입력 $x$ 하나에 대한 부동소수점 프로그램이다. 산술 노드 하나가 IEEE 754 연산 한 번이고, 커널 호출 하나가 correctly rounded 함수 호출 한 번이다. 상수와 설정값은 저장된 binary64 값 그대로다. 실행 가정은 다른 장과 같다 \lvl{가정}. 최근접 짝수 반올림, 점진적 언더플로, FMA 수축 금지, 커널의 correct rounding 계약이다. 생성 코드, 커널, 검사기의 보조 연산은 모두 \cmd{-O2 -mfma -fno-fast-math -ffp-contract=off}(그리고 \cmd{-msse4.1 -mavx})로 컴파일한다.
+
+커널은 CORE-MATH\cite{coremath}의 binary64 함수 9개 $\exp$, $\compOp{expm1}$, $\log$, $\compOp{log1p}$, $\erf$, $\erfc$, $\compOp{atanpi}$, $\compOp{asinpi}$, $\compOp{pow}$이다. $\erfc$는 기존 고정 커밋\cite{coremathsrc}, 나머지 8개는 커밋 \cmd{4531625f}(2026-11-30)에서 가져왔다. \repo{log1p.c}의 52비트 마스크 \cmd{~0ul>>12}는 LLP64(Windows)에서 하위 20비트만 덮으므로 \cmd{~0ull}로 고쳤다. 수정 전 빌드가 틀리는 입력은 찾지 못했고 방어적 수정이다(\repo{vendor/core-math/PROVENANCE.md}). $\sqrt{\cdot}$는 IEEE 기본 연산이라 correctly rounded이고 $\compOp{floor}$는 정확하다.
+
+커널의 단조성은 별도의 가정이 아니라 correct rounding 계약에서 나온다. 단조인 실함수 $f$에 대해 $\hat f=\RN\circ f$는 단조인 두 사상의 합성이다. $\erfc$만 감소이고 나머지 커널과 상수 $k>0$의 $t\mapsto t^k$ ($t\ge0$)는 증가다. correctly rounded가 아닌 libm에는 이 논증이 적용되지 않으므로, 이 장의 보장은 커널 계약을 그대로 상속한다. 빌드 진단으로 9개 커널을 MPFR의 53비트 최근접 결과와 upstream 최악 사례 입력 5,189,376개, 무작위 입력 8,998,034개에서 대조했고 불일치는 0건이었다(\repo{results/2026-12-02/kernel-check.jsonl}) \lvl{측정}. 이는 빌드에 대한 증거이며 계약의 증명이 아니다.
+
+\begin{definition}[추상 단조 반올림 모델]\label{def:comp:model}
+값은 실수이고, 반올림은 단조성만 가정하는 임의의 함수 $\compRnd:\R\to\R$이다. 식은
+$e ::= x \mid c \mid -e \mid e+e \mid e\times e \mid e/e \mid \compOp{fma}(e,e,e) \mid f(e) \mid \min(e,e) \mid \max(e,e)$
+($c\in\R$, $f:\R\to\R$)이고, 값 $\mathrm{eval}_{\compRnd}\,e\,x$는 부정, $\min$, $\max$를 정확히, 나머지는 한 번 반올림해 계산한다. 예: $\mathrm{eval}(f(e))\,x=\compRnd(f(\mathrm{eval}\,e\,x))$, $\mathrm{eval}(\compOp{fma}(a,b,c))\,x=\compRnd(a(x)b(x)+c(x))$.
+\end{definition}
+
+커널을 $\compRnd\circ f$로 모델링하므로 대상은 correctly rounded 커널이다. 실수 위 최근접 반올림의 단조성은 다른 Lean 파일에서 증명되어 있고(\ref{ch:formal}장) 여기서는 가정이다. binary64 형식, 무한대, NaN, 부호 있는 0, 오버플로와 언더플로, 동점 규칙, C++ 소스와의 대응은 모델 밖이다. mathlib의 관례 $a/0=0$은 IEEE와 다르므로 나눗셈 규칙은 분모의 \emph{엄격한} 부호를 요구한다.
+
+\section{분산 계산법}\label{sec:comp:calculus}
+
+\begin{definition}[분산, 합류, 기여]\label{def:comp:variance}
+분산은 $\compUp$(비감소), $\compDown$(비증가), $\compConst$(상수) 가운데 하나다. $\compFlip$은 $\compUp$과 $\compDown$을 맞바꾸고 $\compConst$는 그대로 둔다. $\compRel_v(a,b)$는 $v=\compUp$이면 $a\le b$, $\compDown$이면 $b\le a$, $\compConst$이면 $a=b$이고, 함수 $g$가 $S$에서 분산 $v$를 가진다는 것은 $x\le y$인 모든 $x,y\in S$에서 $\compRel_v(g(x),g(y))$라는 뜻이다. 합류는 $\compConst\sqcup w=w$, $v\sqcup\compConst=v$, $v\sqcup v=v$이고 $\compUp\sqcup\compDown$은 정의하지 않는다. 분산 $v$인 인수에 $g$를 곱할 때의 기여 $\compCtb_S(v,g)$는 $v=\compConst$이면 $\compConst$, $S$에서 $g\ge0$이면 $v$, $g\le0$이면 $\compFlip(v)$이고, 그 밖에는 정의하지 않는다.
+\end{definition}
+
+규칙은 표~\ref{tab:comp:rules}와 같다. $\hat a$는 부분식 $a$의 계산값, $v_a$는 그 분산, $[m_a,M_a]$는 현재 입력 구간에서 $\hat a$의 값 범위다(보조정리~\ref{lem:comp:endpoint}). 정의되지 않는 합류나 기여, 실패한 부가 조건은 거부로 이어진다.
+
+\begin{table}[t]\centering\small
+\caption{분산 규칙(\protect\repo{monocdf/expr.py}의 \protect\cmd{Checker.rule})}\label{tab:comp:rules}
+\begin{tabularx}{\linewidth}{L{3.6cm}L{5.1cm}Y}
+\toprule
+노드 & 분산 & 부가 조건(NaN과 정의역 배제) \\ \midrule
+입력 $x$, 상수 $c$ & $\compUp$, $\compConst$ & 없음 \\
+$-a$ (정확) & $\compFlip(v_a)$ & 없음 \\
+$a\oplus b$ & $v_a\sqcup v_b$ & $\infty-\infty$ 불가 \\
+$a\otimes b$ & $\compCtb(v_a,\hat b)\sqcup\compCtb(v_b,\hat a)$ & $0\cdot\infty$ 불가 \\
+$t\otimes t$ (같은 값) & $\compCtb(v_t,\hat t)$ & 없음 \\
+$a\oslash b$ & $\compCtb(v_a,\hat b)\sqcup\compCtb(\compFlip v_b,\hat a)$ & $m_b>0$ 또는 $M_b<0$, $\infty/\infty$ 불가 \\
+$\compOp{fma}(a,b,c)$ & $\compCtb(v_a,\hat b)\sqcup\compCtb(v_b,\hat a)\sqcup v_c$ & $0\cdot\infty$, $\infty-\infty$ 불가 \\
+$\exp$, $\compOp{expm1}$, $\erf$, $\compOp{atanpi}$, $\compOp{floor}$ & $v_a$ & 없음 \\
+$\log a$, $\sqrt a$; $\compOp{log1p}(a)$ & $v_a$ & $m_a\ge0$; $m_a\ge-1$ \\
+$\compOp{asinpi}(a)$ & $v_a$ & $-1\le m_a$, $M_a\le1$ \\
+$\erfc(a)$ & $\compFlip(v_a)$ & 없음 \\
+$\compOp{pow}(t,k)$, 상수 $0<k<\infty$ & $v_t$ & $m_t\ge0$ \\
+$\min(a,b)$, $\max(a,b)$ (정확) & $v_a\sqcup v_b$ & 없음 \\
+분기 & 모든 조각 분산의 $\sqcup$ & key가 비감소, 접합 비교(\S\ref{sec:comp:junction}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+덧셈은 두 인수 각각에 대해 비감소이므로 두 분산이 같은 방향이어야 한다. 곱은 다음 논증이 핵심이다.
+
+\begin{lemma}[곱의 두 단계 논증]\label{lem:comp:mul}
+$f,g$가 $S$에서 분산 $v_f,v_g$를 가지고 $\compCtb_S(v_f,g)\sqcup\compCtb_S(v_g,f)=v$이면, $fg$와 $\compRnd\circ(fg)$는 $S$에서 분산 $v$를 가진다. \lvl{Lean}
+\end{lemma}
+\begin{proof}
+$x\le y$이면 $f(x)g(x)\to f(y)g(x)$는 $\compRel_{v_f}(f(x),f(y))$에 부호가 고정된 $g(x)$를 곱한 것이라 $\compRel_{\compCtb(v_f,g)}$를, $f(y)g(x)\to f(y)g(y)$는 같은 이유로 $\compRel_{\compCtb(v_g,f)}$를 만족한다. 두 기여는 $v$ 또는 $\compConst$이고 $\compConst$ 관계는 모든 $\compRel_v$를 함의하므로 추이성으로 $\compRel_v$가 성립한다. 단조인 $\compRnd$는 $\compRel_v$를 보존한다.
+\end{proof}
+
+나눗셈은 $a/b=a\cdot b^{-1}$로 본다. 분모가 엄격히 한 부호이면 $b^{-1}$은 분산 $\compFlip(v_b)$와 $b$의 부호를 가지므로, 분자의 기여는 분모의 부호를, 분모의 기여 $\compCtb(\compFlip v_b,\hat a)$는 분자의 부호를 따른다. 같은 값의 제곱 $t\otimes t$는 두 기여가 모두 $t$의 부호로 정해지므로 $t$가 0을 가로지르면 거부되고, $t=\pm\infty$여도 결과가 $+\infty$라 $0\cdot\infty$ 조건이 필요 없다. $\compOp{fma}$는 곱과 합의 규칙을 반올림 한 번으로 적용한다.
+
+\begin{example}[지수와 로지스틱]\label{ex:comp:derivations}
+지수분포 $x\ge0$ 분기 $-\compOp{expm1}(-(\lambda\otimes x))$, $\lambda>0$: $x$는 $\compUp$, 상대 인수 $\lambda>0$이므로 $\lambda\otimes x$는 $\compUp$, 부정으로 $\compDown$, $\compOp{expm1}$로 $\compDown$, 부정으로 $\compUp$이다. $\lambda=1$이면 이 식은 correctly rounded 호출 하나, 곧 그 자체로 correctly rounded다. 표준 로지스틱 $1\oslash(1\oplus\exp(-x))$에서 분모는 $\compDown$이고 범위가 $[1,+\infty]$이며, 분자 $1\ge0$이므로 분모의 기여는 $\compFlip(\compDown)=\compUp$이다. 같은 함수를 $\exp(x)\oslash(1\oplus\exp(x))$로 쓰면 분자 $\compUp$과 분모의 기여 $\compDown$이 충돌해 거부된다.
+\end{example}
+
+\begin{lemma}[끝점 범위]\label{lem:comp:endpoint}
+부분식 $a$가 $I=\set{x\in\F:\ell\le x\le h}$에서 어떤 분산으로 유도되었으면 모든 $x\in I$에서 $\min(\hat a(\ell),\hat a(h))\le\hat a(x)\le\max(\hat a(\ell),\hat a(h))$이다. \lvl{증명}\lvl{Lean}
+\end{lemma}
+\begin{proof}
+건전성(정리~\ref{thm:comp:binary64}, 실수 모델은 정리~\ref{thm:comp:soundness})으로 $\hat a$는 $I$에서 분산 $v_a$를 가지고, $\ell\le x\le h$에 $\compRel_{v_a}$를 두 번 적용한다.
+\end{proof}
+
+그러므로 부호 조건은 프로그램을 두 끝점에서 실제로 실행해 결정된다. 범위의 양 끝은 실제로 계산되는 값이므로 과대근사가 아니며 구간 산술의 의존성 문제가 없다. 대가는 순서다. 한 노드의 범위를 쓰려면 그 노드가 먼저 인증되어야 하므로 유도는 아래에서 위로 진행한다.
+
+\section{건전성}\label{sec:comp:soundness}
+
+\repo{formal/Variance.lean}은 정의~\ref{def:comp:model}의 구문과 평가, 그리고 표~\ref{tab:comp:rules}의 규칙(분기 제외)을 귀납적 관계 $\mathrm{HasVar}\ \compRnd\ S\ e\ v$로 정의한다. 부호 조건은 $S$에서의 \emph{계산된} 부분식 값에 대한 명제다. 예를 들어 나눗셈 규칙은 $(\forall x\in S,\ 0<\mathrm{eval}\,b\,x)\lor(\forall x\in S,\ \mathrm{eval}\,b\,x<0)$을, 커널 규칙은 커널이 계산된 인수를 모두 포함하는 집합에서 단조 또는 반단조이기를 전제로 가진다.
+
+\begin{theorem}[건전성]\label{thm:comp:soundness}
+$\compRnd$가 단조이고 $\mathrm{HasVar}\ \compRnd\ S\ e\ v$가 유도되면, $x\le y$인 모든 $x,y\in S$에서 $\compRel_v(\mathrm{eval}\,e\,x,\ \mathrm{eval}\,e\,y)$이다. 특히 $\compUp$이면 $\mathrm{MonotoneOn}$, $\compDown$이면 $\mathrm{AntitoneOn}$, $\compConst$이면 상수다. \lvl{Lean}
+\end{theorem}
+\begin{proof}[증명(구조)]
+유도에 대한 귀납이며 세 분산을 $\compRel_v$로 한꺼번에 다룬다(\cmd{HasVar.sem}). $\compConst$에서 다른 분산으로의 포섭은 $\compConst$ 관계가 모든 관계를 함의하기 때문이다. 반올림이 있는 노드는 같은 두 단계다. 정확한 연산이 관계를 만들고(합은 덧셈 보존, 곱은 보조정리~\ref{lem:comp:mul}, 나눗셈은 역수와의 곱, $\compOp{fma}$는 곱 다음 합, 커널은 단조 또는 반단조 함수와의 합성), 단조인 $\compRnd$가 그것을 보존한다. $\min$, $\max$는 각 인수에 대해 단조이고 반올림이 없다.
+\end{proof}
+
+같은 파일은 사례 다섯 개를 따름정리로 얻는다. 지수 $-\compOp{expm1}(-(\lambda x))$ ($\lambda\ge0$)와 Gumbel은 모든 단조 반올림에서, 로지스틱 $1/(1+\exp(-x))$는 $\compRnd(0)=0$, $\compRnd(1)=1$을 더하면 $\R$에서 단조이고, Rayleigh는 $[0,\infty)$에서, Student-$t$(2)는 카탈로그와 다른 형태 $\tfrac12+\tfrac12\cdot1/\sqrt{1+2/(x\cdot x)}$로 $[1,\infty)$에서 단조다. 정리 64개는 표준 공리만 쓰고 \cmd{sorry}가 없다(\repo{results/2026-12-02/variance-lean.json}). 모듈별 목록은 \ref{ch:formal}장에 있다.
+
+\scope{정리~\ref{thm:comp:soundness}는 실수 위의 추상 단조 반올림 모델에 대한 것이다. binary64 형식, 무한대, NaN, 부호 있는 0, 파이썬 검사기, 생성된 C++는 모델 밖이며, 검사기가 규칙을 올바르게 구현했다는 것은 Lean이 보장하지 않는다.}
+
+binary64 프로그램에 대한 보장은 다음 정리다. 증명은 주 자료의 손 증명 개요를 따르며 기계 검증되지 않았다.
+
+\begin{theorem}[검사기의 건전성]\label{thm:comp:binary64}
+\S\ref{sec:comp:model}의 실행 가정과 커널 계약 아래에서, 검사기가 식 $e$를 인증하면 NaN이 아닌 binary64 입력 $x\le y$에 대해 $\hat e(x)\le\hat e(y)$이고 두 값은 NaN이 아니다. \lvl{증명}\lvl{가정}
+\end{theorem}
+\begin{proof}[증명 개요]
+검사기가 규칙을 적용한 구간들에 대한 귀납이다. (i) NaN이 아닌 IEEE 결과는 정확한 확장 실수 결과의 $\RN$이고, 오버플로를 포함한 $\RN$은 단조다. 정확한 연산의 인수별 방향은 실수 모델과 같으므로 각 규칙은 정리~\ref{thm:comp:soundness}와 같은 논증으로 성립한다. (ii) 부호와 정의역 조건은 귀납 가정과 보조정리~\ref{lem:comp:endpoint}로 끝점 값에서 얻는다. (iii) NaN을 만드는 경우($\infty-\infty$, $0\cdot\infty$, $\infty/\infty$, 0을 포함하는 분모, 정의역 밖의 커널 인수)는 부가 조건이 배제한다. (iv) $\pm0$은 허용된 모든 연산에서 \cmd{==}로 같은 결과를 내므로 한 점으로 본다. 0으로 나누기와 음수 지수의 $\compOp{pow}$는 규칙이 배제한다. (v) 분기는 정리~\ref{thm:comp:junction}로 잇는다. (vi) 무한대 입력은 $\hat e(-\infty)\le\hat e(-F_{\max})$, $\hat e(F_{\max})\le\hat e(+\infty)$를 직접 계산해 확인한다.
+\end{proof}
+
+\section{분기와 접합}\label{sec:comp:junction}
+
+분기 구문은 \cmd{key < b1 ? e1 : key < b2 ? e2 : ... : en}이다. 분기점은 증가하는 유한 binary64 값이고 key는 $\compUp$ 또는 $\compConst$로 인증되어야 한다. 그러면 각 분기가 선택되는 입력 집합은 연속한 binary64 구간 $I_1<\cdots<I_n$이고, 검사기는 경계를 순서 정수(ordinal, $\pm0$을 하나로 보고 순서를 보존하는 정수 사상) 위의 이분 탐색으로 찾는다.
+
+\begin{theorem}[접합 비교]\label{thm:comp:junction}
+$p_j=\max I_j$, $q_{j+1}=\min I_{j+1}$로 두고 각 분기 $e_j$가 $I_j$에서 $\compUp$이라 하자. 분기식이 $I_1\cup\cdots\cup I_n$에서 비감소일 필요충분조건은 모든 $j$에서 $\hat e_j(p_j)\le\hat e_{j+1}(q_{j+1})$이다. \lvl{증명}\lvl{Lean}
+\end{theorem}
+\begin{proof}
+($\Leftarrow$) $x\in I_j$, $y\in I_k$, $j<k$이면 $\hat e_j(x)\le\hat e_j(p_j)\le\hat e_{j+1}(q_{j+1})\le\hat e_{j+1}(p_{j+1})\le\cdots\le\hat e_k(q_k)\le\hat e_k(y)$이다. ($\Rightarrow$) $p_j$와 $q_{j+1}$은 binary64 순서에서 인접한 두 입력이다.
+\end{proof}
+
+Lean에서는 분기점 하나에 대해 ($\Leftarrow$) 방향을 증명했다(\repo{piecewise_monotoneOn}, \repo{junction_of_single_comparison}). ($\Rightarrow$) 방향 때문에 접합 비교의 실패는 ``유도하지 못함''이 아니라 인접한 두 입력의 실제 역전, 곧 반례다.
+
+\paragraph{발견된 접합 버그.} 두 분기가 각각 인증되는데 전환점에서만 깨지는 경우는 드물지 않았다. 무작위 설정값 1,000개씩으로 조사한 결과는 다음과 같다(\repo{monocdf-summary.json}의 \cmd{junction_studies}).
+{\raggedright
+\begin{itemize}
+\item 교과서식 삼각분포($x<c$: $(x-a)^2/k_1$, $x\ge c$: $1-(b-x)^2/k_2$, $k_1,k_2$는 반올림된 곱): \textbf{1,000개 중 40개}에서 최빈값 $c$ 양옆이 역전된다. 예: $(a,c,b)=(-4.626938459535975$, $80.9304239374365$, $601.8889698753903)$에서 $x=$ \hex{0x1.43b8c10d7ad23p+6}의 값 \hex{0x1.20e5fdd5719b1p-3}이 다음 입력 $c$의 값 \hex{0x1.20e5fdd5719b0p-3}보다 1단계 크다.
+\item 정규 CDF의 전환($x<b$: $\tfrac12\erfc(-(x\cdot c))$, $x\ge b$: $\tfrac12+\tfrac12\erf(x\cdot c)$, $c=\RN(1/\sqrt2)$, $b\in[-3,1]$ 균등): \textbf{1,000개 중 116개}에서 역전된다. 예: $b=$ \hex{-0x1.57565cb216fcfp+1}에서 $\predf(b)$의 값 \hex{0x1.df26f397e2893p-9}가 $b$의 값 \hex{0x1.df26f397e2880p-9}보다 19단계 크다.
+\end{itemize}
+\par}
+두 분기는 같은 실수 함수의 서로 다른 반올림 합성이므로, 각 커널이 correctly rounded여도 접합에서 두 오차의 부호가 맞는다는 보장이 없다. 정규 전환에서 $b<0$이면 오른쪽 분기는 $\tfrac12$과 음수 $\tfrac12\hat\erf$의 합이라, $\hat\erf$의 반올림 오차가 작은 결과에 상쇄 없이 남는다.
+
+\begin{proposition}[min/max 잘라내기]\label{prop:comp:clamp}
+$L$이 $I_1$에서, $R$이 $I_2$에서 $\compUp$이고 $v$가 상수이면, 분기를 $\min(L,v)$와 $\max(R,v)$로 바꾼 분기식은 $I_1\cup I_2$에서 비감소다. \lvl{증명}
+\end{proposition}
+\begin{proof}
+$\compUp\sqcup\compConst=\compUp$이므로 두 분기는 $\compUp$이고, $\min(L(p),v)\le v\le\max(R(q),v)$이므로 정리~\ref{thm:comp:junction}의 조건이 구성상 성립한다.
+\end{proof}
+
+잘라내기는 값이 이미 올바른 쪽에 있으면 바꾸지 않는다. 삼각분포는 $v=(c\ominus a)\oslash(b\ominus a)$에서 양쪽을 잘랐고, 고친 식은 무작위 설정값 1,000개에서 모두 인증되었다. Kumaraswamy는 오른쪽 분기를 왼쪽 분기의 마지막 값으로 아래에서 자르는 \cmd{clamp_join}을, 아크사인은 $F(1/2)=1/2$에서의 잘라내기를 쓴다. 검사기는 이렇게 만든 접합도 다시 비교한다.
+
+\section{검사기와 코드 생성}\label{sec:comp:checker}
+
+검사기, 식 언어, C++ 생성기는 \repo{monocdf/expr.py}, 분포 정의는 \repo{monocdf/catalog.py}에 있다. 예를 들어 지수분포는 \cmd{Piecewise([(0.0, 0.0)], -expm1(-(lam * X)))}이다. 끝점 평가가 생성 코드와 같은 연산을 쓰도록 검사기는 커널과 보조 연산(\repo{monocdf/fl_helpers.c}의 나눗셈, FMA, 제곱근, floor)을 같은 플래그로 빌드한 DLL로 부르고, 덧셈, 뺄셈, 곱셈은 파이썬의 binary64 연산을 쓴다.
+
+\begin{enumerate}
+\item \cmd{analyze(e, lo, hi)}: (노드, 구간)으로 메모한다. 자식을 같은 구간에서 재귀적으로 분석해 분산과 범위를 얻고 노드의 규칙과 부가 조건을 적용한다. 실패하면 \cmd{NotCertified}(반례가 아님)를 던진다. 이어 노드를 두 끝점에서 실제로 평가해 NaN이면 거부하고, 끝점 값이 분산과 모순되면 내부 오류로 멈춘다. 범위는 두 값의 $[\min,\max]$이다.
+\item 분기는 key가 $\compDown$이면 거부하고, 각 분기점에서 $\hat k(x)\ge b_j$인 최소 $x$를 이분 탐색으로 찾아 조각을 나눈 뒤, 각 분기를 자기 조각에서 분석하고 인접 조각의 경계 값을 비교한다.
+\item \cmd{certify(e)}: $[-F_{\max},F_{\max}]$에서 분석해 $\compUp$ 또는 $\compConst$를 요구하고, 무한대 입력을 확인하고, 규칙 적용, 접합 비교, 끝점 값을 인증서로 남긴다.
+\end{enumerate}
+
+인증서는 작다. 76개 인스턴스에서 규칙 적용은 5--29회, 실제 평가는 14--261회였다(\repo{monocdf-certificates.json}). 생성기는 노드마다 \cmd{const double} 문장 하나, 분기는 \cmd{if}/\cmd{else} 사슬을 내고, NaN 입력은 그대로 반환한다. 결과 \repo{src/compositional/monocdf_generated.hpp}는 MPFR이나 표 없이 CORE-MATH 커널만 링크한다. \repo{scripts/run_monocdf.py}가 인증, 생성, 스트레스, 정확도 측정을 한 번에 실행하며 기록된 실행은 137.2초였다.
+
+\section{인증된 29개 분포군}\label{sec:comp:families}
+
+표~\ref{tab:comp:families}는 인증된 분포군과 주 분기의 프로그램이다. 지지 집합 밖의 상수 분기(0, 1)는 생략했다. $z=(x\ominus\mu)\oslash s$이며 위치 0, 척도 1이면 $z=x$로 반올림이 없다. 설정값이 있는 26개 분포군은 각각 무작위 설정값 1,000개에서도 모두 인증되었다. 인증은 설정값 인스턴스마다 한다. 부호 규칙은 설정값의 부호에만 의존하지만 접합 비교는 구체적인 값으로 하기 때문이다.
+
+\begin{table}[t]\centering\footnotesize
+\caption{인증된 분포군. ``수''는 인스턴스 수, ``접합''은 접합 비교 수, 오차는 관측 최대 ULP 오차(측정값, 상한 아님)}\label{tab:comp:families}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{L{2.9cm}Yrrr}
+\toprule
+분포군 & 주 분기의 프로그램 & 수 & 접합 & 오차 \\ \midrule
+균등 $(a,b)$ & $(x-a)/(b-a)$ & 3 & 2 & 2.12 \\
+지수 $(\lambda)$ & $-\compOp{expm1}(-\lambda x)$ & 6 & 1 & 1.18 \\
+로지스틱 $(\mu,s)$ & $z<-700$: $\exp z$; 그 밖: $1/(1+\exp(-z))$ & 4 & 1 & 352 \\
+라플라스 $(\mu,b)$ & $z<0$: $\tfrac12\exp z$; 그 밖: $\tfrac12+\tfrac12(-\compOp{expm1}(-z))$ & 3 & 1 & 319 \\
+Gumbel $(\mu,\beta)$ & $\exp(-\exp(-z))$ & 3 & 0 & 2,375 \\
+Gumbel-min & $-\compOp{expm1}(-\exp z)$ & 2 & 0 & 51.5 \\
+코시 $(x_0,\gamma)$ & $z<0$: $\compOp{atanpi}(1/(-z))$; 그 밖: $\tfrac12+\compOp{atanpi}(z)$ & 3 & 1 & 1.20 \\
+반코시 $(\gamma)$ & $2\,\compOp{atanpi}(x/\gamma)$ & 2 & 1 & 1.18 \\
+쌍곡시컨트 & $2\,\compOp{atanpi}(\exp(hx))$, $h=\RN(\pi/2)$ & 1 & 0 & 49.0 \\
+정규 $(\mu,\sigma)$ & $\tfrac12\erfc(-(z\cdot c))$, $c=\RN(1/\sqrt2)$ & 4 & 0 & 3,388 \\
+로그정규 $(\mu,\sigma)$ & $\tfrac12\erfc(-(((\log x-\mu)/\sigma)\cdot c))$ & 3 & 1 & 1,879 \\
+반정규 $(\sigma)$ & $\erf((x/\sigma)\cdot c)$ & 2 & 1 & 2.24 \\
+Rayleigh $(\sigma)$ & $-\compOp{expm1}(-\tfrac12(t\cdot t))$, $t=x/\sigma$ & 3 & 1 & 2.43 \\
+Weibull $(k,\lambda)$ & $-\compOp{expm1}(-\compOp{pow}(x/\lambda,k))$ & 4 & 1 & 1.47 \\
+Fr\'echet $(\alpha,s)$ & $\exp(-\compOp{pow}(s/x,\alpha))$ & 3 & 1 & 1,254 \\
+Pareto $(x_m,\alpha)$ & $-\compOp{expm1}(-\alpha\,\compOp{log1p}((x-x_m)/x_m))$ & 3 & 1 & 2.01 \\
+Lomax $(\alpha,\lambda)$ & $-\compOp{expm1}(-\alpha\,\compOp{log1p}(x/\lambda))$ & 2 & 1 & 1.87 \\
+로그로지스틱 $(a,b)$ & $1/(1+\compOp{pow}(a/x,b))$ & 3 & 1 & 7.09 \\
+Dagum $(p,a,b)$ & $\compOp{pow}(1/(1+\compOp{pow}(b/x,a)),p)$ & 2 & 1 & 6.72 \\
+Burr XII $(c,k)$ & $-\compOp{expm1}(-k\,\compOp{log1p}(\compOp{pow}(x,c)))$ & 2 & 1 & 2.24 \\
+Gompertz $(\eta,b)$ & $-\compOp{expm1}(-\eta\,\compOp{expm1}(bx))$ & 2 & 1 & 2.64 \\
+Kumaraswamy $(a,b)$ & $t=\compOp{pow}(x,a)$; $t<\tfrac12$: $-\compOp{expm1}(b\,\compOp{log1p}(-t))$; 그 밖: $\max(-\compOp{expm1}(b\log(-\compOp{expm1}(a\log x))),v)$ & 3 & 3 & 2.11 \\
+거듭제곱 $(a)$ & $\compOp{pow}(x,a)$, $0\le x<1$ ($\mathrm{Beta}(a,1)$) & 2 & 2 & 0.50 \\
+아크사인 & $x<\tfrac12$: $\min(2\,\compOp{asinpi}(\sqrt x),\tfrac12)$; 그 밖: $\max(1-2\,\compOp{asinpi}(\sqrt{1-x}),\tfrac12)$ & 1 & 3 & 1.34 \\
+L\'evy $(c)$ & $\erfc(\sqrt{c/(2x)})$ & 2 & 1 & 1,129 \\
+Student-$t$(2) & $x<0$: $1/(w(w+u))$, $u=-x$, $w=\sqrt{u\cdot u+2}$; $x\ge0$: $1-1/(w(w+x))$, $w=\sqrt{x\cdot x+2}$ & 1 & 2 & 3.59 \\
+삼각 $(a,c,b)$ & $\min((x-a)^2/k_1,v)$, $\max(1-(b-x)^2/k_2,v)$ & 2 & 3 & 2.60 \\
+일반화 로지스틱 $(c)$ & $x<-700$: $\exp(cx)$; 그 밖: $\compOp{pow}(1/(1+\exp(-x)),c)$ & 2 & 1 & 4.56 \\
+기하 $(p)$ & $-\compOp{expm1}(\compOp{floor}(x)\,\compOp{log1p}(-p))$, $x\ge1$ & 3 & 1 & 1.07 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+몇몇 분포는 정확도나 타입을 위해 다시 썼다. 로지스틱의 $z<-700$ 분기는 $\exp(-z)$가 넘치기 전의 꼬리 근사이고, 아크사인의 위쪽 절반은 반사식 $1-F(1-x)$, Kumaraswamy의 $1$ 근처는 $1-x^a=-\compOp{expm1}(a\log x)$다. Student-$t$(2)는 $x<0$에서 $\tfrac12-u/(2w)=(w^2-u^2)/(2w(w+u))=1/(w(w+u))$로 바꿨다. $u$, $u\otimes u$, $w$, $w+u$, $w(w+u)$가 모두 $\compDown$이고 양수이므로 역수가 $\compUp$이다. $x<-2^{500}$에서는 $u\cdot u$가 넘치므로 $(0.5/u)/u$를 쓴다.
+
+\section{스트레스 검사}\label{sec:comp:stress}
+
+스트레스 검사(\repo{src/compositional/stress.cpp})는 진단이다 \lvl{측정}. 함수마다 임의 비트 패턴과 주 범위 표본의 인접 쌍, 무작위 시작점과 접합 경계와 특수값($0$, $\pm2^{-1022}$, $2^{-1074}$, $\pm F_{\max}$ 등)에서 양방향으로 연속한 입력을 따라가는 경로, 무작위 순서쌍, 이산분포의 격자점 쌍, 무한대 입력 쌍을 비교한다. 검사기가 파이썬에서 계산한 값은 탐침으로 넣어 비트 단위 일치를 확인한다. 기록된 실행(배율 2)에서 인증된 76개 함수는 인접 입력 쌍 2,333,440,727개(약 23.3억)와 순서쌍 304,000,000개에서 역전, NaN, $[0,1]$ 밖의 출력이 모두 0건이었고, 탐침 3,132개가 컴파일된 C++와 비트 단위로 일치했다. 거부된 식 7개는 배율 16으로 각각 인접 쌍 약 2.44억 개와 순서쌍 3,200만 개를 탐색했다.
+
+\scope{역전 0건은 표본 관측이다. 단조성의 근거는 정리~\ref{thm:comp:binary64}와 인증서이며, 이 측정은 생성 코드가 검사기와 같은 연산을 한다는 것과 실행 환경이 가정과 어긋나지 않는다는 것에 대한 진단이다.}
+
+\section{거부된 교과서식의 실제 역전}\label{sec:comp:rejected}
+
+검사기의 거부는 그 자체로 반례가 아니다. 그러나 대표적인 교과서식 7개를 같은 correctly rounded 커널로 구현해 탐색한 결과 7개 모두에서 실제 역전을 찾았다(표~\ref{tab:comp:rejected}, \ref{tab:comp:rejex}). NaN도 검사기가 예고한 것이다. 전 범위 분석에서 감마 shape 3은 ``$0\cdot\infty$ 가능'', 로지스틱 비율식은 ``$\infty/\infty$ 가능''으로 거부되었다.
+
+\begin{table}[t]\centering\small
+\caption{거부된 교과서식(각 인접 쌍 약 2.44억 개). ``밖''은 $[0,1]$을 벗어난 출력 수}\label{tab:comp:rejected}
+\begin{tabularx}{\linewidth}{L{5.6cm}Yrrr}
+\toprule
+식 & 거부 이유 & 역전 & NaN & 밖 \\ \midrule
+감마 shape 2: $1-(1+x)e^{-x}$ & 반대 방향 인수의 곱 & 88,496 & 2 & 0 \\
+감마 shape 3: $1-e^{-x}(1+x+x^2/2)$ & 같음 & 1,928,285 & 4,010,155 & 8,622 \\
+로지스틱: $e^x/(1+e^x)$ & 분자와 분모가 모두 증가 & 803,197 & 7,933,753 & 0 \\
+Student-$t$(2): $\tfrac12+x/(2\sqrt{2+x^2})$ & 0을 가로지르는 $x\otimes x$ & 16,519,361 & 4 & 0 \\
+Maxwell: $\erf(x/\sqrt2)-\sqrt{2/\pi}\,xe^{-x^2/2}$ & 반대 방향 인수의 곱 & 6,775,794 & 2 & 1,669,056 \\
+반원: $\tfrac12+(x\sqrt{1-x^2}+\arcsin x)/\pi$ & 0을 가로지르는 $x\otimes x$ & 1,355,642 & 0 & 0 \\
+삼각분포 교과서 분기 & 접합 비교 실패 & 1 & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]\centering\footnotesize
+\caption{거부된 식의 역전 예($x$와 $\succf(x)$에서의 출력)}\label{tab:comp:rejex}
+\begin{tabular}{llll}
+\toprule
+식 & $x$ & $\hat F(x)$ & $\hat F(\succf x)$ \\ \midrule
+감마 shape 2 & \hex{0x1.0179360ed7fffp-16} & \hex{0x1.02f4p-33} & \hex{0x1.02f3ep-33} \\
+감마 shape 3 & \hex{0x1.991ba6fb2p-18} & $2^{-53}$ & $-2^{-52}$ \\
+로지스틱 비율식 & \hex{0x1.ff44dc87bf5cbp+0} & \hex{0x1.c2d07ec2c647ep-1} & \hex{0x1.c2d07ec2c647cp-1} \\
+Student-$t$(2) & \hex{-0x1.3852687afabbcp+27} & $2^{-53}$ & $0$ \\
+Maxwell & \hex{0x1.827dfafcb2b8cp-26} & $2^{-78}$ & $0$ \\
+반원 & \hex{-0x1.ffffffffffaf7p-1} & $2^{-54}$ & $0$ \\
+삼각분포 & \hex{0x1.43b8c10d7ad23p+6} & \hex{0x1.20e5fdd5719b1p-3} & \hex{0x1.20e5fdd5719b0p-3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+감마 shape 2의 예에서 참값은 $x^2/2\approx2^{-33}$이지만 $1-(\text{1에 가까운 값})$으로 계산되어 출력 격자가 $2^{-53}$이므로, 한 번의 역전이 출력 ULP로 $2^{33}$단계다. 감마 shape 3과 Maxwell은 음수 확률을 내고, Student-$t$(2)와 반원은 $\tfrac12$ 근처 값의 상쇄로 0에 떨어진다. 감마 shape 2와 Maxwell의 NaN은 $+\infty$ 입력의 $\infty\cdot0$, 로지스틱 비율식의 NaN은 $\exp(x)$가 넘치는 큰 $x$의 $\infty/\infty$다. 삼각분포의 역전은 \S\ref{sec:comp:junction}의 접합 쌍 하나뿐이며, 무작위 탐색으로는 찾기 어렵지만 접합 비교는 이를 직접 가리킨다.
+
+로지스틱과 Student-$t$(2)는 대수적으로 다시 쓰면 인증된다(표~\ref{tab:comp:families}). 감마, Maxwell, 반원처럼 같은 변수가 증가 인수와 감소 인수에 함께 들어가는 식은 이 계산법의 범위 밖이다. 정수 shape 감마는 \S\ref{sec:comp:ziv}의 correct rounding으로, 일반 shape의 감마와 베타는 이 계산법으로 평가식의 타입이 맞는 로그--2차 표(\ref{ch:logquad}장)로 해결했다. 위 결과는 이 7개 식에 대한 탐색이며 거부된 식 일반에 대한 주장이 아니다.
+
+\section{정확도 관측}\label{sec:comp:accuracy}
+
+각 인스턴스를 독립적인 고정밀 참값(gmpy2 320비트, Student-$t$(2)는 2,400비트)과 표본 20,000개(주 범위 16,000개, $2^{\pm1074}$ 규모까지의 임의 크기 4,000개)에서 비교했다 \lvl{측정}. 표~\ref{tab:comp:families}의 오차 열은 세 묶음으로 나뉜다. 17개 분포군은 전 범위에서 0.5--3.6 ULP, 로그로지스틱, Dagum, 일반화 로지스틱의 3개는 4.6--7.1 ULP이고, 나머지 9개(위치와 척도가 있는 로지스틱과 라플라스, Gumbel, Gumbel-min, 쌍곡시컨트, 정규, 로그정규, Fr\'echet, L\'evy)는 꼬리에서 49--3,390 ULP로 커진다.
+
+셋째 묶음의 오차는 합성 방식의 구조적 한계다. 인수 $z$를 $z(1+\delta)$, $\abs\delta\le2^{-53}$로 한 번 반올림하면 결과의 상대오차는 조건수 $\kappa(z)=\abs{zF'(z)/F(z)}$배로 커진다. 로지스틱과 라플라스의 꼬리에서 $\kappa\approx\abs z$, 정규에서 $\kappa\approx z^2$, Gumbel에서 $\kappa\approx\abs z e^{-z}$이다. 예컨대 정규$(0,1)$의 주 범위 $[-38,9]$에서 $z^2$는 약 1,444까지 커지고 관측 최대는 1,590 ULP였다. 단조성은 그대로 성립한다. 인수 반올림이 없는 표준 로지스틱과 라플라스는 1.72 ULP와 0.75 ULP였다. 이 수치는 표본의 관측 최대이며 증명된 상한이 아니다. 호출 시간은 대부분 2--62 ns, $\erfc$ 기반 정규는 꼬리 입력이 많은 표본에서 327--379 ns였다(한 PC에서의 측정, 성능 보장 아님).
+
+\section{Correct rounding으로의 확장과 종료 분류}\label{sec:comp:crclass}
+
+Correct rounding은 단조성의 충분조건이다(\ref{ch:bg}장). 합성으로 타입이 맞지 않는 식에 대한 한 경로는 Ziv 방식\cite{ziv}이다. 참값 $y=F(x)$를 포함하는 구간 $[L_p,U_p]$를 정밀도 $p$에서 방향 반올림으로 계산하고 $\RN(L_p)=\RN(U_p)$일 때만 반환한다. $\RN$이 단조이므로 반환값은 $\RN(y)$이다. 남는 문제는 언제나 값이 나오는가이다.
+
+\begin{proposition}[Ziv 반복의 종료]\label{prop:comp:ziv}
+$y\in[0,1]$이고 $U_p-L_p\to0$이라 하자. $y$가 인접한 두 binary64 수의 중점이 아니면 어떤 $p$에서 $\RN(L_p)=\RN(U_p)$이다. \lvl{증명}
+\end{proposition}
+\begin{proof}
+$[0,1]$의 중점은 유한 개이므로 $y$를 포함하고 중점을 포함하지 않는 열린 구간 $J$가 있고, $J$에서 $\RN$은 상수다. $U_p-L_p$가 충분히 작으면 $[L_p,U_p]\subset J$이다.
+\end{proof}
+
+중점은 이진 유리수이므로 참값이 초월수이면 종료가 따라온다. 이 기준으로 분포를 세 부류로 나눴다(표~\ref{tab:comp:crclass}). 입력과 설정값은 binary64, 곧 유리수다.
+
+\begin{table}[t]\centering\small
+\caption{Correct rounding 종료의 근거에 따른 분류(현재까지의 판단이며 문헌 전체를 조사한 결과가 아니다)}\label{tab:comp:crclass}
+\begin{tabularx}{\linewidth}{L{2.4cm}L{5.4cm}Y}
+\toprule
+부류 & 종료의 근거 & 분포 \\ \midrule
+A. 초월수 정리 & 0이 아닌 대수적 수 $a$에서 $e^a$가 초월수(Hermite--Lindemann). 대수적 수 $z$에서 $\arctan(z)/\pi$는 유리수이거나 초월수(Gelfond--Schneider)\cite{baker} & 지수, 라플라스, 로지스틱, Weibull, Rayleigh, Fr\'echet, 일반화 로지스틱, 코시, 아크사인, Erlang(정수 shape 감마), 짝수 자유도 카이제곱, 포아송 \\
+B. 대수적 값 & 참값이 정확히 중점일 수 있어 정확한 산술이 필요 & 균등, 삼각, Pareto, Lomax, 거듭제곱, 로그로지스틱, Burr, Dagum, Kumaraswamy, Student-$t$(2), 기하 \\
+C. 정리를 찾지 못함 & 전수 탐색 또는 미해결 & 정규 계열(표준정규는 SLZ 전수 탐색으로 완료), Gumbel, Gompertz \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A 부류의 논증을 몇 개 보인다. 지수는 $t=\lambda x$가 0이 아닌 유리수이므로 $e^{-t}$와 $1-e^{-t}$가 초월수다. 라플라스와 로지스틱은 $z\ne0$에서 $e^{\pm z}$의 상수가 아닌 유리함수이고, Weibull은 $(x/\lambda)^k$가 양의 대수적 수다. 코시에서 $\beta=\arctan(z)/\pi$가 대수적 무리수이면 $(-1)^{2\beta}=(1+iz)/(1-iz)$가 대수적이 되어 Gelfond--Schneider 정리에 모순이고, $\beta$가 유리수이면 $(1+iz)/(1-iz)$가 $\Q(i)$의 1의 거듭제곱근 $\pm1,\pm i$라서 $z\in\set{0,\pm1}$이다. Erlang은 $1-e^{-t}S(t)$, 포아송은 $e^{-\mu}S(\mu)$이고 $S$는 양의 유리 계수 다항식이므로 값이 대수적이면 $e^{-t}$가 대수적이 된다. 예외값($z=0$의 $1/2$, 코시의 $1/4$, $3/4$, $x\le0$의 0)은 평가기가 미리 정확히 반환한다.
+
+B 부류에서는 참값이 중점일 수 있다. Pareto$(x_m=1,\alpha=1)$에서 $x=2^{54}$이면 $F=1-2^{-54}$로 $1-2^{-53}$과 $1$의 정확한 중점이라 포함 구간만으로는 판정이 끝나지 않는다(정확한 유리수 산술로 판정하는 평가기는 \ref{ch:families}장). C 부류에는 $\Phi$처럼 $1/\sqrt\pi$와 $e$의 거듭제곱이 함께 나타나거나 Gumbel처럼 초월수를 지수로 가지는 식이 있어 A의 정리가 직접 적용되지 않는다. 표준정규에 전수 탐색(\ref{ch:total}장)이 필요했던 이유이며, 일반 $(\mu,\sigma)$ 정규는 입력이 사실상 3변수라 전수 탐색도 할 수 없다.
+
+\scope{명제~\ref{prop:comp:ziv}는 필요한 정밀도의 상한을 주지 않는다. 정밀도 예산($2^{20}$비트)은 자원 한계이고, 예산을 넘으면 평가기는 값을 반환하지 않고 예외를 던진다. 포함 구간의 폭이 0으로 간다는 것은 구현의 성질이며 따로 형식화하지 않았다.}
+
+\section{Ziv 평가기 7종}\label{sec:comp:ziv}
+
+A 부류 가운데 7개를 \repo{src/compositional/cr_ziv.cpp}에 구현했다. 지수, 로지스틱, 라플라스, Weibull, 코시, Erlang(정수 shape $1\le k\le2^{20}$. 짝수 자유도 $2k$의 카이제곱은 rate $1/2$의 Erlang), 포아송(평균 $0<\mu\le2^{16}$)이다.
+\begin{enumerate}
+\item 정의역 경계와 예외값을 먼저 반환한다. 코시는 $x-x_0$을 2,200비트로 정확히 빼서 $z=\pm1$을 검출한다.
+\item $p=128$에서 시작해 MPFR\cite{mpfr}의 방향 반올림으로 $[L,U]$를 계산한다. 표준화 $z=(x-\mu)/s$는 뺄셈과 나눗셈을 아래와 위로 각각 반올림하고, 이후 단계는 함수의 단조 방향에 맞춰 끝점을 고른다(로지스틱의 하한은 $z$의 하한에서 $e^{-z}$를 위로 올림). 지수와 Erlang의 $t=\lambda x$는 106비트에서 정확하다.
+\item $\RN(L)=\RN(U)$이면 반환하고, 아니면 정밀도를 두 배로 올린다. $2^{20}$비트를 넘으면 예외를 던진다.
+\end{enumerate}
+Erlang과 포아송은 정칙화 불완전 감마 함수 $P(k,t)=e^{-t}\sum_{n\ge k}t^n/n!$와 $Q=1-P$를 쓴다(Erlang은 $P(k,t)$, 포아송은 $Q(\lfloor x\rfloor+1,\mu)$). $t<k$이면 작은 쪽인 $P$를 양수 항만으로 더하고, $n+1\ge2t$부터 항의 비가 $1/2$ 이하라 남은 꼬리가 마지막 항 이하라는 상한으로 멈춘 뒤 그 상한을 위 끝에 더한다. $t\ge k$이면 $Q$의 유한합을 계산한다. 어느 쪽이든 작은 쪽을 상쇄 없이 구하고 다른 쪽은 1에서 뺀다. 포아송은 $x\ge1{,}048{,}575$에서 $P[N>m]\le\mu^{m+1}/(m+1)!<2^{-54}$이므로 1을 반환한다.
+
+\paragraph{검사.} \repo{scripts/check_cr_ziv.py}는 분포마다 20,000개, 모두 140,000개의 무작위 (입력, 설정값)을 독립적인 gmpy2 교과서식 계산(2,600비트와 5,200비트)과 비교했다. 표본에는 $0$, $\pm\infty$, 위치 모수, 위치$\pm$척도, $2^{\pm1074}$ 규모의 입력이 섞여 있다. 두 참조 정밀도가 모두 일치했고 평가기도 전부 비트 단위로 일치했으며, 모든 입력이 첫 정밀도 128비트에서 판정되거나 미리 반환되었다(\repo{cr-ziv-check.json}) \lvl{측정}. 정확성과 종료의 근거는 이 비교가 아니라 방향 반올림과 명제~\ref{prop:comp:ziv}다.
+
+같은 도구로 인증된 합성과 correctly rounded 값을 사례마다 표본 200,000개에서 비교했다(correctly rounded 값의 인접 쌍 역전은 0건). 지수(rate 1)는 합성이 곧 correctly rounded라 차이가 없고, rate 0.1과 3.7에서는 약 9\%의 입력이 1단계 다르다. 표준 로지스틱은 17\%(최대 2단계), 코시는 28\%(1단계)이고, 인수 반올림이 있는 로지스틱$(1.5,0.3)$과 라플라스$(2,0.7)$은 62--66\%가 다르며 꼬리에서 최대 607단계와 507단계까지 벌어진다. 호출 시간은 합성이 5.8--32.8 ns, Ziv 평가기가 3.3--13.0 $\mu$s였다(한 PC). 감마 shape 2에서 세 방식을 비교하면, 닫힌 식 $1-(1+x)e^{-x}$는 약 5 ns지만 역전이 있고 0 근처의 출력이 무너져 참값과의 순서 거리가 $4.37\times10^{18}$단계에 이른다. 10월의 인증된 표(\ref{ch:base}장)는 단조성이 증명되고 $x\ge0.01$에서 상대오차 $10^{-9}$ 이하이지만 표가 2.01 MiB다. Erlang 평가기는 표 없이 correctly rounded이고 호출당 약 5 $\mu$s다.
+
+\section{SciPy 1.18.1 스캔}\label{sec:comp:scipy}
+
+기존 라이브러리를 같은 관점에서 측정했다 \lvl{측정}. 2026-10-02의 예비 실험(\repo{docs/SCIPY_MONOTONICITY.md})은 \cmd{stats.norm.cdf}의 2 ULP 감소 등 세 분포의 반례를 재현했다. 2026-12-02에는 이를 48개 사례로 넓혔다(\repo{scripts/scan_scipy_monotonicity.py}; Windows 11, CPython 3.12.14, SciPy 1.18.1\cite{scipy}, NumPy 2.4.2). 연속분포는 사례마다 서로 다른 입력 2,000,000개(60\%는 \cmd{ppf}와 \cmd{isf}의 분위수 입력, 나머지는 지지 집합 끝에서의 로그균등 거리)를 쓰고, $x$와 $\succf(x)$의 두 출력이 유한하며 $F(\succf x)<F(x)$이면 위반으로 센다. 감소폭은 \cmd{np.spacing(F(x))} 단위다. 이산분포는 연속한 정수 쌍을 비교한다. 모두 86,063,701쌍이다.
+
+\begin{table}[htbp]\centering\footnotesize
+\caption{SciPy 1.18.1 인접 입력 스캔(연속분포는 사례당 2,000,000쌍). ``위반''은 역전 수, ``최대''는 최대 감소폭(ULP)}\label{tab:comp:scipy}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrr@{\hspace{16pt}}llrr}
+\toprule
+분포 & 설정값 & 위반 & 최대 & 분포 & 설정값 & 위반 & 최대 \\ \midrule
+norm & -- & 7,554 & 8 & burr12 & $c=2,d=3$ & 1,139 & 3 \\
+expon & -- & 4,296 & 3 & t & df $=1$ & 16 & 3 \\
+logistic & -- & 0 & -- & t & df $=2$ & 1,169 & 2 \\
+cauchy & -- & 0 & -- & t & df $=3$ & 23,530 & 4 \\
+laplace & -- & 0 & -- & t & df $=10$ & 22,154 & 7 \\
+gumbel\_r & -- & 0 & -- & gamma & $a=0.1$ & 12,041 & 7 \\
+gumbel\_l & -- & 2,939 & 3 & gamma & $a=0.5$ & 42,095 & 24 \\
+weibull\_min & $c=0.5$ & 2,455 & 2 & gamma & $a=2$ & 13,421 & 15 \\
+weibull\_min & $c=1.5$ & 1,049 & 2 & gamma & $a=3.7$ & 51,435 & 19 \\
+weibull\_min & $c=3$ & 11 & 1 & gamma & $a=50$ & 10,005 & 431 \\
+rayleigh & -- & 950 & 2 & beta & $0.5,\ 2.5$ & 23,721 & 3 \\
+lognorm & $s=0.5$ & 3,533 & 8 & beta & $2,\ 3$ & 28,949 & 4 \\
+lognorm & $s=1$ & 5,926 & 8 & beta & $5,\ 1.5$ & 24,100 & 4 \\
+halfnorm & -- & 10,746 & 3 & chi2 & df $=1$ & 42,212 & 24 \\
+pareto & $b=2.5$ & 0 & -- & chi2 & df $=3$ & 57,780 & 51 \\
+lomax & $c=2.5$ & 2,845 & 2 & chi2 & df $=10$ & 57,671 & 29 \\
+fisk & $c=3$ & 0 & -- & maxwell & -- & 51,947 & 49 \\
+gompertz & $c=1$ & 4,069 & 4 & invgauss & $\mu=1$ & 46,344 & 1,990 \\
+arcsine & -- & 0 & -- & f & $5,\ 7$ & 28,094 & 9 \\
+powerlaw & $a=2.5$ & 0 & -- & poisson & $\mu=4$ & 0 & -- \\
+levy & -- & 8,484 & 8 & poisson & $\mu=30.5$ & 0 & -- \\
+uniform & -- & 0 & -- & binom & $50,\ 0.3$ & 0 & -- \\
+triang & $c=0.3$ & 0 & -- & geom & $p=0.2$ & 0 & -- \\
+genlogistic & $c=2.5$ & 0 & -- & nbinom & $5,\ 0.4$ & 0 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{48개 사례 중 32개에서 역전이 관측되었다}(표~\ref{tab:comp:scipy}). 기록한 반례 160개(사례마다 감소폭이 큰 5개)는 스칼라 호출로 모두 재현되었다. 가장 단순한 \cmd{expon.cdf}에서도 4,296건이 나왔다. invgauss에서는 아주 작은 비정규 입력의 7,942쌍이 유한하지 않은 출력을 내 위반에서 제외되었다. 역전이 관측된 32개 가운데 norm, expon, gumbel\_l, weibull\_min(3개), rayleigh, lognorm(2개), halfnorm, lomax, gompertz, levy, burr12, t(df $=1,2$)의 16개는 표~\ref{tab:comp:families}에 인증된 대응 구현이 있고, gamma, beta, chi2의 11개는 로그--2차 표(\ref{ch:logquad}장)로 인증했다. maxwell, invgauss, f, t(df $=3,10$)의 5개에는 아직 인증된 구현이 없다.
+
+\scope{이 스캔은 위 고정 환경과 표본에 대한 관측이다. 역전이 관측되지 않은 16개 사례가 단조라는 증명이 아니며, 다른 버전이나 플랫폼에 대한 결론도 아니다.}
+
+\section{정리와 한계}\label{sec:comp:limits}
+
+Correctly rounded libm으로 단조성을 증명할 수 있는 CDF는 각 변수가 한 방향으로만 흐르도록 쓸 수 있는 닫힌 식이다. 29개 분포군을 확인했고 그중 20개는 관측 오차가 전 범위에서 수 ULP다. 분기는 접합 비교나 잘라내기로 처리하며 판정은 자동이다. 같은 변수가 증가 인수와 감소 인수에 함께 들어가는 식(감마, 베타, Maxwell, 일반 Student-$t$, 역가우스)은 실제로 역전하며, 그 경로는 초월수 정리가 있을 때의 Ziv 방식(정수 shape 감마, 포아송), 로그--2차 표(\ref{ch:logquad}장), \ref{ch:base}장의 인증된 선형 보간 표다. 마지막 것도 보간값을 양 끝값으로 자르는 구조라 이 계산법의 한 사례로 볼 수 있다.
+
+남은 한계는 다음과 같다. 정확도는 측정값이며 증명된 상한이 없다. 인증은 설정값 인스턴스별이다. B 부류의 correct rounding과 이 분류의 수정은 \ref{ch:families}장에서 다룬다(주의~\ref{rem:fam:reclass}). 파이썬 검사기와 Lean 유도 관계는 연결되지 않았고, binary64의 무한대, NaN, 부호 있는 0의 처리는 정리~\ref{thm:comp:binary64}의 종이 증명 개요에 의존한다.

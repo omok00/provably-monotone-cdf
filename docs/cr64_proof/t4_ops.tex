@@ -1,0 +1,130 @@
+% Shared by docs/NORMAL_CR64_TERMINATION_KO.tex and docs/NORMAL_CR64_PROOF_KO.tex.
+% The including document defines \UpSoundRef, \WidthDecidesRef, \ShortcutRef,
+% \MainProofTitle, \MillsRef, \TailTableRef, \SoundnessRef, \EnclosureSentence
+% and \EarlyPhaseSentence.
+%======================================================================
+\chapter{한 번의 accumulation과 연산 규칙}\label{ch:ops}
+
+\section{Accumulation}
+
+\fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}는 모두 accumulator \fastid{Acc<6>}에 binary64 항을 정확히 모은 뒤 \fastid{finish(e_x)}로 끝난다. 곱 $ab$는 $\abs{\fl(ab)}\ge2^{-960}$이면 TwoProd로 두 항이 되고, 아니면 \fastid{err}에 $\up(\abs{\fl(ab)})$를 더한다. \fastid{finish}는 renormalization 후 앞 6개를 center로 남기고 radius를 $\up(\fl(\up(\fl(e_x+\mathrm{err}))+\mathrm{dropped}))$로 둔다. \fastid{dropped}는 버린 component의 up chain이다.
+
+\begin{lemma}[accumulation]\label{lem:acc}
+Accumulator에 모인 항의 정확한 합을 $S$라 하고 항의 절댓값이 $2^{601}$ 미만이라 하자. 출력 ball의 center $M$과 radius $r$은
+\[
+ \abs{M-S}\le D:=\sum_{i\ge6}\abs{v_i}\le2^{-312}(1+2^{-50})\abs S+2^{-1066},\qquad r\le\omega^2(e_x+\mathrm{err})+\theta_0\abs S+2^{-1059}
+\]
+를 만족한다. 작은 곱이 $m\le36$개이면 $\mathrm{err}\le2^{-954}$이고, 그 곱들의 참값의 합도 $2^{-954}$ 이하이다.
+\end{lemma}
+\begin{proof}
+Renormalization 출력은 ulp-nonoverlapping이고 길이 40 이하이다(Lemma~\ref{lem:renorm}). 한 연산이 모으는 항은 $2N^2=72$개 이하이므로(\fastid{mul}) 절댓값의 합은 $72\cdot2^{601}<2^{1000}$이고, 항의 수가 accumulator의 크기 $2N^2+8N+16+40$보다 작으므로 중간의 renormalization과 ``overflow'' exception은 없다. Lemma~\ref{lem:tail}에서 $j=6$으로 $D$의 bound를 얻는다. Computed \fastid{dropped}는 많아야 34개의 up chain이므로 $\le\omega^{34}D+2^{-1062}$이다. 마지막 두 \fastid{up}이 $\omega$를 두 번 더 곱한다. $\omega^{35}(1+2^{-50})\le1+2^{-40}$이므로 $\omega^{35}\cdot2^{-312}(1+2^{-50})\abs S\le\theta_0\abs S$이다. 작은 곱 하나는 $\abs{ab}\le\up(\abs{\fl(ab)})\le2^{-960}\omega+2^{-1068}$이고, 36개의 up chain은 $2^{-954}$ 이하이다.
+\end{proof}
+
+\section{연산별 bound}
+
+\begin{lemma}[연산의 absolute bound]\label{lem:ops}
+Argument ball $a=\langle A,r_a\rangle$, $b=\langle B,r_b\rangle$의 center가 well formed이고 $\abs A,\abs B\le2^{600}$, $r_a,r_b\le1$이라 하자. 또 scalar $d,s,t$는 절댓값이 $2^{995}$ 미만인 binary64 수이고, $\abs A\abs B$(\fastid{mul}), $\abs{dA}$(\fastid{mul_d}), $\abs{sA}$와 $\abs{tB}$(\fastid{lin2})는 $2^{599}$ 미만이라 하자. 각 연산에 대해 center의 정확한 결과 $T$와 전파된 radius $R$을
+\begin{center}
+\begin{tabular}{lll}\toprule
+연산 & $T$ & $R$\\\midrule
+\fastid{add(a,b)}, \fastid{sub(a,b)} & $A\pm B$ & $r_a+r_b$\\
+\fastid{mul(a,b)} & $AB$ & $\abs Ar_b+\abs Br_a+r_ar_b$\\
+\fastid{mul_d(a,d)} & $dA$ & $\abs d\,r_a$\\
+\fastid{lin2(a,s,b,t)} & $sA+tB$ & $\abs s\,r_a+\abs t\,r_b$\\\bottomrule
+\end{tabular}
+\end{center}
+로 두면, 출력 ball $\langle M,r\rangle$은
+\[
+ \abs{M-T}\le\theta_0\abs T+\eta,\qquad r\le(1+\lambda_1)R+\theta_0\abs T+\eta
+\]
+를 만족한다. \fastid{neg}는 정확하다. \fastid{scale2(a,k)}의 radius는 $\up(\up(\mathrm{ldexp}(r_a,k))+\mathrm{extra})$이고 $r\le\omega^22^kr_a+2^{-1065}$이다. Component가 subnormal로 떨어지지 않으면 center는 정확히 $2^kA$이다. 떨어지는 component가 있으면 하나마다 center가 $2^{-1075}$ 이하로 달라지고 \fastid{extra}에 $2^{-1074}$이 더해지므로 soundness가 유지되며, center의 변화는 $6\cdot2^{-1075}$ 이하이다.
+\end{lemma}
+\begin{proof}
+$S$는 $T$에서 작은 곱을 뺀 값이므로 $\abs{S-T}\le2^{-954}$이다(Lemma~\ref{lem:acc}). $e_x$는 코드에서 다음과 같이 계산한다. \fastid{add}는 $\up(\fl(r_a+r_b))\le\omega R+2^{-1068}$이다. \fastid{mul}은 $\up(\up(\up(m_ar_b)+\up(m_br_a))+\up(r_ar_b))$이고, $m_a=\sum\up\abs{a.c_i}\le\omega^6((1+2^{-50})\abs A+2^{-1068})+2^{-1064}$이다(Lemma~\ref{lem:wellformed}). 따라서 $\omega^2e_x\le\omega^{11}(1+2^{-50})R+2^{-1060}$이다(radius $\le1$). \fastid{mul_d}와 \fastid{lin2}는 \fastid{up} 한두 번이다. 어느 경우든 $\omega^{11}(1+2^{-50})\le1+\lambda_1$이다. Lemma~\ref{lem:wellformed}로 component는 $(1+2^{-51})2^{600}$ 미만이고, 곱 $a_ib_j$, $a_id$ 등은 $2^{599}(1+2^{-50})$ 이하이며, TwoProd의 인수는 $2^{995}$ 미만이다. 따라서 (G3)과 Lemma~\ref{lem:acc}의 조건이 성립한다. Lemma~\ref{lem:acc}에 넣으면 absolute 항은 $\omega^2\cdot2^{-954}+\theta_0\cdot2^{-954}+2^{-1059}+2^{-1060}\le\eta$이다. \fastid{scale2}는 코드에서 바로 읽는다.
+\end{proof}
+
+\begin{lemma}[long division]\label{lem:divd}
+$d$가 $1\le d<2^{995}$인 binary64 수이고 $a$가 Lemma~\ref{lem:ops}의 조건을 만족하면, \fastid{div_d(a,d)}의 마지막 remainder $\mathrm{Rem}$($A=d\sum q_i+\mathrm{Rem}$ 정확히)은
+\[
+ \abs{\mathrm{Rem}}\le\bigl(3u(1+2^{-50})\bigr)^6\abs A+2^{-899}d
+\]
+를 만족한다. 출력 ball은 $T=A/d$에 대해 $\abs{M-T}\le\theta_0\abs T+\abs{\mathrm{Rem}}/d+\eta$, $r\le(1+\lambda_1)(r_a+\abs{\mathrm{Rem}})/d+\theta_0(\abs T+\abs{\mathrm{Rem}}/d)+\eta$를 만족한다.
+\end{lemma}
+\begin{proof}
+Remainder 배열은 매번 renormalization되므로(Lemma~\ref{lem:renorm}; 배열 크기 $3N+4+40$은 길이 $\le40+2$를 담는다. 아래 식에서 귀납으로 $\abs{\mathrm{Rem}}\le\abs A+2^{-1065}$이므로 값은 $2^{601}$ 미만이고 절댓값의 합은 $62\cdot2^{601}<2^{1000}$이다) leading component $r_0$에 대해 Lemma~\ref{lem:tail}이 성립한다. $q=\fl(r_0/d)$가 $\abs q\ge2^{-900}$이면 normal number이므로 $\abs{r_0-qd}\le u\abs{r_0}$이고, TwoProd$(q,d)$는 (G3)으로 정확하다($\abs q<2^{601}$, $d<2^{995}$, $2^{-900}\le\abs{qd}<2^{601}$). 따라서
+\[
+ \abs{\mathrm{Rem}'}\le\abs{\mathrm{Rem}-r_0}+\abs{r_0-qd}\le\Bigl(\tfrac{2^{-52}}{1-2^{-52}}+u\Bigr)\abs{r_0}+2^{-1068}\le3u(1+2^{-50})\abs{\mathrm{Rem}}+2^{-1066}
+\]
+이다. 여기서 $\abs{r_0}\le(1+2^{-51})\abs{\mathrm{Rem}}+2^{-1067}$을 썼다. 6번 반복하면 첫 항이 나온다. 중간에 멈추는 경우는 둘이다. Remainder가 0이면 $\mathrm{Rem}=0$이다. $\abs q<2^{-900}$이면 $\abs{r_0}<2^{-900}d(1+2^{-52})$이므로 $\abs{\mathrm{Rem}}\le2^{-899}d$이다. 출력의 center는 $S=\sum q_i=(A-\mathrm{Rem})/d$의 truncation이고, $e_x=\up(\fl(\up(\fl(\mathrm{rest}/d))+\up(\fl(r_a/d))))$에서 \fastid{rest}는 많아야 40개의 up chain이다. 그러면 $\omega^2e_x\le\omega^{44}(1+2^{-50})(\abs{\mathrm{Rem}}+r_a)/d+2^{-1060}$이고 $\omega^{44}(1+2^{-50})\le1+\lambda_1$이다. Lemma~\ref{lem:acc}에 넣으면 된다.
+\end{proof}
+
+\section{Relative rule}
+
+\begin{lemma}[relative rule]\label{lem:rules}
+Lemma~\ref{lem:ops}의 조건에 더해 $2^{-520}\le\abs T\le2^{600}$이라 하자. 출력의 relative radius $\rho=r/\abs M$은 다음을 만족한다($\rho_a=r_a/\abs A$, $\rho_b=r_b/\abs B$; center가 0이고 radius가 0인 ball은 $\rho=0$으로 본다).
+\begin{enumerate}[label=(R\arabic*)]
+ \item \fastid{add}, $A$와 $B$의 sign이 같을 때: $\rho\le(1+\lambda)\max(\rho_a,\rho_b)+\theta$.
+ \item \fastid{add}, \fastid{sub} 일반: $\rho\le(1+\lambda)(r_a+r_b)/\abs T+\theta$.
+ \item \fastid{mul}: $\rho\le(1+\lambda)(\rho_a+\rho_b+\rho_a\rho_b)+\theta$. \fastid{mul_d}: $\rho\le(1+\lambda)\rho_a+\theta$.
+ \item \fastid{div_d}($1\le d<2^{995}$): $\rho\le(1+\lambda)\rho_a+\theta_D+\theta$.
+ \item \fastid{lin2}, $s,t>0$이고 $A,B\ge0$일 때: $\rho\le(1+\lambda)\max(\rho_a,\rho_b)+\theta$.
+ \item \fastid{scale2}, $2^kA$의 크기가 $[2^{-520},2^{600}]$일 때: $\rho\le(1+2^{-44})\rho_a+2^{-540}$.
+\end{enumerate}
+증명에서 보듯 (R1)--(R3)과 (R5)의 실제 계수는 $(1+\lambda_1)(1+2^{-310})$과 $\theta_0(1+2^{-310})+2^{-429}$이고, (R4)의 실제 계수는 $(1+\lambda_1)(1+2^{-307})$과 $\theta_D+\theta_0(1+2^{-310})+2^{-429}$이다. 따라서 그 뒤에 \fastid{scale2}를 한 번 더 해도 같은 식이 $(1+\lambda)$, $\theta$로 성립한다.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:ops}에서 $\abs M\ge\abs T(1-\theta_0)-\eta$이고 $\eta/\abs T\le2^{-430}$이므로
+\[
+ \rho\le\frac{(1+\lambda_1)R+\theta_0\abs T+\eta}{\abs T(1-\theta_0-2^{-430})}\le(1+\lambda_1)(1+2^{-310})\frac R{\abs T}+\theta_0(1+2^{-310})+2^{-429}\le(1+\lambda)\frac R{\abs T}+\theta
+\]
+이다. 남은 일은 $R/\abs T$를 계산하는 것이다. (R1)은 $\abs{A+B}=\abs A+\abs B$에서, (R3)은 $R/\abs{AB}=\rho_b+\rho_a+\rho_a\rho_b$에서, (R5)는 $\abs{sA+tB}=s\abs A+t\abs B$에서 나온다. (R4)는 Lemma~\ref{lem:divd}에서 $r_a/d=\rho_a\abs T$, $\abs{\mathrm{Rem}}/d\le(3u(1+2^{-50}))^6\abs T+2^{-899}$을 넣는다. 그러면 $\abs M\ge\abs T\bigl(1-\theta_0-(3u(1+2^{-50}))^6-2^{-379}-2^{-430}\bigr)$이고 이 괄호의 역수는 $1+2^{-307}$ 이하이다. 여기에 $(1+\lambda_1)(1+2^{-307})(1+2^{-50})^6\le(1+3\nu)^6(1+\lambda)$와 $2^{-899}/\abs T\le2^{-379}$을 쓴다. (R6)은 Lemma~\ref{lem:ops}의 \fastid{scale2}에서 바로 나온다. $\abs T=\abs{2^kA}\ge2^{-520}$이고 center는 $2^kA$에서 $2^{-1072}$ 이내이므로 $\rho\le(\omega^2 2^kr_a+2^{-1065})/(\abs T(1-2^{-550}))\le\omega^2(1+2^{-549})\rho_a+2^{-544}$이고, $\omega^2=1+2^{-45}+2^{-92}$이므로 $\omega^2(1+2^{-549})\le1+2^{-44}$이다. 마지막 문장은 $(1+\lambda_1)(1+2^{-307})(1+2^{-44})\le1+\lambda$와 $2^{-44}\theta_D+\bigl(\theta_0(1+2^{-310})+2^{-429}\bigr)(1+2^{-44})+2^{-540}\le\theta_a$에서 나온다((R4)에서는 $\theta_D$가 그대로 남는다). 같은 계산으로, $\rho_a\le B$이고 $B\ge\theta_0$이면 \fastid{scale2} 뒤의 relative radius는 $(1+2^{-44})B+2^{-540}\le(1+\lambda)B$ 이하이다.
+\end{proof}
+
+\section{Newton reciprocal과 hull}
+
+\begin{lemma}[Newton reciprocal]\label{lem:inv}
+Ball $b$의 center $B$가 well formed이고 $2^{-500}\le\abs B\le2^{500}$, $\rho_b\le2^{-200}$이면 \fastid{inv(b)}는 exception 없이 끝나고
+\[
+ \rho(\mathrm{inv}(b))\le(1+\lambda)^2\rho_b(1+2\rho_b)+(1+\lambda)\bigl(4\theta(1+2^{-38})+2^{-400}\bigr)
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$y_0=\fl(1/c_0)$에서 시작해 3번($\mathrm{bits}=50,100,200$) $e_j=\mathrm{sub}(1,\mathrm{mul}(B,y_j))$, $y_{j+1}=\mathrm{add}(y_j,\mathrm{mul}(y_j,e_j))$를 계산하고 radius를 0으로 둔다. $Y_j$를 $y_j$의 center, $\varepsilon_j=1-BY_j$를 정확한 residual, $E_j$를 $e_j$의 center라 하자.
+
+\emph{초기값.} $B=c_0+\tau$, $\abs\tau\le\nu(1+2\nu)\abs{c_0}+2^{-1069}$이므로 $\varepsilon_0=-\delta-(\tau/c_0)(1+\delta)$, $\abs\delta\le u$이고 $\abs{\varepsilon_0}\le3u(1+2^{-50})<2^{-51.4}$이다.
+
+\emph{한 step.} Lemma~\ref{lem:ops}를 \fastid{mul}과 \fastid{sub}에 쓰면 $\abs{E_j-\varepsilon_j}\le\theta_0(1+2^{-49})+3\eta$이고, $e_j$의 radius도 $\theta_0(1+\lambda_1)(1+2^{-49})+3\eta$ 이하이다. $W$를 \fastid{mul(y_j,e_j)}의 center라 하면 $\abs{W-Y_jE_j}\le\theta_0\abs{Y_jE_j}+\eta$이고, $\abs{Y_{j+1}-(Y_j+W)}\le\theta_0\abs{Y_j+W}+\eta$이다. 그러면
+\[
+ \varepsilon_{j+1}=(\varepsilon_j-E_j)(1-\varepsilon_j)+\varepsilon_j^2-B(W-Y_jE_j)-B\bigl(Y_{j+1}-Y_j-W\bigr)
+\]
+이므로 $\abs{\varepsilon_{j+1}}\le\varepsilon_j^2+2\theta_0(1+2^{-48})+2\abs B\eta+4\eta\le\varepsilon_j^2+2\theta$이다($\abs B\le2^{500}$). 따라서 $\abs{\varepsilon_1}\le2^{-102.7}$, $\abs{\varepsilon_2}\le2^{-205.3}$, $\abs{\varepsilon_3}\le2^{-410}+2\theta$이다.
+
+\emph{사후 radius.} 마지막 $e=\mathrm{sub}(1,\mathrm{mul}(B,y_3))$의 center는 $\varepsilon_3$에서 $\theta_0(1+2^{-49})+3\eta$ 이내이고 radius도 $\theta_0(1+\lambda_1)(1+2^{-49})+3\eta$ 이하이다. 따라서 Lemma~\ref{lem:wellformed}로
+\[
+\begin{aligned}
+ \epsilon:=\mathrm{abs\_upper}(e)&\le(1+2^{-42})\bigl((1+2^{-50})\abs{E}+r_e\bigr)+2^{-1060}\\
+ &\le(1+2^{-41.9})(\abs{\varepsilon_3}+2\theta)+2^{-1060}\le(1+2^{-41.9})4\theta+2^{-409}<\tfrac12
+\end{aligned}
+\]
+이고, ``did not converge'' exception은 없다. $r_b=\rho_b\abs B\le2^{-200}\abs B$이고 $\abs B\ge2^{-500}$이므로 Lemma~\ref{lem:wellformed}로 $\mathrm{abs\_lower}(b)\ge\bigl(1-2^{-45}-(1+2^{-42})2^{-200}\bigr)\abs B-2^{-1060}\ge(1-2^{-44})\abs B-2^{-1060}>0$이고, ``contains 0''도 없다. ($\rho_b<1$만으로는 부족하다. \fastid{abs_lower}는 relative $2^{-45}$ 정도를 잃으므로 $B=1$, $r_b=1-2^{-50}$이면 $\mathrm{abs\_lower}(b)=0$이다.) $r_1=\up(\up(\mathrm{abs\_upper}(y)\epsilon)/\down(1-\epsilon))\le(1+2^{-41})\abs{Y_3}\epsilon(1+2\epsilon)+2^{-1066}$이다. $r_2=\up(r_b/\down(\mathrm{abs\_lower}(B)\,\mathrm{abs\_lower}(b)))$이다. 위 bound와 $\abs B\le2^{500}$에서 곱 $P=\mathrm{abs\_lower}(B)\,\mathrm{abs\_lower}(b)$는 $[2^{-1001},2^{1000}]$에 있으므로 $\fl(P)$는 normal number이고(overflow도 underflow도 없다) Lemma~\ref{lem:updown}(c)로 $\down(\fl(P))\ge P\bigl((1-2^{-47})(1-u)-2^{-68}\bigr)$이다. $\abs{Y_3}\ge(1-2^{-300})/\abs B$이므로 Lemma~\ref{lem:wellformed}로 $r_2\le(1+2^{-41})\rho_b(1+2\rho_b)\abs{Y_3}+2^{-1066}$이다. Radius $\up(r_1+r_2)$를 $\abs{Y_3}\ge2^{-501}$로 나누면 absolute 항은 $2^{-540}$ 이하이고, $(1+2^{-46})(1+2^{-41})(1+2^{-41.9})(1+2\epsilon)\le(1+\lambda)(1+2^{-38})$이므로 결론이 나온다.
+\end{proof}
+
+\begin{lemma}[hull]\label{lem:hull}
+Ball $a\ni f$, $b\ni g$의 center $A,B$가 양수이고 well formed이며, $\rho_a,\rho_b\le\rho\le2^{-280}$, $\abs{f-g}\le G$, $m:=\min(f,g)>0$, $G\le2^{-300}m$이고 크기가 $[2^{-520},2^{600}]$에 있다고 하자. 그러면
+\[
+ \rho(\mathrm{hull}(a,b))\le(1+\lambda)\Bigl(\theta+\frac G{2m}(1+2^{-250})+2\rho(1+2^{-250})\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+\fastid{hull}은 $a_0,b_0$(radius 0)에 대해 $\mathrm{scale2}(\mathrm{add}(a_0,b_0),-1)$을 center로 두고, radius를
+\[
+ \up\bigl(\up(r_{\mathrm{mid}}+\mathrm{half\_gap})+\max(r_a,r_b)\bigr),\qquad \mathrm{half\_gap}=\up\bigl(\mathrm{abs\_upper}(\mathrm{sub}(a_0,b_0))\cdot0.5\bigr)
+\]
+로 둔다. Lemma~\ref{lem:ops}와 Lemma~\ref{lem:wellformed}로 $r_{\mathrm{mid}}\le\theta_0(1+2^{-44})(A+B)/2+\eta$이고 $\mathrm{half\_gap}\le(1+2^{-41.9})\abs{A-B}/2+2\eta$이다. 또 $\abs{A-B}\le\abs{f-g}+r_a+r_b\le G+2\max(r_a,r_b)$이다. $f\le A+r_a\le(1+\rho)A$, $g\le(1+\rho)B$이므로 $G\le2^{-300}m\le2^{-300}(f+g)/2\le2^{-300}(1+\rho)(A+B)/2$이다. 이것과 $\max(A,B)=(A+B)/2+\abs{A-B}/2$, $\abs{A-B}\le G+\rho_aA+\rho_bB\le G+\rho(A+B)$에서
+\[
+ \max(r_a,r_b)\le\rho\max(A,B)\le\rho\,\frac{A+B}2\bigl(1+\rho+2^{-301}(1+\rho)\bigr)\le\rho\,\frac{A+B}2\,(1+2^{-279})
+\]
+이다($\rho\le2^{-280}$). Center는 $(A+B)/2$에서 $\theta_0(A+B)/2+\eta$ 이내에 있고 $(A+B)/2\ge m-\max(r_a,r_b)\ge m(1-2^{-279})$이다. 이것들을 모아 center로 나누면 된다. 이때 $\rho$의 계수는 $\bigl(\omega^2(1+2^{-41.9})+\omega\bigr)(1+2^{-279})/(1-\theta_0-2^{-430})\le2(1+\lambda)(1+2^{-250})$이고, 이것이 결론에서 $\rho$의 계수이다.
+\end{proof}
+

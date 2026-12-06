@@ -1,0 +1,94 @@
+% 공통 preamble: RESEARCH_REPORT_KO.tex와 장별 시험 빌드가 함께 쓴다.
+\usepackage[a4paper,margin=24mm,headheight=14pt]{geometry}
+\usepackage{fontspec,xeCJK}
+\xeCJKsetup{CJKspace=true,CJKecglue={}}   % 한글과 숫자·로마자 사이에 자동 공백을 넣지 않는다
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,longtable,array,enumitem,listings,xcolor,xurl}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}  % 왼쪽 정렬 고정폭 열
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}          % 왼쪽 정렬 tabularx 열
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{fancyhdr}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!40!black,citecolor=blue!40!black,urlcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{3pt}\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+\setlist{itemsep=1pt,topsep=3pt}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,
+  keepspaces=true,showstringspaces=false,frame=single,tabsize=2,
+  xleftmargin=6pt,framexleftmargin=4pt}
+
+% 정리 환경 (장 번호를 따른다).  \def\EnglishTerms{} before \input gives
+% English labels (Theorem, Lemma, ...) for documents that keep terms in English.
+\theoremstyle{plain}
+\ifdefined\EnglishTerms
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\renewcommand{\proofname}{Proof}
+\else
+\newtheorem{theorem}{정리}[chapter]
+\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{proposition}[theorem]{명제}
+\newtheorem{corollary}[theorem]{따름정리}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{정의}
+\newtheorem{example}[theorem]{예}
+\newtheorem{remark}[theorem]{주의}
+\renewcommand{\proofname}{증명}
+\fi
+
+% 반올림과 부동소수점
+\newcommand{\F}{\mathbb{F}}                 % 유한 binary64 수의 집합
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\RN}{\operatorname{RN}}         % binary64 최근접 짝수 반올림
+\newcommand{\RD}{\operatorname{RD}}         % 아래 방향 반올림
+\newcommand{\RU}{\operatorname{RU}}         % 위 방향 반올림
+\newcommand{\fl}{\operatorname{fl}}         % 일반 부동소수점 연산 결과
+\newcommand{\ulp}{\operatorname{ulp}}
+\newcommand{\succf}{\operatorname{succ}}    % 다음 binary64 수
+\newcommand{\predf}{\operatorname{pred}}    % 이전 binary64 수
+\newcommand{\erf}{\operatorname{erf}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\abs}[1]{\left\lvert#1\right\rvert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\hex}[1]{\texttt{#1}}            % C99 16진 부동소수점 리터럴
+
+% 저장소 참조와 보장 수준 표시
+\newcommand{\repo}[1]{\path{#1}}             % 저장소 상대 경로
+\newcommand{\lvl}[1]{\textsf{\small[#1]}}    % [증명] [Lean] [측정] [가정]
+\newcommand{\scope}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{보장 범위.}\ #1}}\par\smallskip}
+
+\renewcommand{\contentsname}{목차}
+\renewcommand{\chaptername}{제}
+\renewcommand{\listtablename}{표 목차}
+\renewcommand{\tablename}{표}
+\renewcommand{\figurename}{그림}
+\renewcommand{\appendixname}{부록}
+\renewcommand{\bibname}{참고문헌}
+\makeatletter
+\newcommand{\chapheadlabel}{제\thechapter{}장}
+\g@addto@macro\appendix{\renewcommand{\chapheadlabel}{부록\ \thechapter}}
+\def\@makechapterhead#1{\vspace*{4pt}{\parindent\z@\raggedright\normalfont
+  \ifnum\c@secnumdepth>\m@ne{\Large\bfseries\chapheadlabel}\par\nobreak\vskip 6pt\fi
+  {\huge\bfseries #1\par}\nobreak\vskip 20pt}}
+\def\@makeschapterhead#1{\vspace*{4pt}{\parindent\z@\raggedright\normalfont{\huge\bfseries #1\par}\nobreak\vskip 20pt}}
+\makeatother
+\renewcommand{\thechapter}{\arabic{chapter}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\leftmark}\fancyhead[R]{\small\thepage}
+\renewcommand{\chaptermark}[1]{\markboth{\chapheadlabel\ #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}

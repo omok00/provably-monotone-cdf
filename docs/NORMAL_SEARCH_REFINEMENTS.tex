@@ -1,0 +1,192 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec,amsmath,amssymb,amsthm,booktabs,xurl,xcolor}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\usepackage[colorlinks=true,urlcolor=blue!40!black,linkcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\title{Two Sound Refinements of the Normal-CDF Hard-Case Search}
+\author{Yudam Lee}
+\date{10 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We justify on-demand reconstruction of complete lattice rows and repair an
+incorrect failure status after a final directly checked input. Both changes
+concern the offline search. The exact candidate-exclusion conditions remain
+unchanged. Seven auxiliary results are checked separately by Lean; the
+concrete C++ control flow and integer-library operations are explicit source
+refinement contracts. This document does not establish completion of the
+search over all binary64 inputs or totality of the normal-CDF runtime.
+\end{abstract}
+
+\section{What the search must preserve}
+Let $F=\Phi$ be the exact standard normal CDF. Define
+\[
+ A=\{x\in\mathbb F_{64}:-40<x<9,\ |x|>2^{-55}\},\qquad
+ g(y)=\max\{2^{-1074},2^{\lfloor\log_2y\rfloor-52}\}.
+\]
+If $\mathcal M$ is the set of exact binary64 rounding midpoints in $[0,1]$,
+including $2^{-1075}$, the required hard set is
+\[
+ H_{180}=\left\{x\in A:\min_{b\in\mathcal M}|F(x)-b|
+                       \le 2^{-180}g(F(x))\right\}.
+\]
+A completed search cell must include every member of $H_{180}$ in its integer
+input range among its candidates. Extra candidates are allowed. Each retained
+candidate requires a separate correct-rounding certificate. An incomplete,
+timed-out, or failed command gives no coverage evidence.
+
+The existing width theorem gives $(U-L)/g(F(x))<2^{-188}$ for the 256-bit
+directed runtime enclosure. A complete covering search and individually
+certified candidates would therefore suffice for fixed-budget success.
+Neither refinement below supplies missing search cells. The 384-bit working
+precision of the offline search is distinct from that runtime budget.
+
+\section{Complete row reconstruction on demand}
+Write the integer lattice matrix as $B\in\Z^{r\times c}$. A reduction may
+inspect a projection $B_J$ consisting of selected columns and produce an
+integer matrix $U\in\Z^{r\times r}$. The complete row needed by the exclusion
+test is always
+\begin{equation}\label{eq:complete}
+ E_{ij}=(UB)_{ij}=\sum_{k=0}^{r-1}U_{ik}B_{kj},\qquad 0\le j<c.
+\end{equation}
+In particular, the norm of a projected row is not substituted for the norm of
+the complete row. No unimodularity or LLL-reducedness hypothesis is needed
+for the integer-combination consequence.
+
+For monomial weights $w_j(u,v)$ define
+$\mathcal P_i(u,v)=\sum_j B_{ij}w_j(u,v)$. At a true candidate, the existing
+SLZ construction establishes that each $\mathcal P_i(u,v)$ is an integer
+multiple of the positive integer $C^\alpha$.
+\begin{lemma}[Complete coefficient identity]\label{lem:row}
+For every $(u,v)$,
+\[
+ \sum_j E_{ij}w_j(u,v)=\sum_k U_{ik}\mathcal P_k(u,v).
+\]
+Consequently the left side is an integer multiple of $C^\alpha$ at a true
+candidate.
+\end{lemma}
+\begin{proof}
+Substitute \eqref{eq:complete}, interchange the two finite sums, and distribute
+$U_{ik}$. Integer linear combinations preserve divisibility. This argument
+uses every coefficient, including columns outside $J$.
+\end{proof}
+
+On the normalized square, $|u|,|v|\le1$, each monomial obeys
+$|w_j(u,v)|\le1$. Thus
+\[
+ \left|\sum_j E_{ij}w_j(u,v)\right|\le\sum_j|E_{ij}|.
+\]
+\begin{corollary}[Unchanged exclusion consequence]
+If the complete row is checked as an exact integer combination and
+$0<\sum_j|E_{ij}|<C^\alpha$, its polynomial vanishes at every true candidate
+in the cell.
+\end{corollary}
+\begin{proof}
+By Lemma~\ref{lem:row} its value is an integer multiple of $C^\alpha$ whose
+absolute value is strictly smaller than $C^\alpha$. That integer is zero.
+The two-polynomial root search therefore retains the same necessary equations.
+\end{proof}
+
+\begin{theorem}[Lazy cache invariant]
+Fix $B,U$ for one reduction epoch. Let $S$ be the set of prepared row indices
+and $K$ the output-row cache. Maintain
+\[
+ \forall i\in S,\quad K_i=E_i.
+\]
+Before testing the norm of row $i$, construct its full value by
+\eqref{eq:complete} if $i\notin S$, write it to $K_i$, and add $i$ to $S$.
+Then every row read by the norm and polynomial construction equals the eager
+complete row. Clearing $S$ for a new epoch prevents use of an old row.
+\end{theorem}
+\begin{proof}
+Initially $S=\varnothing$, so the invariant is vacuous. Preparing a row writes
+exactly $E_i$, establishing its new invariant clause and preserving all others.
+A cached read follows the invariant; an uncached read follows its construction.
+Resetting the prepared flags restores the vacuous invariant for the next
+$B,U$, without requiring old cache storage to be cleared.
+\end{proof}
+
+The C++ adapter keeps $B,U$ thread-local and immutable during an epoch.
+\texttt{PrepareLLLRow} is inserted before both full-row norm reads in the
+generic SLZ caller. \texttt{VerifyLLLRow} independently recomputes every
+coefficient before a short row is used. It rejects unprepared rows, invalid
+indices, dimension mismatches, and coefficient corruption. Repeated preparation
+does not overwrite a later corruption and thereby hide it. The alternate
+\texttt{D3A2} caller is excluded because it has an earlier row read.
+
+The chosen implementation uses FLINT's exact matrix product on a one-row
+window. Its mathematical output remains \eqref{eq:complete}. This relies on
+the same exact integer-library contract as the eager matrix product; the Lean
+results do not verify the library binary or C++ memory operations.
+
+\section{A final checked point must report completion}
+The old search can fail on the small test
+\[
+ n=nn=12,\quad m=6,\quad e=0,\quad [a,b)=[2048,4096),
+ \quad d=9,\ \alpha=4,\ t=3,
+\]
+with four threads. It reports failure on the residual interval $[3426,3427)$.
+The same failure occurs with the original eager adapter, so it is independent
+of lazy reconstruction.
+
+The local variable \texttt{success} records the most recent polynomial trial.
+When a trial fails even at the smallest span, the direct point test can still
+process that input and advance the cursor. If this was the last input, the
+loop ends with a negative local polynomial status even though the whole
+interval has been processed.
+
+\begin{theorem}[Normal loop exit certifies the processed interval]
+For the documented binary64 search build, let the cursor be $s$ and the
+half-open input range be $[a,b)\cap\Z$. Suppose each successful polynomial
+step processes every point of $[s,s')$ before setting $s\gets s'\le b$;
+each direct fallback processes point $s<b$ before setting $s\gets s+1$;
+and incomplete or failed primitive operations do not pass as processed steps.
+Then normal exit from \texttt{while (s < b)} means the whole range is processed,
+regardless of the last polynomial-trial status.
+\end{theorem}
+\begin{proof}
+The invariant is $a\le s\le b$ and every integer of $[a,s)$ has been processed.
+It holds initially at $s=a$. Each of the two step rules preserves it. On
+normal exit, $s\ge b$, so $s=b$ and $[a,s)=[a,b)$. The sign of an earlier
+local trial status does not occur in this invariant.
+\end{proof}
+
+The fix writes \texttt{t1\_done=t1} and a positive completion status immediately
+after normal loop exit. Early \texttt{goto clear\_and\_exit} paths jump past
+these assignments, retaining their incomplete status. No native error,
+missing completion marker, or timeout is converted to completion by the
+Python auditor. The old false failure never contributed accepted coverage;
+this repair does not revoke previously completed cells.
+
+\section{Evidence and remaining scope}
+The fixed lazy build passes the original 14 exhaustive-comparison and
+corruption-rejection checks, plus 21 checks of cache state, thread isolation,
+and final-point completion. Both fixed variants recover all 58 candidates
+found by direct enumeration over the 2,048-input failing test.
+
+\texttt{formal/LazyRows.lean} supplies seven kernel-checked results: cache-read
+soundness, preservation on preparation and reset, complete-row evaluation
+over integers and reals, divisibility, and the checked zero consequence.
+There are no admitted proofs or new global axioms. These are algebraic and
+cache-model results; C++ refinement, integer-library binaries, and the
+remaining global input coverage are separate obligations.
+
+Reproduction scripts and evidence are
+\begin{itemize}
+ \item \texttt{scripts/check\_lazy\_row\_proof.py};
+ \item \texttt{scripts/check\_lazy\_selected\_search.py};
+ \item \texttt{scripts/check\_completed\_point\_return.py};
+ \item \texttt{results/2026-11-10/lazy-row-lean.json} and
+       \texttt{lazy-search-validation.json};
+ \item \texttt{results/2026-11-10/completed-point-return/validation.json}.
+\end{itemize}
+\end{document}

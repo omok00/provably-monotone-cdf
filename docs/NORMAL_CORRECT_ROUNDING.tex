@@ -1,0 +1,886 @@
+% Compile with XeLaTeX or Tectonic. UTF-8 source; Windows static fonts embedded.
+% Reproducible local command: python scripts/build_rounding_proof.py
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=14pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},
+  ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}
+\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage{xcolor,xurl}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!45!black,
+  citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={정규 누적분포함수의 올바른 반올림: 정수 판정과 포함 구간의 증명},
+  pdfauthor={이유담}}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=3pt,topsep=5pt}
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{정리}[section]
+\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{corollary}[theorem]{따름정리}
+\newtheorem{proposition}[theorem]{명제}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{정의}
+\newtheorem{assumption}[theorem]{가정}
+\newtheorem{remark}[theorem]{주석}
+\renewcommand{\proofname}{증명}
+\renewcommand{\abstractname}{초록}
+\renewcommand{\tablename}{표}
+\renewcommand{\refname}{참고문헌}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\RD}[1]{\operatorname{RD}_{#1}}
+\newcommand{\RU}[1]{\operatorname{RU}_{#1}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\bl}{\operatorname{bl}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\F}{\mathbb{F}_{64}}
+\newcommand{\Qtail}{Q}
+\title{정규 누적분포함수의 올바른 반올림\\[4pt]
+  \large 정수 기반 입력 변환과 포함 구간 판정의 수학적 증명}
+\author{이유담}
+\date{2026년 10월 15일}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+표준정규 누적분포함수 $\Phi(x)$에 대하여 binary64 입력으로부터
+$\RN(\Phi(x))$를 반환하는 검사 평가기를 정의하고 그 정확성을 증명한다.
+먼저 $x/\sqrt2$의 반올림을 최대 108비트의 정수 비교로 결정하는 알고리즘에
+대해 모든 유한 입력에서의 정확성과 종료를 증명한다. 다음으로
+CORE-MATH의 두 끝점 평가가 일치하는 경우의 반올림 판정과
+정규수ㆍ비정규수 경계에서의 $1/2$ 스케일링 조건을 증명한다.
+판정되지 않은 입력에는 MPFR의 방향 반올림으로 참값의 포함 구간을 만들고,
+구간의 양 끝점이 같은 binary64로 반올림될 때만 수치를 반환한다.
+전체 CDF 평가기에 대해서는 \emph{반환한 수치의 정확성}과 예산이 있는 제어 흐름의
+종료를 증명한다. 모든 입력에서 수치 반환에 성공한다는 명제와
+4096비트의 충분성은 본 문서에서 증명하지 않는다.
+\end{abstract}
+
+\section{대상 함수, 표기와 증명의 전제}
+\label{sec:spec}
+
+\begin{definition}[목표 함수와 반올림]
+표준정규 밀도, CDF 및 오른쪽 꼬리는 다음과 같다.
+\begin{align}
+ \varphi(x)&=\frac{1}{\sqrt{2\pi}}e^{-x^2/2},&
+ \Phi(x)&=\int_{-\infty}^{x}\varphi(s)\,ds
+          =\frac12\erfc\!\left(-\frac{x}{\sqrt2}\right),\label{eq:target}\\
+ Q(x)&=1-\Phi(x)=\Phi(-x).\notag
+\end{align}
+$\F$는 IEEE 754 binary64의 유한 수 집합이다. 실수의 반올림 $\RN$
+은 최근접 반올림이며 정확한 중점에서는 유효숫자의 마지막 비트가 0인
+쪽을 택한다(round to nearest, ties to even). $+0,-0$은 수치 순서에서
+동일하게 취급하며, 부호 보존이 필요한 곳에서는 따로 명시한다.
+\end{definition}
+
+최소 양의 비정규수(subnormal), 최소 양의 정규수와 최대 유한 수를
+각각 다음과 같이 쓴다.
+\begin{equation}
+ \eta=2^{-1074},\qquad \delta=2^{-1022},\qquad
+ F=(2^{53}-1)2^{971}.
+ \label{eq:constants}
+\end{equation}
+비정규수는 $k\eta$ ($1\le k<2^{52}$)이며, $[\delta,2\delta)$의 정규수도
+$\eta$ 간격이다. 모든 유한 binary64 수는 정수 계수와 2의 거듭제곱으로
+정확하게 표현되는 이진 유리수(dyadic rational)이다.
+
+\begin{assumption}[실행 환경과 외부 함수 계약]
+\label{ass:contracts}
+본 문서는 다음 전제 아래의 알고리즘과 C++ 소스 연산을 다룬다.
+\begin{enumerate}[label=(\roman*)]
+ \item \code{double}은 binary64이고, 기본 연산은 최근접 짝수 반올림과
+ 점진적 언더플로를 따른다. FTZ/DAZ는 사용하지 않는다. 컴파일러가
+ 증명에 사용한 연산과 비교를 다른 식으로 재배열하지 않는다.
+ \item 소스의 부호ㆍ지수ㆍ유효숫자 비트 해석이 binary64 인코딩과 일치한다.
+ \code{uint64\_t}와 GCC \code{unsigned \_\_int128}은 각각 정확한
+ 64비트, 128비트 부호 없는 정수 연산을 제공한다.
+ \item CORE-MATH 경로를 사용할 때 해당 빌드의 SSE4.1ㆍAVXㆍFMA
+ 실행 조건을 충족한다. CORE-MATH의 \code{cr\_erfc(y)}는 호출하는 유한 binary64
+ 인수 $y$에서 정확히 $\RN(\erfc(y))$를 반환한다\cite{coremath}.
+ 이 계약은 CORE-MATH 경로에서만 사용한다.
+ \item MPFR의 상수 가져오기, reciprocal square root, 곱셈, $\erfc$,
+ 2의 거듭제곱 스케일링과 binary64 변환은 지정한 반올림 방향의 계약을
+ 따른다\cite{mpfr}. 해당 연산은 유한 시간에 완료되며, 필요한
+ 메모리는 확보되어 있다. 지수 범위는 $[-4096,4096]$을 포함한다.
+\end{enumerate}
+\end{assumption}
+
+이는 외부 라이브러리와 실행 의미를 전제로 한 수학적 증명이다.
+CORE-MATHㆍMPFR 내부의 전 입력 증명이나 C++ 기계 코드의 증명 보조기 검증을
+완료했다는 주장이 아니다. 실제 API의 사용자는 먼저
+\code{check\_fp\_environment()}를 호출하고 그 환경을 유지해야 한다.
+이 문서의 일부 보조정리는 Lean 4로 검증했다.
+그 검증이 실제 binary64 구현까지 포함하는지에 대한 구분은
+절~\ref{sec:lean-audit}에서 명시한다.
+
+\begin{lemma}[최근접 반올림의 순서 보존]
+\label{lem:roundorder}
+유한 반올림 결과를 갖는 실수 $a\le b$에 대하여 $\RN(a)\le\RN(b)$이다.
+또한 부호 대칭 $\RN(-a)=-\RN(a)$가 성립한다.
+\end{lemma}
+\begin{proof}
+인접 표현 가능 수 사이의 중점이 두 최근접 반올림 영역의 공통 경계이다.
+실수가 증가하면 이러한 경계를 증가하는 순서로 통과한다. 중점에 붙는
+짝수 선택 규칙은 경계를 한쪽에 포함시킬 뿐 영역의 순서를 바꾸지 않는다.
+따라서 반올림 결과가 감소할 수 없다. 표현 가능 수, 거리 및 유효숫자
+짝홀은 부호 변경에 대해 대칭이므로 두 번째 명제도 성립한다.
+부호 있는 영의 경우 이 등식은 부호를 함께 보존하는 해석이다.
+\end{proof}
+
+\begin{corollary}[포함 구간의 반올림 판정]
+\label{cor:intervaltest}
+$L\le r\le U$이고 $\RN(L)=\RN(U)=v$이면 $\RN(r)=v$이다.
+\end{corollary}
+\begin{proof}
+보조정리~\ref{lem:roundorder}에 의해
+$v=\RN(L)\le\RN(r)\le\RN(U)=v$이다.
+\end{proof}
+
+\section{$x/\sqrt2$의 정확한 정수 판정}
+\label{sec:division}
+
+\subsection{비트 해석과 비교의 크기 제한}
+양의 유한 수의 지수 필드를 $e\in\{0,\ldots,2046\}$,
+52비트 fraction 필드를 $f$라고 한다. 소스의 \code{decode}는
+\begin{equation}
+ (M,E)=
+ \begin{cases}
+  (f,-1074),&e=0,\\
+  (2^{52}+f,e-1075),&1\le e\le2046
+ \end{cases}
+ \quad\text{로 해석하며}\quad x=M2^E.
+ \label{eq:decode}
+\end{equation}
+항상 $0\le M<2^{53}$이다. 0의 경우 $M=0$이다.
+
+\begin{lemma}[대수적 비교와 동점의 부재]
+\label{lem:square}
+$x>0$과 $y\ge0$에 대해
+\begin{equation}
+ \sgn\!\left(\frac{x}{\sqrt2}-y\right)=\sgn(x^2-2y^2).
+ \label{eq:squarecompare}
+\end{equation}
+또한 $x$가 0이 아닌 이진 유리수이면 $x/\sqrt2$는 이진 유리수 및
+인접 binary64 수의 중점과 일치하지 않는다.
+\end{lemma}
+\begin{proof}
+$x/\sqrt2+y>0$이고
+$x^2-2y^2=2(x/\sqrt2-y)(x/\sqrt2+y)$이므로 부호가 같다.
+만일 $x/\sqrt2$가 유리수 $y$이면 $y\ne0$이고 $\sqrt2=x/y$가 유리수여서
+모순이다. binary64 수와 그 중점은 유리수이므로 마지막 주장도 성립한다.
+\end{proof}
+
+\begin{lemma}[108비트 정수 비교]
+\label{lem:integerbound}
+식~\eqref{eq:squarecompare}를 binary64 점 $y$ 또는 인접한 비음수
+유한 binary64 수의 중점 $y=(a+b)/2$에 적용할 때,
+\code{compare\_scaled}에 들어가는 정수 계수와 정렬 후 계수는
+최대 108비트이다. 모든 정수 연산과 시프트가 정확하다.
+\end{lemma}
+\begin{proof}
+점 비교에서 $x^2=M_x^2 2^{2E_x}$,
+$2y^2=M_y^2 2^{2E_y+1}$이고 각 제곱 계수는 106비트 이하이다.
+인접 수에서는 디코딩한 지수 차이가 0 또는 1이다. $E=\min(E_a,E_b)$라
+놓으면
+\begin{equation}
+ S=M_a2^{E_a-E}+M_b2^{E_b-E},\qquad
+ \frac{a+b}{2}=S2^{E-1},\qquad
+ 2\left(\frac{a+b}{2}\right)^2=S^2 2^{2E-1}.
+ \label{eq:midpoint}
+\end{equation}
+같은 지수에서는 $S\le2(2^{53}-1)<2^{54}$이다.
+지수 차이가 1인 정규수 binade 경계에서는
+$M_a=2^{53}-1$, $M_b=2^{52}$이므로 $S=2^{54}-1$이다.
+0과 $\eta$ 및 비정규수ㆍ정규수 경계에서는 지수 차이가 0이다.
+따라서 언제나 $S<2^{54}$이고 $S^2$는 108비트 이하이다.
+이를 만드는 64비트 합과 최대 1비트 시프트도 넘치지 않는다.
+
+이제 양의 정수 $A,B<2^{108}$와 지수 $\alpha,\beta$를 비교한다.
+$\bl(A)=\lfloor\log_2 A\rfloor+1$이라 쓰고
+$T_A=\bl(A)+\alpha$, $T_B=\bl(B)+\beta$라 놓는다.
+\begin{equation}
+ 2^{T_A-1}\le A2^\alpha<2^{T_A}.
+ \label{eq:topbits}
+\end{equation}
+따라서 $T_A\ne T_B$이면 이 최상위 지수의 비교만으로 순서가 결정된다.
+$T_A=T_B$이고 $\alpha>\beta$인 경우
+\begin{equation}
+ \alpha-\beta=\bl(B)-\bl(A),\qquad
+ \bl\bigl(A2^{\alpha-\beta}\bigr)=\bl(B)\le108.
+\end{equation}
+이때만 $A$를 왼쪽으로 시프트하여 $B$와 비교한다.
+시프트 양은 최대 107이고, 결과도 108비트 이하이다.
+$\beta\ge\alpha$인 경우도 대칭이다. 계수가 0이면 시프트 전에 별도로
+처리한다. 128비트 곱셈, 비교와 시프트의 용량을 초과하지 않는다.
+\end{proof}
+
+\subsection{알고리즘과 불변식}
+양의 유한 binary64 비트 패턴은 수치 순서와 같은 순서이다.
+$\val(k)$는 비트 패턴 $k$의 수치 값, $\bits(a)$는 그 역함수라 쓰고
+$K=\bits(F)=\code{0x7fefffffffffffff}<2^{63}$이라 한다.
+아래 알고리즘의 점ㆍ중점 비교는 보조정리~\ref{lem:integerbound}의
+정확한 비교이다. 음수는 먼저 절댓값을 처리한다.
+
+\begin{enumerate}[label=\textbf{D\arabic*.}]
+ \item $x=0$이면 같은 부호의 0과 구간 $[x,x]$를 반환한다.
+ 그 외에는 $a=|x|$, $t=a/\sqrt2$, $n=\bits(a)$라 둔다.
+ \item $C=\code{0x1.6a09e667f3bcdp-1}$에 대한 기본 곱셈 결과
+ $\RN(aC)$를 최초 후보로 삼는다. 후보는 비음수 유한 수이다.
+ \item 최대 네 번 검사한다. 후보 $q=\val(k)$가 $k>0$이고
+ $t<(\val(k-1)+q)/2$이면 $k$를 1 줄인다. 그렇지 않고 $k<K$이며
+ $t>(q+\val(k+1))/2$이면 $k$를 1 늘린다.
+ 두 조건이 모두 거짓이면 후보를 채택한다.
+ \item 후보를 채택하지 못한 경우 $\ell=0$, $h=n$으로 시작한다.
+ $h-\ell>1$인 동안 $j=\ell+\lfloor(h-\ell)/2\rfloor$를 두고,
+ $t>\val(j)$이면 $\ell=j$, 아니면 $h=j$로 바꾼다.
+ \item 인접한 $\val(\ell),\val(h)$의 중점과 $t$를 비교하여
+ 가까운 쪽을 $q$로 채택한다.
+ \item $t>q$이면 $[q,q^+]$, $t<q$이면 $[q^-,q]$를 반환 구간으로
+ 삼는다. 음수 입력이면 $q$의 부호를 바꾸고 구간 $[l,u]$를
+ $[-u,-l]$로 바꾼다. 여기서 $q^-,q^+$는 인접 표현 가능 수이다.
+\end{enumerate}
+
+\begin{lemma}[채택 후보의 양 끝 경계 안전성]
+\label{lem:candidatesafe}
+0이 아닌 유한 입력에서 D3 또는 D5가 채택하는 양수 후보는
+$0<q<F$이다. 따라서 D6의 이전ㆍ다음 비트 패턴 계산은 유효하다.
+\end{lemma}
+\begin{proof}
+$a\ge\eta$이므로 $t\ge\eta/\sqrt2>\eta/2$이다.
+0의 위쪽 중점은 $\eta/2$이므로 후보 0은 D3에서 채택되지 않으며,
+D5의 최종 반올림도 0이 아니다.
+한편 $\sqrt2>4/3$이므로 $t\le F/\sqrt2<3F/4$이다.
+$F^-=F-2^{971}$이고
+\begin{equation}
+ \frac{F^-+F}{2}=F-2^{970}>\frac{3F}{4}.
+\end{equation}
+마지막 부등식은 $F>2^{972}$로부터 따른다.
+따라서 후보 $F$는 D3의 아래쪽 중점 검사에서 거부되고,
+D5에서도 선택될 수 없다. 초기 후보는 $0<C<1$과 최근접 순서 보존으로
+$0\le\RN(aC)\le a\le F$이다. D3의 갱신도 이 범위를 벗어나지 않는다.
+\end{proof}
+
+\begin{theorem}[입력 변환의 정확성 및 유한 종료]
+\label{thm:division}
+알고리즘 D는 모든 유한 binary64 입력 $x$에서 유한 시간에 종료한다.
+반환하는 $q$와 $[l,u]$는 다음을 만족한다.
+\begin{equation}
+ q=\RN(x/\sqrt2),\qquad l\le x/\sqrt2\le u.
+ \label{eq:divisioncontract}
+\end{equation}
+$x\ne0$이면 $l,u$는 인접 binary64 수이고 포함 부등식은 엄격하다.
+이분 탐색 경로는 최대 63회의 분할을 수행한다.
+\end{theorem}
+\begin{proof}
+우선 $x>0$을 다룬다. D3에서 후보를 채택하면
+보조정리~\ref{lem:candidatesafe}에 의해 아래와 위 중점이 모두 존재한다.
+두 거부 조건이 거짓이고 중점 동점은 보조정리~\ref{lem:square}에 의해
+없으므로 $t$는 후보의 최근접 반올림 영역 내부에 있다.
+따라서 $q=\RN(t)$이다. 초기 근사 후보의 오차 상한은 이 결론에 필요 없다.
+
+D4에서는 반복 시작 및 각 갱신 후 다음 불변식이 유지된다.
+\begin{equation}
+ 0\le\ell<h\le n,\qquad \val(\ell)<t<\val(h).
+ \label{eq:searchinvariant}
+\end{equation}
+초기에는 $0<t<a$이므로 성립한다. $\val(j)$와 $t$는 같지 않고
+정확한 비교의 부호에 맞는 끝점만 교체하므로 불변식이 보존된다.
+양의 정수 간격 $h-\ell$은 매회 최대 $\lceil(h-\ell)/2\rceil$로 줄어든다.
+초기 간격이 $n<2^{63}$이므로 63회 이내에 1이 된다.
+그때 불변식은 $t$를 감싸는 인접 수를 제공하며,
+D5의 정확한 중점 비교가 $\RN(t)$를 선택한다.
+
+최근접 수 $q$의 양쪽 인접 수보다 더 바깥에 $t$가 있을 수는 없다.
+$t\ne q$이고 보조정리~\ref{lem:candidatesafe}에서 양쪽 이웃이
+존재하므로 D6의 구간은 $t$를 엄격하게 감싸는 인접 수의 구간이다.
+각 정수 비교는 보조정리~\ref{lem:integerbound}에 따라 유한하고 정확하다.
+D3는 네 번으로 제한되어 있으므로 전체가 유한 종료한다.
+음수 입력은 보조정리~\ref{lem:roundorder}의 부호 대칭으로 정확성을
+얻고, 부호 변경이 순서를 뒤집으므로 반환 구간도 정확하다.
+0은 D1에서 정확히 처리한다.
+\end{proof}
+
+\begin{remark}[비유한 입력과 기존 방법]
+실제 \code{divide\_sqrt2\_exact}는 $\pm\infty$의 부호를 보존하고
+NaN은 그대로 반환한다. 정리~\ref{thm:division}의 실수 구간 명제는
+유한 입력에만 적용한다. 임의 정밀도 상수의 correctly rounded 곱셈에는
+FMA 기반 선행연구가 있다\cite{brisebarre}. 여기서는 $\sqrt2$의
+대수적 관계를 사용한 정수 판정의 정확성을 보이며, 새로운 일반 상수
+곱셈 방법이라는 기여를 주장하지 않는다.
+\end{remark}
+
+\section{CORE-MATH 끝점 평가에 의한 CDF 반올림}
+\label{sec:core}
+
+\subsection{두 끝점의 반올림 일치}
+정리~\ref{thm:division}에서 얻은 구간을 $[d_l,d_u]$라 두면
+\begin{equation}
+ z=-\frac{x}{\sqrt2}\in[z_l,z_u]=[-d_u,-d_l].
+ \label{eq:zbracket}
+\end{equation}
+$\erfc'(z)=-2e^{-z^2}/\sqrt\pi<0$이므로 $\erfc$는 감소한다.
+
+\begin{lemma}[erfc 반올림의 끝점 판정]
+\label{lem:erfcbracket}
+가정~\ref{ass:contracts}(iii) 아래
+\begin{equation}
+ \code{cr\_erfc}(z_u)=\code{cr\_erfc}(z_l)=q
+ \quad\Longrightarrow\quad
+ \RN(\erfc(z))=q.
+ \label{eq:coreaccept}
+\end{equation}
+\end{lemma}
+\begin{proof}
+$\erfc(z_u)\le\erfc(z)\le\erfc(z_l)$에 순서 보존 반올림을 적용하면
+$q\le\RN(\erfc(z))\le q$이다.
+\end{proof}
+
+\subsection{$1/2$ 스케일링과 이중 반올림}
+반올림된 $\erfc$ 값에 다시 $1/2$를 곱하면 일반적으로 이중 반올림이
+생길 수 있다. 다음 보조정리가 실제 빠른 경로의 채택 조건이다.
+
+\begin{lemma}[안전한 절반 스케일링]
+\label{lem:halving}
+$0\le r\le2$, $q=\RN(r)$라 하자. 다음 두 조건 중 하나가 성립하면
+$q/2$는 정확히 표현 가능하고
+\begin{equation}
+ \RN(r/2)=q/2.
+ \label{eq:halvingsafe}
+\end{equation}
+\begin{enumerate}[label=(\alph*)]
+ \item $q\ge2\delta$.
+ \item $0\le q<2\delta$이고 $q=2k\eta$인 비음수 정수 $k$가 존재한다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) 먼저 $q>2\delta$라 하자. $q$와 $q/2$는 모두 정규수이다.
+$q$의 이전ㆍ다음 인접 수를 절반으로 줄이면 정확히 $q/2$의
+이전ㆍ다음 인접 수가 된다. 이는 정규 binade 내부의 동일한 유효숫자
+간격뿐 아니라 정규 binade 경계의 비대칭 간격에서도 성립한다.
+지수만 1 줄어들어 유효숫자의 마지막 비트는 보존되므로 중점에서의
+짝수 선택도 보존된다. 따라서 $q$의 반올림 영역을 절반으로 줄인 것은
+$q/2$의 반올림 영역과 같다. $r$가 전자에 속하므로 $r/2$는 후자에 속한다.
+
+경계 $q=2\delta$는 별도로 확인한다.
+$q^-=2\delta-\eta$, $q^+=2\delta+2\eta$이고 $q$는 짝수이므로
+\begin{equation}
+ 2\delta-\frac{\eta}{2}\le r\le2\delta+\eta
+ \quad\Longrightarrow\quad
+ \delta-\frac{\eta}{4}\le\frac r2\le\delta+\frac{\eta}{2}.
+ \label{eq:normalboundary}
+\end{equation}
+한편 $\delta$의 양쪽 인접 수는 $\delta-\eta$, $\delta+\eta$이다.
+$\delta$는 짝수이므로 그 반올림 영역은
+$[\delta-\eta/2,\delta+\eta/2]$이다.
+식~\eqref{eq:normalboundary}의 구간이 이 영역에 포함되므로 결과는 $\delta$이다.
+이 경계에서 두 반올림 영역이 정확히 같은 것은 아니지만 필요한 포함은 성립한다.
+
+(b) $q<2\delta$에서는 비정규수와 최저 정규 binade 모두 간격이 $\eta$이다.
+$q=2k\eta$이므로 $q/2=k\eta$는 0 또는 비정규수로 정확히 표현 가능하다.
+$q=\RN(r)$에서 $|r-q|\le\eta/2$이며, $q=0$에서도 $0\le r\le\eta/2$이다.
+따라서
+\begin{equation}
+ \left|\frac r2-k\eta\right|\le\frac{\eta}{4}<\frac{\eta}{2}.
+\end{equation}
+이는 $k\eta$의 최근접 반올림 영역 내부이므로 동점 없이 결과가 결정된다.
+\end{proof}
+
+\begin{remark}[홀수 비정규수에서 거부가 필요한 이유]
+$r=11\eta/4$이면 $q=\RN(r)=3\eta$이다.
+그러나 $\RN(q/2)=2\eta$이고 $\RN(r/2)=\eta$이다.
+이는 절반 곱셈을 하기 전에 이미 반올림한 것이 결과를 바꾸는 예이다.
+이 예는 임의 실수에 대한 이중 반올림 반례이며, 특정 CDF 입력이라는
+주장은 아니다. $q<2\delta$에서 홀수 배수는 본 판정으로 채택하지 않는다.
+실제 코드는 이 구간에서 비트 패턴의 최하위 비트가 0인지 검사한다.
+이 비트는 $q/\eta$의 짝홀과 같다.
+\end{remark}
+
+\begin{theorem}[CORE-MATH 빠른 경로의 정확성]
+\label{thm:core}
+두 끝점의 \code{cr\_erfc} 결과가 같은 $q$이고
+보조정리~\ref{lem:halving}의 조건이 성립하면, 기본 연산으로 계산한
+$0.5q$는 정확히 $\RN(\Phi(x))$이다.
+\end{theorem}
+\begin{proof}
+보조정리~\ref{lem:erfcbracket}에서 $r=\erfc(z)$의 반올림은 $q$이다.
+$0<r<2$이므로 보조정리~\ref{lem:halving}을 적용할 수 있다.
+식~\eqref{eq:target}에 따라 $\Phi(x)=r/2$이고
+$\RN(\Phi(x))=q/2$이다. 이 수가 정확히 표현 가능하므로
+점진적 언더플로 아래 기본 곱셈 $0.5q$도 정확하다.
+\end{proof}
+
+\begin{remark}[입력 변환의 반올림만으로는 충분하지 않음]
+정리~\ref{thm:division}은 $t=\RN(x/\sqrt2)$를 보장한다. 그러나
+\begin{equation}
+ \RN\!\left(\frac12\erfc(-t)\right)
+ \quad\text{와}\quad
+ \RN\!\left(\frac12\erfc\!\left(-\frac{x}{\sqrt2}\right)\right)
+ \label{eq:composition}
+\end{equation}
+는 같은 실수에 대한 반올림이 아니다. 전자의 $\erfc$ 인수는 이미
+변형되어 있다. 본 경로는 $t$ 한 점을 평가하는 대신 정확한 인수를
+감싸는 두 끝점의 반올림을 비교한다. 식~\eqref{eq:composition}의
+실제 불일치 사례는 부록~\ref{app:experiment}에 기록한다.
+\end{remark}
+
+\section{MPFR 방향 반올림에 의한 포함 구간}
+\label{sec:mpfr}
+정밀도 $p\ge53$에서 $\RD p$, $\RU p$는 각각 MPFR의 아래쪽 및
+위쪽 반올림이다. 해당 범위에서
+$\RD p(a)\le a\le\RU p(a)$가 성립한다.
+$x$를 가져오는 \code{mpfr\_set\_d}는 유효숫자가 53비트 이하이므로 정확하다.
+이하 입력은 특수 구간을 제외한 $-40<x<9$이다.
+
+\begin{definition}[정밀도 $p$의 포함 구간 평가]
+\label{def:mpfrinterval}
+$c=1/\sqrt2$, $s=-x$라 놓고
+\begin{equation}
+ c_l=\RD p(c),\qquad c_u=\RU p(c)
+ \label{eq:reciproot}
+\end{equation}
+를 \code{mpfr\_rec\_sqrt(2)}로 직접 구한다. 부호에 따라
+\begin{equation}
+ (z_l,z_u)=
+ \begin{cases}
+  \bigl(\RD p(sc_l),\RU p(sc_u)\bigr),&s\ge0,\\
+  \bigl(\RD p(sc_u),\RU p(sc_l)\bigr),&s<0
+ \end{cases}
+ \label{eq:mpfrz}
+\end{equation}
+로 계산한다. 그 뒤 다음 순서로 함수와 스케일링을 계산한다.
+\begin{align}
+ e_l&=\RD p(\erfc(z_u)),&e_u&=\RU p(\erfc(z_l)),\label{eq:mpfrerfc}\\
+ L_p&=\RD p(e_l/2),&U_p&=\RU p(e_u/2).\label{eq:mpfrbounds}
+\end{align}
+binary64 변환은 이 스케일링 \emph{이후에} 수행한다.
+\end{definition}
+
+\begin{lemma}[참값 포함]
+\label{lem:mpfrcontainment}
+정의~\ref{def:mpfrinterval}의 끝점은
+$L_p\le\Phi(x)\le U_p$를 만족한다.
+\end{lemma}
+\begin{proof}
+식~\eqref{eq:reciproot}에서 $c_l\le c\le c_u$이다.
+$s\ge0$이면 곱셈은 순서를 보존하고 $s<0$이면 순서를 뒤집으므로,
+식~\eqref{eq:mpfrz}의 방향 반올림을 적용한 뒤에도
+$z_l\le sc\le z_u$이다. $\erfc$는 감소하므로
+\begin{equation}
+ e_l\le\erfc(z_u)\le\erfc(sc)\le\erfc(z_l)\le e_u.
+\end{equation}
+양수 $1/2$로 나누고 식~\eqref{eq:mpfrbounds}의 방향 반올림을 적용하면
+$L_p\le\erfc(sc)/2=\Phi(x)\le U_p$이다.
+\end{proof}
+
+\begin{theorem}[MPFR 경로의 반환값 정확성]
+\label{thm:mpfr}
+\code{mpfr\_get\_d}의 최근접 변환으로 $a=\RN(L_p)$,
+$b=\RN(U_p)$를 구하고 $a=b$일 때에만 그 값을 반환하면,
+모든 수치 반환값은 정확히 $\RN(\Phi(x))$이다.
+이 명제는 비정규수 출력에도 적용된다.
+\end{theorem}
+\begin{proof}
+보조정리~\ref{lem:mpfrcontainment}와
+따름정리~\ref{cor:intervaltest}를 적용한다.
+변환 대상은 이미 $\Phi(x)$를 감싸는 고정밀도 끝점이고,
+그 끝점에서 binary64로 직접 변환하므로 binary64 $\erfc$ 결과의
+절반을 다시 반올림하는 절차를 사용하지 않는다.
+따라서 보조정리~\ref{lem:halving}의 채택 조건은 이 경로에서 필요 없다.
+\end{proof}
+
+\section{특수 구간의 해석적 증명}
+\label{sec:shortcuts}
+특수 구간을 수치 인증만으로 결정하지 않도록, 실제 사용한 상수
+$-40$, $9$, $2^{-55}$에 대해 직접 부등식을 증명한다.
+
+\begin{lemma}[정규분포 꼬리 상계]
+\label{lem:mills}
+$t>0$이면 $Q(t)<\varphi(t)/t$이다. 특히 $t\ge1$이면
+$Q(t)<e^{-t^2/2}$이다.
+\end{lemma}
+\begin{proof}
+$s>t$에서 $1<s/t$이고 $\varphi(s)>0$이므로
+\begin{equation}
+ Q(t)=\int_t^\infty\varphi(s)\,ds
+ <\frac1t\int_t^\infty s\varphi(s)\,ds
+ =\frac{\varphi(t)}t.
+\end{equation}
+마지막 등식은 $\varphi'(s)=-s\varphi(s)$와
+$\lim_{s\to\infty}\varphi(s)=0$에서 따른다.
+$t\ge1$이면 $t\sqrt{2\pi}>1$이므로 두 번째 결론도 성립한다.
+\end{proof}
+
+\begin{lemma}[상수 구간의 올바른 반올림]
+\label{lem:shortcuts}
+유한 입력에 대해 다음이 성립한다.
+\begin{align}
+ x\le-40&\quad\Longrightarrow\quad\RN(\Phi(x))=0,\label{eq:leftcut}\\
+ x\ge9&\quad\Longrightarrow\quad\RN(\Phi(x))=1,\label{eq:rightcut}\\
+ |x|\le2^{-55}&\quad\Longrightarrow\quad\RN(\Phi(x))=\tfrac12.
+ \label{eq:centercut}
+\end{align}
+\end{lemma}
+\begin{proof}
+지수 함수의 급수로
+\begin{equation}
+ e>1+1+\frac12+\frac16=\frac83,
+ \qquad e^5>\left(\frac83\right)^5
+ =\frac{32768}{243}>128=2^7.
+ \label{eq:ebound}
+\end{equation}
+보조정리~\ref{lem:mills}와 식~\eqref{eq:ebound}에서
+\begin{equation}
+ \Phi(-40)=Q(40)<e^{-800}<2^{-1120}<2^{-1075}=\eta/2.
+ \label{eq:leftproof}
+\end{equation}
+$\Phi$가 증가하고 $0<\Phi(x)\le\Phi(-40)$이므로 이는 0으로
+반올림되는 영역 안에 있다.
+
+오른쪽 꼬리에서는
+\begin{equation}
+ Q(9)<e^{-81/2}<e^{-40}<2^{-56}<2^{-54}.
+ \label{eq:rightproof}
+\end{equation}
+1 바로 아래 binary64 수는 $1-2^{-53}$이고 중점은 $1-2^{-54}$이다.
+$x\ge9$이면 $1-\Phi(x)=Q(x)\le Q(9)<2^{-54}$이므로 1로 반올림된다.
+
+중앙 구간에서는 $\pi>2$로 $\varphi(s)\le\varphi(0)<1/2$이다.
+따라서 $0<|x|\le2^{-55}$일 때
+\begin{equation}
+ |\Phi(x)-\tfrac12|
+ =\left|\int_0^x\varphi(s)\,ds\right|
+ <\tfrac12|x|\le2^{-56}.
+\end{equation}
+$1/2$의 아래 이웃은 $1/2-2^{-54}$, 위 이웃은 $1/2+2^{-53}$이다.
+반올림 경계까지의 거리는 각각 $2^{-55}$, $2^{-54}$이므로 위 구간은
+두 경계 사이에 들어간다. $x=0$에서는 $\Phi(0)=1/2$이다.
+\end{proof}
+
+\section{전체 검사 평가기의 정리와 종료 범위}
+\label{sec:whole}
+입력 $x$에 대해 전체 알고리즘 N은 다음 순서로 수행한다.
+\begin{enumerate}[label=\textbf{N\arabic*.}]
+ \item $53\le p_0\le P\le65536$인 정밀도 설정을 확인한다.
+ NaN은 NaN을 반환한다. $x\le-40$, $x\ge9$, $|x|\le2^{-55}$에서는
+ 각각 0, 1, $1/2$를 반환한다. $\pm\infty$는 앞의 꼬리 조건으로 처리한다.
+ \item CORE-MATH 경로가 활성화된 경우, 정리~\ref{thm:core}의 판정을
+ 수행한다. 채택되면 그 값을 반환한다.
+ \item $p=p_0$로 두고 정의~\ref{def:mpfrinterval}의 구간을 계산한다.
+ 정리~\ref{thm:mpfr}의 판정이 성공하면 그 값을 반환한다.
+ \item 성공하지 않았고 $p=P$이면 미확정 오류를 보고한다.
+ 그렇지 않으면 $p\gets\min(2p,P)$로 높이고 N3으로 돌아간다.
+\end{enumerate}
+기본 설정은 $p_0=96$, $P=4096$이다. 오류 경로는 CDF 수치를 반환하지 않는다.
+정밀도를 높이며 반올림을 확정하는 구조는 Ziv의 방법에 해당한다\cite{ziv}.
+
+\begin{theorem}[CDF 평가기의 부분 정확성과 예산 종료]
+\label{thm:whole}
+가정~\ref{ass:contracts} 아래, 유효한 설정에 대한 알고리즘 N은
+NaN이 아닌 binary64 입력에서 다음 성질을 갖는다.
+\begin{enumerate}[label=(\roman*)]
+ \item 유한 수치 $v$를 반환하면 $v=\RN(\Phi(x))$이다.
+ 여기서 $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 확장한다.
+ \item 유한 단계 안에 수치를 반환하거나 미확정 오류로 종료한다.
+ MPFR 구간 평가 횟수는
+ $1+\lceil\log_2(P/p_0)\rceil$ 이하이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(i) 특수 구간의 수치 반환은 보조정리~\ref{lem:shortcuts}와
+무한대에서의 CDF 극한으로 정확하다. CORE-MATH 경로의 반환은
+정리~\ref{thm:core}, MPFR 경로의 반환은 정리~\ref{thm:mpfr}에 의해
+정확하다. 수치를 반환하는 다른 경로는 없다.
+
+(ii) 입력 변환은 정리~\ref{thm:division}에 의해 유한 종료한다.
+각 MPFR 연산은 가정에 의해 완료된다. $p<P$인 동안 갱신 후 정밀도는
+엄격히 증가하며, $j$회의 갱신 후 정밀도는 $\min(2^j p_0,P)$이다.
+$j=\lceil\log_2(P/p_0)\rceil$이면 $P$에 도달한다.
+그 단계에서 판정 성공 또는 오류로 종료하므로 평가 횟수의 상계가 따른다.
+\end{proof}
+
+\begin{corollary}[반환에 성공한 입력 사이의 단조성]
+\label{cor:monotonicity}
+NaN이 아닌 입력 $x_1\le x_2$에서 N이 각각 수치 $v_1,v_2$를 반환했다면
+$v_1\le v_2$이다.
+\end{corollary}
+\begin{proof}
+CDF 정의에서 $\Phi(x_1)\le\Phi(x_2)$이다.
+정리~\ref{thm:whole}(i)와 보조정리~\ref{lem:roundorder}를 적용한다.
+두 호출은 다른 정밀도나 다른 평가 경로를 사용해도 결론이 같다.
+\end{proof}
+
+\subsection{수치 반환의 전 입력 보장과 남은 명제}
+제어 흐름이 종료하는 것과 모든 입력에서 \emph{수치를 반환하는 것}은
+다른 명제이다. 정리~\ref{thm:whole}(ii)는 오류 종료도 허용한다.
+
+\begin{proposition}[중점이 아닌 입력의 조건부 정밀도 종료]
+\label{prop:conditional}
+고정된 $x$에 대해 $r=\Phi(x)$가 binary64 반올림 중점이 아니고,
+정밀도가 증가할 때 유효한 포함 구간이 $L_p\to r$, $U_p\to r$로
+수렴한다고 하자. 정밀도 상한 없이 N3--N4를 반복하면 유한 정밀도에서
+끝점의 반올림이 일치한다.
+\end{proposition}
+\begin{proof}
+중점이 아닌 $r$는 $v=\RN(r)$의 반올림 영역 내부에 있다.
+따라서 어떤 $\varepsilon>0$에 대해
+$(r-\varepsilon,r+\varepsilon)$의 모든 수가 $v$로 반올림된다.
+양 끝점의 수렴에 의해 충분히 큰 $p$에서 $L_p,U_p$가 모두 이 열린
+구간 안에 있으므로 반올림이 일치한다.
+\end{proof}
+
+필요한 지수 범위가 계속 확보되는 이상적인 가변 정밀도에서는,
+MPFR 방향 반올림 오차가 0으로 가고 reciprocal square root,
+곱셈, $\erfc$가 고정 입력 근방에서 연속이므로 위 수렴이 성립한다.
+그러나 이는 다음 두 전 입력 명제를 증명하지 않는다.
+\begin{enumerate}
+ \item 모든 유한 binary64 $x$에 대해 $\Phi(x)$가 출력 중점과 다르다.
+ \item 모든 입력의 반올림을 결정하는 정밀도가 $P=4096$ 이하이다.
+\end{enumerate}
+참값이 정확한 중점이면 짝수 규칙에 따른 목표 출력은 여전히 정의되지만,
+양쪽으로 중점을 감싸는 구간은 계속 다른 출력으로 반올림될 수 있다.
+이 경우에는 별도의 중점 판정이나 기호적 증명이 필요하다.
+따라서 현재 평가기를 전 입력에서 수치 반환을 보장하는 완성된
+correctly rounded CDF 라이브러리라고 결론내리지 않는다.
+
+\section{구현 대응과 증명 범위}
+\label{sec:mapping}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.31\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+구현ㆍ판정 & 대응하는 명제 \\
+\midrule
+\code{sqrt2\_rounding.cpp} &
+\code{decode}, \code{compare\_scaled}, 점ㆍ중점 비교:
+보조정리~\ref{lem:integerbound}.
+\code{divide\_sqrt2\_exact}: 정리~\ref{thm:division}. \\
+\code{normal\_checked.cpp} &
+\code{half\_rounds\_without\_double\_rounding}:
+보조정리~\ref{lem:halving}.
+\code{core\_bracket}: 정리~\ref{thm:core}. \\
+같은 파일의 MPFR 경로 &
+\code{interval\_once}: 보조정리~\ref{lem:mpfrcontainment} 및
+정리~\ref{thm:mpfr}.
+\code{normal\_round\_checked}: 정리~\ref{thm:whole}. \\
+\bottomrule
+\end{tabularx}
+\caption{수학적 판정과 C++ 구현의 대응. 파일은 프로젝트의 \code{src/}에 있다.}
+\end{table}
+
+본 문서의 보장은 세 가지 수준으로 구분된다.
+입력 변환은 모든 유한 입력에서 정확한 수치를 반환하며 종료한다.
+CDF 평가기는 외부 함수 계약 아래 \emph{반환한 모든 수치}가 정확하고,
+한정된 예산에서 수치 또는 오류로 종료한다.
+CDF 수치 반환의 전 입력 성공과 라이브러리 내부ㆍ컴파일 결과까지의
+기계 검증은 완료하지 않았다.
+이는 구현의 보장을 약속된 범위보다 넓게 해석하지 않기 위한 구분이다.
+
+\section{비판적 검토와 Lean 검증 범위}
+\label{sec:lean-audit}
+수학적 가정과 각 단계의 순서 관계를 재검토한 결과, 현재의 핵심 판정
+논리에서 결론을 뒤집는 오류는 발견하지 못했다.
+그러나 수학적 모델에서의 정리를 실제 C++ 프로그램의 전 입력 검증과
+동일시하는 것은 부정확하다. 다음 항목을 검증 범위의 경계로 둔다.
+
+\begin{enumerate}
+ \item \textbf{반올림 모델의 구체성.}
+ Lean의 \code{NearestRounding}은 표현 가능 수 집합 $\mathcal F$와
+ 결정적 함수 $R$에 대해
+ \begin{equation}
+ R(r)\in\mathcal F,\qquad
+ (r-R(r))^2\le(r-f)^2\quad(\forall f\in\mathcal F)
+ \label{eq:lean-nearest}
+ \end{equation}
+ 를 전제로 한다. 이 조건에서 순서 보존은 별도 가정 없이 증명했다.
+ 하지만 실제 binary64 비트 패턴 전체를 $\mathcal F$와 연결하거나
+ \code{mpfr\_get\_d}가 이 모델을 구현함을 Lean에서 증명하지는 않았다.
+ 모델은 유한 값의 최근접 선택을 다루며 NaNㆍ오버플로ㆍ부호 있는 영의
+ 전체 실행 의미를 구현한 IEEE 754 모델이 아니다.
+
+ \item \textbf{중점의 짝수 규칙.}
+ 식~\eqref{eq:lean-nearest}만으로는 동점의 선택이 정해지지 않는다.
+ 따라서 부호 대칭이나 절반 스케일링의 중점 선택까지 자동으로 따라오지는
+ 않는다. $q=2\delta$에서 두 반올림 영역의 일치는 성립하지 않으며,
+ 식~\eqref{eq:normalboundary}의 포함 관계를 별도로 확인해야 한다.
+ Lean에서는 이 포함 관계와 짝수 비정규수의 오차 축소를 검증했다.
+ 최종 반올림 정리에는 binary64 이웃 간격과 경계 중점의 선택을
+ 명시적 전제로 남겼다. 일반 정규수의 비트별 이웃ㆍ짝홀 대응도
+ 아직 전체적으로 기계 검증하지 않았다.
+
+ \item \textbf{유한 지수 범위의 라이브러리 계약.}
+ \code{DirectedOps}는 실수에서 아래ㆍ위 방향의 순서 계약을 갖는
+ 추상 연산이다. 유한 지수 범위의 MPFR을 모든 실수에서 실수 값을
+ 반환하는 함수로 곧바로 동일시할 수는 없다.
+ 이 과도한 동일시를 피하기 위해, 실제 한 번의 평가에서 사용한 끝점에
+ 대한 부등식만 전제로 삼는 정리를 별도로 작성했다.
+ 상수ㆍ곱셈ㆍ함수ㆍ스케일링의 각 호출이 그 국소 계약을 만족한다는
+ 증명은 외부 라이브러리 계약에 남는다.
+
+ \item \textbf{수치 반환의 성공과 제어 흐름의 종료.}
+ Lean에서 자연수 인덱스의 이분 탐색 모델을 정의하고,
+ 구간 폭을 감소 척도로 사용해 종료와 인접 인덱스 반환을 검증했다.
+ 비교기의 정확성과 입력의 중점 동점 부재는 정리의 명시적 전제다.
+ 정밀도 갱신에서도 $P-p$가 감소함을 검증했다.
+ 이것은 CDF의 수치 반환 성공이나 4096비트의 충분성을 증명하지 않는다.
+ 참값이 중점인 두 값의 반올림 모델에서는 $\varepsilon>0$인 모든
+ $[1/2-\varepsilon,1/2+\varepsilon]$에 대해 두 끝점의 반올림이 다름을
+ Lean으로 보였다. 이는 구간 수렴만으로 성공 종료를 도출할 수 없다는
+ 반례이며, 정규 CDF의 참값이 중점이라는 반례는 아니다.
+\end{enumerate}
+
+국소 구간 판정의 정리는 실제로 필요한 부등식을 드러낸다.
+$c=1/\sqrt2$, $s=-x$로 놓고 부호에 맞춘 곱셈 끝점을 $p_l,p_u$라 하자.
+Lean 정리 \code{local\_normal\_interval\_rounding\_sound}는
+\begin{align}
+ c_l&\le c\le c_u,& z_l&\le p_l\le sc\le p_u\le z_u,\notag\\
+ e_l&\le E(z_u),&E(z_l)&\le e_u,\notag\\
+ L&\le e_l/2,&e_u/2&\le U\notag
+\end{align}
+와 $E$의 감소성 및 $R(L)=R(U)=v$를 전제로
+$R(E(-x/\sqrt2)/2)=v$를 증명한다.
+여기서 $E=\erfc$라는 해석적 대응과 실제 라이브러리의 호출 계약은
+가정에 남는다. 그 가정 자체를 Lean의 새 공리로 선언하지 않고,
+정리의 매개변수와 전제로 드러냈다.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Lean 모듈 & 검증한 내용과 남은 연결 \\
+\midrule
+\code{Rounding}, \code{Cdf} &
+최근접 선택의 단조성, 포함 구간 판정.
+mathlib 확률측도의 실제 CDF 정의에서 반올림 결과의 단조성도 증명했다.
+실제 binary64 반올림 함수와의 대응은 미검증이다. \\
+\code{Sqrt2} &
+실수 제곱 비교의 동치, 0이 아닌 유리수의 $\sqrt2$ 나눗셈에서 중점 동점 부재. \\
+\code{IntegerBounds}, \code{Search} &
+유효숫자ㆍ제곱ㆍ시프트 용량, 디코딩 필드의 범위,
+자연수 이분 탐색의 종료와 불변식.
+C++ 비트 연산ㆍ\code{clz}ㆍ\code{memcpy}와 전체 알고리즘의 연결은 미검증이다. \\
+\code{Intervals}, \code{Halving} &
+부호별 끝점 선택, 감소 함수의 끝점 판정, 국소 방향 반올림 계약의 합성,
+경계 스케일링의 포함 관계.
+$\erfc$의 해석적 성질, 실제 이웃 간격ㆍ짝홀과 라이브러리 구현은 전제다. \\
+\code{Budget}, \code{Midpoint} &
+정밀도 갱신의 감소 척도, 중점에서 끝점 판정이 계속 실패하는 반올림 모델. \\
+\bottomrule
+\end{tabularx}
+\caption{Lean 4 검증 범위. 모듈은 프로젝트의 \code{formal/CdfProof/}에 있다.}
+\end{table}
+
+Lean 4.19.0 및 mathlib의 고정 리비전을 사용한다\cite{lean,mathlib}.
+\code{python scripts/check\_lean\_proof.py}는 프로젝트를 빌드하고
+각 정리의 공리 의존성을 검사한다. 프로젝트 소스에서 미완성 증명
+\code{sorry}ㆍ\code{admit}, 새 전역 공리 및 \code{native\_decide}는 사용하지 않는다.
+허용하는 기반 공리는 \code{propext}, \code{Classical.choice}, \code{Quot.sound}이다.
+검증 로그ㆍ정리 목록ㆍ소스 해시는
+\code{results/2026-10-15/lean-proof-audit.json}에 기록한다.
+로그의 새 공리 부재는 라이브러리 계약까지 증명했다는 뜻이 아니다.
+정리에 나타나는 전제를 함께 읽어야 검증의 범위를 정확히 판단할 수 있다.
+
+\appendix
+\section{실험 기록: 증명과 구별되는 검증 자료}
+\label{app:experiment}
+아래 값은 2026년 10월 14--15일의 로컬 실행 기록이다.
+상위 정리의 증명은 이 표본 검사에 의존하지 않는다.
+실험 파일은 \code{results/2026-10-14/}에 보존되어 있다.
+실제 실행 버전은 GCC 14.2.0, MPFR 4.2.1이며,
+참고문헌의 MPFR 문서는 4.2.2 매뉴얼이다.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xr@{}}
+\toprule
+검사 항목 & 관측 결과 \\
+\midrule
+정확한 $x/\sqrt2$ 변환과 MPFR 기준의 일치 & 136,326개 \\
+CDF와 2048비트 포함 구간 기준의 일치 & 7,256개 \\
+최대 관측 MPFR 정밀도 & 192비트 \\
+최대 관측 구간 평가 횟수 & 2회 \\
+입력만 올바르게 반올림한 단순 조합의 CDF 불일치 & 3,671개 \\
+\bottomrule
+\end{tabularx}
+\caption{\code{selftest.json}의 표본 검사 결과. 관측 정밀도는 전 입력 상한이 아니다.}
+\end{table}
+
+독립 CDF 기준은 고정밀도에서
+$\Phi(x)=\tfrac12(1+\operatorname{erf}(x/\sqrt2))$를
+방향 반올림으로 평가한다. 이 기준은 reciprocal square rootㆍ$\erfc$
+경로와 달리 square rootㆍ나눗셈ㆍ$\operatorname{erf}$를 사용한다.
+다음은 입력 변환과 $\erfc$를 각각 올바르게 반올림해도 전체 CDF의
+반올림이 달라지는 관측 사례이다.
+\begin{quote}\small
+\begin{tabular}{@{}l@{}}
+입력 $x$: \code{-0x1.204933f801d79p+4}\\
+$\RN(x/\sqrt2)$: \code{-0x1.97b2a9865af1bp+3}\\
+반올림된 인수의 $\erfc$를 사용한 출력: \code{0x1.3f07f607284f3p-240}\\
+참 CDF의 반올림 기준: \code{0x1.3f07f607284e2p-240}
+\end{tabular}
+\end{quote}
+두 출력은 인접 binary64 단계로 17개 차이가 난다.
+검사에서 해당 인수의 CORE-MATH $\erfc$ 결과도 MPFR 기준과 비교했으며,
+이 출력 크기에서는 $1/2$ 스케일링이 정확하다.
+
+재현은 \code{python scripts/run\_rounding.py}로 수행한다.
+실행 파일의 수치 판정은 예를 들어 다음 명령으로 확인한다.
+\begin{quote}\small\ttfamily
+build/normal-checked.exe eval 8
+\end{quote}
+다음은 예산 부족으로 수치를 반환하지 않는 경로를 확인하는 명령이다.
+\begin{quote}\small\ttfamily
+build/normal-checked.exe eval -10 --no-core\\
+\hspace*{1em}--precision 53 --max-precision 53
+\end{quote}
+두 번째 예시는 지면상 두 줄로 표시했으며 실제로는 한 줄로 실행한다.
+
+\begin{thebibliography}{9}
+\bibitem{coremath}
+CORE-MATH project.
+\emph{Correctly Rounded Mathematical Functions}.
+\url{https://core-math.gitlabpages.inria.fr/}.
+사용한 binary64 \code{erfc.c}는 GitHub 미러 커밋
+\nolinkurl{91d2102cefc484aacfccc9acd737c4f4410813af}의 사본이며 MIT 라이선스이다.
+
+\bibitem{mpfr}
+The MPFR Team.
+\emph{GNU MPFR 4.2.2 Manual}. 반올림 모드 및
+\code{mpfr\_rec\_sqrt}, \code{mpfr\_erfc}, \code{mpfr\_get\_d}의 함수 계약.
+\url{https://www.mpfr.org/mpfr-4.2.2/mpfr.html}.
+
+\bibitem{ziv}
+Abraham Ziv.
+Fast evaluation of elementary mathematical functions with correctly rounded last bit.
+\emph{ACM Transactions on Mathematical Software}, 17(3):410--423, 1991.
+\url{https://doi.org/10.1145/114697.116813}.
+
+\bibitem{brisebarre}
+Nicolas Brisebarre and Jean-Michel Muller.
+Correctly rounded multiplication by arbitrary precision constants.
+\emph{IEEE Transactions on Computers}, 57(2):165--174, 2008.
+\url{https://doi.org/10.1109/TC.2007.70813}.
+저자 원문:
+\url{https://perso.ens-lyon.fr/jean-michel.muller/Journal_MultFMAC_Final.pdf}.
+
+\bibitem{lean}
+Lean project. \emph{Lean 4}, version 4.19.0.
+\url{https://github.com/leanprover/lean4/tree/v4.19.0}.
+
+\bibitem{mathlib}
+Lean Prover Community. \emph{mathlib4}, tag v4.19.0,
+commit \nolinkurl{c44e0c8ee63ca166450922a373c7409c5d26b00b}.
+\url{https://github.com/leanprover-community/mathlib4/tree/v4.19.0}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,1646 @@
+% Standalone English background and proof. Compile with XeLaTeX/Tectonic.
+% Local command: python scripts/build_rounding_proof.py --language en
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase,Ligatures=NoCommon]
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage{xcolor,xurl,tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!45!black,
+ citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={Correct Rounding for Floating-Point CDFs: Background and Proof},
+ pdfauthor={CDF Research Project}}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{1}
+\setlist{itemsep=3pt,topsep=5pt}
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+\newenvironment{intuition}{\begin{quote}\small\textbf{Intuition.}\ }{\end{quote}}
+\newenvironment{checkpoint}[1]{\begin{quote}\small
+ \textbf{Check your understanding (#1).}\ }{\end{quote}}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\RD}[1]{\operatorname{RD}_{#1}}
+\newcommand{\RU}[1]{\operatorname{RU}_{#1}}
+\newcommand{\erf}{\operatorname{erf}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\expmone}{\operatorname{expm1}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\bl}{\operatorname{bl}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\F}{\mathbb{F}_{64}}
+\newcommand{\qmax}{F_{\max}}
+\title{Correct Rounding for Floating-Point CDFs\\[5pt]
+ \large Background, a Checked Normal-CDF Evaluator,\\
+ and the Scope of the Lean Proofs}
+\author{CDF Research Project}
+\date{15 October 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+This note explains why a mathematically nondecreasing cumulative distribution
+function can be difficult to implement with guaranteed floating-point behavior.
+It develops the background needed to distinguish three goals: a small numerical
+error, monotonicity of the computed values, and correct rounding of the entire
+CDF. The standard normal distribution is the first worked example; the order
+and interval principles apply more generally.
+
+For the current implementation, exact integer comparisons determine
+$\RN(x/\sqrt2)$ and adjacent bounds on the exact transformed input. A fast path
+uses two correctly rounded CORE-MATH evaluations of $\erfc$ and a proved
+condition for safe halving. A fallback constructs an outward-rounded MPFR
+interval for the true CDF and returns a number only when its binary64 rounding
+is determined. We give the mathematical proofs, explain their prerequisites,
+and map selected statements to 52 Lean-checked theorems. The external library
+contracts and the remaining connection to actual binary64/C++ execution are
+explicit. Successful numerical return for every input, and the sufficiency of
+the default 4096-bit budget, remain unproved.
+\end{abstract}
+
+\section*{How to read this note}
+You need basic inequalities, the idea of an integral, and ordinary programming
+experience. No prior familiarity with floating-point proofs or Lean is assumed.
+Definitions introduce terminology before it is used. Statements marked
+\emph{Intuition} explain the mechanism; they do not replace the subsequent proofs.
+The symbol $\Rightarrow$ means ``implies,'' $\Leftrightarrow$ means ``if and only
+if,'' and $\forall$ means ``for every.''
+
+For a first reading, spend roughly 20--30 minutes on
+Sections~\ref{sec:cdf}--\ref{sec:goals}, then read the normal-CDF construction in
+Sections~\ref{sec:normal}--\ref{sec:interval}. Read the implementation theorem and
+Lean scope in Sections~\ref{sec:whole} and~\ref{sec:lean} before treating any result
+as a software guarantee. The detailed integer and boundary proofs can be studied
+on a second pass. The glossary and checkpoint answers are in the appendices.
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{CDFs, distribution settings, and the required order}
+\label{sec:cdf}
+
+\subsection{What a CDF measures}
+For a real-valued random variable $X$, its cumulative distribution function is
+\begin{equation}
+ F_X(x)=\Pr(X\le x).
+ \label{eq:cdfdefinition}
+\end{equation}
+The input $x$ is a threshold. The output is the probability of being at or below
+that threshold. For example, $F_X(3)=0.8$ means that the probability of
+$X\le3$ is $0.8$; it does not mean that the density at 3 is $0.8$.
+
+\begin{proposition}[Every CDF is nondecreasing]
+\label{prop:cdfmono}
+For any fixed distribution, $x_1\le x_2$ implies $F_X(x_1)\le F_X(x_2)$.
+\end{proposition}
+\begin{proof}
+The event $\{X\le x_1\}$ is a subset of $\{X\le x_2\}$.
+Probability preserves inclusion, so its value on the first event cannot exceed
+its value on the second.
+\end{proof}
+
+\begin{intuition}
+Moving a threshold to the right includes all the outcomes that were previously
+included, and possibly more. It never removes an outcome.
+\end{intuition}
+
+The correct general requirement is \emph{nondecreasing}, not strictly increasing.
+A discrete distribution has flat intervals and jumps. A continuous distribution
+may also be constant outside its support. Even when a real CDF is strictly
+increasing, its correctly rounded outputs can have plateaus because many real
+probabilities round to the same floating-point value.
+
+\subsection{What ``fix the parameters'' means}
+A parameter is a setting that determines which distribution is being used.
+For a normal distribution, the mean $\mu$ specifies its location and the
+standard deviation $\sigma>0$ specifies its spread. Once those settings are
+chosen, changing $x$ moves the threshold within one distribution:
+\begin{equation}
+ F(x;\mu,\sigma)=\Phi\!\left(\frac{x-\mu}{\sigma}\right).
+\end{equation}
+The monotonicity question is
+\begin{equation}
+ x_1\le x_2\quad\Longrightarrow\quad
+ \widehat F(x_1;\mu,\sigma)\le\widehat F(x_2;\mu,\sigma)
+ \quad\text{with the same $\mu,\sigma$ in both calls.}
+ \label{eq:fixedsettings}
+\end{equation}
+It is not a comparison between two different distributions. Other examples of
+settings are a gamma distribution's shape and scale, a beta distribution's two
+shape values, and a Poisson distribution's rate $\lambda$.
+
+The new implementation proved in this note evaluates the \emph{standard}
+normal CDF, meaning $\mu=0$ and $\sigma=1$. A proof for arbitrary settings would
+also need to cover the actual subtraction and division used to standardize $x$.
+The common CDF principles do not by themselves certify that extra computation.
+
+\subsection{Density, CDF, and tail probability are different quantities}
+If $X$ has a density $f_X$, then
+\begin{equation}
+ F_X(x)=\int_{-\infty}^{x}f_X(s)\,ds,
+ \qquad Q_X(x)=1-F_X(x).
+\end{equation}
+The density gives probability per unit of input, whereas the CDF is an accumulated
+probability. Where differentiation is valid, $F_X'(x)=f_X(x)$.
+The tail $Q_X$ is nonincreasing. Near the right tail, a correctly rounded CDF may
+equal 1 even though $Q_X(x)>0$. Computing $1-\widehat F_X(x)$ therefore need not
+give a relatively accurate tail. A CDF accuracy contract and a tail accuracy
+contract must be stated separately.
+
+\begin{checkpoint}{1}
+Why does the definition of a CDF require nondecreasing values rather than
+strictly increasing values? What stays fixed when two inputs are compared?
+\end{checkpoint}
+
+\section{Floating-point background: what binary64 actually stores}
+\label{sec:float}
+
+\subsection{A finite set of exactly specified numbers}
+A binary64 value occupies 64 bits: one sign bit, 11 exponent bits, and 52 stored
+fraction bits. A normal value has an additional implicit leading bit, giving
+53 bits of significand precision. This is why ``64-bit floating point'' does
+not mean ``64 bits of significant digits.''
+
+Let $s\in\{0,1\}$ be the sign, $e$ the exponent field interpreted as an unsigned
+integer, and $f\in\{0,\ldots,2^{52}-1\}$ the fraction field. For finite values,
+\begin{equation}
+ x=(-1)^s M2^E,\qquad
+ (M,E)=
+ \begin{cases}
+  (f,-1074),&e=0,\\
+  (2^{52}+f,e-1075),&1\le e\le2046.
+ \end{cases}
+ \label{eq:decode}
+\end{equation}
+For a normal value, this is the usual formula
+$(-1)^s(1+f/2^{52})2^{e-1023}$ rewritten with an integer coefficient.
+The rewrite separates exact integer arithmetic from exponent bookkeeping.
+
+\begin{definition}[Dyadic rational]
+A dyadic rational is a number $m2^k$ with integers $m,k$.
+Every finite binary64 value is dyadic and therefore rational.
+\end{definition}
+
+For example, $0.75=3\cdot2^{-2}$ is exactly representable. The mathematical
+decimal number $0.1=1/10$ is not dyadic and is not exactly representable.
+When a program stores \code{double x = 0.1}, the stored $x$ is one exact dyadic
+number close to $1/10$. Our target is the correctly rounded CDF \emph{at that
+stored input}, not at an unknown original real input before conversion.
+
+\subsection{Normal numbers, subnormal numbers, and gradual underflow}
+Use the following constants throughout this note:
+\begin{equation}
+ \eta=2^{-1074},\qquad \delta=2^{-1022},\qquad
+ \qmax=(2^{53}-1)2^{971}.
+ \label{eq:extremes}
+\end{equation}
+$\eta$ is the smallest positive subnormal, $\delta$ is the smallest positive
+normal, and $\qmax$ is the largest finite value.
+Subnormals are $k\eta$ for $1\le k<2^{52}$. They provide a uniform grid down to
+zero instead of abruptly dropping every value smaller than $\delta$ to zero.
+The lowest normal interval $[\delta,2\delta)$ also has spacing $\eta$.
+
+\emph{Gradual underflow} means that these subnormal results are retained.
+Flush-to-zero (FTZ) and denormals-are-zero (DAZ) change that behavior and are
+excluded from the execution assumptions here. An exact result may be too small
+to round to a nonzero binary64 value; that is different from discarding
+representable subnormals.
+
+\subsection{Spacing, ULP, and precision}
+In a normal interval $[2^k,2^{k+1})$, the spacing is $2^{k-52}$.
+Such an interval is often called a \emph{binade}. The term ULP, ``unit in the
+last place,'' describes a local representable spacing. A statement measured in
+ULPs must specify the region or reference value, especially at a power of two.
+
+At a power of two, the gaps below and above are generally different. For example,
+\begin{align}
+ (1/2)^-&=1/2-2^{-54},&(1/2)^+&=1/2+2^{-53},\label{eq:halfneighbors}\\
+ 1^-&=1-2^{-53},&1^+&=1+2^{-52}.\notag
+\end{align}
+The asymmetric gaps matter for final rounding. A symmetric error estimate
+around $1/2$ cannot silently use the larger upper gap for both sides.
+
+The gap from 1 to its successor is $2^{-52}$, commonly called machine epsilon.
+The normal-range relative error bound for nearest rounding is usually expressed
+with the \emph{unit roundoff} $u=2^{-53}$. These constants differ by a factor of
+two. The model $\operatorname{fl}(r)=r(1+\varepsilon)$ with
+$|\varepsilon|\le u$ applies when the exact nonzero result satisfies
+$\delta\le|r|\le\qmax$; it is not a uniform relative-error theorem down to zero.
+Indeed, if $2^k\le|r|<2^{k+1}$ in the normal range, the local grid gap is
+$h=2^{k-52}$ and a nearest result has absolute error at most $h/2$.
+Dividing by $|r|\ge2^k$ gives a relative error at most $2^{-53}$.
+
+\subsection{Rounding modes and midpoint ties}
+$\RN(r)$ means: among representable binary64 values, choose a nearest value to
+the exact real $r$; at an exact midpoint choose the one whose integer
+significand has an even last bit. ``Even'' refers to this last bit, not to
+whether the real number is an integer.
+
+For an interior finite value $q$ with neighbors $q^-,q^+$, define
+\begin{equation}
+ m^-(q)=\frac{q^-+q}{2},\qquad
+ m^+(q)=\frac{q+q^+}{2}.
+ \label{eq:cells}
+\end{equation}
+Every $r$ strictly between these midpoints rounds to $q$.
+At the endpoints the tie rule determines whether $q$ or its neighbor is chosen.
+The set of reals that round to $q$ is its \emph{rounding cell}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=2.15cm,y=1cm,>=Latex]
+ \fill[blue!10] (-0.5,-0.18) rectangle (1,0.18);
+ \draw[->] (-1.35,0)--(2.35,0);
+ \foreach \x in {-1,-0.5,0,1,2} {\draw (\x,-0.08)--(\x,0.08);}
+ \node[below=5pt] at (-1,0) {$q^-$};
+ \node[above=6pt] at (-0.5,0) {$m^-$};
+ \node[below=5pt] at (0,0) {$q$};
+ \node[above=6pt] at (1,0) {$m^+$};
+ \node[below=5pt] at (2,0) {$q^+$};
+ \node at (0.25,0.75) {interior rounds to $q$};
+\end{tikzpicture}
+\caption{A rounding cell at $q=1/2$, drawn in coordinates
+$(r-q)/2^{-54}$. The lower gap is one unit and the upper gap is two.
+The shading does not specify endpoint ownership; ties require a separate rule.}
+\label{fig:cell}
+\end{figure}
+
+In directed rounding, $\RD p(r)$ is a precision-$p$ value no larger than $r$,
+and $\RU p(r)$ is a value no smaller than $r$. These directions are numeric
+order directions: downward means toward $-\infty$, not toward zero. For a
+negative number, a downward rounding is more negative.
+
+Our real-valued theorems concern finite rounding results in the relevant
+ranges. NaN is excluded from numeric order. Signed zeros are numerically equal,
+although an API may preserve their signs. Infinite CDF inputs are handled by
+the limits $F_X(-\infty)=0$, $F_X(+\infty)=1$.
+
+\subsection{Hexadecimal notation for reproducible inputs}
+C/C++ notation \code{0x1.8p-1} means $(1+8/16)2^{-1}=0.75$.
+The \code{p} exponent is a power of two. Each hexadecimal fractional digit
+encodes four binary bits. This notation is useful for exact input and output
+records, avoiding ambiguity caused by decimal formatting.
+
+\begin{checkpoint}{2}
+Why are there 53 significand bits rather than 64? Why is the lower rounding
+boundary of $1/2$ at distance $2^{-55}$ rather than $2^{-54}$?
+\end{checkpoint}
+
+\section{Accuracy, monotonicity, and correct rounding are separate goals}
+\label{sec:goals}
+
+\subsection{Three specifications}
+For an implementation $\widehat F$, an accuracy requirement might be
+\begin{equation}
+ |\widehat F(x)-F(x)|\le\varepsilon_{\rm abs},\qquad\text{or}\qquad
+ \frac{|\widehat F(x)-F(x)|}{F(x)}\le\varepsilon_{\rm rel}
+ \quad\text{when }F(x)>0.
+ \label{eq:errorgoals}
+\end{equation}
+A monotonicity requirement is an order statement about pairs of inputs:
+\begin{equation}
+ x_1\le x_2\quad\Rightarrow\quad\widehat F(x_1)\le\widehat F(x_2).
+\end{equation}
+Correct rounding is a pointwise identity with a uniquely specified result:
+\begin{equation}
+ \widehat F(x)=\RN(F(x)).
+ \label{eq:crgoal}
+\end{equation}
+All three compare different objects or impose different conditions.
+Correct rounding gives a closest binary64 output in absolute distance, with a
+specified tie choice. A monotone constant function can still be very inaccurate.
+A highly accurate approximation can still reverse the order of two nearby inputs.
+
+\begin{example}[Why $10^{-9}$ does not determine the last bit]
+At a probability of $0.75$, the binary64 gap is $2^{-53}$.
+A relative error allowance of $10^{-9}$ permits an absolute error of
+$0.75\cdot10^{-9}$, about $6.8$ million such gaps.
+This can be an entirely reasonable engineering tolerance, but it is a much
+weaker requirement than choosing the exact last bit prescribed by
+Equation~\eqref{eq:crgoal}.
+\end{example}
+
+\begin{remark}[Correct rounding does not give a global small relative error]
+If $0<F(x)<\eta/2$, then $\RN(F(x))=0$ and its relative error is 1.
+No nonzero binary64 value is a closer absolute approximation.
+An all-input correctly rounded CDF therefore need not satisfy a uniform
+$10^{-9}$ relative error in the extreme left tail.
+Any such relative-error contract must specify its domain and treatment of zero.
+\end{remark}
+
+\subsection{Why a small error alone does not prove monotonicity}
+Write $\widehat F(x_i)=F(x_i)+e_i$, with $|e_i|\le\varepsilon$.
+Then
+\begin{equation}
+ \widehat F(x_2)-\widehat F(x_1)
+ \ge F(x_2)-F(x_1)-2\varepsilon.
+\end{equation}
+Thus $F(x_2)-F(x_1)\ge2\varepsilon$ is a sufficient condition for order
+preservation. When the true increment is smaller, this bound alone cannot
+decide the order. The true increment can be tiny for adjacent inputs, especially
+in flat tails. Failure of this sufficient condition is not itself a
+counterexample; it means a different proof is needed.
+The connection between accuracy and monotonicity is part of the assigned
+background in Muller's chapter on final rounding\cite{muller}.
+
+\subsection{A proof that nearest rounding preserves order}
+\begin{lemma}[Monotonicity of a deterministic nearest selector]
+\label{lem:rnmono}
+Let $S\subseteq\mathbb R$ and $R:\mathbb R\to S$ be a deterministic function
+such that $R(r)$ is a nearest element of $S$ to $r$ for each relevant $r$.
+Then $a\le b$ implies $R(a)\le R(b)$.
+\end{lemma}
+\begin{proof}
+If $a=b$, determinism gives equality. Otherwise suppose $a<b$ but
+$u=R(a)>v=R(b)$. Nearestness gives
+\begin{equation}
+ (a-u)^2\le(a-v)^2,\qquad (b-v)^2\le(b-u)^2.
+\end{equation}
+Subtracting and factoring the first inequality gives
+$(u-v)(u+v-2a)\le0$, hence $a\ge(u+v)/2$.
+The second gives $(u-v)(2b-u-v)\le0$, hence $b\le(u+v)/2$.
+These imply $a\ge b$, a contradiction.
+\end{proof}
+
+This argument needs deterministic nearestness but not a particular tie policy.
+Ties-to-even is needed for other properties, such as the sign symmetry
+$\RN(-r)=-\RN(r)$ and the cell transport used in halving.
+For finite binary64 results, Lemma~\ref{lem:rnmono} applies to $\RN$.
+
+\begin{lemma}[Sign symmetry of nearest ties-to-even]
+\label{lem:signsymmetry}
+For the finite results considered here, $\RN(-r)=-\RN(r)$ numerically.
+\end{lemma}
+\begin{proof}
+The representable set is symmetric under negation and
+$|-r-(-q)|=|r-q|$, so a unique closest value is reflected to a unique closest
+value. At a midpoint, reflection preserves the integer significands' last-bit
+parities, so the even choice also reflects. At zero the numeric identity holds;
+an API's signed-zero convention is specified separately.
+\end{proof}
+
+\begin{corollary}[Correctly rounded CDF values are nondecreasing]
+\label{cor:crmono}
+For a fixed distribution, if $\widehat F(x)=\RN(F(x))$ at each evaluated input,
+then its evaluated outputs preserve input order.
+\end{corollary}
+\begin{proof}
+Combine Proposition~\ref{prop:cdfmono} with Lemma~\ref{lem:rnmono}.
+\end{proof}
+
+\begin{checkpoint}{3}
+Does an error bound of $10^{-9}$ prove monotonicity? Does correct rounding of
+each primitive prove correct rounding of an entire expression?
+\end{checkpoint}
+
+\section{The standard normal CDF and the composition problem}
+\label{sec:normal}
+
+\subsection{Deriving the erfc identity}
+The standard normal density and CDF are
+\begin{equation}
+ \varphi(x)=\frac{1}{\sqrt{2\pi}}e^{-x^2/2},\qquad
+ \Phi(x)=\int_{-\infty}^{x}\varphi(s)\,ds.
+\end{equation}
+The standard normal distribution has location 0 and scale 1\cite{nistnormal}.
+
+\begin{lemma}[Gaussian normalization]
+\label{lem:gaussianintegral}
+$\int_{-\infty}^{\infty}e^{-t^2}\,dt=\sqrt\pi$, and
+$\int_{-\infty}^{\infty}\varphi(s)\,ds=1$.
+\end{lemma}
+\begin{proof}
+The first integral $I$ is positive and finite: outside $[-1,1]$,
+$e^{-t^2}\le e^{-|t|}$, an integrable upper bound.
+The product-integral identity for nonnegative integrands and polar coordinates
+give
+\begin{equation}
+ I^2=\int_{\mathbb R^2}e^{-(u^2+v^2)}\,du\,dv
+ =\int_0^{2\pi}\int_0^\infty e^{-\rho^2}\rho\,d\rho\,d\theta
+ =\pi.
+\end{equation}
+Thus $I=\sqrt\pi$. The substitution $s=\sqrt2t$ shows that the integral of
+$e^{-s^2/2}$ is $\sqrt{2\pi}$, so its density normalized by that constant
+has integral 1. The polar-coordinate argument is an ordinary real-analysis
+proof; it is not part of the current Lean subset.
+\end{proof}
+
+\begin{intuition}
+Squaring a difficult one-dimensional integral turns it into an area integral.
+In the plane, $e^{-(u^2+v^2)}$ depends only on distance from the origin, so polar
+coordinates separate a full circle of angles from one simple radial integral.
+The factor $\rho$ is the area scaling in those coordinates.
+\end{intuition}
+Define the error functions by their real integral formulas\cite{dlmf}:
+\begin{equation}
+ \erf(z)=\frac{2}{\sqrt\pi}\int_0^z e^{-t^2}\,dt,\qquad
+ \erfc(z)=\frac{2}{\sqrt\pi}\int_z^\infty e^{-t^2}\,dt=1-\erf(z).
+\end{equation}
+The density is even, and the normalized Gaussian integral gives
+$\Phi(-x)=1-\Phi(x)$. Substituting $s=\sqrt2t$ into the normal right tail gives
+\begin{equation}
+ 1-\Phi(x)=\frac12\erfc(x/\sqrt2),\qquad
+ \Phi(x)=\frac12\erfc(-x/\sqrt2).
+ \label{eq:normalidentity}
+\end{equation}
+Differentiating the defining integral yields
+\begin{equation}
+ \erfc'(z)=-\frac{2}{\sqrt\pi}e^{-z^2}<0.
+ \label{eq:erfcdecreasing}
+\end{equation}
+Thus $\erfc$ is strictly decreasing, while $\Phi$ is strictly increasing on
+finite real inputs. For the CDF, increasing $x$ makes $-x/\sqrt2$ decrease;
+applying a decreasing function reverses that change a second time.
+
+\subsection{What a correctly rounded erfc actually promises}
+The CORE-MATH contract used here is
+\begin{equation}
+ \code{cr\_erfc}(y)=\RN(\erfc(y))
+ \quad\text{for the binary64 argument $y$ passed to the routine.}
+ \label{eq:corecontract}
+\end{equation}
+The project provides a binary64 $\erfc$ implementation\cite{coremath}.
+The pinned source in this repository is recorded in
+\code{vendor/core-math/PROVENANCE.md}. Its contract is an external assumption
+of our CDF proof; we did not independently verify that entire kernel in Lean.
+Its MIT license grants reuse permissions, not a mathematical proof.
+
+Let $c$ be a positive binary64 approximation to $1/\sqrt2$ and compute
+\begin{equation}
+ t=\RN(cx),\qquad q=\code{cr\_erfc}(-t),\qquad
+ G(x)=\RN(q/2).
+ \label{eq:simplecomposition}
+\end{equation}
+Under fixed rounding and the stated primitive contracts, this composition is
+nondecreasing wherever its evaluations are defined: multiplication by positive
+$c$ and nearest rounding preserve order; negation reverses it; correctly
+rounded $\erfc$ reverses it again; the final positive scaling and rounding
+preserve order. Appropriate limit handling extends the argument to the tails.
+
+Nevertheless, this order argument does not prove $G(x)=\RN(\Phi(x))$.
+Equation~\eqref{eq:corecontract} evaluates $\erfc$ at $-t$, not at the generally
+unrepresentable exact real $-x/\sqrt2$.
+
+\subsection{Even an exact input-rounding routine is not enough by itself}
+Replacing $t$ by the \emph{correctly rounded} transformed input
+$t=\RN(x/\sqrt2)$ still leaves the two different targets
+\begin{equation}
+ \RN\!\left(\frac12\erfc(-t)\right)
+ \quad\text{and}\quad
+ \RN\!\left(\frac12\erfc(-x/\sqrt2)\right).
+ \label{eq:twotargets}
+\end{equation}
+Their real arguments differ. Correct rounding of one does not logically imply
+correct rounding of the other. A correctly rounded division by the stored
+constant $\RN(\sqrt2)$ likewise rounds the exact quotient by that stored
+constant, not automatically the quotient by mathematical $\sqrt2$.
+
+The argument sensitivity can be seen from
+\begin{equation}
+ h(t)=\tfrac12\erfc(-t),\qquad h'(t)=e^{-t^2}/\sqrt\pi.
+\end{equation}
+By the mean value theorem, $|h(t+\Delta)-h(t)|=h'(\xi)|\Delta|$ for some
+$\xi$ between the arguments. This identity explains the effect of the argument
+error, but a certified numerical bound would still need a bound on $h'(\xi)$
+and the location of the final rounding boundaries. The rough statement that
+``$\Delta$ is small'' is insufficient.
+
+\begin{example}[An observed composition counterexample]
+The recorded directed-MPFR tests verify the following binary64 values:
+\begin{quote}\small
+\begin{tabular}{@{}l@{}}
+$x$: \code{-0x1.204933f801d79p+4}\\
+$\RN(x/\sqrt2)$: \code{-0x1.97b2a9865af1bp+3}\\
+CDF from correctly rounded erfc at that rounded argument:\\
+\quad\code{0x1.3f07f607284f3p-240}\\
+$\RN(\Phi(x))$ from the certified reference:\\
+\quad\code{0x1.3f07f607284e2p-240}
+\end{tabular}
+\end{quote}
+The outputs differ by 17 adjacent binary64 steps. The input transformation and
+the erfc evaluation at its actual stored argument were separately checked.
+Halving is exact at these output magnitudes. This is a recorded computational
+counterexample to the simple composition, not a newly formalized Lean theorem
+about these exact hexadecimal values.
+\end{example}
+
+\begin{intuition}
+Knowing which floating-point number is closest to the transformed argument
+does not recover the real bits that were discarded. The CDF can still react
+to those discarded bits. Our method therefore carries a bracket on the exact
+argument instead of treating its rounded approximation as exact.
+\end{intuition}
+
+\section{Specification and proof architecture}
+\label{sec:spec}
+
+The implementation has two different contracts.
+\begin{enumerate}
+ \item \code{divide\_sqrt2\_exact(x)} returns
+ $q=\RN(x/\sqrt2)$ and binary64 bounds $l\le x/\sqrt2\le u$.
+ For every nonzero finite input, $l,u$ are adjacent and the inequalities are strict.
+ The algorithm always terminates on finite inputs under the execution assumptions.
+ \item \code{normal\_round\_checked(x)} returns a number only after a rounding
+ certificate has been established. Every returned number is $\RN(\Phi(x))$ under
+ the external contracts. If its precision budget is exhausted, it reports an
+ unresolved error rather than returning a guessed value.
+\end{enumerate}
+
+\begin{assumption}[Execution and library contracts]
+\label{ass:software}
+\begin{enumerate}[label=(\roman*)]
+ \item \code{double} uses binary64; floating operations use nearest ties-to-even
+ with gradual underflow. The compiler preserves the relevant expressions.
+ The caller checks and maintains this environment.
+ \item The source's bit interpretation agrees with binary64 encoding.
+ \code{uint64\_t} and GCC \code{unsigned \_\_int128} provide the stated exact
+ unsigned arithmetic. Integer bounds are proved below, before relying on that
+ arithmetic to avoid wraparound.
+ \item The CORE-MATH route satisfies Equation~\eqref{eq:corecontract} and its
+ SSE4.1, AVX, and FMA execution requirements.
+ \item MPFR calls satisfy their documented rounding and conversion contracts,
+ finish in finite time, and have sufficient memory. The implementation checks
+ that its exponent range includes $[-4096,4096]$.
+\end{enumerate}
+\end{assumption}
+
+The MPFR manual specifies nearest and directed modes, the rounding of an
+operation at its exact stored operands, and conversion to native floating
+formats\cite{mpfr}. We use those as \emph{local call contracts}. We do not model
+finite-exponent MPFR as a real-valued function on every possible real argument.
+Similarly, the Lean nearest-selector model below is not an implementation of
+all IEEE 754 special values or overflow behavior.
+
+\begin{lemma}[The interval rounding certificate]
+\label{lem:interval}
+If $L\le r\le U$ and $\RN(L)=\RN(U)=v$, then $\RN(r)=v$.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:rnmono} gives
+$v=\RN(L)\le\RN(r)\le\RN(U)=v$.
+\end{proof}
+
+\begin{intuition}
+An enclosure is stronger than an approximation: it certifies that the exact
+answer lies between its endpoints. If both endpoints choose the same output,
+every possible exact answer inside chooses it too. No guess about the unknown
+last real digits is needed.
+\end{intuition}
+
+If the endpoints round differently, the test is \emph{inconclusive}, not a
+proof that correct rounding is impossible. It may need a narrower enclosure.
+Even a very narrow interval can straddle a rounding midpoint.
+
+\section{Exact rounding of division by mathematical $\sqrt2$}
+\label{sec:division}
+
+\subsection{Replacing a transcendental-looking computation by algebra}
+The square root $\sqrt2$ is algebraic: it satisfies the polynomial equation
+$s^2-2=0$. For positive $x$ and nonnegative $y$, that relation gives an exact
+comparison without calculating a high-precision square root.
+
+\begin{lemma}[Exact square comparison and absence of ties]
+\label{lem:square}
+For $x>0$, $y\ge0$,
+\begin{equation}
+ \sgn(x/\sqrt2-y)=\sgn(x^2-2y^2).
+ \label{eq:squarecomparison}
+\end{equation}
+If $x$ is a nonzero dyadic rational, $x/\sqrt2$ cannot equal any rational number,
+including a binary64 number or a binary64 midpoint.
+\end{lemma}
+\begin{proof}
+Writing $t=x/\sqrt2$, we have
+$x^2-2y^2=2(t-y)(t+y)$. The factor $2(t+y)$ is positive, so it does not change
+the sign. If $t$ were rational, it would be nonzero and $\sqrt2=x/t$ would be
+rational, a contradiction.
+\end{proof}
+
+Squaring is justified here by the nonnegative domain. It would not, without
+that qualification, preserve comparisons between arbitrary signed values.
+The implementation takes the input magnitude first and restores the sign later.
+
+\begin{intuition}
+We do not need to know the infinite binary expansion of $x/\sqrt2$.
+We need to know which side of a finite rational midpoint it lies on.
+That yes/no question is exactly a comparison of integers times powers of two.
+\end{intuition}
+
+\subsection{Why 128-bit integers are enough}
+Decode positive values using Equation~\eqref{eq:decode}. A point comparison uses
+\begin{equation}
+ x^2=M_x^2 2^{2E_x},\qquad 2y^2=M_y^2 2^{2E_y+1}.
+\end{equation}
+Because $M_x,M_y<2^{53}$, their squares are less than $2^{106}$.
+
+For adjacent nonnegative finite $a,b$, put $E=\min(E_a,E_b)$ and
+\begin{equation}
+ S=M_a2^{E_a-E}+M_b2^{E_b-E},\qquad
+ m=\frac{a+b}{2}=S2^{E-1},\qquad 2m^2=S^2 2^{2E-1}.
+ \label{eq:midpointinteger}
+\end{equation}
+Adjacent decoded exponents differ by at most one. With equal exponents,
+$S\le2(2^{53}-1)<2^{54}$. At a normal binade boundary,
+$M_a=2^{53}-1$, $M_b=2^{52}$ and the larger exponent is $E+1$, so
+$S=(2^{53}-1)+2\cdot2^{52}=2^{54}-1$.
+The zero/subnormal and subnormal/normal boundaries have equal decoded exponents.
+Therefore $S<2^{54}$ and $S^2<2^{108}$. The coefficient sum fits in 64 bits;
+the squared coefficients fit in 128 bits.
+
+An exponent difference can be enormous, so an implementation must not blindly
+shift a coefficient by that difference. For nonzero integer $A$, let
+$\bl(A)=\lfloor\log_2A\rfloor+1$. To compare $A2^\alpha$ and $B2^\beta$, first
+compare their top-bit positions
+\begin{equation}
+ T_A=\bl(A)+\alpha,\qquad T_B=\bl(B)+\beta,
+ \quad 2^{T_A-1}\le A2^\alpha<2^{T_A}.
+\end{equation}
+Unequal $T_A,T_B$ decide the order immediately. If they are equal and
+$\alpha>\beta$, then
+\begin{equation}
+ \alpha-\beta=\bl(B)-\bl(A),\qquad
+ \bl(A2^{\alpha-\beta})=\bl(B)\le108.
+\end{equation}
+Only then is the left shift performed. Its amount is at most 107 and its
+result still fits in 108 bits. The other direction is symmetric. Zero
+coefficients are handled before taking bit lengths. This proves that the
+integer comparator does not require arbitrary-precision arithmetic.
+
+\subsection{Candidate certification and a guaranteed fallback}
+For positive $x$, let $t=x/\sqrt2$. The algorithm is:
+\begin{enumerate}[label=\textbf{D\arabic*.}]
+ \item Return an input zero exactly, preserving its sign. Otherwise work with
+ $a=|x|$, $t=a/\sqrt2$, and its nonnegative ordered bit index $n=\bits(a)$.
+ \item Form a starting candidate $q=\RN(aC)$ with
+ $C=\code{0x1.6a09e667f3bcdp-1}$. This is only a guess.
+ \item At most four times, compare $t$ exactly with the lower and upper
+ midpoints of the candidate. Move down one value if $t$ is below its lower
+ midpoint; move up one value if it is above its upper midpoint.
+ Otherwise accept the candidate.
+ \item If no candidate was accepted, bisect the ordered nonnegative finite
+ indices between 0 and $n$. Compare $t$ with the value at each middle index
+ using Equation~\eqref{eq:squarecomparison}.
+ \item When adjacent indices remain, compare their midpoint exactly and
+ choose the closer value $q$.
+ \item Compare $t$ with $q$. Return $[q,q^+]$ if $t>q$ and $[q^-,q]$ if $t<q$.
+ Restore a negative input by returning $-q$ and reversing/negating the bracket.
+\end{enumerate}
+
+\begin{lemma}[Zero and the largest finite value cannot be accepted]
+\label{lem:divisionedges}
+For a nonzero finite input magnitude $a$, an accepted candidate satisfies
+$0<q<\qmax$. Thus its two finite neighbors are available.
+\end{lemma}
+\begin{proof}
+Since $a\ge\eta$, $t\ge\eta/\sqrt2>\eta/2$, above the upper midpoint of zero.
+Also $\sqrt2>4/3$, so $t\le\qmax/\sqrt2<3\qmax/4$.
+The lower midpoint of $\qmax$ is $\qmax-2^{970}>3\qmax/4$,
+using $\qmax>2^{972}$. Therefore neither endpoint is the nearest value, and
+the candidate checks reject them. The initial candidate is in $[0,\qmax]$
+because $0<C<1$ and rounding preserves order; guarded moves stay in this range.
+\end{proof}
+
+\begin{theorem}[Correctness and termination of the input transformation]
+\label{thm:division}
+Under Assumption~\ref{ass:software}, algorithm D terminates for every finite
+binary64 input and returns $q=\RN(x/\sqrt2)$ together with an adjacent bracket
+on the exact transformed input, unless $x=0$, when the bracket is $[x,x]$.
+The bisection needs at most 63 divisions of its index interval.
+\end{theorem}
+\begin{proof}
+For positive inputs, a candidate accepted by D3 lies strictly between its
+two rounding midpoints. Equality is excluded by Lemma~\ref{lem:square}, and
+both midpoints exist by Lemma~\ref{lem:divisionedges}. Hence it is $\RN(t)$.
+No accuracy bound for the original guess is used in this argument.
+
+In D4 maintain the invariant
+\begin{equation}
+ 0\le\ell<h\le n,\qquad \val(\ell)<t<\val(h).
+ \label{eq:bisectinvariant}
+\end{equation}
+Initially $0<t<a$. Every comparison is exact, and $t$ equals no represented
+value, so choosing the appropriate half preserves the invariant. If $d=h-\ell>1$,
+the new positive width is at most $\lceil d/2\rceil$ and is strictly smaller.
+The initial index $n$ is at most
+$\code{0x7fefffffffffffff}<2^{63}$. After at most 63 halvings the width is 1.
+The remaining values bracket $t$ and are adjacent, so D5's midpoint comparison
+chooses $\RN(t)$.
+
+The exact target is not equal to $q$ and lies between $q$ and the neighbor on
+its side, so D6 returns the stated bracket. Each integer comparison is finite
+and fits the proved capacity. Four candidate trials plus finite bisection
+therefore terminate. For negative inputs use the sign symmetry of nearest
+ties-to-even and the reversal of interval order under negation. Zero is handled
+directly.
+\end{proof}
+
+\begin{example}[The input $x=1$]
+The executable returns
+\begin{quote}\small
+\begin{tabular}{@{}l@{}}
+$q$: \code{0x1.6a09e667f3bcdp-1}\\
+$l$: \code{0x1.6a09e667f3bccp-1}\\
+$u$: \code{0x1.6a09e667f3bcdp-1}
+\end{tabular}
+\end{quote}
+Thus $l<1/\sqrt2<u$ and $q=u$. Rounding and enclosure are different outputs:
+$q$ is a single closest value; $[l,u]$ retains the uncertainty about the exact real.
+\end{example}
+
+This integer method exploits an algebraic relation specific to $\sqrt2$.
+Correctly rounded multiplication by arbitrary-precision constants has earlier
+FMA-based methods\cite{brisebarre}. We do not claim this reference implementation
+as a new general constant-multiplication result.
+
+\begin{checkpoint}{4}
+Why does the comparator square nonnegative magnitudes? Why does irrationality
+of $x/\sqrt2$ remove an input-midpoint tie without proving anything about the
+final CDF's output-midpoint ties?
+\end{checkpoint}
+
+\section{A fast CDF certificate from two erfc evaluations}
+\label{sec:core}
+
+\subsection{Bracket the exact argument and use order}
+Let $[d_l,d_u]$ be the exact input bracket. Then
+\begin{equation}
+ z=-x/\sqrt2\in[z_l,z_u]=[-d_u,-d_l].
+\end{equation}
+Since $\erfc$ decreases, its rounded values satisfy
+\begin{equation}
+ \RN(\erfc(z_u))\le\RN(\erfc(z))\le\RN(\erfc(z_l)).
+ \label{eq:ercfbracket}
+\end{equation}
+
+\begin{lemma}[Equal rounded endpoint values determine the middle value]
+\label{lem:corebracket}
+Under the CORE-MATH contract, if
+$\code{cr\_erfc}(z_u)=\code{cr\_erfc}(z_l)=q$,
+then $\RN(\erfc(z))=q$.
+\end{lemma}
+\begin{proof}
+Equation~\eqref{eq:ercfbracket} traps the middle rounded value between $q$ and $q$.
+\end{proof}
+
+This certificate concerns rounding of $\erfc(z)$, not yet rounding of its half.
+An additional halving theorem is essential.
+
+\subsection{Why multiplying by $1/2$ needs care}
+Powers of two scale a normal significand exactly when the scaled value remains
+normal. But if a value has already been rounded and scaling changes the
+available grid, the final result can suffer \emph{double rounding}:
+\begin{equation}
+ \RN\bigl(\RN(r)/2\bigr)\ne\RN(r/2).
+ \label{eq:doublerounding}
+\end{equation}
+The result ``$q/2$ is representable'' is a statement about $q$, not by itself
+a statement about the rounding of the unrounded $r/2$.
+
+\begin{lemma}[Safe halving]
+\label{lem:halving}
+Let $0\le r\le2$ and $q=\RN(r)$. If either
+\begin{enumerate}[label=(\alph*)]
+ \item $q\ge2\delta$, or
+ \item $0\le q<2\delta$ and $q=2k\eta$ for a nonnegative integer $k$,
+\end{enumerate}
+then $q/2$ is exactly representable and $\RN(r/2)=q/2$.
+\end{lemma}
+\begin{proof}
+If $q>2\delta$, both $q$ and $q/2$ are normal. Halving the neighbors of $q$
+gives exactly the neighbors of $q/2$, including at normal binade boundaries.
+Only the exponent changes; the last significand bit and tie ownership are
+preserved. Therefore the rounding cell scales to the cell of $q/2$.
+
+The boundary $q=2\delta$ must be treated separately. Its neighbors are
+$2\delta-\eta$ and $2\delta+2\eta$, and it has an even last bit. Hence
+\begin{equation}
+ 2\delta-\eta/2\le r\le2\delta+\eta
+ \quad\Rightarrow\quad
+ \delta-\eta/4\le r/2\le\delta+\eta/2.
+ \label{eq:halvingboundary}
+\end{equation}
+The neighbors of $\delta$ are $\delta-\eta$ and $\delta+\eta$, and its even
+rounding cell is $[\delta-\eta/2,\delta+\eta/2]$. The interval in
+Equation~\eqref{eq:halvingboundary} is contained in that cell.
+Here the source and target cells are not exactly equal after scaling;
+inclusion is the correct argument.
+
+For (b), the source grid below $2\delta$ has gap $\eta$.
+The even value $q=2k\eta$ has nearest error $|r-q|\le\eta/2$; if $q=0$ the
+nonnegative source interval is $[0,\eta/2]$.
+The exact half $k\eta$ is representable below $\delta$, and
+\begin{equation}
+ |r/2-k\eta|\le\eta/4<\eta/2.
+\end{equation}
+This lies strictly inside its target rounding cell, so no tie choice is needed.
+\end{proof}
+
+\begin{example}[An unsafe odd subnormal]
+Set $r=11\eta/4$. Then $q=\RN(r)=3\eta$. Halving $q$ gives the midpoint
+$3\eta/2$, which rounds to $2\eta$ by ties-to-even. But $r/2=11\eta/8$
+rounds to $\eta$. Thus Equation~\eqref{eq:doublerounding} holds.
+This is a real-arithmetic counterexample for the subnormal grid, not a claimed
+normal-CDF input. The fast path rejects such odd source multiples.
+\end{example}
+
+The C++ guard accepts $q\ge2\delta$. Below that, it checks the least significant
+bit of the nonnegative value's raw encoding. In the subnormal and lowest normal
+binade that bit is the parity of $q/\eta$.
+
+\begin{theorem}[Soundness of the CORE-MATH path]
+\label{thm:core}
+If the two rounded erfc endpoints agree at $q$ and the safe-halving guard
+accepts it, the floating-point product $0.5q$ equals $\RN(\Phi(x))$.
+\end{theorem}
+\begin{proof}
+Use Lemma~\ref{lem:corebracket} with $r=\erfc(z)\in(0,2)$, then
+Lemma~\ref{lem:halving}. Equation~\eqref{eq:normalidentity} gives $\Phi(x)=r/2$.
+The accepted $q/2$ is exactly representable, so the final product under gradual
+underflow is exact.
+\end{proof}
+
+\begin{checkpoint}{5}
+Why does agreement of the two erfc results determine erfc rounding but still
+require a halving guard before returning a CDF value?
+\end{checkpoint}
+
+\section{Outward MPFR intervals and the Ziv refinement method}
+\label{sec:interval}
+
+\subsection{An enclosure of the actual mathematical input}
+For $p\ge53$, importing the binary64 input into MPFR is exact at the used
+exponents. Let $c=1/\sqrt2$ and $s=-x$. The implementation computes
+\begin{equation}
+ c_l=\RD p(c),\qquad c_u=\RU p(c)
+\end{equation}
+using \code{mpfr\_rec\_sqrt} on exact 2. It then chooses the product endpoints
+according to the sign:
+\begin{equation}
+ (z_l,z_u)=
+ \begin{cases}
+ (\RD p(sc_l),\RU p(sc_u)),&s\ge0,\\
+ (\RD p(sc_u),\RU p(sc_l)),&s<0.
+ \end{cases}
+ \label{eq:directedargument}
+\end{equation}
+The swap is necessary because multiplication by a negative number reverses
+order. For an exact illustrative interval $c\in[0.70,0.71]$ and $s=-3$, the
+product interval is $[-2.13,-2.10]$, not $[-2.10,-2.13]$.
+Those decimal endpoints are exact rationals in this illustration, not a claim
+that the decimal literals are exactly representable in binary64.
+
+The local contracts needed here are just
+$c_l\le c\le c_u$ and downward/upward bounds for the two chosen products.
+They imply $z_l\le sc\le z_u$. This formulation applies to the concrete finite
+operands used in the evaluation; it does not require an unbounded-exponent
+model of every possible MPFR call.
+
+\subsection{An enclosure of the actual CDF}
+Calculate
+\begin{align}
+ e_l&=\RD p(\erfc(z_u)),& e_u&=\RU p(\erfc(z_l)),\label{eq:directederfc}\\
+ L_p&=\RD p(e_l/2),& U_p&=\RU p(e_u/2).\label{eq:directedcdf}
+\end{align}
+The function endpoints are reversed because $\erfc$ decreases.
+The $1/2$ scaling is performed in high precision \emph{before} conversion to
+binary64. MPFR itself has no subnormal number format; conversion to binary64
+must still respect binary64 subnormals under its conversion contract\cite{mpfr}.
+
+\begin{lemma}[CDF containment]
+\label{lem:containment}
+With the local directed-call contracts,
+$L_p\le\Phi(x)\le U_p$.
+\end{lemma}
+\begin{proof}
+From Equation~\eqref{eq:directedargument}, $z_l\le sc\le z_u$.
+Decreasing erfc and the direction of the function evaluations give
+\begin{equation}
+ e_l\le\erfc(z_u)\le\erfc(sc)\le\erfc(z_l)\le e_u.
+\end{equation}
+Divide by positive 2 and use the directed scaling contracts to obtain
+$L_p\le\erfc(sc)/2=\Phi(x)\le U_p$.
+\end{proof}
+
+\begin{theorem}[Soundness of interval acceptance]
+\label{thm:mpfr}
+If direct nearest conversion of the high-precision endpoints gives
+$\RN(L_p)=\RN(U_p)=v$, the returned $v$ is $\RN(\Phi(x))$.
+The conclusion also applies to subnormal or zero results.
+\end{theorem}
+\begin{proof}
+Apply Lemmas~\ref{lem:containment} and~\ref{lem:interval}.
+The ends being converted already bound the scaled true CDF, so this route
+does not first form a binary64 erfc value and then halve it. The fast path's
+halving parity restriction is unnecessary here.
+\end{proof}
+
+\subsection{Why more precision is sometimes needed}
+The evaluator starts at 96 bits by default, then tries
+$192,384,768,1536,3072,4096$ if needed. It accepts only when the two endpoints
+choose the same binary64 output. Otherwise it increases precision, up to the
+budget. This pattern is a Ziv refinement method\cite{ziv}.
+
+Its difficulty depends on the distance from the true answer to the nearest
+\emph{rounding midpoint}, not only on the relative size of the approximation
+error. If an output is extremely close to a midpoint, a tiny uncertainty can
+still straddle the boundary. This is the mechanism commonly discussed as the
+table-maker's dilemma in elementary-function evaluation\cite{muller}.
+
+\begin{intuition}
+The question is not ``are 96 bits a lot?'' It is ``is the remaining uncertainty
+small enough to put this particular value on one known side of its binary64
+boundary?'' Easy inputs decide early; difficult inputs may need more bits.
+\end{intuition}
+
+The recorded input \code{0x1.095b059d67c4cp+3} needs 192 bits with the default
+implementation and returns \code{0x1.fffffffffffffp-1}. This is evidence that
+the refinement path executes, not a proof that 192 bits suffice for all inputs.
+
+\begin{checkpoint}{6}
+Why must negative multiplication swap the endpoints? If both endpoints are
+within one ULP of the true answer, must they round to the same output?
+\end{checkpoint}
+
+\section{Analytic certificates for the constant-return regions}
+\label{sec:shortcuts}
+The implementation has three shortcuts: $x\le-40$ returns 0, $x\ge9$ returns 1,
+and $|x|\le2^{-55}$ returns $1/2$. They are not heuristic cutoffs. The following
+proofs establish their exact rounding behavior without relying on measured tails.
+
+\begin{lemma}[A Gaussian tail inequality]
+\label{lem:tail}
+For $t>0$, $Q(t)=1-\Phi(t)<\varphi(t)/t$. For $t\ge1$,
+$Q(t)<e^{-t^2/2}$.
+\end{lemma}
+\begin{proof}
+Since $1<s/t$ for $s>t$ and the density is positive,
+\begin{equation}
+ Q(t)=\int_t^\infty\varphi(s)\,ds
+ <\frac1t\int_t^\infty s\varphi(s)\,ds
+ =\frac{\varphi(t)}t.
+\end{equation}
+The last equality uses $\varphi'(s)=-s\varphi(s)$ and its zero limit at infinity.
+If $t\ge1$, then $t\sqrt{2\pi}>1$, proving the second claim.
+\end{proof}
+
+\begin{proposition}[Exact shortcut outputs]
+\label{prop:shortcuts}
+For finite binary64 inputs,
+\begin{equation}
+ x\le-40\Rightarrow\RN(\Phi(x))=0,\quad
+ x\ge9\Rightarrow\RN(\Phi(x))=1,\quad
+ |x|\le2^{-55}\Rightarrow\RN(\Phi(x))=1/2.
+\end{equation}
+\end{proposition}
+\begin{proof}
+The exponential series gives
+\begin{equation}
+ e>1+1+1/2+1/6=8/3,\qquad
+ e^5>(8/3)^5=32768/243>128=2^7.
+\end{equation}
+Hence
+\begin{equation}
+ \Phi(-40)=Q(40)<e^{-800}<2^{-1120}<2^{-1075}=\eta/2.
+\end{equation}
+All smaller inputs have smaller probabilities and therefore round to zero.
+Likewise
+\begin{equation}
+ Q(9)<e^{-81/2}<e^{-40}<2^{-56}<2^{-54}.
+\end{equation}
+The midpoint below 1 is $1-2^{-54}$, so all $x\ge9$ round to 1.
+
+Finally $\pi>2$ gives $\varphi(s)\le\varphi(0)<1/2$. For
+$0<|x|\le2^{-55}$,
+\begin{equation}
+ |\Phi(x)-1/2|=\left|\int_0^x\varphi(s)\,ds\right|
+ <|x|/2\le2^{-56}.
+\end{equation}
+The rounding midpoint distances below and above $1/2$ are $2^{-55}$ and
+$2^{-54}$ by Equation~\eqref{eq:halfneighbors}. The true value is strictly
+inside this cell. At zero, $\Phi(0)=1/2$ exactly.
+\end{proof}
+
+The cutoff 8 would be unsuitable for a correctly rounded CDF returning 1:
+the current evaluator returns $\RN(\Phi(8))=\code{0x1.ffffffffffffap-1}$,
+which is below 1. An older approximation can use a different cutoff under a
+looser error contract; the contracts must not be conflated.
+
+\section{The complete evaluator: partial correctness and termination}
+\label{sec:whole}
+
+\subsection{Actual control flow}
+\begin{enumerate}[label=\textbf{N\arabic*.}]
+ \item Check $53\le p_0\le P\le65536$. Return NaN for NaN input. Apply the
+ proved constant-return regions, including $\pm\infty$ through the tail limits.
+ \item If enabled, try the CORE-MATH endpoint certificate and safe halving.
+ Return if both tests accept.
+ \item At precision $p$, build $[L_p,U_p]$. If its nearest endpoint conversions
+ agree, return that value.
+ \item If $p=P$, report unresolved rounding and return no CDF number.
+ Otherwise set $p\gets\min(2p,P)$ and repeat N3.
+\end{enumerate}
+
+The API's default settings are $p_0=96$, $P=4096$.
+The failure policy is part of the contract: the function may reject an
+inconclusive input rather than silently weakening correct rounding.
+
+\begin{theorem}[Partial correctness and finite budget termination]
+\label{thm:whole}
+Under Assumption~\ref{ass:software}, for valid settings and a non-NaN binary64
+input, algorithm N has the following properties.
+\begin{enumerate}[label=(\roman*)]
+ \item If it returns a number $v$, then $v=\RN(\Phi(x))$.
+ \item It finishes after finitely many steps with a number or an unresolved error.
+ The number of interval evaluations is at most
+ $1+\lceil\log_2(P/p_0)\rceil$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+All numeric-return branches are proved: Proposition~\ref{prop:shortcuts},
+Theorem~\ref{thm:core}, and Theorem~\ref{thm:mpfr}. Infinite inputs use the exact
+CDF limits. This proves (i).
+
+The input transformation terminates by Theorem~\ref{thm:division}.
+External calls terminate by assumption. While $p<P$, the precision strictly
+increases, and after $j$ updates it is $\min(2^jp_0,P)$.
+For $j=\lceil\log_2(P/p_0)\rceil$ it reaches $P$. The final attempt either
+returns a certified number or reports an error. This proves (ii).
+\end{proof}
+
+\begin{corollary}[Order between successful calls]
+For $x_1\le x_2$, if both calls return numbers $v_1,v_2$, then $v_1\le v_2$,
+even if the calls use different precision budgets or different successful paths.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:whole} identifies each return with the same exact rounding
+specification, and Corollary~\ref{cor:crmono} preserves order.
+\end{proof}
+
+\subsection{What partial correctness means}
+\emph{Partial correctness} states that every successfully returned answer
+satisfies the specification. It does not say a numeric answer is always returned.
+The theorem also gives termination of the budgeted control flow, but this
+includes error termination. An all-input numerical library normally wants the
+stronger property that each valid input returns a correct number.
+That stronger property is still open for this implementation.
+
+\subsection{Conditional success of unbounded refinement}
+\begin{proposition}[Success away from output midpoints]
+\label{prop:zivtermination}
+For a fixed $x$, suppose the enclosing endpoints converge to
+$r=\Phi(x)$ as precision increases, and $r$ is not a binary64 rounding midpoint.
+Then an unbounded sequence of increasing precisions eventually gives equal
+rounded endpoints.
+\end{proposition}
+\begin{proof}
+$r$ is in the interior of its rounding cell. There exists $\varepsilon>0$ such
+that every real in $(r-\varepsilon,r+\varepsilon)$ has the same rounded output.
+Convergence puts both endpoints in that interval for sufficiently large precision.
+\end{proof}
+
+For the continuous functions here, ideal arbitrary-precision directed errors
+vanish as precision increases when the required exponent range remains available.
+But the two missing global facts are still needed:
+\begin{enumerate}
+ \item that the true CDF is not an output midpoint at every relevant input;
+ \item that the required deciding precision is bounded by 4096 for every input.
+\end{enumerate}
+Irrationality of the \emph{input transformation} in Lemma~\ref{lem:square} proves
+neither assertion about the \emph{output after erfc}.
+No assertion that all these normal-CDF values are irrational is used here.
+
+If every input in a finite input set had successful unbounded refinement, a
+finite maximum of their required precisions would exist. That conditional
+existence argument gives no numerical value for the maximum and does not
+establish 4096. If some input needs a separate exact-midpoint decision,
+finite input cardinality alone does not solve the problem.
+
+\begin{example}[A midpoint obstruction to the endpoint test]
+Use the two-value set $\{0,1\}$, with nearest rounding choosing 0 at its midpoint
+$r=1/2$. For every $\varepsilon>0$, the enclosure
+$[1/2-\varepsilon,1/2+\varepsilon]$ is valid, yet its endpoints round to 0 and 1.
+Their disagreement persists however small $\varepsilon$ becomes.
+This toy rounding model is Lean-checked. It shows that interval convergence
+alone is not a proof of successful acceptance; it does not show that a normal
+CDF at a binary64 input actually equals such a midpoint.
+\end{example}
+
+\begin{checkpoint}{7}
+What is the difference between returning only correct numbers, always
+terminating, and always returning a correct number? Which two global facts
+remain unproved in this implementation?
+\end{checkpoint}
+
+\section{What Lean verifies, and how to read the proof}
+\label{sec:lean}
+
+\subsection{A theorem has a statement as well as a proof}
+Lean checks a proof term against a precise proposition. Tactics such as
+\code{linarith}, \code{nlinarith}, and \code{omega} construct proof terms for
+arithmetic obligations; the checker validates those terms.
+This can detect a missing sign condition, an unjustified inequality, or an
+invalid termination measure that informal prose might overlook.
+
+The statement being checked is just as important as the successful check.
+A theorem of the form ``if contract $A$ holds, then result $B$ follows'' proves
+the implication. It does not prove that a particular C++ binary satisfies $A$.
+A successful build cannot turn an abstract variable into a verified software
+implementation or supply a missing premise.
+
+\subsection{The nearest-selector model}
+In \code{formal/CdfProof/Rounding.lean}, the model is
+\begin{align}
+ \operatorname{IsNearest}(S,r,q)quad\Longleftrightarrow\quad&
+ q\in S\ \text{and}\ \forall f\in S,
+ (r-q)^2\le(r-f)^2.\label{eq:nearestmodel}
+\end{align}
+\code{NearestRounding S} contains a function and a proof that it satisfies
+Equation~\eqref{eq:nearestmodel}. Monotonicity is then \emph{derived}, by the
+argument in Lemma~\ref{lem:rnmono}; it is not stored as a monotonicity axiom.
+
+This is a finite-value mathematical rounding model, not Lean's hardware
+\code{Float} type or a complete binary64 \code{BitVec 64} semantics.
+It does not yet define the entire IEEE set from bit patterns, special values,
+or overflow behavior. Nearestness alone also does not determine midpoint ties.
+To use its statements as actual binary64 statements, the representation and
+ties-to-even correspondence must still be established in the required ranges.
+
+\subsection{Reading an interval theorem line by line}
+Here is an ASCII spelling of the checked interval argument, with a new example
+name so that it can be copied into a separate Lean file:
+\begin{verbatim}
+import CdfProof
+open CdfProof
+
+namespace Guide
+theorem endpoint_certificate {S : Set Real} (R : NearestRounding S)
+    {L r U v : Real} (hL : L <= r) (hU : r <= U)
+    (hLv : R.round L = v) (hUv : R.round U = v) :
+    R.round r = v := by
+  have hlo := nearest_rounding_monotone R hL
+  have hup := nearest_rounding_monotone R hU
+  rw [hLv] at hlo
+  rw [hUv] at hup
+  exact le_antisymm hup hlo
+end Guide
+\end{verbatim}
+\code{Real} denotes mathematical real numbers. Braces introduce implicit
+parameters; parentheses introduce explicit parameters or hypotheses.
+$L,r,U,v$ are values, while \code{hL}, \code{hU}, \code{hLv}, and \code{hUv}
+are proofs of the listed conditions. After the colon comes the conclusion.
+The keyword \code{by} begins the proof.
+
+The first two proof lines derive $R(L)\le R(r)$ and $R(r)\le R(U)$.
+The two \code{rw} lines replace $R(L)$ and $R(U)$ by $v$ using the hypotheses.
+\code{le\_antisymm} concludes equality from both opposite inequalities.
+The entire argument is the same sandwich proof as Lemma~\ref{lem:interval}.
+
+\subsection{Local library contracts are visible hypotheses}
+\code{DirectedOps} supplies ideal real-valued down/up operations with order
+contracts. It is convenient for an abstract enclosure proof, but actual MPFR
+has a finite exponent range. We do not silently instantiate that ideal model
+with a native MPFR call for every real argument.
+
+The more precise implementation-facing theorem is
+\code{local\_normal\_interval\_rounding\_sound}. Its hypotheses describe only
+the inequalities of a particular finite evaluation. If $c=1/\sqrt2$, $s=-x$,
+and $p_l,p_u$ are the sign-selected unrounded product endpoints, it assumes
+\begin{align}
+ c_l&\le c\le c_u,& z_l&\le p_l\le sc\le p_u\le z_u,\notag\\
+ e_l&\le E(z_u),& E(z_l)&\le e_u,\notag\\
+ L&\le e_l/2,& e_u/2&\le U,\notag
+\end{align}
+along with decreasing $E$, nearest rounding, and $R(L)=R(U)=v$.
+The theorem proves $R(E(-x/\sqrt2)/2)=v$.
+The analytic identification $E=\erfc$ and the validity of the actual library
+calls remain external or separately proved premises.
+
+The halving theorems likewise expose assumptions about representable neighbors
+and, at the closed boundary, the selected tie value. This is deliberate:
+the geometric inclusion is checked, but a proof that every binary64 encoding
+has exactly those neighbors and tie bits has not been supplied for the entire
+format.
+
+\subsection{Verified scope and unverified links}
+The pinned project uses Lean 4.19.0 and mathlib at revision
+\nolinkurl{c44e0c8ee63ca166450922a373c7409c5d26b00b}\cite{lean,mathlib}.
+The recorded audit checks 52 project theorems. The following table describes
+what those theorems actually establish.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Module & Verified mathematical content and remaining link \\
+\midrule
+\code{Rounding} & Nearest-selector monotonicity, interval acceptance, and
+unique rounding in the strict interior of a cell. The concrete binary64
+selector has not been constructed and linked to the C++ conversion. \\
+\code{Cdf} & Monotonicity of rounded CDFs from an actual probability measure
+$\mu$: the CDF is $\mu(({-\infty},x])$, via mathlib's real measure API.
+CDF monotonicity is derived, not supplied as a new hypothesis. \\
+\code{Sqrt2} & Real square-comparison equivalence and the irrationality of a
+nonzero rational input divided by $\sqrt2$, including absence of rational
+midpoint ties. \\
+\code{IntegerBounds} & Decoder field bounds, 106/108-bit coefficients,
+128-bit capacity, and safe alignment shifts. The complete C++ bitwise and
+memory-operation refinement is not checked. \\
+\code{Search} & A recursive natural-index bisection, its termination, bracket
+invariant, and adjacent result. Exact comparator semantics are an explicit
+premise; the specific 63-step bound remains in the mathematical proof. \\
+\code{Intervals} & Sign-selected products, decreasing-function endpoint
+rounding, and local enclosure composition. Actual erfc analysis and
+library binaries remain outside these proofs. \\
+\code{Halving} & The exceptional boundary inclusion and even-subnormal error
+reduction, conditional on the stated neighbor and tie hypotheses. \\
+\code{Budget}, \code{Midpoint} & Precision-update decrease and a midpoint
+model that never passes the enclosing-endpoint test. \\
+\bottomrule
+\end{tabularx}
+\caption{Scope of the current Lean project. This table is a scope statement,
+not an assertion that the whole evaluator has been verified.}
+\label{tab:leanscope}
+\end{table}
+
+The root \code{formal/CdfProof.lean} imports the modules.
+\code{python scripts/check\_lean\_proof.py} builds them and prints the axiom
+dependencies of every project theorem. The project does not use
+\code{sorry}, \code{admit}, \code{native\_decide}, or new global axioms.
+The allowed foundational dependencies are \code{propext},
+\code{Classical.choice}, and \code{Quot.sound}. These are part of the logical
+foundation used by mathlib, not claims about MPFR or CORE-MATH.
+
+An explicit premise is not listed as a new axiom by this audit. For example,
+the erfc monotonicity premise is still required even if the theorem's printed
+axiom list contains only the three foundational names. Both the statement and
+the dependency report must be read.
+
+The analytic Gaussian tail proofs in Section~\ref{sec:shortcuts}, the full
+ties/encoding correspondence, the assembled C++ program, and successful
+all-input numerical return have \emph{not} been completely formalized here.
+The mathematical proof is broader than the present machine-checked subset.
+
+\begin{checkpoint}{8}
+If a Lean theorem assumes decreasing $E$ and local directed-call bounds,
+does its successful build verify the erfc or MPFR binaries? Why must the
+theorem's hypotheses be read alongside the axiom audit?
+\end{checkpoint}
+
+\section{Experiments and reproducibility}
+\label{sec:experiments}
+
+\subsection{What the recorded tests establish}
+The records in \code{results/2026-10-14/} were produced on 14--15 October 2026,
+using GCC 14.2.0 and MPFR 4.2.1. The cited MPFR manual is version 4.2.2;
+it is a contract reference, not a claim that 4.2.2 was the installed runtime.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+Recorded check & Result \\
+\midrule
+Exact square-root-two transformation versus directed MPFR & 136,326 inputs \\
+Normal CDF versus a 2048-bit directed reference & 7,256 inputs \\
+Adjacent-input pairs checked for CDF order & 7,256 pairs \\
+Largest observed fallback precision & 192 bits \\
+Largest observed number of interval attempts & 2 \\
+Incorrect CDF outputs from exact-argument-only composition & 3,671 inputs \\
+\bottomrule
+\end{tabularx}
+\caption{Finite recorded test results, not universal correctness or precision bounds.}
+\end{table}
+
+The independent CDF reference evaluates
+$\tfrac12(1+\erf(x/\sqrt2))$ with directed square root and division at 2048 bits.
+This differs from the implementation's reciprocal-square-root/erfc route.
+The high working precision and directed final interval account for cancellation
+in that reference formula on the tested left tails. The reference is accepted
+only when it determines the binary64 output; agreement at an arbitrary large
+precision without an enclosure would be weaker evidence.
+
+The simple composition disagreed on 3,671 tested inputs, but that is not a
+failure probability over all binary64 inputs. The test set mixes random
+samples, tails, and boundary-focused probes. Likewise, observing no failure
+of the checked evaluator does not prove all-input success.
+
+The recorded local timings were about 25 ns for the exact input transformation
+and 66 microseconds for the full checked hybrid evaluator. In 2,000 uniform
+inputs from $[-10,8)$, 857 were accepted by a shortcut or the CORE-MATH path
+without MPFR. These are measurements of this prototype, hardware, compiler,
+sample, and allocation pattern. They are neither performance proofs nor a
+claim that the evaluator is as fast as an ordinary libm CDF.
+
+\subsection{How to reproduce the checks}
+From the repository root:
+\begin{verbatim}
+python scripts/run_rounding.py
+python scripts/check_lean_proof.py
+python scripts/build_rounding_proof.py --language en
+
+build/normal-checked.exe divide 1
+build/normal-checked.exe eval 8
+build/normal-checked.exe eval -10
+\end{verbatim}
+To exercise the no-guessed-value policy, run the following as one command:
+\begin{verbatim}
+build/normal-checked.exe eval -10 --no-core --precision 53 --max-precision 53
+\end{verbatim}
+This is an expected unresolved-error test. It does not claim that $-10$ cannot
+be rounded at a higher precision.
+
+Lean's toolchain and dependencies are pinned by \path{formal/lean-toolchain}
+and \path{formal/lake-manifest.json}. A fresh environment can obtain the
+dependencies with \code{lake update} and build with \code{lake build} inside
+\code{formal/}. The audit records source and log hashes in
+\path{results/2026-10-15/lean-proof-audit.json}.
+The PDF builder checks that this report still matches the Lean sources before
+publishing the document and checks that every PDF font is embedded.
+
+\section{How these principles extend beyond the normal distribution}
+\label{sec:general}
+
+The research target is a family of CDF implementations. The normal evaluator
+is the first case study, not a claim that every distribution reduces to erfc.
+Two different questions should guide extensions:
+\begin{enumerate}
+ \item Can a formula built from monotone, correctly rounded primitives give
+ a structurally monotone CDF implementation with an adequate error bound?
+ \item Can an enclosure for the exact CDF expression determine the final
+ correctly rounded value, including every input and parameter transformation?
+\end{enumerate}
+The first can succeed even when the second needs substantial extra work.
+
+\subsection{A case where one primitive can give the whole correctly rounded CDF}
+For the unit-rate exponential distribution,
+\begin{equation}
+ F(x)=
+ \begin{cases}
+ 0,&x\le0,\\
+ 1-e^{-x}=-\expmone(-x),&x>0,
+ \end{cases}
+\end{equation}
+where $\expmone(t)=e^t-1$ is one mathematical function, not a program that
+necessarily subtracts 1 from a rounded exponential.
+
+\begin{proposition}[A direct correctly rounded exponential CDF]
+If a routine returns $\RN(\expmone(y))$ at its binary64 argument $y$, then
+returning 0 for $x\le0$ and $-\code{cr\_expm1}(-x)$ for finite $x>0$ gives
+$\RN(F(x))$ under nearest ties-to-even and exact negation.
+\end{proposition}
+\begin{proof}
+For $x>0$, the exact input negation is representable and introduces no
+argument error. Sign symmetry gives
+$-\RN(\expmone(-x))=\RN(-\expmone(-x))=\RN(F(x))$.
+For $x\le0$ the CDF is exactly zero.
+\end{proof}
+
+This is a mathematical design example, not a claim that this repository has
+already implemented and verified a new exponential routine. For rate
+$\lambda\ne1$, the extra argument $\lambda x$ can require rounding, and that
+additional transformation must be analyzed again. The existence of a suitable
+correctly rounded primitive is a stated premise, not a guarantee for arbitrary
+system \code{expm1}.
+
+\subsection{General gamma, beta, and discrete distributions}
+For a gamma CDF, the shape and scale affect an incomplete-gamma integral.
+A beta CDF uses an incomplete-beta integral. General implementations may
+switch among series, continued fractions, asymptotic expansions, and symmetry
+identities. A proof must cover the actual evaluation, switching boundaries,
+and parameter-dependent domains; an erfc monotonicity proof is not a substitute.
+
+For a Poisson distribution with fixed $\lambda>0$,
+\begin{equation}
+ F(k)=e^{-\lambda}\sum_{j=0}^{k}\frac{\lambda^j}{j!},\qquad k\in\mathbb N.
+\end{equation}
+Positive incremental terms provide a useful structural monotonicity idea.
+A deterministic floating-point prefix sum of nonnegative terms cannot decrease
+when another nonnegative term is added under fixed rounding. That does not
+prove a tight error bound or correct rounding of the exact Poisson probability.
+Representing the integer threshold, underflow of terms, normalization, and
+large-$k$ stopping rules need their own analysis.
+
+\subsection{What is reusable and what must be proved again}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{0.29\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Reusable principle & Distribution-specific obligation \\
+\midrule
+Nearest rounding preserves order & Prove the exact target is the desired CDF
+at the fixed settings and link the computed result to that target. \\
+Outward intervals certify final rounding & Enclose the distribution's whole
+formula, including parameter/input transformations and special-function errors. \\
+Monotone composition & Prove every order direction, range restriction,
+switching boundary, and exceptional branch in the actual implementation. \\
+Precision refinement & Establish convergence, resolve exact output midpoints,
+and bound the required precision or provide another successful fallback. \\
+Lean proof organization & Supply concrete format, neighbor, primitive,
+and program-refinement proofs; do not hide those as new global axioms. \\
+\bottomrule
+\end{tabularx}
+\caption{Common proof structure and the work that varies with the distribution.}
+\end{table}
+
+The order/interval principles and Ziv refinement are established techniques.
+This prototype and the current Lean decomposition do not by themselves
+establish a new research contribution. A contribution would require a
+substantiated advance such as a stronger verified format/program connection,
+an all-input rounding bound, or a better certified time/memory tradeoff for
+distributions not handled efficiently by existing methods.
+
+\section{Assigned background and the role of earlier work}
+\label{sec:reading}
+
+The faculty-supplied floating-point tutorial is retained as a starting reading
+link\cite{tutorial}. Muller's \emph{Elementary Functions}, especially the
+assigned Section 12.2 on monotonicity and the final-rounding chapter, connects
+implementation accuracy to order and rounding questions\cite{muller}.
+The definitions and arguments in this note are self-contained; reading the
+book is useful for the wider theory but is not an unstated proof premise.
+
+The supplied TOSEM study investigates practical verification of C/C++ programs
+using mathematical-library functions and handles small monotonicity glitches
+in existing implementations\cite{tosem}. Its refinement techniques should not
+be described as a proof of our normal CDF or as an algorithm that repairs all
+CDF implementations. The key motivation is that mathematical monotonicity
+alone is not a library contract.
+
+The GSL distribution documentation and SciPy's normal-CDF documentation are
+useful implementation/API starting points\cite{gsl,scipy}. In this project's
+separate local report, a pinned Windows environment using SciPy 1.18.1 showed
+adjacent-input decreases in normal, gamma, and beta CDF calls.
+For the standard normal example,
+\begin{align}
+ x_0&=-1.0535699290467484,&x_1&=-1.0535699290467482,\notag\\
+ \widehat\Phi(x_0)&=0.14603993135969873,&
+ \widehat\Phi(x_1)&=0.14603993135969867.\notag
+\end{align}
+The reproduction script supplies exact hexadecimal inputs; the decimal values
+here are readable renderings. This is the repository's experimental evidence,
+documented in \code{docs/SCIPY\_MONOTONICITY.md}, not a result attributed to
+the TOSEM paper. It is not a statement about every version, every environment,
+all SciPy distributions, or a tested GSL counterexample.
+
+Ziv supplies the precision-refinement framework\cite{ziv}; CORE-MATH provides
+the erfc kernel contract used by the fast route\cite{coremath}; MPFR supplies
+the directed primitive contracts for the fallback\cite{mpfr}; and prior work
+on multiplication by constants helps place the exact input transformation in
+context\cite{brisebarre}. These existing ingredients explain both why useful
+building blocks already exist and why a complete CDF proof remains a separate
+problem.
+
+\appendix
+\section{Glossary and symbols}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.23\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol or term & Meaning \\
+\midrule
+$x$ & Stored input threshold, treated as an exact dyadic real in the specification. \\
+$\mu,\sigma,\lambda$ & Distribution settings; they stay fixed during a monotonicity comparison. \\
+$F_X,\Phi,Q$ & General CDF, standard normal CDF, and right-tail probability. \\
+$\varphi$ & Standard normal density, the derivative of $\Phi$. \\
+$\erf,\erfc$ & Real error and complementary error functions, defined by integrals. \\
+$\widehat F$ & An implementation's computed CDF output. \\
+$\RN$ & Nearest binary64 rounding, with ties to an even last significand bit. \\
+$\RD p,\RU p$ & Downward and upward precision-$p$ rounding, at the relevant finite operands. \\
+$\eta,\delta,\qmax$ & $2^{-1074}$, $2^{-1022}$, and the largest finite binary64 value. \\
+$M,E,e,f$ & Integer significand, its power-of-two exponent, encoded exponent field, fraction field. \\
+Dyadic & A rational number of the form $m2^k$. \\
+Binade & A normal interval $[2^k,2^{k+1})$ with constant spacing. \\
+ULP & A local representable spacing; powers of two have asymmetric side gaps. \\
+Rounding cell & All exact real values assigned to one output by the rounding rule. \\
+Enclosure & An interval proved to contain a specified exact real value. \\
+Certificate & Sufficient checked facts that determine the required returned value. \\
+Partial correctness & Every successful return meets its specification. \\
+Numerical totality & Every valid input succeeds in returning a number, as well as terminating. \\
+Refinement & A proof that a concrete representation or program satisfies an abstract model. \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section{Answers to the checkpoints}
+\begin{enumerate}[label=\textbf{\arabic*.}]
+ \item Discrete CDFs and bounded-support CDFs have plateaus. Rounding also creates
+ plateaus. The distribution family and its settings remain fixed while the
+ input threshold changes.
+ \item Normal values have 52 stored fraction bits plus one implicit leading bit;
+ sign and exponent are not significand precision. The lower gap at $1/2$ is
+ $2^{-54}$, and the midpoint lies halfway across that gap, at $2^{-55}$.
+ \item No. Two independently signed errors can dominate a tiny true increment.
+ Also no: a primitive rounds its own exact stored operands, whereas a composite
+ mathematical target may have different exact arguments or an additional
+ final-rounding step.
+ \item Squaring preserves the intended order only with nonnegative quantities.
+ A nonzero rational divided by $\sqrt2$ is irrational, so it cannot be a dyadic
+ midpoint. Applying erfc is a different operation; that irrationality proof
+ gives no corresponding non-midpoint theorem for $\Phi(x)$.
+ \item The endpoints certify $\RN(\erfc(z))$. Halving an already rounded value
+ can change the target grid and double-round; the normal/subnormal boundary
+ and even-subnormal guard supply the additional proof.
+ \item Negative multiplication reverses inequalities. Being within one ULP
+ does not prevent an interval from straddling a rounding midpoint; equal
+ rounded endpoints, not the width alone, is the certificate.
+ \item Correct successful returns are partial correctness. Budgeted termination
+ permits errors. Always returning a correct number is stronger and is not
+ established. Non-midpoint classification and an all-input sufficient precision
+ bound are the missing global facts for this refinement-based design.
+ \item No. The theorem checks the consequence of explicit local contracts.
+ Hypotheses about concrete calls remain required even when no new global
+ axioms occur in the printed dependency list.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{tutorial}
+POSTECH Programming Languages Laboratory.
+\emph{Numerics / Floating Point tutorial}. Faculty-supplied reading link.
+\url{https://github.com/postech-pl/lab-docs/blob/main/paper/all-tutorial.md}.
+
+\bibitem{muller}
+Jean-Michel Muller.
+\emph{Elementary Functions: Algorithms and Implementation}, third edition,
+2016. Chapter 12, Final Rounding; assigned Section 12.2, Monotonicity.
+\url{https://doi.org/10.1007/978-1-4899-7983-4_12}.
+
+\bibitem{nistnormal}
+NIST/SEMATECH.
+\emph{e-Handbook of Statistical Methods}, Normal Distribution.
+\url{https://www.itl.nist.gov/div898/handbook/eda/section3/eda3661.htm}.
+
+\bibitem{dlmf}
+NIST. \emph{Digital Library of Mathematical Functions}, Section 7.2,
+Definitions of the error functions.
+\url{https://dlmf.nist.gov/7.2}.
+
+\bibitem{coremath}
+CORE-MATH project. \emph{Correctly Rounded Mathematical Functions}.
+\url{https://core-math.gitlabpages.inria.fr/}.
+Pinned binary64 erfc source: mirror commit
+\nolinkurl{91d2102cefc484aacfccc9acd737c4f4410813af}, MIT license.
+See the local provenance and source hash for the exact copy.
+
+\bibitem{mpfr}
+The MPFR Team. \emph{GNU MPFR 4.2.2 Manual}.
+Rounding modes and the contracts of \code{mpfr\_rec\_sqrt},
+\code{mpfr\_erfc}, and \code{mpfr\_get\_d}.
+\url{https://www.mpfr.org/mpfr-4.2.2/mpfr.html}.
+
+\bibitem{ziv}
+Abraham Ziv.
+Fast evaluation of elementary mathematical functions with correctly rounded last bit.
+\emph{ACM Transactions on Mathematical Software}, 17(3):410--423, 1991.
+\url{https://doi.org/10.1145/114697.116813}.
+
+\bibitem{brisebarre}
+Nicolas Brisebarre and Jean-Michel Muller.
+Correctly rounded multiplication by arbitrary precision constants.
+\emph{IEEE Transactions on Computers}, 57(2):165--174, 2008.
+\url{https://doi.org/10.1109/TC.2007.70813}.
+Author manuscript:
+\url{https://perso.ens-lyon.fr/jean-michel.muller/Journal_MultFMAC_Final.pdf}.
+
+\bibitem{lean}
+Lean project. \emph{Lean 4}, version 4.19.0.
+\url{https://github.com/leanprover/lean4/tree/v4.19.0}.
+
+\bibitem{mathlib}
+Lean Prover Community. \emph{mathlib4}, v4.19.0,
+commit \nolinkurl{c44e0c8ee63ca166450922a373c7409c5d26b00b}.
+The real CDF API is in \code{Mathlib/Probability/CDF.lean}.
+\url{https://github.com/leanprover-community/mathlib4/tree/v4.19.0}.
+
+\bibitem{tosem}
+Roberto Bagnara, Michele Chiari, Roberta Gori, and Abramo Bagnara.
+A practical approach to verification of floating-point C/C++ programs
+with math.h/cmath functions.
+\emph{ACM Transactions on Software Engineering and Methodology}.
+\url{https://doi.org/10.1145/3410875}.
+Author repository:
+\url{https://arpi.unipi.it/handle/11568/1078552}.
+
+\bibitem{gsl}
+GNU Scientific Library. \emph{Random Number Distributions}.
+\url{https://www.gnu.org/software/gsl/doc/html/randist.html}.
+
+\bibitem{scipy}
+SciPy. \emph{Normal.cdf} documentation.
+\url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.Normal.cdf.html}.
+Consult the pinned local experiment report for version-specific counterexamples.
+\end{thebibliography}
+\end{document}

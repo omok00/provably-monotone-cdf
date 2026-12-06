@@ -1,0 +1,290 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{전 입력 종료 인증}\label{ch:total}
+
+이 장은 본 연구의 중심 결과를 설명한다. 표준정규 CDF $\Phi$의 binary64 정확한 반올림(correct rounding)이 NaN이 아닌 \emph{모든} binary64 입력에서 유한한 연산 후에 반환된다는 인증이며, 2026년 11월 22일에 완료되었다. 120개 영역으로 나눈 활성 입력 533,113,605,889,982,462개를 모두 덮었고, 고정 256비트 포함 구간으로 판정하지 못할 수 있는 입력의 후보는 0개였다. 이 장에서 $F=\Phi$, $\phi(x)=e^{-x^2/2}/\sqrt{2\pi}$, $Q(u)=1-F(u)=F(-u)$로 쓴다. 포함 구간의 판정 정리($L\le F(x)\le U$이고 $\RN(L)=\RN(U)$이면 그 값이 $\RN(F(x))$)와 MPFR 평가기는 \ref{ch:cr}장, 빠른 앞단은 \ref{ch:fast}장, Lean 정리의 상세는 \ref{ch:formal}장에서 다룬다. 종이 증명은 \repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf}, 최종 인증서는 \repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}에 있다.
+
+이 장의 결과는 두 부분으로 나뉜다. 하나는 어려운 입력 집합이 꼬리 표 밖에서 비어 있다는 인증서 $H_{180}\setminus D=\varnothing$이다. 이것은 함수 $\Phi$에 대한 사실이며 평가기와 무관하다. 다른 하나는 이 인증서를 쓰는 11월 22일의 평가기 \cmd{normal_cdf_rn}이며, 런타임에 256비트 MPFR $\erfc$를 부른다. 12월 4일부터 런타임 평가기는 binary64 연산만 쓰는 \cmd{normal_cdf_cr64}(\ref{ch:cr64}장)로 바꾸었다. 새 평가기는 같은 인증서를 종료의 근거로만 쓴다. \cmd{normal_cdf_rn}은 독립적으로 증명된 기준 구현으로 남는다. 따라서 이 장에서 MPFR은 인증서를 만드는 오프라인 계산과 기준 구현에만 쓰인다.
+
+\section{왜 별도의 종료 논증이 필요한가}\label{sec:total:why}
+
+\ref{ch:cr}장의 검사 평가기 \cmd{normal_round_checked}는 Ziv 전략~\cite{ziv}을 따른다. 정밀도 $p$에서 참값을 포함하는 구간 $[L,U]$를 방향 반올림으로 계산하고, 두 끝점의 최근접 반올림이 같으면 반환하며, 다르면 정밀도를 올린다. 기본 시작 정밀도는 96비트, 최대 예산은 4096비트이며, 예산 안에서 판정하지 못하면 예외를 낸다. \emph{반환한 값}의 정확성은 증명되어 있지만, \emph{모든 입력에서 반환에 성공한다}는 것은 별개의 명제다. $F(x)$가 binary64 반올림 중점에 매우 가깝거나 같으면 아무리 좁은 구간도 중점을 가로지를 수 있다. 정확한 tie가 있으면 어떤 유한 정밀도로도 판정하지 못하고, tie가 없어도 중점과의 거리에 하한이 없으면 필요한 정밀도의 상한을 말할 수 없다. 표본에서 실패가 관측되지 않았다는 사실이나 정밀도 예산을 키우는 것은 종료의 증명이 아니다. 이 장의 논증은 $\Phi(x)$의 무리수성이나 초월성도 가정하지 않는다.
+
+\begin{definition}[활성 입력, 국소 간격, 어려운 입력]\label{def:total:hard}
+$\F$를 유한 binary64 수의 집합이라 하고 $A=\{x\in\F:\ -40<x<9,\ |x|>2^{-55}\}$를 활성 입력 집합이라 한다. $0<y<1$에 대해 국소 간격을 $g(y)=\max\{2^{-1074},\,2^{\lfloor\log_2 y\rfloor-52}\}$로 둔다. $\mathcal M$은 $[0,1]$에서 이웃한 두 비음수 binary64 값의 정확한 중점들의 집합이며 $2^{-1075}$도 포함한다. 정수 $m\ge0$에 대해
+\[
+ \rho(x)=\min_{b\in\mathcal M}|F(x)-b|,\qquad
+ H_m=\{x\in A:\ \rho(x)\le 2^{-m}g(F(x))\}.
+\]
+정확한 tie는 $\rho(x)=0$이므로 $H_m$에 포함된다.
+\end{definition}
+
+$m$은 상대오차 허용치가 아니라 중점과의 거리 기준이며, $m\le m'$이면 $H_{m'}\subseteq H_m$이다. 전략은 세 단계다. 첫째, 모든 활성 입력에서 $p=256$ 포함 구간의 폭이 $2^{-188}g(F(x))$보다 작음을 증명한다(\S\ref{sec:total:width}). 둘째, $H_{180}$에서 직접 인증한 꼬리 $D$를 뺀 집합을 빠짐없이 포함하는 유한 후보 목록을 완전 검색으로 만든다(\S\ref{sec:total:slz}--\S\ref{sec:total:campaign}). 셋째, 후보를 개별 인증한 표, 해석적 단축, 고정 256비트 계산 한 번으로 이루어진 평가기가 모든 입력에서 성공함을 보인다(\S\ref{sec:total:hard}, \S\ref{sec:total:closing}). 그러면 무한한 Ziv 반복이나 임의의 최대 정밀도 가정이 필요 없다. 실제로 찾은 후보는 0개였다.
+
+\section{계약}\label{sec:total:contract}
+
+목표값은 $\RN(F(x))$이며 $\RN$은 subnormal 출력(점진적 언더플로)을 포함한 IEEE~754 최근접 짝수 반올림이다. 주장은 두 부호의 0과 무한대를 포함한 NaN이 아닌 모든 binary64 입력에 대한 것이고, $F(-\infty)=0$, $F(+\infty)=1$로 확장한다. NaN에는 quiet NaN을 반환하며, NaN payload, 다른 반올림 모드, 예외 플래그는 주장 밖이다. 최종 상태 기록 \repo{results/2026-11-03/normal-totality-status.json}은 다음 계약을 명시한다.
+\begin{enumerate}[label=(C\arabic*)]
+ \item \lvl{가정} IEEE binary64 표현과 실행 환경. 호출자는 \cmd{check_fp_environment()}로 최근접 짝수 반올림과 점진적 언더플로를 확인하고 유지한다. 최종 검사 빌드는 \cmd{-fno-fast-math -ffp-contract=off}로 컴파일했다.
+ \item \lvl{가정} MPFR의 기본 연산, 역제곱근, $\erfc$, binary64 변환의 방향 반올림 계약~\cite{mpfr,mpfrproof}. MPFR 지수 범위는 $[-4096,4096]$을 포함하고 계산 중 바뀌지 않는다. GMP와 FLINT~\cite{flint}의 정수 연산은 정확하다.
+ \item \lvl{가정} 해시로 고정한 검색 빌드가 문서화한 SLZ/Hensel 알고리즘을 구현한다(검색 소스와 SLZ 모델의 대응). 소스 검토와 시험으로 뒷받침했으며 기계 검증하지 않았다.
+ \item \lvl{증명} 균일 구간 폭 정리와 상수 구간 정리 등 \repo{docs/NORMAL_TOTALITY_CERTIFICATE.tex}의 종이 증명. 상태 기록은 그 PDF와 소스를 해시로 동결한다.
+\end{enumerate}
+메모리 부족 같은 외부 실행 환경의 실패는 수치적 종료 명제와 구분한다. 기준 구현 \cmd{normal_cdf_rn}의 포함 구간은 \textbf{256비트}, 오프라인 검색의 작업 정밀도는 \textbf{384비트}로 서로 다르다. 현재 런타임 평가기(\ref{ch:cr64}장)는 MPFR을 호출하지 않고 최대 binary64 6개(약 318비트)의 합으로 계산한다.
+
+\section{고정 256비트 구간 폭 정리}\label{sec:total:width}
+
+$r=1/\sqrt2$, $z=-xr$에 대해 $p$비트 MPFR 방향 반올림 $\RD_p,\RU_p$로 다음을 계산한다(\repo{src/normal_checked.cpp}의 \cmd{interval_once}).
+\begin{align*}
+ r_L&=\RD_p(r), & r_U&=\RU_p(r),\\
+ z_L&=\RD_p\bigl((-x)\cdot(x\le0\,?\,r_L:r_U)\bigr), &
+ z_U&=\RU_p\bigl((-x)\cdot(x\le0\,?\,r_U:r_L)\bigr),\\
+ L&=\tfrac12\RD_p(\erfc(z_U)), & U&=\tfrac12\RU_p(\erfc(z_L)).
+\end{align*}
+부호에 맞추어 곱하므로 $z_L\le z\le z_U$이고, $\erfc$가 감소하며 $F(x)=\erfc(-x/\sqrt2)/2$이므로 $L\le F(x)\le U$이다. 지정한 지수 범위에서 마지막 2 나눗셈은 정확하다.
+
+\begin{lemma}[Mills 부등식]\label{lem:total:mills}
+$u>0$이면 $\dfrac{u}{u^2+1}\phi(u)<Q(u)<\dfrac{\phi(u)}{u}$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+$\phi'(t)=-t\phi(t)$로 부분 적분하면 $Q(u)=\phi(u)/u-\int_u^\infty\phi(t)t^{-2}\,dt$이다. 적분이 양수이므로 상계가 나오고, 적분이 $Q(u)/u^2$보다 작으므로 $Q(u)>\phi(u)/u-Q(u)/u^2$를 정리하면 하계가 나온다.
+\end{proof}
+
+\begin{lemma}[로그 미분의 균일 상계]\label{lem:total:logder}
+$t\in[-41,41]$에서 $0<\dfrac{d}{dt}\log F(t)=\dfrac{\phi(t)}{F(t)}<42$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+$m(t)=\phi(t)/F(t)$로 두면 $m'(t)=-m(t)\bigl(t+m(t)\bigr)$이다. $t<0$에서는 Mills 상계로 $m(t)>-t$이고 $t\ge0$에서는 $t+m(t)>0$이므로 $m$은 감소한다. $t\le-1$이면 $u=-t\in[1,41]$에 Mills 하계를 쓰면 $m(t)<u+1/u\le42$이고, $t\ge-1$에서는 $m(t)\le m(-1)<2$이다.
+\end{proof}
+
+\begin{theorem}[균일 구간 폭]\label{thm:total:width}
+$x\in A$, $p\ge128$, $\varepsilon=2^{1-p}$이면 $U-L<2^{14}\varepsilon F(x)$이고
+\[
+ \boxed{\frac{U-L}{g(F(x))}<2^{68-p}}
+\]
+이다. 특히 $p=256$에서 $U-L<2^{-188}g(F(x))$이다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+\emph{지수 범위.} 역제곱근과 그 끝점은 $[1/2,1]$에, 활성 입력과의 곱의 절댓값은 $(2^{-56},40)$에 있으므로 두 연산에 상대오차 $\varepsilon$을 쓸 수 있다. 그러면 $z_i\in\{z_L,z_U\}$에 대해 $|z_i-z|\le(2\varepsilon+\varepsilon^2)|z|\le3\varepsilon|z|$이고, $y_i=-\sqrt2z_i$로 두면 $|x|<40$에서 $|y_i-x|\le3\varepsilon|x|\le120\varepsilon$, 따라서 $y_i\in[-41,41]$이다. $e<4$, $\pi<4$와 Mills 하계로 $F(-41)>\frac{41}{1682}\frac{e^{-1681/2}}{\sqrt{2\pi}}>2^{-6}2^{-1682}2^{-2}=2^{-1690}$이므로 $\erfc$ 출력과 2 나눗셈도 언더플로 없이 지수 범위 안에 있다.
+
+\emph{폭.} 보조정리~\ref{lem:total:logder}를 $x$와 $y_i$ 사이에서 적분하면 $|\log F(y_i)-\log F(x)|\le42\cdot120\varepsilon=5040\varepsilon=:a$이다. $\erfc$의 방향 반올림과 정확한 2 나눗셈으로 $L\ge(1-\varepsilon)e^{-a}F(x)$, $U\le(1+\varepsilon)e^{a}F(x)$이다. $0\le a\le1/2$에서 $e^{-a}\ge1-a$, $e^a\le1+2a$이므로
+\[
+ U-L\le\bigl[(1+\varepsilon)(1+10080\varepsilon)-(1-\varepsilon)(1-5040\varepsilon)\bigr]F(x)
+ =(15122\varepsilon+5040\varepsilon^2)F(x)<2^{14}\varepsilon F(x).
+\]
+정규수 binade에서 $F/g(F)<2^{53}$, subnormal 영역에서 $F/g(F)<2^{52}$이므로 $(U-L)/g(F)<2^{14}\cdot2^{1-p}\cdot2^{53}=2^{68-p}$이다.
+\end{proof}
+
+\begin{corollary}[고정 정밀도에서의 성공]\label{cor:total:fixed}
+$0\le m\le187$이고 $x\in A\setminus H_m$이면 $p=256$ 계산에서 $\RN(L)=\RN(U)=\RN(F(x))$이다. \lvl{증명}
+\end{corollary}
+\begin{proof}
+$[L,U]$ 안에 중점 $b$가 있으면 $\rho(x)\le|F(x)-b|\le U-L<2^{-188}g(F(x))\le2^{-m}g(F(x))$가 되어 모순이다. 중점이 없는 한 반올림 셀 안에서는 두 끝점이 같은 값으로 반올림되고, \ref{ch:cr}장의 판정 정리로 그 값이 $\RN(F(x))$이다.
+\end{proof}
+
+검색 기준 $m=180$은 이 조건을 만족한다. 보조적으로, 독립 2048비트 공식과 비교한 회귀 검사에서 1,004개 입력, 3,012개 폭 검사의 실제 폭은 증명한 상한의 최대 0.143799배였다 \lvl{측정} (\repo{results/2026-11-02/normal-width-regression.json}).
+
+\scope{정리~\ref{thm:total:width}와 따름정리~\ref{cor:total:fixed}는 (C2) 아래의 해석적 증명이며 표본에 의존하지 않는다. 이것만으로는 어떤 입력이 $H_{180}$에 속하는지 알 수 없으므로 전 입력 성공을 결론 내리지 않는다.}
+
+\section{입력 영역의 분할과 해석적 단축}\label{sec:total:domain}
+
+\begin{lemma}[꼬리와 중심의 바로 반환]\label{lem:total:shortcut}
+binary64 입력에 대해 $x\le-40\Rightarrow\RN(F(x))=+0$, $x\ge9\Rightarrow\RN(F(x))=1$, $|x|\le2^{-55}\Rightarrow\RN(F(x))=1/2$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+$e>8/3$이므로 $e^5>(8/3)^5>2^7$이다. Mills 상계와 $\sqrt{2\pi}>2$로 $Q(40)<e^{-800}/80<2^{-1120}<2^{-1075}$, $Q(9)<e^{-40}/18<2^{-56}/18<2^{-54}$이다. $2^{-1075}$은 0과 최소 subnormal 사이의 중점, $1-2^{-54}$는 1 바로 아래의 중점이므로 $F$의 단조성으로 두 꼬리 전체에서 결론이 성립한다. 중심에서는 $\phi(0)<1/2$이므로 $|F(x)-1/2|\le|x|\phi(0)<2^{-56}$이고, $1/2$ 아래와 위 중점까지의 거리는 각각 $2^{-55}$, $2^{-54}$이다.
+\end{proof}
+
+무한대와 두 부호의 0도 이 가지에서 처리된다. 나머지 입력은 크기 $u=|x|=M\cdot2^{e-53}$, $2^{52}\le M<2^{53}$의 정수 격자로 나눈다. 같은 $e$의 입력은 binade $[2^{e-1},2^e)$를 이루고 정수 $M$의 반열린 구간으로 표현된다. 양수 입력은 $F(u)$, 음수 입력은 $Q(u)=F(-u)$를 검색한다. 양수 쪽 $e=-54,\ldots,4$의 59개, 음수 쪽 $e=-54,\ldots,6$의 61개 영역을 $2^{-55}$, 9, 40에서 정확히 자른다(표~\ref{tab:total:domain}). 양수 쪽 수는 $58\cdot2^{52}+2^{49}-1$, 음수 쪽은 $60\cdot2^{52}+2^{50}-1$이다. 분할 검사기 \repo{scripts/audit_normal_domain_coverage.py}는 정수 비트 구간의 이웃 관계로 누락과 중복이 없음을, 그리고 중심ㆍ꼬리ㆍ무한대ㆍNaN을 더하면 정확히 $2^{64}$개 비트 패턴이 됨을 확인한다. 이것은 할당한 입력 범위의 완전성이며 검색 내부의 정확성이 아니다. 입력 비트 패턴은 작은 절댓값에 몰려 있으므로 입력 개수 기준의 완료 비율은 남은 계산 비용의 비율과 다르다.
+
+\begin{table}[h]\centering\small
+\caption{활성 입력의 120개 영역}\label{tab:total:domain}
+\begin{tabular}{llrr}\toprule
+부호(검색 함수) & 지수 범위와 입력 크기 & 영역 수 & 활성 입력 수\\\midrule
+양수 ($F(u)$) & $e=-54..4$,\ $2^{-55}<u<9$ & 59 & 261,771,728,340,910,079\\
+음수 ($Q(u)$) & $e=-54..6$,\ $2^{-55}<u<40$ & 61 & 271,341,877,549,072,383\\\midrule
+합계 & & 120 & 533,113,605,889,982,462\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{꼬리의 상수 구간 표}\label{sec:total:tail}
+
+\begin{theorem}[상수 구간 인증]\label{thm:total:const}
+$a\le b$이고 $\RN(F(a))=\RN(F(b))=v$가 인증되어 있으면 모든 실수 $x\in[a,b]$에서 $\RN(F(x))=v$이다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+$F$와 $\RN$이 단조 비감소하므로 $v=\RN(F(a))\le\RN(F(x))\le\RN(F(b))=v$이다.
+\end{proof}
+
+생성기 \repo{scripts/certify_normal_tails.py}는 꼬리 입력을 비트 패턴 순서로 나누어 양 끝점이 같은 값으로 반올림되는지 확인하고, 다르면 이분하며, 마지막에 이웃한 같은 출력 구간을 합친다. 끝점 판정이 하나라도 실패하면 인증서를 내보내지 않는다. 결과는 $[7.5,9)$의 288개와 음수 입력 크기 $[38.25,40)$의 4,210개, 모두 4,498개 상수 구간이고 끝점 8,996개를 보존했다. 이 유한 구간의 입력 비트 패턴은 $2^{50}+1.75\cdot2^{47}=$ 1,372,190,511,464,448개다. 각 끝점에는 방향 반올림 포함 구간의 정확한 16진 dyadic 끝점과 반올림 결과를 저장하고 두 가지로 검사했다 \lvl{증명}. (i) 포함 구간이 결과값의 반올림 셀 안에 있는지를 정확한 유리수 부등식으로 확인하며, 중점의 포함 여부는 출력 significand의 짝수ㆍ홀수로 정한다. (ii) 역제곱근 곱 대신 $\sqrt2$의 방향 반올림과 나눗셈을 쓰는 독립 512비트 공식으로 8,996개 끝점 모두의 새 포함 구간이 저장한 구간 안에 있음을 확인했다(\repo{results/2026-11-02/normal-tail-validation.json}).
+
+오른쪽 마지막 상수 값은 1이고 $F\le1$이므로 그 구간을 $+\infty$까지, 왼쪽 마지막 값은 0이고 $F\ge0$이므로 $-\infty$까지 확장한다. 따라서 \repo{src/normal_tail_table.hpp}의 \cmd{normal_tail_certified}는 $x\ge7.5$ 또는 $x\le-38.25$인 모든 binary64 입력에서 $\RN(F(x))$를 돌려준다. 런타임은 비트 패턴을 이분 탐색할 뿐 MPFR, CORE-MATH, FLINT를 호출하지 않으며, NaN과 그 밖의 입력에는 적용 대상이 아님을 반환한다. 경계ㆍ이웃ㆍ무한대ㆍNaN 9,011개 입력 검사와 기존 평가기에 잇는 진입점의 17개 통합 검사를 통과했다 \lvl{측정}. 이 영역을 $D=\{x:\ x\ge7.5\text{ 또는 }x\le-38.25\}$라 하면 검색은 $H_{180}\setminus D$만 포함하면 된다. 단축 $x\le-40$, $x\ge9$는 $D$에 들어 있다.
+
+\scope{꼬리 표는 정리~\ref{thm:total:const}, 끝점의 유리수 셀 검사, 끝점 구간을 만든 MPFR 계산의 계약 (C2) 아래에서 $D$의 모든 입력에 대해 정확하다. 검색 알고리즘은 개입하지 않는다.}
+
+\section{어려운 입력 집합과 환원}\label{sec:total:hard}
+
+\begin{theorem}[완전한 후보 표가 있을 때의 전 입력 알고리즘]\label{thm:total:reduction}
+유한 표 $C$가 (i) 완전성 $H_{180}\setminus D\subseteq\operatorname{keys}(C)$와 (ii) 개별 정확성 $C[x]=\RN(F(x))$를 만족하면, 다음 알고리즘은 NaN이 아닌 모든 binary64 입력에서 유한 단계 안에 $\RN(F(x))$를 반환한다. \lvl{증명}
+\begin{enumerate}
+ \item $x\in D$이면 꼬리 표의 값을 반환한다.
+ \item $x\in\operatorname{keys}(C)$이면 $C[x]$를 반환한다.
+ \item 그 밖에는 보조정리~\ref{lem:total:shortcut}의 단축을 적용하고, 남은 입력에서 $p=256$ 포함 구간을 한 번 계산해 두 끝점의 공통 반올림값을 반환한다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+1단계는 \S\ref{sec:total:tail}, 2단계는 (ii), 단축은 보조정리~\ref{lem:total:shortcut}로 정확하다. 3단계에 남은 $x\in A\setminus D$는 (i)에 의해 $x\notin H_{180}$이므로 $\rho(x)>2^{-180}g(F(x))>2^{-188}g(F(x))>U-L$이고 따름정리~\ref{cor:total:fixed}로 판정이 성공한다. 표 조회는 유한하고 MPFR 호출 수와 정밀도는 고정되어 있다.
+\end{proof}
+
+\begin{corollary}[후보가 없을 때]\label{cor:total:empty}
+$H_{180}\setminus D=\varnothing$이면 $C$는 비어 있어도 되고, 꼬리 표와 단축 밖의 모든 입력은 고정 256비트 평가 한 번으로 판정된다. 또한 $A\setminus D$의 어떤 입력에서도 $F(x)$는 binary64 반올림 중점과 정확히 같지 않다. \lvl{증명}
+\end{corollary}
+두 번째 결론은 tie가 $\rho(x)=0$으로 $H_{180}$에 포함되기 때문이다. tie의 부재는 가정이 아니라 검색 결과의 귀결이다. 남은 과제는 $H_{180}\setminus D$를 빠짐없이 포함하는 후보 목록의 계산이다.
+
+\section{SLZ 완전 검색}\label{sec:total:slz}
+
+\subsection{BaCSeL 4.0의 정규 CDF 적응}
+
+Stehlé--Lefèvre--Zimmermann(SLZ)의 방법~\cite{slz}은 한 입력 구간에서 함수를 다항식으로 근사하고, 값이 중점에 가깝다는 조건을 정수 다항식의 작은 근 문제로 바꾸어 격자 축소로 많은 입력을 한 번에 배제한다. 구현은 BaCSeL 4.0~\cite{bacsel}을 commit \cmd{e372414bc6af4a2911e07abe03de9854f32561fd}로 고정하고 검색 함수로 $F(u)$와 $Q(u)=F(-u)$를 추가했다(\repo{research/bacsel_normal/normal.h}). 격자 축소는 FPLLL 대신 FLINT 3.1.3의 LLL을 쓰며, Windows LLP64의 32비트 \cmd{long}을 고려해 Hensel의 작은 모듈러 단계를 수정했다. BaCSeL 수정본과 어댑터는 GPL-2.0-or-later이며 런타임 CDF에는 링크하지 않는다. 런타임 헤더에는 검색이 만든 수치 자료와 짧은 조회 함수만 들어간다. CORE-MATH가 공개한 $\erfc$의 어려운 입력 목록은 dyadic $\erfc$ 입력에 대한 것이므로 $-x/\sqrt2$에 대한 완전한 목록으로 쓸 수 없다.
+
+\subsection{셀과 다항식 근사}
+
+셀의 중심 정수를 $M_c$, 정수 반지름을 $T$라 하고 $N=2^{53-e}$, $x_c=M_c/N$, $h=T/N$, $t=M-M_c$, $v=t/T$로 둔다. 입력 크기는 $x_c+hv$, $|v|\le1$이다. $\Psi$는 부호에 따라 $F$ 또는 $Q$다. 셀 안에서 출력 binade를 고정하고 그 간격을 $g$, $s=1/g$(정확한 2의 거듭제곱)라 하며, subnormal 출력에서는 $g=2^{-1074}$로 고정한다. 출력 binade 경계를 넘는 셀은 지수 변경점에서 먼저 나눈다. 검색 대상은 $f(v)=s\Psi(x_c+hv)$이다. Taylor 계수는 방향 반올림 구간으로 계산한다. Probabilists' Hermite 다항식 $\operatorname{He}_{n+1}=x\operatorname{He}_n-n\operatorname{He}_{n-1}$에 대해 $j\ge1$이면 $F^{(j)}=(-1)^{j-1}\operatorname{He}_{j-1}\phi$, $Q^{(j)}=(-1)^j\operatorname{He}_{j-1}\phi$이다. 계수 저장 오차의 위 방향 합 $E_{\mathrm{coef}}$와, Hermite 구간 평가와 $\phi$의 상계로 감싼 Lagrange 나머지 $R_{d+1}$로 $\|f-P_d\|_\infty\le R_{d+1}+E_{\mathrm{coef}}$를 얻는다. 중점 $(k+\frac12)g$와의 비교를 정수 근방 문제로 만들기 위해 상수 계수에서 $1/2$을 빼고 그 뺄셈 오차 상계 $2^{54-p}$까지 더한 전체 상한을 $\epsilon$이라 하면, 참 어려운 입력에는 정수 $k$가 있어 $|\widetilde P(v)-k|\le2^{-180}+\epsilon=:\Delta$이다($\widetilde P$는 $1/2$을 뺀 저장 다항식).
+
+\subsection{정수 다항식과 격자}
+
+정수 $C$는 $C>0$, $C\Delta\le1/2$을 만족하게 고른다(정확한 산술의 $\lfloor1/(2\Delta)\rfloor$ 이하가 되도록 분모는 위로, 역수는 아래로 반올림한다). $C=0$이면 그 셀은 실패다. 계수는 GMP의 정확한 곱과 floor 몫ㆍ나머지로 $q_j=\RN_{\Z}(Cp_j)$를 만든다. $q(v)=\sum_{j\le d}q_jv^j$이면 $|q(v)-Ck|\le\frac{d+1}{2}+C\Delta\le\frac{d+2}{2}\le D:=\lfloor\frac{d+3}{2}\rfloor$이다. $t$가 정수이므로 $b=T^d(Ck-q(t/T))\in\Z$, $|b|\le DT^d$이고, $w=b/(DT^d)$로 두면 $|v|,|w|\le1$, $q(v)+Dw=Ck$이다. SLZ의 원래 격자 행은
+\[
+ B_{ij}(v,w)=T^iv^i\,\bigl(q(v)+Dw\bigr)^j\,C^{\alpha-j},\qquad i+j\le\alpha
+\]
+의 계수 벡터이며 참 후보에서 그 값은 $t^ik^jC^\alpha\in C^\alpha\Z$이다. 주 설정 $d=9$, $\alpha=4$에서 원래 행렬은 15행 95열이다.
+
+\begin{theorem}[짧은 행의 소거]\label{thm:total:short}
+$W(v,w)=\sum c_{ab}v^aw^b$가 원래 행들의 정수 선형결합이고 $0<\sum|c_{ab}|<C^\alpha$이면 모든 참 후보에서 $W(v,w)=0$이다. \lvl{증명}\,\lvl{Lean}
+\end{theorem}
+\begin{proof}
+정수 선형결합은 $C^\alpha$의 배수 성질을 보존하므로 $W(v,w)\in C^\alpha\Z$이다. $|v|,|w|\le1$이면 각 단항식의 절댓값은 1 이하이므로 $|W(v,w)|\le\sum|c_{ab}|<C^\alpha$이고, 가능한 값은 0뿐이다.
+\end{proof}
+필요한 것은 \emph{행 전체의 정수 선형결합 등식과 전체 계수 norm}뿐이며, LLL이 좋은 기저를 찾는다는 가정이나 변환의 unimodularity는 필요 없다. Lean의 \repo{formal/CdfProof/Slz.lean}이 원래 행의 정수 항등식ㆍ배수 성질ㆍnorm에 의한 평가 상계와 이 결론을 검사한다.
+
+\subsection{LLL, Hensel, 마지막 점 판정}
+
+격자 축소는 FLINT의 \cmd{fmpz_lll}을 $\delta=0.999$로 쓴다. 초기 어댑터는 출력마다 $B_{\rm out}=UB_{\rm in}$, $\det U=\pm1$을 확인했고, 이후의 인증용 빌드는 정리~\ref{thm:total:short}에 맞춘 더 약한 충분조건을 쓴다. $U$와 원래 기저 $B$를 보존하고, norm 조건을 통과해 실제로 사용할 행 $i$마다 모든 열에서 $\sum_kU_{ik}B_{kj}$를 정확한 정수 연산으로 다시 계산해 비교하며(\cmd{VerifyLLLRow}), 불일치하면 프로세스를 중단한다. 짧은 행이 없으면 $T$를 반으로 줄이며, 후보가 없다고 처리하지 않는다.
+
+두 짧은 행의 공통근에 모든 참 후보가 들어 있다. $A(t,b)=T^{d\alpha}W(t/T,b/(DT^d))$는 정수 계수 다항식이고($w^j$의 계수에 $D^j$가 있고 가중 차수가 $d\alpha$ 이하), content로 나누어도 영점은 바뀌지 않는다. 소수 $\ell\in\{5,7,11,13,17\}$을 차례로 시험하여 $\bmod\ell$의 모든 공통근을 열거하고, 모든 근에서 Jacobian이 가역인 소수를 고른다. singular 근이 있으면 그 근을 버리지 않고 그 소수를 포기하며, 좋은 소수가 없으면 다른 행이나 작은 셀을 시도한다. $M=\ell^r$에서 $\boldsymbol A(z+M\delta)\equiv\boldsymbol A(z)+MJ(z)\delta\pmod{M^2}$이고 $J(z)$가 가역이므로 $J(z)\delta\equiv-\boldsymbol A(z)/M\pmod M$은 유일한 해를 가진다. 따라서 모든 정수 공통근의 잔여류가 lift에 남고, 모듈러스가 $2T+1$보다 크면 $t\in[-T,T]$가 유일하게 복원된다.
+
+복원한 후보는 정밀도 $p_0$의 점 평가로 다시 판정한다. $p_0$비트로 반올림한 $\Psi(x)$를 $s$배(정확)하고 $1/2$을 빼면 참값과의 차는 $2^{54-p_0}$ 이하이고, 최근접 정수와의 뺄셈은 Sterbenz 보조정리로 정확하며, 정수와의 거리 함수는 1-Lipschitz다. 오차가 $2^{55-p_0}$ 미만이므로 임계값을 $2^{-180}+2^{64-p_0}$로 넓혀 경계의 참 후보를 버리지 않는다. binade 밖의 가장 가까운 중점은 binade 안의 값에서 간격의 $1/4$ 이상 떨어져 있으므로 참 후보가 격자 표현에서 빠지지 않는다. 후보 목록은 $H_{180}$을 \emph{포함}하면 된다. 오프라인 정밀도는 기본 작업 384비트, 계수 구간 내부 448비트, 계수 오차 누적 4096비트(위 방향)이며 계수 변환은 정확한 유리수로 한다.
+
+\subsection{어댑터 검증}
+
+점 포함 구간은 독립 2048비트 중심형 $\erf$ 공식과 비교했다($F$, $Q$ 각각 15개 점과 675개 Taylor 포함 관계). 검색 결과는 작은 정밀도 격자 2,048개($m=6$), 알려진 중앙 난점 \hex{0x1.910f7e7f3b0c7p-51} 주변 1,024개($m=56$), 최소 정규 출력 주변 256개($m=6$)의 직접 전수 검사와 대조했다. 두 함수, 세 집합, 차수 1ㆍ2ㆍ3과 D3A2 경로의 24개 비교에서 후보 집합이 모두 일치했다(\repo{results/2026-11-02/bacsel-validation/adapter-checks.json}) \lvl{측정}. 이후 모든 인증용 빌드는 정상ㆍ변조 행 검사 2개와 전수 비교 12개의 14개 검사를 통과해야 했다. 이는 작은 집합에서의 일치이고 전 입력의 증명이 아니다.
+
+\section{검색의 정확성 조건}\label{sec:total:sound}
+
+\begin{theorem}[완료한 검색 셀의 포함 관계]\label{thm:total:inclusion}
+(C2)와 (C3) 아래에서, 독립 감사가 완료로 받아들인 검색 셀의 정수 입력 구간에 속하는 모든 $x\in H_{180}$은 그 셀의 후보 출력에 포함된다. \lvl{증명}\,\lvl{가정}
+\end{theorem}
+\begin{proof}[증명의 구조]
+\S\ref{sec:total:slz}의 네 조건이 각 단계에서 참 후보를 보존한다. (1) \emph{근사 오차의 포함}: 출력 격자는 참 함수값의 것이고 방향 반올림 상한이 $\|f-\tfrac12-\widetilde P\|_\infty\le\epsilon$을 보장하므로 참 후보는 $q(v)+Dw=Ck$를 만족한다. (2) \emph{전체 행 검증과 norm 기준}: 사용하는 행은 모든 열에서 정수 선형결합임이 확인되고 norm이 $C^\alpha$보다 작으므로 정리~\ref{thm:total:short}로 참 후보에서 0이다. (3) \emph{근 추적}: 가역 Jacobian 아래 Hensel lift는 모든 정수 공통근의 잔여류를 보존하며, 조건이 깨지면 실패로 처리한다. (4) \emph{최종 점 판정}: 임계값의 여유 $2^{64-p_0}$가 점 평가 오차 $2^{55-p_0}$보다 크다. 0차 경로와 마지막 단일 점 경로도 같은 여유의 직접 판정이다. 셀 축소와 차수 하향은 아직 처리하지 않은 입력부터 이어가고, 셀은 입력 루프가 정상 종료해야만 완료가 된다(\S\ref{sec:total:refine}). 감사는 종료 코드 0, \cmd{Done} 표식, 입력 경계, 명령 인자, 소스ㆍ바이너리ㆍ출력 해시를 확인하며 실패ㆍ시간 초과ㆍ단순 제외는 완료로 세지 않는다. 상세는 \repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf}와 \repo{docs/NORMAL_IMPLEMENTATION_PROOF_KO.pdf}에 있다.
+\end{proof}
+
+\scope{정리~\ref{thm:total:inclusion}은 수학적 알고리즘과 \emph{검토한} 소스 대응에 관한 증명이다. GMPㆍMPFRㆍFLINT 바이너리, 컴파일러, BaCSeL의 C++ 제어 흐름과 메모리 의미론은 기계 검증하지 않았다. Lean은 정리~\ref{thm:total:short}의 대수적 핵심과 아래의 보조정리만 검사한다.}
+
+\section{검색의 개선}\label{sec:total:refine}
+
+정확성 조건을 바꾸지 않는 범위에서 검색을 여러 번 개선했다. 각 개선은 새 해시의 별도 빌드로 만들었고 이전 빌드의 완료 셀은 그대로 보존했다. 아래 시간은 다른 검색이 돌아가는 한 PC에서의 순서 교대 측정 \lvl{측정}이며 성능 보장이 아니고, 측정에 쓴 입력은 인증 범위에 넣지 않았다.
+
+\paragraph{열 선택과 투영.} 정리~\ref{thm:total:short}는 행이 정수 선형결합이기만 하면 성립하므로 LLL을 모든 열에 돌릴 필요가 없다. 투영 빌드는 최대 계수 비트 길이가 큰 순서로 $\min(\text{열 수},\max(r,kr))$개 열($r$은 행 수)만 골라 변환 $U$를 구하고, 반환 행은 원래 \emph{모든 열}로 $UB$를 다시 계산하며 norm과 행별 등식 검사도 전체 행에 적용한다. 투영은 속도와 성공률에만 영향을 준다. 2026-11-03부터 $k=2$(30열) 빌드를 주 검색에 썼고, 감소에서 제외한 열의 변조도 전체 행 검사에서 거부됨을 확인했다. 2026-11-10의 $k=1$(15열) 빌드는 기존 대비 세 시험점에서 중앙값 시간이 9.5\%, 7.6\% 줄고 한 곳에서 0.8\% 늘었다($2^{35}$개 입력, 27회).
+
+\paragraph{지연 행 복원.} $UB$ 전체를 미리 만들지 않고 norm 검사가 읽는 행만 FLINT의 한 행 window 정확 곱으로 복원한다. 근거는 두 가지다 \lvl{증명}\,\lvl{Lean}. 첫째, $E_{ij}=\sum_kU_{ik}B_{kj}$이면 $\sum_jE_{ij}w_j(v,w)=\sum_kU_{ik}\mathcal P_k(v,w)$이므로(투영 밖 열 포함) 정리~\ref{thm:total:short}가 그대로 적용된다. 둘째, 한 축소 단계에서 $B,U$를 고정하고 준비된 행 집합 $S$에 대해 $\forall i\in S,\ K_i=E_i$를 캐시 불변식으로 유지하며, 새 단계에서는 $S$를 비운다. 캐시는 스레드별로 분리하고 \cmd{VerifyLLLRow}는 준비되지 않은 행, 잘못된 인덱스, 차원 불일치, 변조를 거부한다. \repo{formal/LazyRows.lean}이 캐시 읽기의 건전성, 불변식 보존, 정수ㆍ실수 평가, 나눗셈, 소거 결론의 보조정리 7개를 검사한다. 기존 14개와 캐시ㆍ스레드ㆍ마지막 입력의 21개 추가 검사를 통과했다. eager 복원 대비 중앙값 시간은 입력 크기 약 18.39, 24, 31.25에서 각각 7.7\%(3.656$\to$3.375초), 7.6\%(5.781$\to$5.343초), 4.9\%(7.719$\to$7.344초) 줄었다($2^{35}$개 입력, 2 스레드, 각 3회).
+
+\paragraph{마지막 입력의 경계 버그.} $n=nn=12$, $m=6$, $e=0$, $[2048,4096)$, $d=9$, $\alpha=4$, $t=3$, 네 스레드의 생존함수 검색이 마지막 잔여 구간 $[3426,3427)$을 점별로 검사하고도 음수 상태를 반환했다. 기존 eager 빌드에서도 재현되었다. 지역 변수 \cmd{success}가 가장 최근의 다항식 시도만 기록하므로, 마지막 입력이 직접 점 검사로 처리되면 전체 구간을 처리했어도 실패로 끝났던 것이다.
+
+\begin{theorem}[정상 루프 종료는 처리 완료를 뜻한다]\label{thm:total:loop}
+커서 $s$와 범위 $[a,b)\cap\Z$에서, 성공한 다항식 단계는 $[s,s')$를 모두 처리한 뒤 $s\gets s'\le b$, 직접 단계는 점 $s<b$를 처리한 뒤 $s\gets s+1$로 두고, 실패한 기본 연산은 처리 단계로 통과하지 않는다고 하자. 그러면 \cmd{while (s < b)}의 정상 종료는 마지막 시도 상태와 무관하게 범위 전체의 처리를 뜻한다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+불변식 ``$a\le s\le b$이고 $[a,s)$의 모든 정수가 처리됨''은 $s=a$에서 성립하고 두 단계가 보존한다. 정상 종료에서 $s\ge b$이므로 $s=b$이다.
+\end{proof}
+수정은 정상 종료 직후 \cmd{t1_done=t1}과 양수 완료 상태를 기록하는 것이며, 조기 종료 경로는 이 대입을 건너뛰어 미완료로 남는다. 수정한 빌드는 위 2,048개 입력의 직접 검사 후보 58개를 모두 복원했다. 버그는 완료를 실패로 보고하는 방향이었으므로 이전 완료 증거를 무효화하지 않는다.
+
+\subsection{Chebyshev economization}
+
+남은 큰 입력 영역에서는 셀과 격자 축소의 수가 비용을 지배했다. 최종 차수 9를 유지하면서 오차 상한을 줄이기 위해 고전적인 Taylor 급수 economization을 적용했다. 셀에서 $P_{11}(v)=\sum_{j=0}^{11}a_jv^j$와 $\|f-P_{11}\|_\infty\le R_{12}+E_{\mathrm{coef}}$를 계산하고 정확한 유리수 다항식
+\[
+ P_9=P_{11}-\frac{a_{10}}{512}T_{10}-\frac{a_{11}}{1024}T_{11}
+\]
+을 만든다. $T_{10}$, $T_{11}$의 최고차 계수는 512, 1024이고 홀짝성이 차수와 같으므로 10ㆍ11차 항이 정확히 사라지며 낮은 계수도 함께 바뀐다(예: $b_0=a_0+a_{10}/512$, $b_9=a_9+11a_{11}/4$). $|v|\le1$에서 $|T_n(v)|\le1$이므로~\cite{dlmf}, 재저장한 $\widehat P_9$와 $E_{\mathrm{conv}}=\sum_{j\le9}|b_j-\widehat b_j|$에 대해
+\[
+ \boxed{\|f-\widehat P_9\|_\infty\le R_{12}+E_{\mathrm{coef}}+\frac{|a_{10}|}{512}+\frac{|a_{11}|}{1024}+E_{\mathrm{conv}}}
+\]
+이다 \lvl{증명}. 단순 절단이면 두 항의 상계는 $|a_{10}|+|a_{11}|$이다.
+
+\paragraph{시험(2026-11-10).} $T=2^{25}$인 다섯 셀($x_c=22,28,31.5,32.5,33.5$)에서 기존 9차 Taylor 상한과 economized 상한의 비는 약 512.0013--512.0039였고, 반지름을 $7T/4$로 키워도 새 상한은 기존 상한의 0.53배 미만이었다 \lvl{측정}. 이는 인증된 \emph{상한}의 비교이며 검색이 512배 빨라진다는 뜻이 아니다.
+
+\paragraph{실제 검색 연결(2026-11-11).} \cmd{approximation_degree(9)=11}을 추가해 \cmd{bnddiff}의 반지름 거듭제곱, factorial, 미분 상한이 모두 12차 나머지를 쓰게 했고, 계수 콜백은 12개 계수를 GMP 유리수로 변환해 10개만 반환하며 제거 항 상계와 $E_{\mathrm{conv}}$를 계수 오차 필드에 더한다. 9차가 아닌 요청과 차수 하향 경로는 원래 차수를 쓴다. 그러면 호출부의 $\epsilon$이 위 상한 전체와 중점 이동 여유를 감싸므로 정리~\ref{thm:total:inclusion}의 전제가 그대로 공급된다 \lvl{증명}. 같은 빌드는 Hermite 점화식과 $h^j/j!$의 prefix를 재사용하며, 같은 방향 반올림 연산을 같은 순서로 적용하므로 귀납법으로 재계산 결과와 같다. 검증은 기존 14개와 추가 21개 검사, $Q$의 9개 중심ㆍ세 셀 모양ㆍ17개 점의 459개 잔차 포함 검사(독립 1024비트 구간), 324개 사례 2,538개 계수의 원본 대조(값, 부호 있는 영, 오차 예산 일치)다 \lvl{측정}. \repo{formal/Economization.lean}은 $|T_n|\le1$, 항 제거의 점별 오차, 계수 변환 오차 합의 3개 정리를 검사한다. 한 스레드, 각 5회의 중앙값은 다음과 같다(시작 $u$는 $Q(u)$의 입력 크기, 즉 음수 입력).
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+시작 $u$ & 입력 수 & 기존(초) & 새 빌드(초) & 시간 감소 & LLL 호출 수\\\midrule
+23.5 & $2^{33}$ & 3.359 & 2.265 & 32.6\% & 167 $\to$ 133\\
+31.25 & $2^{33}$ & 4.234 & 3.516 & 17.0\% & 186 $\to$ 167\\
+32.5 & $2^{32}$ & 3.172 & 2.609 & 17.7\% & 187 $\to$ 169\\\bottomrule
+\end{tabular}
+\end{center}
+상한의 약 512배 감소와 시간의 17.0--32.6\% 감소는 다른 수치다. 셀 크기는 전체 행 norm 조건과 계수 생성 비용에도 묶여 있다. 거리 기준을 $m=96$으로 넓히는 변형, 초기 고차 15ㆍ31ㆍ63ㆍ95, 더 넓은 $H_{60}$의 큰 조각은 시간 예산 안에 끝나지 않아 채택하지 않았다. 음수 입력 크기 38.25 부근의 subnormal 출력 구간에서는 초기 $t=21$이면 최고차 정수 계수가 0이 되어 점별 검사로 내려갔으므로 $t=29$로 시작했다.
+
+\section{캠페인 관리, 독립 감사, 완료}\label{sec:total:campaign}
+
+\subsection{조각 검색과 완료 인정 조건}
+
+검색은 각 영역을 정수 입력의 반열린 조각으로 나누어 SQLite 트랜잭션으로 기록한다. 시간 초과한 조각은 완료로 세지 않고 이분하며, 재개 시 완료한 조각을 건너뛴다. 살아 있는 자식 프로세스가 있으면 같은 조각을 덮어쓰는 재시작을 거부하고, 프로그램 오류나 완료 표식 누락은 실패로 전파한다. 진행 집계 파일은 인증서가 아니며, 각 배치 끝에서 구간 트리와 모든 완료 로그를 다시 읽는 \emph{독립 감사} \repo{scripts/audit_normal_combined.py}가 덮은 범위를 정한다. 검색 조각과 꼬리 인증서는 비트 구간의 합집합으로 중복을 제거한다.
+
+인증용 감사(\cmd{--certifying})는 다음을 모두 만족하는 조각만 받아들인다. 허용 목록의 빌드 manifest와 소스ㆍ실행 파일 해시의 일치, 32비트 \cmd{long} 대신 64비트 카운터(\cmd{long long}, \cmd{-fwrapv})를 쓴 빌드, 조각 크기 $2^{48}$개 이하, $(d,\alpha)\in\{(1,1),(2,2),(3,2),(9,4)\}$, 초기 $t\le48$, 작업 정밀도 384비트, $m=180$, 그리고 economized 빌드라면 그 수치 검사ㆍLean 검사ㆍ오차 모델 PDF의 해시. 2026-11-02의 첫 기본 검색(빌드 \cmd{597d149e0a9c}, $m=60$, 256비트, 90개 영역, 후보 0개)은 $H_{180}\subseteq H_{60}$이라 근거가 될 수 있었으나 카운터 폭을 명시하지 않은 빌드여서 인증용 합집합에서 \emph{제외}했다.
+
+\subsection{세 실행과 복구}
+
+2026-11-03부터 실행 관리기 \repo{scripts/run_normal_full_campaign.py}가 시간 제한 없이 남은 조각을 처리했다. 주 실행은 작은 지수부터, 꼬리 실행은 큰 입력부터, 2026-11-09에 추가한 가운데 실행은 $e=5$를 우선했고 11-10부터는 binade의 정수 중점에서 위쪽을 먼저, 이어서 아래쪽을 역순으로 진행했다(네이티브 스레드 4ㆍ4ㆍ2). 각 실행은 별도의 잠금과 체크포인트를 쓰고 최종 생성은 주 실행만 맡는다. 다음 사건은 기록을 보존한 채 처리했다. 11-09에는 완료 로그 40,698개를 다시 해시 검사해 손상이 없음을 확인했고, Windows 초기화 실패(\cmd{0xC0000142}) 2건은 종료 코드와 빈 로그ㆍ실행 파일 해시가 일치할 때만 재시도로 돌렸다. 11-11 14시경 과거 완료 로그를 열다 \cmd{OSError} errno 22로 관리기가 멈췄고(원인 미확인), 11-15에 일시적 읽기 오류는 전체 감사를 다시 요구하고 해시 불일치는 즉시 실패시키는 재시도 규칙을 13개 검사로 확인한 뒤 재시작했다. 11-16 04시경 세 관리기가 같은 종료 코드 \cmd{0x40010004}로 멈췄다(원인 미확인). 11-21에 완료 조각 33,012개를 보존하고 죽은 미완료 시도 3개만 되돌린 뒤, 남은 \cmd{negative-e+5}의 입력을 세 실행에 2:1:2 비율의 서로소 구간으로 나누었다. 분할은 3,840개 실행 마스크 검사 등으로 확인했고 수치 알고리즘과 완료 인정 규칙은 바꾸지 않았다.
+
+\subsection{범위의 변화와 최종 구성}
+
+\begin{table}[h]\centering\small
+\caption{인증 범위의 변화(비율은 활성 입력 수 기준)}\label{tab:total:timeline}
+\begin{tabularx}{\linewidth}{lrrY}\toprule
+날짜 & 완료 영역 & 덮은 비율 & 남은 영역, 비고\\\midrule
+11-02 & 89 & --- & 기본 검색($m=60$) 88개 영역(후보 0개)과 꼬리 인증서를 합친 당시 README 기록\\
+11-03 & 113 & 96.33\% & 인증용 합집합. 남은 7개: 양수 $e=2,3$, 음수 $e=2..6$\\
+11-09 & 117 & 98.34\% & 음수 $e=4,5,6$의 일부\\
+11-10 & 117 & 99.04\% & 열 투영($k=1$)과 지연 복원 빌드 투입\\
+11-11 & 118 & 99.6627\% & 음수 $e=5,6$의 일부, economized 빌드로 전환\\
+11-16 & 119 & 99.8706\% & 음수 $e=5$($u\in[16,32)$)의 일부\\
+11-21 & 119 & 99.8738\% & 남은 구간을 세 실행에 분할\\
+11-22 & 120 & 100\% & $H_{180}$ 후보 0개, 최종 생성 통과\\\bottomrule
+\end{tabularx}
+\end{table}
+
+최종 감사 스냅샷(\repo{results/2026-11-03/complete-normal-coverage-3d1ede301ef5cc39.json})에서는 다섯 종류의 인증용 빌드(투영 없는 안전 빌드, $k=1$, $k=2$, 지연 복원, economized)를 쓴 12개 조각 디렉터리의 완료 조각 176,432개를 받아들였다. 검색으로 덮은 입력 531,741,415,378,518,014개에 꼬리 인증서의 1,372,190,511,464,448개를 더하면 필요한 533,113,605,889,982,462개와 정확히 같고, 후보 목록은 비어 있다. 결과 파일이 \repo{results/2026-11-03/} 아래에 있는 것은 실행 관리기의 기록 날짜가 2026-11-03으로 고정되어 있기 때문이며, 파일의 기록 시각은 2026-11-22이다.
+
+\subsection{최종 생성}
+
+최종 생성기 \repo{scripts/finalize_normal_totality.py}는 다음을 모두 통과해야만 전 입력용 헤더와 완료 문서를 만든다. (1) 자기 전용 인증용 감사를 실행하고 120/120이 아니면 종료 코드 2로 거부한다. (2) Lean 감사(정리 65개 이상, 커널ㆍ공리 검사), 꼬리 통합 검사, 각 빌드의 14개 검색 검사, 조각 검사, economization 증거를 확인하고 관련 소스를 해시로 고정한다. (3) 모든 후보를 개별 포함 구간과 정확한 반올림 셀로 인증한다. 이번에는 후보가 0개였다. (4) 헤더 \repo{src/normal_total_certificate.hpp}를 생성하고, $+0\mapsto1/2$, $+\infty\mapsto1$, $-\infty\mapsto0$ 등을 확인하는 시험 프로그램을 컴파일ㆍ실행한다. (5) 이론 문서를 동결하고 생성 도중 소스가 바뀌지 않았는지 다시 확인한 뒤 완료 문서를 낸다. 생성된 \cmd{normal_cdf_rn}은 꼬리 표를 조회하고, 비어 있는 어려운 점 표를 이분 탐색한 뒤, CORE-MATH 경로를 끄고 시작ㆍ최대 정밀도를 모두 256으로 고정한 \cmd{normal_round_checked}를 호출한다. 이 호출은 보조정리~\ref{lem:total:shortcut}의 단축을 먼저 적용한다. coverage(\cmd{3d1ede30...}), 점 인증서(\cmd{d6215e80...}), 헤더(\cmd{9f412712...}), 동결한 이론 PDF(\cmd{61f5dad2...})의 전체 해시는 상태 기록에 있다.
+
+\section{닫는 정리}\label{sec:total:closing}
+
+\begin{theorem}[표준정규 CDF의 전 입력 정확한 반올림]\label{thm:total:closing}
+계약 (C1)--(C4)가 성립하면 NaN이 아닌 모든 binary64 입력 $x$에 대해, 생성된 \cmd{normal_cdf_rn}은 유한한 연산 후 $\RN(\Phi(x))$를 반환한다. 반환값은 입력에 대해 단조 비감소한다. \lvl{증명}\,\lvl{가정}
+\end{theorem}
+\begin{proof}
+$x\in D$이면 꼬리 표가 반환하며 \S\ref{sec:total:tail}로 정확하다. 여기에 $\pm\infty$와 단축 $x\le-40$, $x\ge9$가 포함된다. 어려운 점 표는 비어 있다. 나머지에서 $|x|\le2^{-55}$(두 부호의 0 포함)이면 보조정리~\ref{lem:total:shortcut}로 $1/2$이 정확하다. 남은 입력은 $x\in A\setminus D$이다. 감사가 120개 영역 전체를 완료 셀과 꼬리 인증서로 덮었고 후보 출력이 없으므로 정리~\ref{thm:total:inclusion}에 의해 $H_{180}\setminus D=\varnothing$이고 $x\notin H_{180}$이다. 따름정리~\ref{cor:total:fixed}로 256비트 구간 한 번의 두 끝점이 같은 값 $\RN(F(x))$로 반올림되므로 정밀도 예산 예외는 일어나지 않는다. 표 조회는 유한하고 MPFR 호출은 정해진 정밀도로 정해진 횟수만 일어난다. $F$와 $\RN$이 단조 비감소하므로 반환값도 그렇다(\ref{ch:bg}장).
+\end{proof}
+
+\scope{NaN이 아닌 모든 binary64 입력에서 $\RN(\Phi(x))$를 유한 시간 안에 반환하고 단조 비감소한다. 근거는 종이 증명(구간 폭, 단축, 상수 구간, 환원, 검색 셀의 포함 관계)과 Lean으로 검사한 대수적 보조정리이며, (C1) IEEE 실행 환경, (C2) MPFRㆍGMPㆍFLINT의 방향 반올림ㆍ정확한 정수 연산 계약과 지수 범위, (C3) 해시로 고정한 검색 소스와 SLZ/Hensel 모델의 대응을 가정한다. ``$H_{180}\setminus D=\varnothing$''은 해석적 정리가 아니라 이 계약 아래의 계산 결과다. 일반 평균ㆍ표준편차의 정규분포는 입력 변환 오차 때문에 포함되지 않는다.}
+
+\paragraph{런타임 평가기의 교체.} 정리~\ref{thm:total:closing}에서 256비트 MPFR이 하는 일은 하나뿐이다. 따름정리~\ref{cor:total:fixed}가 보장하는 폭 $2^{-188}g(F(x))$ 미만의 포함 구간을 만드는 것이다. \ref{ch:cr64}장의 \cmd{normal_cdf_cr64}는 같은 꼬리 표와 단축을 쓰고, 나머지 입력에서 binary64 워드의 볼 연산으로 폭 $2^{-180}g(F(x))$ 이하의 포함 구간을 만든다. 판정은 반올림 중점과의 정확한 비교이다. 반환값의 정확성은 인증서와 MPFR 없이 성립하고, $H_{180}\setminus D=\varnothing$은 마지막 단계가 중점을 만나지 않는다는 종료 논증에만 들어간다(정리~\ref{thm:cr64:term}). 차이는 폭이다. 256비트 폭은 정리~\ref{thm:total:width}로 증명되어 있지만, 6워드 단계의 폭은 실행 중에 검사한다. 그 검사가 실패하면 값을 내지 않고 예외를 던진다.
+
+\section{검증되지 않은 것}\label{sec:total:limits}
+
+\begin{itemize}
+ \item \textbf{C++와 라이브러리.} 수정한 BaCSeL 검색 소스, 런타임 평가기, 생성 스크립트, 컴파일러와 기계어는 형식 검증하지 않았다(상태 기록의 \cmd{cpp_end_to_end_formally_verified}는 \cmd{false}). MPFR의 $\erfc$, GMPㆍFLINT는 계약으로 가정하며, 512ㆍ1024ㆍ2048비트 독립 비교도 같은 라이브러리를 쓴다.
+ \item \textbf{Lean의 범위.} Lean은 정수 행 평가, norm 상계, 나눗셈, 유계 합동 좌표의 유일성, 구간 분할, 단조 반올림, 캐시 불변식, Chebyshev 상한 같은 보조정리만 검사한다(\ref{ch:formal}장). 구간 폭 정리의 해석학, 정규 CDF의 Taylor 나머지, C++와 Lean 모델의 대응은 Lean 정리가 아니다. 반면 \ref{ch:cr64}장의 binary64 평가기에 대해서는 볼 연산, 급수ㆍ연분수ㆍ지수의 포함 구간, 판정과 종료 논증을 Lean으로 형식화했다(\repo{formal/CdfProof/Cr64.lean}).
+ \item \textbf{해시의 의미.} 해시는 대상을 특정하고 변경을 감지할 뿐이다. 최종 생성기가 고정한 목록에는 지연 복원 빌드의 C++ 소스와 검사 스크립트가 있으나 \repo{formal/LazyRows.lean}과 \repo{docs/NORMAL_SEARCH_REFINEMENTS.pdf}는 없다. 이 둘은 2026-11-10의 별도 기록(\repo{results/2026-11-10/lazy-row-lean.json})이 뒷받침한다.
+ \item \textbf{꼬리 끝점.} 최종 감사는 꼬리 인증서와 표의 해시를 2026-11-02 검증 기록과 대조했고, 512비트 끝점 재계산은 그때 수행한 것이다(최종 스냅샷의 \cmd{endpoint_replay_performed}는 \cmd{false}).
+\end{itemize}

@@ -1,0 +1,76 @@
+% Shared by docs/NORMAL_CR64_TERMINATION_KO.tex and docs/NORMAL_CR64_PROOF_KO.tex.
+% The including document defines \UpSoundRef, \WidthDecidesRef, \ShortcutRef,
+% \MainProofTitle, \MillsRef, \TailTableRef, \SoundnessRef, \EnclosureSentence
+% and \EarlyPhaseSentence.
+%======================================================================
+\chapter{기호와 rounding model}\label{ch:model}
+
+\section{상수}
+
+\begin{definition}[상수]\label{def:constants}
+\[
+\begin{gathered}
+ u=2^{-53},\quad \nu=2^{-52},\quad \omega=1+2^{-46},\quad \lambda=2^{-40},\quad \lambda_1=2^{-40.5},\\
+ \theta_0=2^{-312}(1+2^{-40}),\qquad \eta=2^{-950},\\
+ \theta_a=2^{-312}(1+2^{-39})(1+\lambda),\qquad \eta_a=2^{-890},\qquad \theta=\theta_a+2^{-370},\\
+ \theta_D=(3u)^6(1+3\nu)^6(1+\lambda)+2^{-370}.
+\end{gathered}
+\]
+수치로는 $\theta\approx2^{-312.0}$, $\theta_D\approx2^{-308.49}$이다. $\theta_0$, $\eta$, $\lambda_1$은 증명에서 직접 얻는 값이고, $\theta_a\ge\theta_0$, $\eta_a\ge\eta$, $\lambda\ge\lambda_1$은 계산에 쓰는 조금 큰 값이다.
+\end{definition}
+
+\section{위·아래 rounding}
+
+코드는 radius 같은 nonnegative 양을 \fastid{up(v) = v + v*0x1p-48 + 0x1p-1070}으로 올리고 \fastid{down(v) = max(v - v*0x1p-48 - 0x1p-1070, 0)}으로 내린다(왼쪽부터 binary64로 계산).
+
+\begin{lemma}[up과 down]\label{lem:updown}
+$v\ge0$을 binary64 수, $w\ge0$을 실수라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $v=\fl(w)$(한 번의 rounding)이거나 $v\ge w$이면 $\up(v)\ge w$이다.
+ \item $\up(v)\le(1+2^{-47})v+2^{-1069}$이다. 따라서 $v=\fl(w)$이면 $\up(v)\le\omega w+2^{-1068}$이다.
+ \item $v=\fl(w)$이거나 $v\le w$이면 $\down(v)\le w$이고, $\down(v)\ge(1-2^{-47})v-2^{-1069}$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a)는 \UpSoundRef{}와 Lean \fastid{up_sound_binary64}이다. (b) Standard model로 $\fl(v2^{-48})\le v2^{-48}(1+u)+2^{-1075}$, 그다음 덧셈 두 번이 각각 $(1+u)$를 곱한다. $(1+2^{-48}(1+u))(1+u)^2\le1+2^{-47}$이고 absolute 항은 $2^{-1070}(1+u)+2^{-1075}(1+u)^2\le2^{-1069}$이다. $v\le w(1+u)+2^{-1075}$를 넣으면 $(1+2^{-47})(1+u)\le\omega$이다. (c) $p=\fl(v2^{-48})$, $s=\fl(v-p)$, $d=\fl(s-2^{-1070})$이라 하면 $\down(v)=\max(d,0)$이다. $d\le0$이면 $\down(v)=0\le w$이다. $d>0$이면 $s>2^{-1070}$이고 $v-p\ge0$이므로 $s\le(1+u)(v-p)$, $d\le(1+u)(s-2^{-1070})$이다. 여기에 $p\ge v2^{-48}(1-u)-2^{-1075}$와 $v\le w(1+u)+2^{-1075}$를 넣으면 $\down(v)=d\le w(1+u)^3(1-2^{-48}+2^{-101})+3\cdot2^{-1075}-2^{-1070}(1-u)^2\le w$이다. 아래쪽은 $d>0$이면 $\fl(v2^{-48})\le v2^{-48}(1+u)+2^{-1075}$와 두 번의 rounding $(1-u)$에서 나오고, $d\le0$이면 $s\le2^{-1070}$에서 $v<2^{-1069}$이므로 $(1-2^{-47})v-2^{-1069}<0=\down(v)$이다.
+\end{proof}
+
+\begin{lemma}[up chain]\label{lem:chain}
+$s_0=0$, $s_k=\up(\fl(s_{k-1}+x_k))$($x_k\ge0$ binary64, $k\le n$)이면
+\[
+ \sum_{k\le n}x_k\ \le\ s_n\ \le\ \omega^n\sum_{k\le n}x_k+n\,\omega^n2^{-1068}.
+\]
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:updown}(a), (b)를 $n$번 쓴다.
+\end{proof}
+
+\section{Ball과 relative radius}
+
+\begin{definition}[ball]\label{def:ball}
+\fastid{Ball<6>}은 component $c_0,\dots,c_5$와 radius $r\ge0$으로 이루어지고, center $M=\sum c_i$(정확한 합)와 값의 집합 $\langle M,r\rangle=\{v:\abs{v-M}\le r\}$을 나타낸다. $M\ne0$이면 relative radius는 $\rho=r/\abs M$이다. 0이 아닌 component가 앞에 모여 있고 절댓값이 감소하며 $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$이면 center가 \emph{well formed}라 한다.
+\end{definition}
+
+이 문서에 나오는 모든 ball의 center는 well formed이다. Accumulation의 출력은 ulp-nonoverlapping 목록의 앞부분이고(Lemma~\ref{lem:renorm}), \fastid{ball(v)}는 component가 하나이며, \fastid{half_square}와 series의 $a^2$는 TwoProd의 출력($\abs e\le\ulp(s)/2$)이다. \fastid{scale2}는 각 component를 $2^k$배 하므로 비율을 유지하고, subnormal로 떨어진 component만 $2^{-1075}$ 이하로 달라진다.
+
+\begin{lemma}[well formed center]\label{lem:wellformed}
+Well formed center에서
+\[
+\begin{gathered}
+ \sum_{i\ge1}\abs{c_i}\le\nu(1+2\nu)\abs{c_0}+2^{-1069},\qquad \sum_i\abs{c_i}\le(1+2^{-50})\abs M+2^{-1067},\\
+ \abs{c_0-M}\le2^{-52}(1+2^{-50})\abs M+2^{-1068}.
+\end{gathered}
+\]
+또 \fastid{abs_upper}와 \fastid{abs_lower}는
+\[
+ \abs M+r\le\mathrm{abs\_upper}\le(1+2^{-42})\bigl((1+2^{-50})\abs M+r\bigr)+2^{-1060},
+\]
+\[
+ (1-2^{-45})\abs M-(1+2^{-42})r-2^{-1060}\ \le\ \mathrm{abs\_lower}\ \le\ \abs M-r
+\]
+을 만족한다(아래쪽은 오른쪽 식이 양수일 때).
+\end{lemma}
+\begin{proof}
+$\abs{c_{i+1}}\le\max(\nu\abs{c_i},2^{-1074})+2^{-1074}$를 다섯 번 쓰면 첫 식이다. 나머지 둘은 $\abs M\ge\abs{c_0}-\sum_{i\ge1}\abs{c_i}$에서 나온다. \fastid{abs_upper}는 up chain 7번(Lemma~\ref{lem:chain}), \fastid{abs_lower}는 $\down(\abs{c_0})$에서 up chain 6번을 빼고 다시 \fastid{down}한 값이므로 Lemma~\ref{lem:updown}(c)와 첫 식을 쓴다. 양쪽의 soundness(위쪽 $\ge\abs v$, 아래쪽 $\le\abs v$)는 같은 lemma의 (a), (c)이다.
+\end{proof}
+

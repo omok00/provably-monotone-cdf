@@ -1,0 +1,183 @@
+\documentclass[11pt,a4paper,openany]{report}
+\def\EnglishTerms{}
+\input{research_report/preamble.tex}
+\newcommand{\fastid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\up}{\operatorname{up}}
+\newcommand{\down}{\operatorname{down}}
+% References used inside the shared chapters (docs/cr64_proof/).
+\newcommand{\UpSoundRef}{study guide의 Lemma(radius의 upward rounding)}
+\newcommand{\WidthDecidesRef}{\repo{docs/NORMAL_CR64.md}의 정리 2}
+\newcommand{\ShortcutRef}{전부터 증명됨}
+\newcommand{\MainProofTitle}{주 정리의 증명}
+\newcommand{\MillsRef}{G5}
+\newcommand{\TailTableRef}{G4}
+\newcommand{\SoundnessRef}{soundness(\repo{docs/NORMAL_CR64.md}의 정리 1)}
+\newcommand{\EnclosureSentence}{\repo{docs/NORMAL_CR64.md}의 보조정리 1, 3절($\Phi$의 포함 구간)과 4절 정리 1의 증명에 따라 마지막 ball $(m,K)$는 $2^K\Phi(x)\in\langle M,r\rangle$을 만족한다.}
+\newcommand{\EarlyPhaseSentence}{2-word와 3-word phase는 유한 번의 연산 뒤 값을 반환하거나 \fastid{std::runtime_error}를 던진다. \repo{src/multiword_ball.hpp}와 \repo{src/normal_cr64.cpp}에서 phase 안의 모든 \fastid{throw}는 \fastid{std::runtime_error}이고 소스에는 \fastid{new}나 container가 없다. \fastid{throw} 식의 exception 객체와 message string, MinGW-w64 GCC에서 emutls로 구현된 \fastid{exact_renorm_count()}의 \fastid{thread_local}, \fastid{constants<N>()}의 static 초기화 guard(winpthreads mutex와 condition variable)가 하는 할당은 (G6)에 따라 성공한다고 가정한다. 실패하면 \fastid{std::bad_alloc}이나 \fastid{__gnu_cxx}의 \fastid{__concurrence_lock_error}, \fastid{__concurrence_wait_error} 같은 exception이 나거나 \fastid{std::terminate}나 \fastid{abort}로 program이 끝날 수 있다. 모든 loop에 명시적 상한(16 passes, $N$자리, Newton 2--3번, iteration $\le8$, series $\le100001$ term, continued fraction $\le200000$ step)이 있거나, 감소하는 양이 있다. \fastid{exact_renorm}의 top limb가 그렇고, Taylor loop의 \fastid{next}는 $\mathrm{ub}\le0.25$에서 매 step 절반 이하로 줄어 $2^{-1066}$ 근처의 바닥이 목표값보다 작다. 첫 호출의 \fastid{constants<N>()}에서 arctan series의 \fastid{term}은 매 step 약 $1/m^2$배로 줄어 $m=3,5,239$에서 각각 106, 73, 22 step 안에 멈춘다. 모든 값이 유한하다는 것(overflow가 없다는 것)은 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 range lemma가 보인다.}
+
+\title{\textbf{\texttt{normal\_cdf\_cr64}의 termination proof}\\[4pt]
+\Large 6-word phase는 모든 입력을 decide한다}
+\author{이유담}
+\date{2026년 12월 5일}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\fastid{normal_cdf_cr64}는 binary64 연산만으로 standard normal CDF $\Phi$의 correctly rounded 값 $\RN(\Phi(x))$를 계산한다. 반환값이 맞다는 soundness는 전부터 증명되어 있었다. 남은 문제는 마지막 6-word phase가 \emph{항상} decide한다는 termination이었다. 지금까지는 그 phase의 enclosure가 충분히 좁다는 width condition을 실행 중에 검사했을 뿐이다.
+
+이 문서는 그 width condition을 사전에(a priori) 증명한다. 꼬리 표 밖의 모든 active input $x$에서 6-word phase가 만드는 ball의 relative radius가 $2^{-271.58}$ 이하임을 보인다. Decide에 필요한 값은 $2^{-235}$이므로 여유는 36.58비트이다. 기존의 $2^{-180}$ certificate와 합치면 6-word phase는 모든 입력을 decide하고, 따라서 \fastid{normal_cdf_cr64}는 NaN이 아닌 모든 binary64 입력에서 예외 없이 $\RN(\Phi(x))$를 반환한다(Theorem~\ref{thm:main}, Corollary~\ref{cor:total}).
+
+증명은 relative radius calculus이다. 한 번의 accumulation이 더하는 오차($\theta\approx2^{-312}$)를 증명하고, 연산별 규칙으로 kernel(exponential, series, continued fraction)을 따라간다. 반복 횟수의 상한과 최종 bound의 값은 정확한 유리수 계산으로 얻었다(\repo{scripts/check_cr64_termination.py}). 예외는 compile한 평가기의 출력을 정확한 유리수로 읽은 상수의 radius이다. Cancellation 계수 $\kappa$에 쓰는 $\Phi(-6)$은 mpmath로 계산하지만, \repo{scripts/check_cr64_range.py}가 convergent와 유리수 bound로 같은 $\kappa$를 다시 얻는다. 증명을 위해 코드에 네 가지를 고쳤다. Renormalization과 \fastid{sign_of_sum}의 exact fallback, 정렬의 total order, \fastid{log2}를 쓰지 않는 stopping rule, 앞 phase의 exception 처리이다. 고친 코드는 499{,}796개 입력의 bit 단위 비교를 모두 통과했다.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\chapter{주 정리와 증명의 구조}\label{ch:statement}
+
+\section{무엇을 증명하는가}
+
+$A=\{x\in\F:-40<x<9,\ \abs x>2^{-55}\}$를 active domain, $D=\{x\ge7.5\}\cup\{x\le-38.25\}$를 tail table이 처리하는 구간이라 하자. $A\setminus D$의 입력에서 \fastid{normal_cdf_cr64}는 2-word, 3-word, 6-word phase를 차례로 실행한다. 각 phase는 $2^K\Phi(x)$를 담는 ball $\langle M,r\rangle$을 만들고, enclosure $2^{-K}[M-r,M+r]$가 한 rounding cell 안에 있으면 decide한다. 지금까지 알려진 사실은 둘이다(\repo{docs/NORMAL_CR64.md} \S4).
+
+\begin{itemize}
+ \item \textbf{Soundness}(그 문서의 정리 1). 어느 phase든 decide하면 그 값은 $\RN(\Phi(x))$이다. Certificate를 쓰지 않는다.
+ \item \textbf{Width가 작으면 decide}(그 문서의 정리 2). 6-word phase의 ball이 $r\le\max(2^{K-1255},2^{e-234})$를 만족하면 enclosure에 midpoint가 없다. 여기서 $2^{e-1}\le$(enclosure의 절댓값 lower bound)$<2^e$이고, $2^{-180}$ certificate $H_{180}\setminus D=\varnothing$를 쓴다.
+\end{itemize}
+
+빠진 것은 ``6-word phase의 ball이 \emph{모든} $x\in A\setminus D$에서 이 width condition을 만족한다''는 사실이다. 이 문서가 그것을 증명한다. Relative radius $\rho=r/\abs M$이 $2^{-235}$ 이하이면 width condition이 성립한다(\S\ref{sec:proof-main}).
+
+\begin{theorem}[6-word phase의 termination]\label{thm:main}
+\S\ref{sec:assumptions}의 가정 (G1)--(G6) 아래에서, $2^{-55}<\abs x$, $-38.25<x<7.5$인 모든 binary64 $x$에 대해 \fastid{run_phase<6>}는 exception 없이 끝나고 \texttt{true}와 $\RN(\Phi(x))$를 반환한다. 이때 마지막 ball의 relative radius는 $2^{-271.58}$ 이하이다.
+\end{theorem}
+
+\begin{corollary}[totality]\label{cor:total}
+같은 가정 아래에서 \fastid{normal_cdf_cr64(x)}는 NaN이 아닌 모든 binary64 $x$에 대해 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다(environment check가 실패하는 환경은 가정 밖이다).
+\end{corollary}
+
+\section{가정}\label{sec:assumptions}
+
+\begin{description}
+ \item[(G1) IEEE binary64.] $+,-,\times,\div,\sqrt{\ }$는 round-to-nearest-even으로 correctly rounded이고, gradual underflow가 있다. x87 extended precision, FMA contraction, reassociation이 없다(\fastid{-ffp-contract=off -fno-fast-math}). Rounding mode와 FTZ/DAZ는 실행 중에 검사한다.
+ \item[(G2) C library.] \fastid{frexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}는 정확하고, \fastid{ldexp}는 correctly rounded(결과가 표현 가능하면 정확)이며, \fastid{nearbyint}는 현재 rounding mode(가장 가까운 정수, ties-to-even)를 따른다. C Annex F가 요구하는 동작이다.
+ \item[(G3) Error-free transformation.] TwoSum은 overflow가 없으면 정확하다(Knuth). TwoProd는 hardware FMA 판이든 Dekker 판이든 $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$에서 정확하다. 상한이 없으면 Dekker 판은 틀릴 수 있다. 예를 들어 $a=b=2^{512}-2^{485}$이면 $\fl(ab)$는 유한하지만 high part의 곱 $2^{1024}$가 overflow한다. 잘못된 software \fastid{fma}는 시작할 때 test vector로 걸러낸다.
+ \item[(G4) Certificate와 tail table.] $H_{180}\setminus D=\varnothing$이고 tail table의 값이 맞다(\repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}; MPFR의 directed rounding과 search source에 대한 외부 계약을 포함한다).
+ \item[(G5) Analysis.] Series identity $\Phi(a)=\tfrac12+\phi(a)S(a)$, Mills ratio의 Laplace continued fraction과 그 tail이 양수라는 사실, convergent의 determinant identity. 모두 표준적인 사실이고 앞의 둘은 Lean model의 hypothesis이다.
+ \item[(G6) Code와 model의 대응.] 이 문서의 계산은 \repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}의 소스를 한 줄씩 따른 것이다. 컴파일된 binary가 소스의 의미대로 동작한다고 가정한다. 또 실행에 필요한 stack, heap, OS 자원은 부족하지 않다고 가정한다. 자원 부족은 가정 밖이다.
+\end{description}
+
+(G1)에서 다음 \emph{standard model}이 나온다. $a,b\in\F$와 $\circ\in\{+,-,\times,\div\}$에 대해 정확한 결과 $w=a\circ b$가 overflow하지 않으면, 계산값 $\fl(w)=\RN(w)$는
+\[
+ \abs{\fl(w)-w}\le u\abs w+2^{-1075}\qquad(u=2^{-53})
+\]
+을 만족한다. $w$가 normal 범위이면 absolute 항이 필요 없고, $+$와 $-$의 결과가 subnormal 범위이면 $\fl(w)=w$이다. $\sqrt{\ }$도 같다.
+
+이 밖에 쓰는 것은 finite computation뿐이다. \repo{scripts/check_cr64_termination.py}의 계산은 $\kappa$(mpmath)와 상수의 radius(평가기 출력)를 빼고 Python의 정수와 \fastid{Fraction}으로 정확하게 하며, 무엇을 계산하는지는 7장에 정리했다. Corollary~\ref{cor:total}의 증명이 인용하는 range lemma의 수치 부등식은 \repo{scripts/check_cr64_range.py}가 정확한 유리수로 확인한다. 2--6장이 쓰는 $\Phi(-6)$, $\Phi(-7.5)$, $\Phi(-38.25)$의 크기 비교와 $\kappa$, 그리고 \repo{scripts/check_cr64_termination.py}가 본문에서 가져오는 입력 상수($r_{\max}$, $0.69315$, $\mathrm{ub}^+$, $h_{\min}$, $h_{\max}$, $x>0$의 계수 $2^{-29}$ 등)도 같은 script가 convergent의 bracketing과 $e^{-1}$, $\pi$, $\ln2$의 유리수 bound로 확인한다. Lemma~\ref{lem:decide}의 midpoint scaling bound도 같은 script가 확인한다.
+
+\section{증명을 위해 코드에서 고친 것}
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+고친 것 & 이유\\\midrule
+\fastid{renorm}의 exact fallback & 16 passes의 TwoSum sweep이 ulp-nonoverlapping에 도달한다는 것은 증명할 수 없었다. 도달하지 못하면 integer limb로 합을 정확히 구해 다시 쓰는 \fastid{exact_renorm}으로 넘어간다(Lemma~\ref{lem:renorm}).\\
+정렬 비교의 total order & 크기가 같으면 $+$를 $-$ 앞에 둔다. 결과가 정렬 알고리즘과 무관해져 constants의 radius를 한 번 읽어 쓸 수 있다(Lemma~\ref{lem:determinism}).\\
+\fastid{sign_of_sum} & leading component가 나머지를 덮지 못하면 \fastid{exact_renorm}으로 같은 sign의 목록을 만든다. ``모름''이 없어졌다(Lemma~\ref{lem:sign}).\\
+continued fraction의 stopping rule & library \fastid{log2} 대신 \fastid{frexp} exponent와 up/down rounding으로 $\abs{f_i-f_{i-1}}$의 rigorous upper bound를 쓴다(Lemma~\ref{lem:cf-loop}).\\
+앞 phase의 exception & 2-word, 3-word phase의 \fastid{std::runtime_error}는 ``decide하지 못함''으로 처리한다. 증명이 필요한 것은 6-word phase뿐이다.\\\bottomrule
+\end{tabularx}
+\caption{코드 변경. Soundness는 어느 변경과도 무관하다.}
+\end{table}
+
+\section{증명의 구조}
+
+\begin{enumerate}
+ \item \textbf{2장.} 기호와 rounding model. \fastid{up}/\fastid{down}의 bound와 이 문서의 상수 $\lambda,\theta,\theta_D$.
+ \item \textbf{3장.} Renormalization의 postcondition(ulp-nonoverlapping, 길이 40 이하), tail bound, exact sign, determinism.
+ \item \textbf{4장.} 한 번의 accumulation이 더하는 오차와 연산별 규칙. Long division, Newton reciprocal, hull.
+ \item \textbf{5장.} Kernel. Exponential(range reduction, Horner contraction, squaring), series, continued fraction. 각 kernel의 iteration bound와 크기의 lower bound.
+ \item \textbf{6장.} 조립. 네 경우의 최종 bound(Theorem~\ref{thm:final}), decision procedure의 성공(Lemma~\ref{lem:decide}), 주 정리와 corollary의 증명.
+ \item \textbf{7장.} Finite computation과 시험. \textbf{8장.} 가정과 한계.
+\end{enumerate}
+
+\input{cr64_proof/t2_model.tex}
+\input{cr64_proof/t3_renorm.tex}
+\input{cr64_proof/t4_ops.tex}
+\input{cr64_proof/t5_kernels.tex}
+\input{cr64_proof/t6_assembly.tex}
+
+%======================================================================
+\chapter{Finite computation과 시험}\label{ch:computation}
+
+\section{Script가 계산하는 것}
+
+\repo{scripts/check_cr64_termination.py}는 증명의 finite computation을 정확한 유리수(Python \fastid{Fraction}, 정수)로 한다. $\kappa$는 $\Phi(-6)$을 mpmath 300비트로 계산하고 $0.5/\Phi(-6)$을 $10^{-6}$ 단위로 위로 반올림한 뒤 $1+2^{-200}$을 곱한 값이다(Lemma~\ref{lem:series}의 증명). \repo{scripts/check_cr64_range.py}는 $\Phi(-6)$을 convergent의 bracketing과 $e^{-1}$, $\pi$의 유리수 bound로 폭이 relative $2^{-100}$ 이하인 구간에 넣어 같은 $\kappa$를 얻고, $2\kappa\Phi(-6)(1-2^{-260})\ge1$을 확인한다. 따라서 $\kappa$는 mpmath에 기대지 않는다. 예외는 상수의 radius이다. Script는 정상 build와 \fastid{MW_FORCE_EXACT_RENORM} build를 compile하고, 두 평가기가 \fastid{constants} 명령으로 출력한 binary64 값을 정확한 유리수로 읽어 큰 쪽을 쓴다(Lemma~\ref{lem:constants}). 이 값은 Lemma~\ref{lem:determinism}과 그 build에서의 (G1)--(G3), (G6)에 기댄다. 결과는 \repo{results/2026-12-05/cr64-termination.json}에 있고, 소스 파일의 SHA-256도 함께 남긴다.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l Y r}\toprule
+계산 & 쓰이는 곳 & 결과\\\midrule
+Taylor 차수 & Lemma~\ref{lem:taylor} & $M^*=25$\\
+Series term 수 & Lemma~\ref{lem:series-loop} & $n^*=176$\\
+Continued fraction step & Lemma~\ref{lem:cf-loop}(d) & $435/271/108/61$\\
+Constants의 radius & Lemma~\ref{lem:constants} & $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$\\
+$\theta$, $\theta_D$ & Definition~\ref{def:constants} & $\theta\approx2^{-312}$, $\theta_D\le2^{-308.49}$\\
+Exponential & Lemma~\ref{lem:exp} & $\rho_E(27)\le2^{-302.93}$, $\rho_E(1056)\le2^{-301.67}$\\
+Series 합, $\rho_p$ & Lemma~\ref{lem:series} & $\rho_{\mathrm{sum}}\le2^{-300.79}$, $\rho_p\le2^{-300.49}$\\
+Mills ratio & Lemma~\ref{lem:cf} & $\rho_f\le2^{-302.22}$, $\rho_R\le2^{-301.22}$\\
+Cancellation 계수 & Lemma~\ref{lem:series} & $\kappa=506{,}797{,}345.9\approx2^{28.92}$\\
+최종 bound & Theorem~\ref{thm:final} & 최악 $2^{-271.58}$\\\bottomrule
+\end{tabularx}
+\caption{Finite computation의 결과. $\le$로 쓴 $\log_2$ 값은 위로 반올림한 표시값이고, 비교는 유리수로 했다.}
+\end{table}
+
+\section{시험(증명의 일부가 아님)}
+
+\begin{itemize}
+ \item \textbf{Renormalization test.} 무작위 및 적대적 vector 20{,}000개(넓은 exponent 범위, cancellation, subnormal, 같은 값의 반복, 정확히 0이 되는 합)에서 \fastid{renorm}, \fastid{exact_renorm}, \fastid{sign_of_sum}의 출력을 유리수로 확인했다. 실패 0개, fast path가 실패해 fallback을 쓴 경우 160개, 최대 길이 32이다.
+ \item \textbf{Profile.} 6-word phase를 강제한 4{,}000개 입력에서 관측된 최대 series term 수는 169($\le176$), continued fraction step은 433($\le435$)이고 미결정은 0이다.
+ \item \textbf{Bit 단위 비교.} \repo{scripts/check_normal_cr64.py}로 499{,}796개 입력에서 MPFR 256비트 기준과 비교했다. 불일치 0, 오류 0, 6-word 강제 시 미결정 0이다. 정상 build에서 exact fallback은 한 번도 쓰이지 않았다. 관측된 최대 relative radius는 $2^{-286.86}$이고, exact renormalization을 강제한 build에서는 $2^{-281.86}$이다. 둘 다 Theorem~\ref{thm:final}의 bound 아래에 있다.
+\end{itemize}
+
+\section{재현}
+\begin{lstlisting}
+python scripts/check_cr64_termination.py      # proof computations, about 20 seconds
+python scripts/check_cr64_range.py            # range lemma, Phi values, kappa, inputs, under a second
+python scripts/check_normal_cr64.py           # bit-exact comparison, about 3 minutes
+\end{lstlisting}
+
+%======================================================================
+\chapter{가정과 한계}\label{ch:limits}
+
+\begin{itemize}
+ \item \textbf{종이 proof이다.} Lean formalization은 soundness의 핵심(ball 연산의 실수 enclosure와 \fastid{decide_sound})과 ``width가 작으면 midpoint가 없다''(\fastid{final_phase_meets_no_midpoint})를 검사한다. $\Phi$는 Lean에 정의되어 있지 않으므로 kernel의 결과를 $\Phi$의 enclosure로 조립하는 단계는 종이 위에 있다(\repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 ``가정과 한계''). 이 문서의 width bound는 그 Lean theorem의 hypothesis \fastid{hr}을 종이 위에서 채운다. 기계로 검사한 것은 아니다.
+ \item \textbf{C++와 model의 대응}(G6)은 소스를 읽고 확인했다. 컴파일러 버그, 플랫폼의 비표준 library, 자원 부족(memory 할당 실패 등)은 가정 밖이다.
+ \item \textbf{Certificate}(G4)는 MPFR과 search source에 대한 외부 계약을 포함한다. 이 문서는 그것을 다시 검증하지 않는다.
+ \item \textbf{Constants}는 deterministic computation으로 한 번 읽은 값이다. 다른 build 옵션(\fastid{N}, series 경계 macro \fastid{NORMAL_CR64_SERIES_LIMIT_6}, renormalization의 구현)을 바꾸면 script를 다시 돌려야 한다. 지금 script는 정상 build와 exact fallback 강제 build를 모두 덮는다.
+ \item \textbf{앞 phase.} 2-word와 3-word phase가 decide한다는 보장은 없다. 그럴 필요도 없다. 그 phase들은 빠른 경로일 뿐이고, 실패하면 6-word phase가 처리한다.
+ \item \textbf{여유.} 최악의 경우는 $x\to-6^+$의 series cancellation이다. 여유 36.58비트는 bound의 느슨함(각 연산마다 $\lambda$와 $\theta$를 넉넉히 잡음)을 감안해도 충분하다.
+\end{itemize}
+
+%======================================================================
+\appendix
+\chapter{Code와 lemma의 대응}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.42\linewidth} Y}\toprule
+코드(\repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}) & 이 문서\\\midrule
+\fastid{up}, \fastid{down}, \fastid{abs_upper}, \fastid{abs_lower} & Lemma~\ref{lem:updown}, \ref{lem:chain}, \ref{lem:wellformed}\\
+\fastid{renorm}, \fastid{exact_renorm} & Lemma~\ref{lem:renorm}, \ref{lem:tail}, \ref{lem:determinism}\\
+\fastid{sign_of_sum}, \fastid{compare_edge} & Lemma~\ref{lem:sign}, \ref{lem:decide}\\
+\fastid{Acc::add}, \fastid{Acc::finish} & Lemma~\ref{lem:acc}\\
+\fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2} & Lemma~\ref{lem:ops}, \ref{lem:rules}\\
+\fastid{div_d} & Lemma~\ref{lem:divd}, (R4)\\
+\fastid{inv}, \fastid{div} & Lemma~\ref{lem:inv}\\
+\fastid{hull} & Lemma~\ref{lem:hull}\\
+\fastid{exp_neg} & Lemma~\ref{lem:horner-values}, \ref{lem:taylor}, \ref{lem:exp}\\
+\fastid{phi_series} & Lemma~\ref{lem:series-loop}, \ref{lem:series}\\
+\fastid{mills_cf}, \fastid{phi_cf} & Lemma~\ref{lem:cf-loop}, \ref{lem:cf}\\
+\fastid{constants} & Lemma~\ref{lem:constants}\\
+\fastid{decide}, \fastid{scaled_mid} & Lemma~\ref{lem:decide}\\
+\fastid{run_phase}, \fastid{normal_cdf_cr64} & Theorem~\ref{thm:main}, Corollary~\ref{cor:total}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}

@@ -1,0 +1,943 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{fontspec,xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,longtable,xurl,enumitem,listings,xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!40!black,urlcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+\lstset{language=C++,basicstyle=\ttfamily\scriptsize,breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  numbers=left,numberstyle=\tiny,numbersep=7pt,frame=single,
+  xleftmargin=14pt,framexleftmargin=10pt,tabsize=2}
+\newtheorem{theorem}{정리}[section]\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{definition}[theorem]{정의}\renewcommand{\proofname}{증명}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\rd}{\operatorname{RD}_{p}}\newcommand{\ru}{\operatorname{RU}_{p}}
+\newcommand{\erfc}{\operatorname{erfc}}\newcommand{\He}{\operatorname{He}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert_\infty}
+\newcommand{\src}[2]{\nolinkurl{#1}\, (\textnormal{#2행})}
+\newcommand{\status}[1]{\textbf{검증 범위:} #1\par}
+\renewcommand{\contentsname}{목차}
+\input{NORMAL_IMPLEMENTATION_PROOF_BINDINGS.tex}
+\title{정규 CDF 구현과 증명: 실제로 바꾼 것의 상세 설명\\
+  \large 런타임의 반올림 판정에서 오프라인 탐색의 오차 예산까지}
+\author{이유담 연구 프로젝트의 구현·증명 검토 문서}
+\date{2026년 11월 11일}
+\begin{document}\maketitle
+
+\noindent\textbf{이 문서가 설명하는 변경.}
+2026년 11월 11일 적용한 변경은 \emph{어려운 입력을 찾는 오프라인 검색기}의
+개선이다. 최종 SLZ 다항식의 차수는 9로 유지하면서 11차 Taylor 다항식을
+Chebyshev 다항식으로 변환하고, 계수 생성에서 같은 점화식의 재계산을 없앴다.
+현재 열어 둔 \path{src/normal_checked.cpp}는 이번 변경에서 수정하지 않았다.
+
+\noindent\textbf{현재 결론.}
+반환값을 확정하는 수학적 조건과 새 다항식의 균일 오차 상한은 아래에 증명한다.
+일부 수학적 보조정리는 Lean으로 확인했다.
+모든 binary64 입력에서 반드시 수치값을 반환하는 완성 구현은 아직 아니다.
+이 문서에 고정한 독립 감사 스냅샷은 \GuideComplete/\GuideRequired{}개 영역,
+활성 입력 \GuideCoveragePercent\%를 덮는다. 이는 실행 시간의 완료율이 아니다.
+계속 바뀌는 실시간 상태를 이 문서의 고정 수치와 혼동하지 않아야 한다.
+
+\tableofcontents\newpage
+
+\section{바뀐 코드와 바뀌지 않은 계약}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{p{29mm}XX}\toprule
+층 & 역할 & 이번 변경\\\midrule
+런타임 & 입력 하나에 대해 $\RN(\Phi(x))$를 인증하여 반환 &
+기존 검사 평가기를 유지한다. 기본 MPFR 시작 정밀도는 96, 최대 예산은 4096이다.\\
+오프라인 함수 근사 & 한 입력 셀 전체에서 함수와 다항식의 거리를 감싼다 &
+11차 Taylor를 정확한 유리수 변환으로 9차화하고 모든 추가 오차를 더했다.\\
+계수 생성 & Hermite 다항식과 $h^j/j!$를 계산 &
+이전 계수에서 계산한 prefix를 재사용한다.\\
+SLZ·Hensel & 참 어려운 입력을 포함하는 후보 목록 생성 &
+전체 행 검증, norm 기준, 근 추적, 최종 점 판정은 유지한다.\\
+감사·최종 생성 & 완료된 셀과 증명 자료를 묶는다 &
+새 수치 검사·Lean·오차 모델의 소스 및 기록 해시도 요구한다.\\\bottomrule
+\end{tabularx}\end{center}
+
+최종 목표는 \emph{표준정규분포} $\Phi$이다. 일반적인 평균 $\mu$와 표준편차
+$\sigma$의 정규분포는 입력 변환 $(x-\mu)/\sigma$의 오차까지 포함해야 하므로,
+여기의 표준정규 입력 결과만으로 그 경우의 correct rounding을 주장하지 않는다.
+
+현재 기본 평가기는 인증에 실패하면 값을 추측하지 않고 예외를 낸다.
+앞으로 만들 전 입력용 진입점은 완전한 어려운 입력 표와 고정 256비트 포함 구간을
+연결할 예정이다. 그 진입점의 헤더는 모든 완료 조건을 통과하기 전에는 생성하지 않는다.
+384비트는 이번 \emph{오프라인 탐색의 기본 작업 정밀도}이고,
+256비트는 \emph{조건부 전 입력 정리에서 사용할 런타임 정밀도}다.
+현재 기본 런타임이 항상 256비트로만 계산한다는 뜻은 아니다.
+
+\section{반올림의 정의와 포함 구간 판정}
+정확한 실수 함수와 밀도를
+\[
+ F(x)=\Phi(x)=\frac1{\sqrt{2\pi}}\int_{-\infty}^{x}e^{-t^2/2}\,dt,
+ \qquad \phi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}}
+\]
+로 정의한다. $Q(u)=1-\Phi(u)=\Phi(-u)$는 생존함수다.
+$\RN(y)$는 실수 $y$를 binary64의 최근접 값으로 반올림하되,
+정확한 중점에서는 significand가 짝수인 값을 고르는 함수다.
+이는 수학적으로 하나의 값을 정하는 정의다. 반면
+$\operatorname{fl}(y)=y(1+\delta)$, $|\delta|\le2^{-53}$ 같은 식은
+조건이 맞는 연산의 오차 상계이며 반올림 함수를 정의하지 않는다.
+특히 그 상대오차 식을 underflow까지 무조건 적용하지 않는다.
+
+서로 이웃하는 출력 $a<b$ 사이의 중점 $(a+b)/2$가 반올림 셀의 경계다.
+예를 들어 0과 최소 양수 $2^{-1074}$ 사이의 중점은 $2^{-1075}$다.
+반올림의 올바름은 이 중점의 어느 쪽인지, 정확히 같다면 어느 끝점이 짝수인지로 결정된다.
+
+\begin{lemma}[끝점 일치 판정]\label{lem:endpoints}
+실수 $L\le y\le U$이고 $\RN(L)=\RN(U)=v$이면 $\RN(y)=v$이다.
+\end{lemma}
+\begin{proof}
+최근접 짝수 반올림의 셀은 출력 순서대로 놓인 구간이며 중점에서만 선택이 바뀐다.
+따라서 $\RN$은 단조 비감소한다. 이를 $L\le y\le U$에 적용하면
+$v\le\RN(y)\le v$이므로 결론을 얻는다. 중점의 ties-to-even 선택도 이 단조성을 깨지 않는다.
+\end{proof}
+
+이것이 구현의 핵심이다. 필요한 것은 높은 정밀도의 \emph{근사값 하나}가 아니라,
+참값이 들어 있음을 보증한 \emph{구간}이다.
+두 끝점이 다르게 반올림되면 현재 구간으로는 결론을 내리지 못한 것이다.
+그 사실 자체는 계산이 틀렸다는 뜻이 아니다.
+
+\subsection{실제로 계산하는 구간과 부호}
+$r=1/\sqrt2$, $z=-xr$라 하자. MPFR 방향 반올림으로
+\[
+ r_L=\rd(r),\qquad r_U=\ru(r)
+\]
+를 계산한다. $x\le0$일 때 $-x\ge0$이므로
+\[
+ z_L=\rd((-x)r_L),\quad z_U=\ru((-x)r_U).
+\]
+$x>0$일 때는 음수를 곱하므로 순서가 바뀌어
+\[
+ z_L=\rd((-x)r_U),\quad z_U=\ru((-x)r_L).
+\]
+두 경우 모두 $z_L\le z\le z_U$이다. $\erfc$는 감소 함수이므로
+\[
+ L=\tfrac12\rd(\erfc(z_U)),\qquad
+ U=\tfrac12\ru(\erfc(z_L))
+\]
+를 쓰면 $L\le\Phi(x)\le U$이다. 지정한 MPFR 지수 범위 안에서는 마지막
+2 나눗셈이 정확하다. 이것은 \path{src/normal_checked.cpp}의
+\texttt{interval\_once}와 같은 순서다.
+
+\status{방향 반올림된 MPFR 호출의 명세와 정해진 지수 범위를 전제로 한 수학적 증명이다.
+MPFR 바이너리를 새로 검증한 결과가 아니다.}
+
+\subsection{CORE-MATH를 사용하는 기존 빠른 경로}
+정확한 $x/\sqrt2$의 양쪽 binary64 경계 $d_L,d_U$를 별도 정수 비교 구현으로 얻는다.
+$z\in[-d_U,-d_L]$이고, correctly rounded $\erfc$가 이 두 끝점에서 같은 값 $q$를
+반환하면 $\RN(\erfc(z))=q$이다. 다만 $\RN(\erfc(z))/2$가 항상
+$\RN(\erfc(z)/2)$인 것은 아니므로 마지막 나눗셈의 안전성도 검사한다.
+
+$q\ge2\cdot\mathrm{DBL\_MIN}$이면 출력 격자도 2 나눗셈에 맞춰 변하므로
+최근접 반올림과 스케일링이 호환된다. 그 아래에서는 $q$가 $2^{-1074}$의
+짝수 배수일 때만 이 경로를 허용한다. 이 경우 $q/2$가 표현 가능하고,
+원래 반올림 셀을 절반으로 줄인 구간은 $q/2$의 binary64 반올림 셀에 포함된다.
+검사를 통과하지 못하면 MPFR 구간 경로로 넘어간다.
+입력 경계 생성과 이 halving 보조정리의 별도 상세 증명은
+\path{docs/NORMAL_CORRECT_ROUNDING.tex}에 있다.
+
+\section{왜 전 입력의 성공을 따로 증명해야 하는가}
+현재 알고리즘은 정밀도를 늘리며 끝점 일치를 다시 검사한다. 이를 Ziv 형태의
+판정 구조라고 부른다. 매번 구간이 참값을 포함하면 \emph{반환한 값}은 정확하다.
+하지만 유한한 최대 정밀도에서 \emph{모든 입력이 성공한다}는 것은 다른 명제다.
+참값이 중점에 아주 가깝거나 정확히 같으면 좁은 구간도 중점을 가로지를 수 있다.
+
+활성 입력 집합을
+\[
+ A=\{x\in\mathbb F_{64}:-40<x<9,\ |x|>2^{-55}\}
+\]
+라 두자. $g(y)$를 다음과 같이 정의한다.
+\[
+ g(y)=\max\{2^{-1074},2^{\lfloor\log_2y\rfloor-52}\},\qquad 0<y<1.
+\]
+정규 출력에서는 해당 binade의 binary64 간격이고, subnormal에서는 고정 간격이다.
+중점들의 유한 집합을 $\mathcal M$이라 하고
+\[
+ \rho(x)=\min_{b\in\mathcal M}|F(x)-b|,\qquad
+ H_m=\{x\in A:\rho(x)\le2^{-m}g(F(x))\}
+\]
+로 둔다. $m=180$은 \emph{중점과의 거리 기준}이며 상대오차 허용치가 아니다.
+정확한 tie는 $\rho=0$이므로 $H_m$에 포함한다. 그 존재를 가정으로 배제하지 않는다.
+
+\section{고정 256비트가 충분해지는 구간 폭 정리}
+이 절은 검색을 완료했을 때 그 결과를 런타임 보장으로 연결하는 이유를 증명한다.
+MPFR 지수 범위는 $[-4096,4096]$을 포함하고 계산 중 바뀌지 않는다고 가정한다.
+
+\begin{lemma}[Mills 부등식]\label{lem:mills}
+$u>0$이면 $u\phi(u)/(u^2+1)<Q(u)<\phi(u)/u$이다.
+\end{lemma}
+\begin{proof}
+$\phi'(t)=-t\phi(t)$를 이용해 부분 적분하면
+\[
+ Q(u)=\frac{\phi(u)}u-\int_u^\infty\frac{\phi(t)}{t^2}\,dt.
+\]
+적분은 양수이고 $Q(u)/u^2$보다 작다. 이를 대입해 두 부등식을 정리한다.
+\end{proof}
+
+\begin{lemma}[로그 미분의 상계]
+$t\in[-41,41]$에서 $0<\phi(t)/F(t)<42$이다.
+\end{lemma}
+\begin{proof}
+$a(t)=\phi(t)/F(t)$로 두면 $a'=-a(t)(t+a(t))$이다.
+$t<0$에서 Mills 상계로 $a(t)>-t$이고 $t\ge0$에서도 $t+a(t)>0$이므로
+$a$는 감소한다. $t\le-1$에서는 $u=-t\in[1,41]$이고
+Mills 하계로 $a(t)<u+1/u\le42$이다. $t\ge-1$에서는
+$a(t)\le a(-1)<2$이다.
+\end{proof}
+
+\begin{theorem}[런타임 구간 폭]\label{thm:width}
+$x\in A$, $p\ge128$에서 앞의 포함 구간은
+\[
+ \boxed{\frac{U-L}{g(F(x))}<2^{68-p}}
+\]
+를 만족한다. 특히 $p=256$에서 우변은 $2^{-188}$이다.
+\end{theorem}
+\begin{proof}
+먼저 방향 반올림 상대오차를 사용할 수 있는 범위를 확인한다.
+역제곱근과 끝점은 $[1/2,1]$ 안에 있고 활성 입력과 그 곱은 MPFR 지수 범위 안이다.
+$\eta=2^{1-p}$라 하면 역제곱근과 곱의 두 오차를 합쳐
+\[
+ |z_i-z|\le(2\eta+\eta^2)|z|\le3\eta|z|,
+ \qquad z_i\in\{z_L,z_U\}.
+\]
+정확한 변환 입력 $y_i=-\sqrt2z_i$를 정의하면
+\[
+ |y_i-x|\le3\eta|x|\le120\eta,
+ \qquad y_i\in[-41,41].
+\]
+$e<4$, $\pi<4$와 Mills 하계로
+\[
+ F(-41)>\frac{41}{1682}\frac{e^{-1681/2}}{\sqrt{2\pi}}
+ >2^{-6}2^{-1682}2^{-2}=2^{-1690}.
+\]
+따라서 이 범위의 $\erfc$ 출력과 2 나눗셈에서도 MPFR underflow가 없다.
+이제 방향 반올림의 상대오차 $\eta$를 사용할 수 있다.
+
+로그 미분 상계를 적분하면
+\[
+ |\log F(y_i)-\log F(x)|\le5040\eta.
+\]
+$a=5040\eta$라 할 때 erfc 반올림까지 포함하여
+\[
+ L\ge(1-\eta)e^{-a}F(x),\qquad
+ U\le(1+\eta)e^aF(x).
+\]
+$p\ge128$이므로 $0\le a\le1/2$이고,
+$e^{-a}\ge1-a$, $e^a\le1+2a$를 적용하면
+\begin{align*}
+ U-L&\le[(1+\eta)(1+10080\eta)-(1-\eta)(1-5040\eta)]F(x)\\
+    &=(15122\eta+5040\eta^2)F(x)<2^{14}\eta F(x).
+\end{align*}
+정규수에서는 $F/g(F)<2^{53}$이고 subnormal에서는 $F/g(F)<2^{52}$이다.
+따라서 $(U-L)/g(F)<2^{14}2^{1-p}2^{53}=2^{68-p}$이다.
+\end{proof}
+
+\begin{theorem}[어려운 입력 목록이 완전할 때]\label{thm:conditional}
+직접 인증한 꼬리 영역을 $D$라 하자. 유한 표 $C$가
+\[
+ H_{180}\setminus D\subseteq\operatorname{keys}(C),\qquad
+ C[x]=\RN(F(x))\ \text{for all stored }x
+\]
+를 만족하면, 꼬리 표 조회, $C$ 조회, 한 번의 256비트 구간 계산 순서로
+모든 비-NaN binary64 입력에 대해 수치 반환을 보장할 수 있다.
+\end{theorem}
+\begin{proof}
+표와 직접 처리 영역 밖의 입력은 $x\notin H_{180}$이다. 따라서
+\[
+ \rho(x)>2^{-180}g(F(x))>2^{-188}g(F(x))>U-L.
+\]
+만약 $[L,U]$ 안에 중점 $b$가 있으면
+$\rho(x)\le|F(x)-b|\le U-L$여서 모순이다. 따라서 끝점 일치 판정이 성공한다.
+표의 값은 개별 인증으로 정확하다.
+활성 집합 밖은 아래의 바로 반환 정리를 적용한다.
+\end{proof}
+
+\paragraph{바로 반환하는 값의 근거.}
+Mills 상계와 $e>8/3$, $\sqrt{2\pi}>2$로
+\[
+ Q(40)<e^{-800}/80<2^{-1120}<2^{-1075},\qquad
+ Q(9)<e^{-40}/18<2^{-54}.
+\]
+따라서 $x\le-40$이면 0, $x\ge9$이면 1로 반올림된다.
+$|x|\le2^{-55}$이면
+$|F(x)-1/2|\le|x|\phi(0)<2^{-56}$이고,
+$1/2$ 아래·위 중점까지의 거리는 각각 $2^{-55},2^{-54}$이므로 $1/2$을 반환한다.
+무한대도 같은 가지가 처리하고 NaN은 정확성 명제에서 제외한다.
+
+\paragraph{꼬리 표의 근거.}
+단조 함수 $F$에 대해 양 끝점의 인증된 반올림값이 같으면 그 사이의 모든 입력도 같다.
+따라서 꼬리 표는 4,498개 상수 구간과 8,996개 끝점 인증으로
+$x\ge7.5$ 또는 $x\le-38.25$를 처리한다.
+이 사실이 중앙 구간의 미완료를 없애 주지는 않는다.
+
+\status{정리~\ref{thm:conditional}는 조건부 정리다.
+현재 그 완전성 전제를 아직 충족하지 않았다. 구간 폭 정리만으로 전 입력 성공을 선언할 수 없다.}
+
+\section{오프라인 검색은 무엇을 찾는가}
+입력 크기를 $u=M2^{e-53}$, $2^{52}\le M<2^{53}$로 표현한다.
+양수 입력에는 $F(u)$, 음수 입력에는 $Q(u)=F(-u)$를 사용한다.
+활성 구간은 양수 쪽 59개, 음수 쪽 61개로 총 120개다.
+양수 입력을 비트마다 검사하는 대신, 한 셀의 정수 $M$들을 동시에 제외할 수 있는
+다항식 조건을 만든다. 남은 후보만 실제 함수값으로 다시 검사한다.
+
+한 셀의 중심 정수를 $M_c$, 반지름을 $T$라 하고
+\[
+ N=2^{53-e},\quad x_c=M_c/N,\quad h=T/N,\quad
+ t=M-M_c,\quad v=t/T
+\]
+로 둔다. 실제 입력은 $x_c+hv$이고 $|v|\le1$이다.
+마지막 셀이 잘려도 중심이 $M_c=M_0+T$라는 점은 유지된다.
+미분 상한은 실제 끝점뿐 아니라 이 중심까지 포함해야 한다.
+어댑터는 미분 평가 구간의 오른쪽을 $\max(M_1-1,M_0+T)$까지 확장한다.
+
+이하 $\Psi$는 해당 부호에 따라 $F$ 또는 $Q$다.
+출력 binade를 셀 안에서 고정하고 그 출력 간격을 $g$라 하자.
+$s=1/g$는 정확한 2의 거듭제곱이며 코드의 \texttt{NN}에 해당한다.
+Subnormal 출력에서는 $g=2^{-1074}$로 고정한다.
+검색 대상의 스케일된 함수는
+\[
+ f(v)=s\Psi(x_c+hv)
+\]
+다. 출력 binade 경계를 넘는 입력은 같은 격자로 무작정 묶지 않고 먼저 나눈다.
+
+\section{Taylor 계수와 원래 오차 예산}
+계수는 실수 미분값을 그대로 알고 있다고 가정하지 않고 방향 반올림 구간으로 계산한다.
+Probabilists' Hermite 다항식을
+\[
+ \He_0(x)=1,\quad\He_1(x)=x,\quad
+ \He_{n+1}(x)=x\He_n(x)-n\He_{n-1}(x)
+\]
+로 정의하면 $j\ge1$에 대해
+\[
+ F^{(j)}(x)=(-1)^{j-1}\He_{j-1}(x)\phi(x),\qquad
+ Q^{(j)}(x)=(-1)^j\He_{j-1}(x)\phi(x).
+\]
+이 항등식은 $\phi'=-x\phi$, $\He'_n=n\He_{n-1}$와 위 점화식으로 귀납 증명한다.
+두 함수에서 미분의 부호만 바뀌고 절댓값의 상계는 같다.
+구체적으로 $n\ge2$에서 도함수 항등식의 귀납 단계는
+\[
+ \He'_{n+1}=\He_n+nx\He_{n-1}-n(n-1)\He_{n-2}
+           =\He_n+n\He_n=(n+1)\He_n
+\]
+이며 $n=0,1,2$의 기초 단계는 직접 확인한다. 이에 따라 $n\ge1$에서
+$(\He_n\phi)'=(n\He_{n-1}-x\He_n)\phi=-\He_{n+1}\phi$이고,
+$n=0$에서도 $(\He_0\phi)'=-\He_1\phi$를 직접 얻는다.
+따라서 $F'=\phi$, $Q'=-\phi$에서 위의 고계 미분 공식을 얻는다.
+
+정확한 Taylor 계수를 $A_j=s h^j\Psi^{(j)}(x_c)/j!$라 하자.
+방향 반올림 계산이 $A_j\in[A_j^-,A_j^+]$를 주고 저장한 계수가 $a_j$일 때
+\[
+ e_j=\max\{|a_j-A_j^-|,|A_j^+-a_j|\},\qquad
+ E_{\mathrm{coef}}=\sum_{j=0}^{11}e_j
+\]
+의 상계를 계산한다. $|v|\le1$이므로
+\[
+ \left|\sum_{j=0}^{11}(A_j-a_j)v^j\right|
+ \le\sum_{j=0}^{11}|A_j-a_j|\le E_{\mathrm{coef}}.
+\]
+실제 코드는 구간 끝점과의 차를 위로 반올림하고 누적 합도 위로 반올림한다.
+따라서 저장한 $E_{\mathrm{coef}}$는 이 정확한 합보다 작지 않다.
+
+\begin{lemma}[11차 다항식의 오차]
+$P_{11}(v)=\sum_{j=0}^{11}a_jv^j$라 하면
+\[
+ \norm{f-P_{11}}\le R_{12}+E_{\mathrm{coef}},\qquad
+ R_{12}=\frac{s h^{12}}{12!}\sup_{\xi\in I}|\He_{11}(\xi)\phi(\xi)|
+\]
+이다. $I$는 셀의 입력과 Taylor 중심 사이의 모든 점을 포함하는 구간이다.
+\end{lemma}
+\begin{proof}
+Taylor의 Lagrange 나머지로 정확한 11차 Taylor 다항식과의 차는
+$s h^{12}|\Psi^{(12)}(\xi)|/12!$ 이하이다.
+12차 미분의 절댓값은 $|\He_{11}(\xi)\phi(\xi)|$이다.
+여기에 앞의 계수 저장 오차 합을 삼각부등식으로 더한다.
+\end{proof}
+
+\section{11차를 계산하고도 최종 차수를 9로 유지하는 방법}
+기존의 9차 Taylor만으로 셀을 넓히면 나머지가 커진다.
+격자에 11차를 그대로 넣으면 행·열 규모와 LLL 비용이 늘 수 있다.
+이번에는 11차의 정보를 사용하되 결과는 9차로 만드는 \emph{economization}을 적용했다.
+
+\subsection{Chebyshev 다항식의 성질을 직접 증명}
+$T_0(v)=1$, $T_1(v)=v$, $T_{n+1}=2vT_n-T_{n-1}$라 하자.
+삼각함수의 덧셈공식과 귀납법으로 $T_n(\cos\theta)=\cos(n\theta)$다.
+$|v|\le1$에서 $\theta=\arccos v$를 대입하면
+\[
+ \boxed{|T_n(v)|\le1.}
+\]
+$n\ge1$일 때 선도계수는 $2^{n-1}$이며 $T_n$의 홀짝성은 $n$과 같다.
+필요한 두 다항식을 전개하면
+\begin{align*}
+ T_{10}(v)&=512v^{10}-1280v^8+1120v^6-400v^4+50v^2-1,\\
+ T_{11}(v)&=1024v^{11}-2816v^9+2816v^7-1232v^5+220v^3-11v.
+\end{align*}
+빌드 검사는 이 배열을 정수 점화식으로 다시 생성하여 소스의 배열과 비교했다.
+
+\subsection{차수 소거와 바뀌는 모든 계수}
+정확한 유리수 다항식
+\[
+ P_9=P_{11}-\frac{a_{10}}{512}T_{10}-\frac{a_{11}}{1024}T_{11}
+\]
+을 정의한다. $v^{10}$의 계수는 $a_{10}-512a_{10}/512=0$이고
+$v^{11}$의 계수도 0이다. 홀짝성 때문에 서로의 고차 항을 다시 만들지 않는다.
+따라서 차수는 9 이하이다. $P_9(v)=\sum_{j=0}^9 b_jv^j$의 모든 계수는 다음과 같다.
+\begin{center}\begin{tabular}{cl@{\qquad}cl}\toprule
+$j$ & $b_j$ & $j$ & $b_j$\\\midrule
+0 & $a_0+a_{10}/512$ & 1 & $a_1+11a_{11}/1024$\\
+2 & $a_2-25a_{10}/256$ & 3 & $a_3-55a_{11}/256$\\
+4 & $a_4+25a_{10}/32$ & 5 & $a_5+77a_{11}/64$\\
+6 & $a_6-35a_{10}/16$ & 7 & $a_7-11a_{11}/4$\\
+8 & $a_8+5a_{10}/2$ & 9 & $a_9+11a_{11}/4$\\\bottomrule
+\end{tabular}\end{center}
+따라서 이는 10·11차 계수를 그냥 버리는 절단과 다르다. 낮은 계수도 함께 바뀐다.
+
+\begin{lemma}[항 제거의 오차]
+\[
+ \norm{f-P_9}\le R_{12}+E_{\mathrm{coef}}
+                  +|a_{10}|/512+|a_{11}|/1024.
+\]
+\end{lemma}
+\begin{proof}
+$f-P_9=(f-P_{11})+(a_{10}/512)T_{10}+(a_{11}/1024)T_{11}$이다.
+삼각부등식과 $|T_n|\le1$을 적용한다.
+\end{proof}
+
+단순 절단이면 두 항의 보수적 추가 상계는 $|a_{10}|+|a_{11}|$다.
+여기서는 각각 $1/512$, $1/1024$가 곱해진다.
+다만 전체 오차 예산에는 $R_{12}$와 다른 오차도 있으므로
+전체 오차나 실행 시간이 모든 셀에서 512배 줄어든다는 정리는 아니다.
+
+\subsection{유리수 변환 후 다시 저장할 때의 오차}
+MPFR에 저장된 $a_j$는 정확한 dyadic 유리수다. 코드의
+\texttt{mpfr\_get\_q}는 그 저장값을 정확하게 유리수로 옮긴다.
+GMP 유리수에서 위 선형 변환을 수행하므로 이 단계에는 근사 오차가 없다.
+다만 $b_j$를 다시 작업 정밀도로 저장한 $\widehat b_j$에는 오차가 생긴다.
+그 차를 정확한 유리수로 계산하여
+\[
+ E_{\mathrm{conv}}=\sum_{j=0}^9|b_j-\widehat b_j|
+\]
+를 얻는다. 모든 저장 계수에 대해
+\[
+ \left|P_9(v)-\widehat P_9(v)\right|
+ \le\sum_{j=0}^9|b_j-\widehat b_j||v|^j\le E_{\mathrm{conv}}.
+\]
+따라서 구현이 사용할 최종 균일 상한은
+\begin{equation}\label{eq:fullbudget}
+ \boxed{\norm{f-\widehat P_9}\le
+ R_{12}+E_{\mathrm{coef}}+|a_{10}|/512+|a_{11}|/1024+E_{\mathrm{conv}}.}
+\end{equation}
+유리수 오차 합을 MPFR로 옮길 때는 위로 반올림한다. 이 마지막 변환도 상계를 줄이지 않는다.
+
+\section{그 상한을 실제 호출부에 연결한 방법}
+새 헤더만 추가하고 기존 호출부가 9차 Taylor 나머지를 그대로 사용하게 두면,
+새 다항식의 의도와 증명이 실제 실행에 정확히 연결되지 않는다. 두 곳을 함께 바꿨다.
+
+\begin{enumerate}[label=\arabic*.]
+\item \path{normal_economized.hpp}의 콜백은 차수 9 요청을 받으면 계수 12개를 지역 저장소에
+만들고, 위 변환을 수행한 뒤 계수 10개만 호출자에게 반환한다.
+\item 격자 차수와 별도로 해석적 Taylor 차수를 정하는
+\texttt{approximation\_degree(9)=11}을 추가했다.
+\item 실제 빌드의 \path{taylor.c}에서 \texttt{bnddiff}가 처음에 이 매핑을 적용한다.
+따라서 반지름의 거듭제곱, 분모의 거듭제곱, factorial, 미분 상한이 모두 12차 나머지와 일치한다.
+\item 원래의 \texttt{coefficient\_error()}에는 $E_{\mathrm{coef}}$가 들어 있다.
+여기에 항 제거 상계와 $E_{\mathrm{conv}}$를 더한다.
+\item 호출자는 $R_{12}$에 이 필드와 중점 이동 오차 상계를 위로 반올림하여 합산한다.
+\end{enumerate}
+
+차수가 9가 아닌 요청에서는 기존 방식으로 계산한다. 차수 하향 fallback이
+일어나도 9차 이외의 경로가 잘못 12차 나머지를 사용하는 일은 없다.
+\path{scripts/build_bacsel_cached.py}가 검증된 부모 빌드를 새 디렉터리로 복사하고
+이 변경을 적용한다. 실행 중인 이전 빌드를 덮어쓰지 않았다.
+
+\subsection{정밀도는 한 종류가 아니다}
+\begin{center}\small\begin{tabularx}{\linewidth}{lX}\toprule
+항목 & 실제 사용 방식\\\midrule
+binary64 목표 & 출력 유효 정밀도 53비트, subnormal 포함\\
+오프라인 기본 정밀도 & MPFR 384비트\\
+계수 구간 내부 & $w=\max(256,p+64)$, 이 빌드에서는 448비트\\
+콜백 출력 계수 & MPFR $p=384$비트\\
+계수 오차 누적 & MPFR 4096비트, 위로 반올림\\
+호출부의 \texttt{eps}, \texttt{Mprime} & MPFR 53비트, 상계는 위로·역수는 아래로 반올림\\
+계수의 선형 변환 & GMP 정확한 유리수\\
+잔차 회귀 검사의 참값 구간 & MPFR 1024비트, 방향 반올림\\\bottomrule
+\end{tabularx}\end{center}
+53비트 \texttt{eps}는 오차가 없는 실수가 아니다. 상계를 위로 반올림해 저장하므로
+불필요하게 커질 수는 있어도, 그 이유로 참 오차보다 작아지지는 않는다.
+오프라인 내부 4096비트 누적을 런타임이 매번 4096비트로 동작한다는 의미로 해석하지 않는다.
+
+\section{반올림 중점을 정수 조건으로 바꾸는 단계}\label{sec:shift}
+이 절은 앞의 짧은 설명에서 생략했던 표기를 명확히 한다.
+같은 출력 격자 안에서 binary64 중점은 $(k+1/2)g$ 형태다. 따라서 참 어려운 입력에는
+\[
+ \left|f(v)-(k+\tfrac12)\right|\le2^{-180}
+\]
+인 정수 $k$가 존재한다. $f(v)$ 자체를 정수와 비교하면 이 식이 아니다.
+정수 근방 문제로 만들려면 반드시
+\[
+ G(v)=f(v)-\tfrac12
+\]
+를 사용해야 한다. 코드도 Taylor 콜백 뒤에 상수 계수에서 $1/2$을 뺀다.
+이를 저장한 다항식을
+\[
+ \widetilde P(v)=\widehat P_9(v)-\tfrac12+e_{\mathrm{shift}}
+\]
+라 쓰자. 여기서 $e_{\mathrm{shift}}$는 실제 상수 계수 뺄셈의 오차이며 상수다.
+\texttt{add\_error}가 더하는 보수적 상계 $E_{\mathrm{shift}}=2^{54-p}$를 포함해
+\[
+ \norm{G-\widetilde P}\le\epsilon,
+ \quad\epsilon\ge R_{12}+E_{\mathrm{coef}}+|a_{10}|/512
+              +|a_{11}|/1024+E_{\mathrm{conv}}+E_{\mathrm{shift}}
+\]
+로 둔다. 이후의 정수 조건에 나오는 다항식은 이 $\widetilde P$다.
+
+\paragraph{중점 이동 상계의 크기.}
+실제 함수의 양수 쪽은 항상 $1/2<F(u)<1$이므로 스케일한 중심값은 $2^{53}$ 미만이다.
+음수 쪽은 감소하는 $Q(u)$를 사용하고 Taylor 중심이 셀의 왼쪽 이상이므로,
+중심값은 왼쪽 끝의 스케일값 $2^{53}$ 미만을 넘지 않는다.
+유용한 $C>0$를 얻는 경우 오차 예산은 $1/2$보다 작고, 따라서
+계수 저장·변환·항 제거가 바꾸는 상수 계수도 이 작은 예산으로 제어된다.
+결국 $\widehat P_9(0)-1/2$의 크기는 $2^{54}$ 미만이다.
+이 범위에서 $p$비트 최근접 반올림의 절대오차는 $2^{53-p}$ 이하이므로
+코드의 $2^{54-p}$는 이를 감싼다. $C=0$이면 그 셀을 완료로 채택하지 않는다.
+
+\paragraph{출력 binade 바깥의 중점.}
+격자 경계에서는 한쪽 이웃 간격이 달라진다. 하지만 그 binade 바깥의 가장 가까운
+중점은 binade 안의 값으로부터 적어도 현재 간격의 $1/4$만큼 떨어져 있다.
+그러므로 $2^{-180}$ 간격 이내의 참 후보는 해당 셀의 내부 격자 중점 표현에 포함된다.
+0과 최소 subnormal 사이의 중점도 고정 격자 $(k+1/2)2^{-1074}$로 포함한다.
+
+\section{SLZ가 참 후보를 버리지 않는다는 논증}
+이제 $|G(v)-k|\le2^{-180}$인 참 후보를 고정한다.
+삼각부등식으로
+\[
+ |\widetilde P(v)-k|\le2^{-180}+\epsilon=:\Delta.
+\]
+
+\subsection{실제 코드가 선택하는 정수 $C$}
+정확한 산술에서는 $\lfloor1/(2\Delta)\rfloor$를 고를 수 있다.
+실제 코드는 분모를 위로, 역수를 아래로 반올림한 후 정수로 내린다.
+따라서 필요한 사실은 이상적 floor와의 등식이 아니라
+\begin{equation}\label{eq:ccondition}
+ \boxed{C>0,\qquad C\Delta\le\tfrac12}
+\end{equation}
+이다. 실제 선택은 $C\le\lfloor1/(2\Delta)\rfloor$이므로 이를 만족한다.
+$C=0$이면 실패를 반환해 더 작은 셀이나 낮은 차수로 재시도한다.
+
+\subsection{계수를 정수로 옮기면서 생기는 오차}
+$d=9$라 하고 $\widetilde P(v)=\sum_{j=0}^{d}p_jv^j$라 쓰자.
+정확한 정수 최근접 반올림으로
+\[
+ q_j=\operatorname{RN}_{\mathbb Z}(Cp_j),\qquad q(v)=\sum_{j=0}^{d}q_jv^j
+\]
+를 만든다. 각 $|q_j-Cp_j|\le1/2$이므로
+\begin{align*}
+ |q(v)-Ck|&\le\sum_{j=0}^{d}|q_j-Cp_j||v|^j+C|\widetilde P(v)-k|\\
+ &\le(d+1)/2+C\Delta\le(d+2)/2.
+\end{align*}
+코드는 $D=\lfloor(d+3)/2\rfloor$를 사용하며 $(d+2)/2\le D$다.
+$d=9$이면 $D=6$이다.
+
+\paragraph{왜 MPFR 곱을 거치지 않는가.}
+$p_j=z2^e$를 \texttt{mpfr\_get\_z\_2exp}로 정확히 읽고 $Cz$를 GMP 정수로 곱한다.
+$e<0$이면 $Cz=A2^{-e}+r$, $0\le r<2^{-e}$로 floor 몫과 나머지를 구하고,
+나머지를 절반과 비교한다. 정확한 절반에서는 $A$의 홀짝으로 선택한다.
+이 방식은 음수에서도 floor 나머지를 사용하므로 정확하며,
+중간의 부동소수점 곱 반올림 때문에 $1/2$ 계수 오차 상계를 잃지 않는다.
+
+\subsection{정수 배수인데 절댓값이 작으면 0이다}
+참 후보의 입력 좌표는 $v=t/T$이며 $t$가 정수다. 따라서
+\[
+ b=T^d(Ck-q(t/T))\in\mathbb Z,\qquad |b|\le DT^d.
+\]
+새 좌표 $w=b/(DT^d)$를 정의하면
+\[
+ |v|\le1,\quad |w|\le1,\quad q(v)+Dw=Ck.
+\]
+원래 SLZ 행에 대응하는 다항식은
+\[
+ B_{ij}(v,w)=T^iv^i(q(v)+Dw)^jC^{\alpha-j},\qquad i+j\le\alpha
+\]
+다. 참 후보에 대입하면
+\[
+ B_{ij}(t/T,w)=t^i(Ck)^jC^{\alpha-j}
+              =t^ik^jC^\alpha\in C^\alpha\mathbb Z.
+\]
+따라서 원래 행의 정수 선형결합인 행도 참 후보에서 $C^\alpha$의 정수 배수다.
+
+\begin{theorem}[짧은 행의 소거]
+$W(v,w)=\sum_{a,b}c_{ab}v^aw^b$가 검증된 정수 선형결합 행이고
+$0<\sum|c_{ab}|<C^\alpha$이면 모든 참 후보에서 $W(v,w)=0$이다.
+\end{theorem}
+\begin{proof}
+$|v|,|w|\le1$이므로 $|W(v,w)|\le\sum|c_{ab}|<C^\alpha$이다.
+동시에 $W(v,w)\in C^\alpha\mathbb Z$이므로 가능한 값은 0뿐이다.
+\end{proof}
+
+이 정리에 필요한 것은 \emph{행 전체의 정수 선형결합 등식과 전체 계수 norm}이다.
+LLL이 항상 좋은 기저를 찾는다는 가정은 필요 없다.
+열 일부로 LLL을 실행해도 변환 행렬 $U$를 얻은 뒤 원래 전체 행렬 $B$로
+$UB$를 복원하고 실제 사용할 모든 열을 정확히 확인하면 같은 논증을 쓸 수 있다.
+현재 빌드는 사용될 행을 지연 복원하되 사용 전에 모든 열의 등식을 확인한다.
+구체적으로 $d=9$, $\alpha=4$이면 원래 행렬은 15행 95열이다.
+채택한 빌드는 15개 열로 LLL 변환을 얻지만, 후보 제외에 사용하는 행의 검사는 95개 열 전체에 한다.
+짧은 행을 찾지 못하면 셀을 줄이며, 후보가 없다고 결론 내리지 않는다.
+
+\status{이 정수 다항식 모델의 핵심은 기존 \path{formal/CdfProof/Slz.lean}의 보조정리로 확인했다.
+이번의 Chebyshev 변환은 그 앞단의 $\epsilon$ 전제를 공급한다.
+전체 C++ 행렬 생성과 Lean 다항식의 대응은 검토한 소스 모델의 계약으로 남는다.}
+
+\section{Hensel 단계와 마지막 점 판정}
+짧은 두 다항식의 공통근에 모든 참 후보가 들어 있다.
+다음은 그 공통근을 입력 정수 좌표로 복원하는 수학적 구조다.
+
+\subsection{분모 제거와 content 제거}
+정규화 좌표를 $v=t/T$, $w=b/(DT^d)$로 되돌린다.
+각 $w^j$의 계수는 $D^j$를 인수로 갖고 단항식의 가중 차수 $a+dj$는 $d\alpha$ 이하다.
+따라서
+\[
+ A(t,b)=T^{d\alpha}W(t/T,b/(DT^d))
+\]
+는 정수 계수 다항식이다. 이 과정에서 참 공통근은 보존된다.
+정수 계수들의 공약수인 양의 content로 나누어도 영점은 변하지 않는다.
+
+\subsection{가역 Jacobian을 이용한 lift}
+정수 다항식 벡터를 $\boldsymbol A=(A_1,A_2)$라 하자.
+소수 $\ell$에서 모든 $(t,b)\bmod\ell$을 검사한다.
+공통근이 없다면 정수 공통근도 없다. 공통근이 있다면 각 공통근에서
+Jacobian $J$의 행렬식이 $\ell$로 나누어지지 않는 소수를 선택한다.
+어떤 근이 singular이면 그 근을 지워 버리는 것이 아니라 그 소수의 사용을 포기한다.
+
+$M=\ell^r$이고 $\boldsymbol A(z)\equiv0\pmod M$인 근이 있다고 하자.
+$z'=z+M\delta$라 쓰면 다항식 전개로
+\[
+ \boldsymbol A(z+M\delta)\equiv\boldsymbol A(z)+MJ(z)\delta\pmod{M^2}.
+\]
+$J$가 $M$에 대해 가역이므로
+\[
+ J(z)\delta\equiv-\boldsymbol A(z)/M\pmod M
+\]
+은 유일한 해를 갖는다. 따라서 각 근을 $M^2$까지 유일하게 lift할 수 있고,
+모든 정수 공통근의 잔여류는 이 열거 과정에 남는다.
+좋은 소수가 없으면 다른 두 행이나 더 작은 셀을 시도한다.
+현재 소스는 5, 7, 11, 13, 17을 순서대로 시험한다.
+
+관심 있는 입력 좌표는 $t\in[-T,T]$다.
+모듈러스가 $2T+1$보다 크면 이 구간 안의 같은 잔여류를 갖는 정수는 하나뿐이다.
+따라서 보조 좌표 $b$를 그 전체 크기까지 복원할 필요 없이 $t$의 후보를 복원할 수 있다.
+이후 실제 함수값으로 후보 여부를 검사한다.
+
+\subsection{마지막 판정도 여유를 둔다}
+점 평가의 유효 정밀도를 $p_0$라 하자. $p_0$비트로 correctly rounded한
+$\Psi(x)$를 출력 간격으로 스케일하고 $1/2$을 뺀 뒤 정수와의 거리를 계산한다.
+코드는 정확한 임계값 $2^{-180}$만 사용하지 않고
+\[
+ 2^{-180}+2^{64-p_0}
+\]
+까지 후보로 남긴다. 실제 점 계산과 스케일·중점 이동의 보수적 오차 상계는
+$2^{55-p_0}$보다 작으므로 더 큰 여유로 경계의 참 후보를 보존한다.
+이를 다음과 같이 계산할 수 있다. $y=\Psi(x)$, $s=1/g$라 두면
+해당 출력 격자에서 $0<sy<2^{53}$이다. 점 평가값 $\widehat y$가
+$p_0$비트 최근접 반올림이면 MPFR 지수 범위 안에서
+\[
+ |s\widehat y-sy|\le2^{53-p_0}.
+\]
+$s$는 2의 거듭제곱이므로 스케일 곱은 정확하다. 그 후 $1/2$을 빼는
+반올림도 $2^{53-p_0}$ 이하의 절대오차를 더하므로
+\[
+ \widehat z=\operatorname{RN}_{p_0}(s\widehat y-\tfrac12),\quad
+ z=sy-\tfrac12\quad\Longrightarrow\quad
+ |\widehat z-z|\le2^{54-p_0}.
+\]
+코드가 고른 최근접 정수 $k_0$는 이 크기에서 정확히 표현된다.
+$k_0=0$이면 뺄셈은 정확하고, 아니면 $\widehat z$와 $k_0$는 같은 부호이며
+절댓값의 비가 $1/2$와 2 사이여서 Sterbenz 보조정리에 의해 뺄셈이 정확하다.
+따라서 계산한 거리는 정확히 $\operatorname{dist}(\widehat z,\mathbb Z)$다.
+거리 함수는 1-Lipschitz이므로
+\[
+ \big|\operatorname{dist}(\widehat z,\mathbb Z)
+       -\operatorname{dist}(z,\mathbb Z)\big|
+ \le|\widehat z-z|\le2^{54-p_0}<2^{55-p_0}.
+\]
+여기서 거리 함수의 성질은 임의의 정수 $k$에 대해
+$|a-k|\le|a-b|+|b-k|$를 적용하고 양방향으로 최솟값을 취해 증명한다.
+그러므로 $2^{64-p_0}$의 여유는 위 오차보다 충분히 크다.
+0차 경로가 반올림한 점 값에서 출력 binade를 정하는 경우에도,
+참 후보는 격자 경계에서 적어도 $(1/4-2^{-180})g$만큼 떨어져 있다.
+점 평가 오차는 $p_0\ge128$에서 $2^{53-p_0}g\le2^{-75}g$이므로
+이 경계를 넘을 수 없다. 따라서 생산 검색의 참 $H_{180}$ 입력에서 잘못된 격자를 고르지 않는다.
+그 결과 후보가 조금 더 많이 출력될 수는 있다. 후보 표는 정확한 $H_{180}$ 집합과
+같을 필요가 없고, 그 집합을 \emph{포함}하면 된다.
+직접 전수 점 검사인 0차 fallback에도 같은 취지의 여유를 적용한다.
+
+\status{여기의 Hensel 증명은 가역성 전제 아래의 수학적 알고리즘 증명이다.
+소스는 singular 근을 버리지 않는 실패 처리를 구현하지만, C++ 제어 흐름과 메모리 의미론
+전체를 Lean으로 확인한 것은 아니다. 점 평가가 내부 예산에서 확정되지 않으면 검색 자체가 실패하며,
+그 셀을 완료로 세지 않는다.}
+
+\section{계수 prefix 재사용은 왜 같은 결과를 내는가}
+기존 계수 생성은 계수 $i$마다 $\He_0,\ldots,\He_{i-1}$을 처음부터 계산했다.
+스케일 인자 $s h^i/i!$도 처음부터 계산했다. 차수가 $d$면 두 부분의 반복 횟수는
+$\sum_{i=1}^d O(i)=O(d^2)$다. 새 코드는 다음 상태를 유지한다.
+\[
+ (\He_{j-1},\He_j)\longmapsto(\He_j,x_c\He_j-j\He_{j-1}),\qquad
+ S_j=\operatorname{outward}(S_{j-1}h/j),\quad S_0=s.
+\]
+prefix를 한 번씩만 확장하므로 이 두 부분은 $O(d)$번의 점화식 계산이 된다.
+이는 전체 LLL 탐색의 복잡도가 $O(d)$라는 주장은 아니다.
+
+\begin{lemma}[동일한 방향 반올림 상태의 재사용]
+정밀도·입력·반올림 모드가 고정되어 있을 때, 저장한 각 prefix의 양 끝점은
+원래 초기 상태부터 같은 prefix를 재계산한 값과 같다.
+\end{lemma}
+\begin{proof}
+초기 상태가 같다. 길이 $j$까지의 상태가 같다고 가정하면 두 경로는 같은 피연산자에
+같은 순서의 결정적인 방향 반올림 연산을 적용하여 길이 $j+1$의 상태를 얻는다.
+따라서 결과가 같고 귀납법으로 모든 prefix가 같다.
+최종 계수와 오차 합도 같은 상태를 같은 순서로 사용하므로 같다.
+\end{proof}
+
+미분의 부호를 적용하기 전에 Hermite 상태를 \texttt{poly}로 복사한다.
+공유한 점화식 상태 자체의 부호를 바꾸면 다음 계수부터 이 귀납 논증이 깨지기 때문이다.
+이 보존 조건은 \path{normal_cached_taylor.hpp}에서 직접 확인할 수 있다.
+수학적 실수 등식만으로 비트 동일성이나 부호 있는 영의 동일성이 따라오지는 않는다.
+여기서 그 결론은 \emph{같은 MPFR 연산과 순서}라는 소스 대응을 함께 전제로 한다.
+계수 값과 오차 예산의 동일성을 다루며, 두 구현의 MPFR 예외 플래그까지 같다고 주장하지 않는다.
+
+\section{Lean으로 확인한 명제와 확인하지 않은 명제}
+이번에 추가한 파일은 \path{formal/Economization.lean}이며 정리는 정확히 세 개다.
+
+\paragraph{1. \texttt{chebyshev\_abs\_le\_one}.}
+가정 $-1\le v\le1$에서 mathlib의 실제 Chebyshev 다항식에 대해 $|T_n(v)|\le1$을 보인다.
+증명은 $\cos(\arccos v)=v$와 $|\cos|\le1$을 사용한다.
+$|T_n|\le1$ 자체를 새 공리나 입력 가정으로 넣은 것이 아니다.
+
+\paragraph{2. \texttt{economized\_point\_error}.}
+$|f-p|\le E$, $|v|\le1$을 가정하여
+\[
+ |f-(p-aT_{10}(v)/512-bT_{11}(v)/1024)|\le E+|a|/512+|b|/1024
+\]
+를 보인다. 여기서 $f,p$는 한 점에서의 실수값이다.
+각 점에 적용해 균일 상한을 얻을 수 있지만, Lean이 정규 CDF의 11차 Taylor
+나머지를 처음부터 증명한 것은 아니다. 그 전제 $E$의 공급은 위의 분석과 MPFR 계약에 의존한다.
+
+\paragraph{3. \texttt{polynomial\_conversion\_error}.}
+유한한 지수 집합과 $|v|\le1$에 대해 두 계수열의 다항식 값 차가
+계수 차 절댓값의 합 이하임을 증명한다. 유리수 변환 후 재저장 오차를 합산하는 근거다.
+
+검사는 Lean 4.19.0과 고정된 mathlib 환경에서 수행했다.
+\texttt{sorry}, \texttt{admit}, 새 전역 \texttt{axiom}, \texttt{native\_decide}를 사용하지 않았다.
+공리 감사에서 나오는 \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}는
+기존 Lean/mathlib의 수학적 토대다. 해당 의존성을 기록했다.
+
+기존 프로젝트의 65개 정리와 별도의 행 캐시 보조정리 7개는 수정하지 않았다.
+정리 수를 단순 합한 숫자는 프로그램 검증의 완성도를 나타내지 않는다.
+구간 폭의 해석학 전체, MPFR 구현, C++ 프로그램 전체, 모든 입력의 성공은
+이 세 Lean 정리가 확인한 명제가 아니다.
+
+\section{검사의 정확한 구성과 한계}
+\subsection{35개 검색·거부·스레드 검사}
+기존 14개는 정상·변조 행 검사 2개와, 두 함수·세 입력 집합·두 차수의
+직접 열거 비교 12개다. 세 입력 집합은 다음과 같다.
+\begin{center}\small\begin{tabularx}{\linewidth}{lrrX}\toprule
+집합 & 입력 수 & 거리 비트 기준 & 목적\\\midrule
+작은 정밀도 격자 & 2048 & $m=6$ & 많은 후보가 나오는 전체 작은 입력 집합\\
+알려진 중앙 난점 주변 & 1024 & $m=56$ & 실제 알려진 어려운 입력 포함\\
+최소 정규 출력 주변 & 256 & $m=6$ & 출력 subnormal 전이 부근\\\bottomrule
+\end{tabularx}\end{center}
+각각 $F$와 $Q$에서 0차 직접 검사와 3차·9차 탐색의 후보 집합을 비교했다.
+알려진 중앙 난점의 입력 크기는 정확한 16진 표기로
+\texttt{0x1.910f7e7f3b0c7p-51}이다. 표의 $m=56$과 생산 검색의 $m=180$을 혼동하지 않는다.
+추가 21개는 행 캐시 상태·차원·인덱스 등 6개,
+두 함수·세 집합의 2·4스레드 검사 12개, 마지막 단일 입력 처리 3개다.
+작은 정밀도 검사도 목표 함수는 정규 CDF이지만 이 2,048개가 모든 binary64 입력인 것은 아니다.
+
+\subsection{459개 잔차 포함 검사}
+이 검사는 \emph{생존함수 $Q$만} 대상으로 한다.
+9개 중심, 세 셀 모양, 각 셀의 17개 점으로 $9\times3\times17=459$개다.
+중심에는 22, 28, 31.5, 32.5, 33.5, 38.25와 중앙 난점·subnormal 경계가 들어간다.
+원래 셀, 반지름을 1.75배 키운 셀, 끝이 잘린 셀을 포함한다.
+
+검사 도구는 실제 빌드의 헤더와 \texttt{taylor.o}를 연결한다.
+\texttt{approximation\_degree(9)==11}도 검사하므로 구형 헤더로 잘못 검사하는 경우를 거부한다.
+다항식의 점 값은 GMP 유리수 Horner로 정확히 계산한다.
+참값 구간은 1024비트 방향 반올림 $\sqrt2$·나눗셈·$\erfc$를 사용한다.
+생산 경로의 역제곱근·곱과 입력 변환 순서가 다르다.
+
+참값 구간 $[f_L,f_U]$와 정확한 다항식 값 $P$로
+$[f_L-P,f_U-P]$를 만들고 그 두 끝점 절댓값의 최댓값을 위로 반올림한다.
+이를 실제 호출부가 넘기는 $\epsilon$과 비교했다.
+모든 점에서 상한 안에 들어갔다. 출력 JSON의 최대 비율이 1로 표시되는 것은
+출력용 double 반올림과도 관련되며, 판정은 그 전의 MPFR 비교로 수행한다.
+
+이것은 서로 다른 입력 변환을 사용하는 회귀 검사다.
+같은 MPFR의 $\erfc$와 GMP를 사용하므로 라이브러리 오류까지 독립 검증한 것은 아니다.
+또한 459개 점의 성공이 셀의 모든 실수에서 성립하는 균일 상한의 증명을 대체하지 않는다.
+균일 상한은 식~\eqref{eq:fullbudget}의 논증에서 나온다.
+
+\subsection{324개 계수 생성 동등성 검사}
+두 함수, 차수 $1,2,3,9,11,15$, 9개 중심, 세 반지름의 조합으로
+$2\times6\times9\times3=324$개 사례를 검사했다.
+계수 비교는 총 2,538개이며, 원본 재계산과 prefix 재사용의 값·부호 있는 영·오차 예산이 같았다.
+이것도 소스 귀납 논증을 보완하는 유한 검사다.
+
+\section{성능 비교와 채택하지 않은 변형}
+서로 다른 세 빌드를 만들었다. 원래 스칼라 계수 생성에 economization만 적용한 것,
+계수 재사용만 적용한 대조군, 둘을 함께 적용한 것이다.
+채택한 것은 \texttt{bacsel-economized-cached-d9}다.
+다음은 기존 project2와 채택한 빌드를 한 스레드에서 같은 입력으로 다섯 번씩 비교한 중앙값이다.
+실행 순서는 교대했고 기존 검색은 계속 동작했다.
+
+\begin{center}\begin{tabular}{crrrr}\toprule
+입력 크기 시작값 & 입력 수 & 기존(초) & 새 값(초) & 시간 감소\\\midrule
+23.5 & $2^{33}$ & 3.359 & 2.265 & 32.6\%\\
+31.25 & $2^{33}$ & 4.234 & 3.516 & 17.0\%\\
+32.5 & $2^{32}$ & 3.172 & 2.609 & 17.7\%\\\bottomrule
+\end{tabular}\end{center}
+이 표의 23.5, 31.25, 32.5는 $Q(u)$의 양수 \emph{입력 크기}다.
+대응하는 정규 CDF 입력은 각각 음수다.
+첫 두 점은 기존 project1도 함께 비교하여 30회, 마지막 점은 10회로 주요 측정은 40회다.
+측정한 모든 완료 실행에서 비교한 후보 집합이 같았다.
+이 타이밍 실행은 인증용 완료 범위에 더하지 않았다.
+
+원래 가운데 검색의 project1 대비 첫 두 점의 시간 감소는 28.2\%, 16.0\%였다.
+이 결과는 해당 조각·기계·동시 부하의 관측값이다. 전체 영역의 처리율이나 남은 시간을 보장하지 않는다.
+오차 상한의 약 512배 감소와 실행 시간의 17--33\% 감소는 서로 다른 수치다.
+
+거리 기준 $m$을 180에서 96으로 바꾸는 변형도 별도로 시험했다.
+$H_{180}\subseteq H_{96}$이므로 더 많은 후보를 허용하는 검색이며,
+작업 정밀도를 낮추는 것과 다르다.
+같은 두 $2^{33}$ 입력 조각과 초기 $t=25,33$을 각각 두 번 시험한 8개 실행은
+모두 15초 예산에서 미완료였다. 따라서 이 변형은 채택하지 않고 $m=180$을 유지했다.
+예산 초과를 수학적 반례나 완료 증거로 세지 않는다.
+GPU용 검색기는 이번에 구현하거나 배치하지 않았다.
+
+\section{완료 범위의 감사와 최종 생성 조건}
+소스와 실행 파일이 같아야 같은 증명 모델의 실행으로 취급한다.
+새 빌드는 독립 manifest로 고정하고 세 실행용 복사본도 같은 해시인지 확인했다.
+기존에 완료한 셀은 삭제하거나 새 빌드의 결과인 것처럼 바꾸지 않았다.
+전환 때 진행 중이던 미완료 시도만 기록을 남겨 재시도 대상으로 돌렸다.
+
+\paragraph{한 셀을 완료로 인정하는 조건.}
+입력의 반열린 정수 구간, 부호·지수·정밀도·거리 기준·차수·스레드 인자,
+인증용 빌드 해시, 종료 코드 0, 표준 오류의 \texttt{Done},
+stdout·stderr 해시, 후보의 입력 격자 포함 관계를 검사한다.
+시간 초과·오류·단순 제외는 완료로 세지 않는다.
+SQLite의 구간 트리와 완료 잎을 합집합으로 검사하여 중복 입력을 여러 번 세지 않는다.
+인증용 빌드는 64비트 카운터와 프로세스당 최대 $2^{48}$개 입력 등의 제한도 검사한다.
+
+\paragraph{이번 추가한 증명 자료 검사.}
+\path{scripts/normal_economization_evidence.py}는 새 빌드의 수치 검사 기록,
+Lean 검사 기록, 기존 3페이지 오차 모델의 LaTeX/PDF와 그 소스 해시를 묶는다.
+감사기와 최종 생성기 모두 이 추가 자료를 요구한다.
+해시는 \emph{검토한 대상을 특정하고 변조·변경을 감지}한다.
+해시가 맞는다는 것 자체가 수학적 정리의 진실성을 증명하는 것은 아니다.
+이 상세 설명 문서는 고정된 증명 자료를 덮어쓰지 않는 별도 문서다.
+
+\paragraph{최종 생성기의 순서.}
+\begin{enumerate}[label=\arabic*.]
+\item 독립 감사로 120개 전체 영역의 완전성을 요구한다.
+\item 사용한 각 빌드의 검증 기록과 소스 해시, 추가 오차 모델을 확인한다.
+\item 출력한 모든 후보를 개별 포함 구간과 정확한 반올림 셀로 인증한다.
+\item 어려운 입력 표와 고정 256비트 경로를 연결한 임시 헤더를 컴파일·검사한다.
+\item 증명 자료를 동결하고 생성 중 소스가 바뀌지 않았는지 다시 확인한 뒤에만
+전 입력용 헤더와 완료 증명 문서를 내보낸다.
+\end{enumerate}
+현재는 첫 조건이 미완료다. 알려지지 않은 정확한 tie가 발견된다면 단순히 구간 정밀도를
+높이는 것으로 충분하지 않을 수 있으며, 별도의 정확한 tie와 짝수 선택 증명이 필요하다.
+
+\section{지금 증명한 것과 아직 남은 것}
+\begin{center}\small\begin{tabularx}{\linewidth}{p{57mm}X}\toprule
+명제 & 상태와 근거\\\midrule
+참값 포함 구간의 두 끝점이 같은 값으로 반올림되면 반환값은 정확하다 &
+수학적 증명. MPFR 호출 계약과 실행 환경이 전제다.\\
+활성 입력의 256비트 포함 구간 폭은 $2^{-188}g$ 미만이다 &
+해석학적 증명. 이번 최적화로 바꾸지 않았다.\\
+새 9차 다항식의 균일 오차 예산은 참 오차를 감싼다 &
+Taylor·Chebyshev·계수 오차 합의 증명. 핵심 세 보조정리는 Lean으로 확인했다.\\
+새 다항식을 사용해도 완료된 셀의 참 후보가 보존된다 &
+위 오차 예산과 기존 SLZ·Hensel 모델의 조건부 포함 관계 증명.\\
+계수 prefix 재사용이 같은 결과를 낸다 &
+동일 연산 귀납 논증과 324개 사례의 원본 대조. 전체 C++ 검증은 아니다.\\
+모든 binary64 입력에서 수치 반환에 반드시 성공한다 &
+아직 미완료. 영역 전체 검색과 모든 후보의 개별 인증이 남아 있다.\\
+전체 C++·MPFR·컴파일러가 Lean으로 검증됐다 &
+그러한 결과를 주장하지 않는다.\\\bottomrule
+\end{tabularx}\end{center}
+
+이 문서가 고정한 감사 결과는 다음과 같다.
+\begin{center}\begin{tabular}{lr}\toprule
+항목 & 스냅샷의 값\\\midrule
+완료 영역 & \GuideComplete/\GuideRequired\\
+활성 입력 전체 & \GuideActiveInputs\\
+검색 또는 직접 인증된 서로 다른 입력 & \GuideCoveredInputs\\
+입력 개수 기준 비율 & \GuideCoveragePercent\%\\
+새 빌드에서 받아들인 완료 잎 & \GuideNewLeaves\\\bottomrule
+\end{tabular}\end{center}
+미완료 영역은 \texttt{negative-e+5}, \texttt{negative-e+6}다.
+이는 각각 음수 입력 크기 $[16,32)$, $[32,40)$의 일부이며 두 영역 전체가 미완료인 것은 아니다.
+완료 비율이 큰 이유 중 하나는 입력 비트 패턴이 작은 절댓값에 매우 많이 분포하기 때문이다.
+그 수치가 남은 검색 비용도 같은 비율이라는 뜻은 아니다.
+
+\appendix
+\section{코드와 증명 단계의 대응}
+다음 행 번호는 문서 생성 때 읽은 정확한 소스의 위치다.
+각 소스 해시와 근거 JSON의 해시는 별도의 문서 빌드 기록에 저장한다.
+\GuideCodeIndex
+
+\section{실제 economization 코드 전체}
+아래는 고정된 연구용 헤더의 원문이다. 빌드 폴더의 실제 복사본과도 같은지 검사한다.
+\lstinputlisting{normal_economized.hpp}
+
+\section{실제 prefix 재사용 코드 전체}
+\lstinputlisting{normal_cached_taylor.hpp}
+
+\section{근거 파일과 재현 순서}
+문서 수치는 다음 기록에 고정했다. 매번 변하는 실시간 파일을 인용하지 않았다.
+\begin{itemize}[leftmargin=*]
+\item \path{results/2026-11-11/normal-certifying-economized.json}: 독립 완료 범위 감사.
+\item \path{results/2026-11-11/economized-cached-search-validation.json}: 35개 검사,
+459개 잔차 포함 검사, 324개 동등성 사례.
+\item \path{results/2026-11-11/economization-lean.json}: 세 정리의 커널 검사와 공리 감사.
+\item \path{results/2026-11-11/economized-search-proof-validation.json}: 기존 짧은 증명과 빌드 연결.
+\item \path{results/2026-11-11/economized-timing-summary.json}: 주요 40회 측정의 중앙값.
+\item \path{results/2026-11-11/research-update-economized.json}: 전환·검증·관측 결과의 전체 기록.
+\end{itemize}
+
+실제 구현의 기준 위치는 \path{research/bacsel_normal/normal.h}와 두 새 헤더이며,
+실행 중인 패치된 호스트는 \path{build/bacsel-economized-cached-d9}에 있다.
+원본 BaCSeL은 commit \texttt{e372414bc6af4a2911e07abe03de9854f32561fd}로 고정했고,
+새 빌드는 부모 manifest를 보존한다. GPL 오프라인 도구를 런타임 CDF에 링크하지 않았다.
+
+\begin{lstlisting}[language={}]
+# Current actual process state (read-only)
+python scripts/normal_campaign_status.py
+
+# Additional Lean facts (rebuilds the recorded check report)
+python scripts/check_economization_lean.py
+
+# Full explanatory document, without changing active search evidence
+python scripts/build_normal_implementation_guide.py
+\end{lstlisting}
+네이티브 빌드는 기존 폴더가 없는 상태에서만
+\path{scripts/build_bacsel_cached.py --economized}로 만든다.
+현재 실행 중인 빌드 폴더를 지우거나 덮어쓰면서 재현하지 않는다.
+검사·증명 기록을 다시 생성하면 PDF 바이트나 로그 해시가 바뀔 수 있으므로,
+실행 중인 인증 자료를 무심코 재생성하지 않고 새 디렉터리에 보존하는 것이 안전하다.
+
+\paragraph{기존 3페이지 설명의 표기 보완.}
+\path{docs/NORMAL_ECONOMIZED_SEARCH.pdf}에서 정수 $k$와의 거리를 비교하는 문장은
+중점 이동 후의 다항식을 뜻하는 것으로 읽어야 한다.
+그 문서 앞에서 정의한 $Q/g$를 그대로 정수와 비교하면 올바른 중점 조건이 아니다.
+이 문서의 제\ref{sec:shift}절과 식~\eqref{eq:ccondition}은 각각 이 중점 이동,
+실제 반올림 계산으로 얻는 $C$의 충분조건을 명시하여 표기의 생략을 보완한다.
+코드에는 중점 이동과 안전한 $C$ 선택이 이미 들어 있었고, 이번 설명을 쓰기 위해
+실행 중인 수치 코드를 바꾸지는 않았다.
+\end{document}

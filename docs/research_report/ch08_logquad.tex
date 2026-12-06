@@ -1,0 +1,251 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\lqcrlog}{\operatorname{cr\_log}}
+\providecommand{\lqcrexp}{\operatorname{cr\_exp}}
+\providecommand{\lqcrexpm}{\operatorname{cr\_expm1}}
+\providecommand{\lqclamp}{\operatorname{clamp}}
+\providecommand{\lqmid}{x_{\mathrm{mid}}}
+\providecommand{\lqend}{x_{\mathrm{end}}}
+
+\chapter{일반 shape 감마·베타 CDF의 로그--2차 단조 표}\label{ch:logquad}
+
+이 장은 \ref{ch:intro}장의 질문 (Q3)에 대한 답이다. 일반 shape의 감마 CDF와 베타 CDF에 대해 설정값마다 표를 하나씩 만들어, \emph{NaN이 아닌 모든 binary64 입력에서의 단조성}과 \emph{$F(x)\ge 2^{-1000}$인 모든 binary64 $x$에서 상대오차 $\le 10^{-9}$}를 함께 인증한다. 결과는 2026년 12월 2일에 얻었고, 주 자료는 \repo{docs/MONOTONE_LOGQUAD_TABLES.md}이다.
+
+\section{문제와 접근}\label{sec:logquad:problem}
+
+shape $a$, scale $s$인 감마 분포의 CDF는 정규화된 하측 불완전 감마 함수 $F(x)=P(a,x/s)$이고, 베타 분포의 CDF는 정규화된 불완전 베타 함수 $F(x)=I_x(a,b)$이다\cite{dlmf}. 자유도 $k$인 카이제곱은 감마$(k/2,\,2)$이다. 이 함수들은 특수한 경우를 빼면 닫힌 식이 없고, 닫힌 식이 있어도 \ref{ch:comp}장의 분산 계산법이 거부한다. 예컨대 shape 2의 $1-(1+x)e^{-x}$는 증가 인수와 감소 인수의 곱이며 실제 역전이 88,496건 나왔다 \lvl{측정}. SciPy~1.18.1에서도 감마 5개, 베타 3개, 카이제곱 3개 설정값 모두에서 인접 입력 역전이 관측되었다(\ref{sec:logquad:scipy}절) \lvl{측정}.
+
+10월의 기준 구현(\ref{ch:base}장)은 인증된 표와 $x$에 대한 단조 선형 보간을 썼고, 감마$(2,1)$ 표는 132,013조각(2.01\,MiB)으로 $x\ge0.01$에서만 정확도를 보장했다. 같은 방식(0 근처의 거듭제곱 머리 $c\cdot\operatorname{cr\_pow}(x,a)$와 $x$에 대한 선형 보간)으로 $F\ge2^{-1000}$ 전체를 덮으면 shape 2에서 551,869조각(8.42\,MiB), shape 50에서 12,361,061조각(188.61\,MiB)이 필요하다(표~\ref{tab:logquad:compare}). 선형 보간의 조각 수는 허용 오차 $\varepsilon$에 대해 $\varepsilon^{-1/2}$에 비례하고, 0 근처에서 $F\approx c\,x^a$처럼 움직이는 함수를 $x$에 대해 보간하면 binade마다 수천 개의 구간이 필요하기 때문이다.
+
+이 장의 구현은 좌표를 로그로 바꾸고 2차 보간을 쓴다. 2차 보간의 조각 수는 $\varepsilon^{-1/3}$에 비례하고, 로그 좌표에서 거듭제곱 구간은 거의 직선이다. 다만 2차식을 임의의 모양으로 계산하면 단조성이 계수 값에 따라 달라지므로, 평가식을 \ref{ch:comp}장의 규칙으로 \emph{계수 값과 무관하게} 단조성이 유도되는 꼴로 고정하고 생성기는 부호 조건과 마디 순서만 지키게 한다. 정확도는 조각마다 따로 인증한다. 따라서 생성기에 오류가 있어도 적재 검사를 통과한 표는 단조이다.
+
+\section{로그 좌표의 표와 평가식}\label{sec:logquad:form}
+
+입력 $x>0$에 대해 $L=\log x$, $\varphi(L)=\log F(e^L)$로 둔다. $F\approx c\,x^a$이면 $\varphi(L)\approx aL+\log c$이고, $I_x(a,1)=x^a$처럼 정확히 거듭제곱이면 $\varphi$는 정확히 직선이다.
+
+\begin{definition}[로그--2차 표]\label{def:logquad:table}
+마디 $i=0,\dots,n$마다 binary64 값 $(x_i,L_i,\lambda_i,c_{1,i},c_{2,i})$를 저장한 열로서, $0<x_0<\dots<x_n<\infty$, $L_i=\lqcrlog(x_i)$, $L_0<\dots<L_n$, $\lambda_0\le\dots\le\lambda_n\le0$, $c_{1,i}\ge0$이고 모든 값이 유한한 것. $\lambda_i\approx\varphi(L_i)$이고 $(c_{1,i},c_{2,i})$는 조각 $[x_i,x_{i+1})$의 계수이다. 파일은 16바이트 머리와 마디당 40바이트이며, 적재할 때 생성자가 위 조건을 모두 검사한다(저장된 $L_i$가 $\lqcrlog(x_i)$와 비트 단위로 같은지도 포함).
+\end{definition}
+
+이웃한 마디 $a$, $b=a+1$ 사이의 조각에서 $x\in[x_a,x_b)$, $\hat L=\lqcrlog(x)$, $w=L_b-L_a$라 하자. 저장된 $c_2$의 부호로 두 평가식 가운데 하나를 고른다(\repo{src/loglog_table.hpp}의 \cmd{LogQuadTable}).
+\begin{align}
+\text{오목형 }(c_2\ge0)\text{:}\quad & v=(L_b-\hat L)/w,\qquad r=\lambda_b-v\,(c_1+c_2v), \label{eq:logquad:concave}\\
+\text{볼록형 }(c_2<0,\ d_1=c_1,\ d_2=-c_2)\text{:}\quad & t=(\hat L-L_a)/w,\qquad r=\lambda_a+t\,(d_1+d_2t), \label{eq:logquad:convex}
+\end{align}
+\begin{equation}\label{eq:logquad:eval}
+\hat F(x)=\lqcrexp\bigl(\lqclamp(r,\lambda_a,\lambda_b)\bigr),\qquad \lqclamp(r,\lambda_a,\lambda_b)=\min\bigl(\lambda_b,\max(\lambda_a,r)\bigr).
+\end{equation}
+오목형은 binary64로 $\delta=\fl(L_b-\hat L)$, $\hat w=\fl(L_b-L_a)$, $v=\fl(\delta/\hat w)$, $q=\fl(c_1+\fl(c_2v))$, $p=\fl(vq)$, $r=\fl(\lambda_b-p)$를 차례로 계산하고, 볼록형은 왼쪽 마디를 기준으로 같은 순서를 따른다($c_2=-0$은 오목형). $x<x_0$(0, 음수, $-\infty$)이면 0, $x\ge x_n$($+\infty$)이면 1, NaN이면 NaN을 돌려준다.
+
+두 형태를 두는 이유는 곡률이다. $\varphi$를 양 끝과 정확한 중점 $L_m$에서 보간한 2차식을 $Q=\varphi_b-v(C_1+C_2v)$로 쓰면 $C_2=4\varphi_m-2\varphi_a-2\varphi_b$이다(\ref{sec:logquad:cert}절). $\varphi$가 오목하면 $\varphi_m\ge(\varphi_a+\varphi_b)/2$이므로 $C_2\ge0$, 곧 부호 조건이 저절로 맞는다. 볼록한 조각에서는 오목형의 2차 계수를 0으로 잘라 1차 보간으로 떨어지지만, 왼쪽 끝 기준의 대칭형에서는 2차 계수가 $D_2=-C_2\ge0$이 되어 다시 저절로 맞는다. 효과는 크다. 베타$(0.5,0.5)$는 오목형만 쓸 때 48,563조각이었고 두 형태를 쓰면 1,005조각이다 \lvl{측정}.
+
+\section{구조적 단조성}\label{sec:logquad:mono}
+
+\begin{theorem}[구조적 단조성]\label{thm:logquad:mono}
+binary64 연산이 최근접 짝수 반올림으로 수행되고 FMA 축약이 없으며 \cmd{cr_log}, \cmd{cr_exp}가 정확하게 반올림된다고 하자. 정의~\ref{def:logquad:table}을 만족하는 표의 평가기는 NaN이 아닌 모든 binary64 $x_1<x_2$에서 $0\le\hat F(x_1)\le\hat F(x_2)\le1$이다. 이 결론은 $c_1,c_2,\lambda_i$의 값이 아니라 정의의 부호·순서 조건에만 의존한다.
+\end{theorem}
+
+\begin{proof}
+\ref{ch:comp}장의 규칙을 쓴다. $\RN$은 단조이므로 단조인 실수 연산을 반올림해도 방향이 보존된다. 상수를 더하거나 빼거나 양수로 나누면 방향이 보존되고, 상수에서 빼면 뒤집힌다. 음이 아닌 두 값이 같은 방향으로 움직이면 곱도 그 방향으로 움직인다. 정확한 반올림에서 \cmd{cr_log}, \cmd{cr_exp}는 비감소이고 $\lqcrexp(0)=1$이다.
+(1) 조각 안. $x_a\le x<x_b$와 $L_a=\lqcrlog(x_a)$, $L_b=\lqcrlog(x_b)$에서 $L_a\le\hat L\le L_b$이다. 오목형에서 $\delta\ge0$은 $x$에 대해 비증가, $\hat w>0$이므로 $v\ge0$도 비증가, $c_2\ge0$이므로 $\fl(c_2v)\ge0$ 비증가, $c_1\ge0$이므로 $q\ge0$ 비증가이다. 음이 아닌 두 비증가 값의 곱 $p\ge0$은 비증가이고 $r=\fl(\lambda_b-p)$는 비감소이다. 볼록형에서는 $\fl(\hat L-L_a)$, $t$, $\fl(d_2t)$, $q$가 모두 음이 아니고 비감소이므로 $p=\fl(tq)$와 $r=\fl(\lambda_a+p)$가 비감소이다. $\lambda_a\le\lambda_b$이므로 $\lqclamp$와 \cmd{cr_exp}도 비감소이다.
+(2) 조각 사이. 자르기 때문에 조각 $i$의 값은 모두 $[\lqcrexp(\lambda_i),\lqcrexp(\lambda_{i+1})]$에 있고 조각 $i+1$의 값은 $\lqcrexp(\lambda_{i+1})$ 이상이다. 다음 조각의 시작점에서 반올림 때문에 $r\ne\lambda_{i+1}$이어도 접합이 성립한다.
+(3) 양 끝. 0은 \cmd{cr_exp}의 어떤 값보다도 크지 않고, $\lambda_n\le0$에서 $\lqcrexp(\lambda_n)\le1$이다.
+\end{proof}
+
+\scope{NaN이 아닌 모든 binary64 입력에서의 단조성 \lvl{증명}. 가정: binary64 최근접 짝수 반올림, \cmd{-ffp-contract=off}, CORE-MATH \cmd{cr_log}·\cmd{cr_exp}의 정확한 반올림 계약 \lvl{가정}. 정의의 조건은 적재 때 생성자가 검사한다. 규칙의 건전성은 추상 모델에서 Lean으로 검증되었으나(\ref{ch:comp}장, \ref{ch:formal}장), 이 C++ 평가식에 규칙을 적용한 유도는 손으로 한 것이다.}
+
+10월 표의 $\lqclamp(v_0+d\cdot t)$와 중간 단계의 로그--로그 선형 표(\cmd{LogLogTable}, $r=\lambda_a+(\lambda_b-\lambda_a)t$)도 같은 구조이다. 후자는 \ref{sec:logquad:results}절의 비교에만 쓴다.
+
+\section{감마: \texorpdfstring{$\varphi'=a/S$}{phi'=a/S}와 오목성}\label{sec:logquad:gamma}
+
+$y=x/s$에서 $P(a,y)$는 양수 항 급수
+\begin{equation}\label{eq:logquad:gseries}
+P(a,y)=\frac{y^ae^{-y}S(y)}{\Gamma(a+1)},\qquad S(y)=\sum_{n\ge0}P_n,\quad P_n=\frac{y^n}{(a+1)(a+2)\cdots(a+n)}
+\end{equation}
+로 쓰인다(DLMF 8장\cite{dlmf}). 뺄셈이 없으므로 구간 산술로 감싸기 쉽다. $A_1=\sum nP_n=yS'$, $A_2=\sum n(n-1)P_n=y^2S''$로 둔다.
+
+\begin{proposition}\label{prop:logquad:gamma}
+$y=e^L/s$에서 $\varphi'(L)=a/S(y)$, $\varphi''=-aA_1/S^2$, $\varphi'''=-a(A_1+A_2)/S^2+2aA_1^2/S^3$이다. 따라서 $\varphi$는 증가하고 오목하다.
+\end{proposition}
+
+\begin{proof}
+$d/dL=y\,d/dy$이다. 감마 밀도 $g(y)=y^{a-1}e^{-y}/\Gamma(a)$에 대해 $\varphi'=y\,g(y)/P(a,y)$이고, \eqref{eq:logquad:gseries}를 대입하면 $\varphi'=\Gamma(a+1)/(\Gamma(a)S)=a/S$이다. $S$는 양의 계수 급수라 $y$에 대해 증가하므로 $\varphi'>0$은 감소한다. $\varphi''=-a\,yS'/S^2=-aA_1/S^2$이고, $y\,dA_1/dy=\sum n^2P_n=A_1+A_2$에서 $\varphi'''$이 나온다.
+\end{proof}
+
+따라서 감마의 모든 조각은 오목형으로 충분하고 $C_2\ge0$이 저절로 성립한다. 감마 생성기 \repo{src/logquad_table_tool.cpp}는 오목형만 쓴다. 또 $S,A_1,A_2$가 모두 $y$에 대해 증가하므로 조각의 $y$ 범위 $[y_{\mathrm{lo}},y_{\mathrm{hi}}]$의 양 끝 값만으로 $\sup\varphi'=a/S(y_{\mathrm{lo}})$와, $p,q\ge0$에서 $\abs{p-q}\le\max(p,q)$를 써서
+$\sup\abs{\varphi'''}\le a\max\bigl((A_1+A_2)(y_{\mathrm{hi}})/S(y_{\mathrm{lo}})^2,\ 2A_1(y_{\mathrm{hi}})^2/S(y_{\mathrm{lo}})^3\bigr)$
+를 엄밀하게 얻는다.
+
+\section{베타: 누적률, Euler 변환, 중앙값 반사}\label{sec:logquad:beta}
+
+베타 CDF도 양수 항 급수로 쓴다(DLMF 8.17.8\cite{dlmf}):
+\begin{equation}\label{eq:logquad:bseries}
+I_x(a,b)=\frac{x^a(1-x)^bT(x)}{aB(a,b)},\qquad T(x)=\sum_{n\ge0}t_nx^n,\quad t_0=1,\ t_{n+1}=t_n\frac{a+b+n}{a+1+n}.
+\end{equation}
+$x=e^L$에서
+$\varphi=aL+b\log(1-e^L)+\log T(e^L)-\log(aB)$, $\varphi'=a/((1-x)T(x))>0$,
+$\varphi'''=-b\,x(1+x)/(1-x)^3+\kappa_3$이다. $\log T(e^L)=\log\sum t_ne^{nL}$은 가중치 $t_nx^n$을 갖는 $n$ 위의 분포의 누적률 생성함수이므로, 그 세 번째 도함수가 3차 누적률 $\kappa_3=M_3/M_0-3M_2M_1/M_0^2+2(M_1/M_0)^3$이다($M_k=\sum n^kt_nx^n$). 모멘트는 $x$에 대해 증가하므로 $M_1,M_2,M_3$은 구간의 가장 큰 $x$에서 위로, $M_0$은 가장 작은 $x$에서 아래로 잡아
+$\abs{\kappa_3}\le M_3/M_0+3M_2M_1/M_0^2+2(M_1/M_0)^3$
+으로 막는다. 이 상한은 실제 값의 2--10배 안쪽이었다 \lvl{측정}.
+
+\textbf{$b\le1$: Euler 변환.} 이때 $T\sim(1-x)^{-b}$가 $b\log(1-x)$ 항과 상쇄되어, 두 항을 따로 막으면 상한이 크게 부푼다. 그래서 $T(x)=(1-x)^{-b}W(x)$, $W={}_2F_1(1-b,a;a+1;x)=\sum w_nx^n$, $w_{n+1}=w_n(1-b+n)(a+n)/((a+1+n)(n+1))\ge0$을 쓴다. 그러면 $I_x=x^aW(x)/(aB)$, $\varphi'=a+M_1/M_0$, $\varphi''=\kappa_2\ge0$, $\varphi'''=\kappa_3$($W$의 가중치에 대한 값)이 되어 특이 항이 사라진다. $\varphi''$가 분산이므로 $\varphi$는 \emph{볼록}하고, 대칭형이 필요한 이유가 이것이다. $b=1$이면 $W\equiv1$이고 $\varphi$는 정확히 직선이다.
+
+\textbf{$x\to1$: 중앙값에서의 반사.} $x\to1$에서는 $(1-x)^{-3}$과 급수의 느린 수렴 때문에 이 방식이 나빠지므로, 분할점 $\lqmid$ 위에서는 $I_x(a,b)=1-I_{1-x}(b,a)$를 쓴다. $\lqmid$는 $[2^{-6},1-2^{-6}]$에서 $F$의 \emph{인증된 하한}이 $1/2$ 이상인 가장 작은 binary64(비트 패턴 이분 탐색)이고, 없으면 그 구간의 끝이다. 범위를 제한하는 것은 두 급수가 모두 빨리 수렴하게 하기 위함이다. 오른쪽 표는 $\psi(L)=\log I_{e^L}(b,a)$를 $\log u$ ($u=1-x$)에 대해 보간한다(\repo{src/beta_table.hpp}):
+\begin{equation}\label{eq:logquad:beta}
+\hat F(x)=\begin{cases}
+0 & x\le0,\\
+\lqcrexp\bigl(\Lambda_{\mathrm L}(x)\bigr) & 0<x<\lqmid,\\
+\max\bigl(-\lqcrexpm(\Lambda_{\mathrm R}(\RN(1-x))),\ v_{\mathrm{mid}}\bigr) & \lqmid\le x<1,\\
+1 & x\ge1.
+\end{cases}
+\end{equation}
+$\Lambda_{\mathrm L},\Lambda_{\mathrm R}$은 두 표의 자른 2차식 값(\cmd{cr_exp} 적용 전)이고 $v_{\mathrm{mid}}=\lqcrexp(\lambda^{\mathrm L}_{\mathrm{last}})$이다. 생성자는 왼쪽 표가 $2^{-1074}$에서 시작하고, 오른쪽 표가 $2^{-53}$ 이하에서 시작해 $1-\lqmid$ 너머까지 가는지 검사한다.
+
+\begin{proposition}[베타 평가기의 단조성]\label{prop:logquad:betamono}
+정리~\ref{thm:logquad:mono}의 가정과 \cmd{cr_expm1}의 정확한 반올림 계약 아래 \eqref{eq:logquad:beta}는 NaN이 아닌 모든 binary64 입력에서 비감소이고 값은 $[0,1]$에 있다.
+\end{proposition}
+
+\begin{proof}
+왼쪽 가지는 정리~\ref{thm:logquad:mono}로 비감소이고 $v_{\mathrm{mid}}$ 이하이다. 오른쪽에서 $u=\RN(1-x)$는 $x$에 대해 비증가, $\Lambda_{\mathrm R}$은 $u$에 대해 비감소, $-\lqcrexpm$은 비증가이므로 합성은 비감소이고, $\max(\cdot,v_{\mathrm{mid}})$가 두 가지를 잇는다. $\Lambda_{\mathrm R}\le0$이므로 $-\lqcrexpm(\Lambda_{\mathrm R})\in[0,1]$이다.
+\end{proof}
+
+오른쪽 가지에서 로그 오차가 $E$이면 $\hat F=(1-e^{\hat r})(1+\epsilon)$, $\abs\epsilon\le u$에서 $\abs{\hat F-F}\le(1-F)(e^E-1)(1+u)+uF$이므로
+\begin{equation}\label{eq:logquad:ratio}
+\frac{\abs{\hat F-F}}{F}\le \mathrm{ratio}\cdot(e^E-1)(1+u)+u,\qquad \mathrm{ratio}=\frac{1-F(\lqmid)}{F(\lqmid)}\ge\sup_{x\ge\lqmid}\frac{1-F(x)}{F(x)}
+\end{equation}
+이고, ratio는 $F(\lqmid)$의 인증된 하한으로 계산한다. 분할점이 중앙값이면 $\mathrm{ratio}\le1$이고, $1-2^{-6}$으로 제한된 경우에는 1보다 큰 값이 그대로 인증에 들어간다. $\RN(1-x)$의 반올림은 입력 오차 항에 $1.001u$를 더해 반영한다. $\max$가 작동하면 $F(x)\ge F(\lqmid)$이므로, 반환값 $v_{\mathrm{mid}}$의 상대오차는 오른쪽 가지의 상한과 $F(\lqmid)$에 대한 $v_{\mathrm{mid}}$의 상대오차(접합 상한) 중 큰 값 이하이다. 오른쪽 반쪽은 생존함수 $1-F$의 상대 정확도도 주지만 현재 API로 내보내지 않는다.
+
+\section{오라클: 방향 반올림 구간 평가}\label{sec:logquad:oracle}
+
+오라클(\repo{src/gamma_oracle.hpp}, \repo{src/beta_oracle.hpp})은 $\varphi(L)$의 포함 구간, 구간 위 $\sup\abs{\varphi'}$와 $\sup\abs{\varphi'''}$의 상한을 256비트 MPFR 방향 반올림으로 준다\cite{mpfr}. 감마는 $y=e^L/s$를 방향 반올림으로 감싸고, $P(a,y)$의 하한(상한)은 모든 항을 아래(위)로 반올림해 더한 뒤 $\Gamma(a+1)$의 반대쪽 경계로 나눈다. $2y\le a+n+1$ 뒤에는 항의 비가 $1/2$ 이하이므로 꼬리는 마지막 항 이하이고, 마지막 항이 $S\cdot2^{-264}$ 이하가 되면 멈추며 상한에는 그 항을 한 번 더 더한다. $A_1,A_2$의 꼬리는 $2(n+1)y\le(n-1)(a+n+1)$ 뒤에 같은 논리를 쓴다. 베타는 $x^a$와 $T$가 증가, $(1-x)^b$가 감소함에 맞추어 양 끝을 고르고, 첨자 $m$ 이후 항의 비가 $R_m=((m+1)/m)^3\rho_mx$ 이하($\rho_m$은 $T$에서 $\max(1,(a+b+m)/(a+1+m))$, $W$에서 1)라는 사실로 $R_m<1$일 때 꼬리를 (마지막 항)$\cdot R_m/(1-R_m)$으로 막는다. 설정값 범위는 감마 shape $[2^{-10},2^{12}]$, scale $[2^{-20},2^{20}]$, 베타 $a,b\in[2^{-6},2^{10}]$이다. 측정용 독립 기준값은 감마에 MPFR \cmd{gamma_inc}(4096비트, 다른 알고리즘), 베타에 mpmath \cmd{betainc}(60자리)이며 인증에는 쓰지 않는다.
+
+\section{조각별 오차 인증}\label{sec:logquad:cert}
+
+조각 $[L_a,L_b]$의 정확한 중점 $L_m$(256비트에서 정확)에서 $\varphi$를 보간한 2차식은 오목형 좌표에서
+$Q=\varphi_b-v(C_1+C_2v)$, $C_1=4(\varphi_b-\varphi_m)-(\varphi_b-\varphi_a)$, $C_2=2(\varphi_b-\varphi_a)-4(\varphi_b-\varphi_m)$이고($v=0,\tfrac12,1$을 대입해 확인), 볼록형에서는 $Q=\varphi_a+t(D_1+D_2t)$, $D_1=4(\varphi_m-\varphi_a)-(\varphi_b-\varphi_a)$, $D_2=-C_2$이다. 계수는 $\varphi_a,\varphi_m,\varphi_b$의 포함 구간에서 구간 산술로 감싼다. $u=2^{-53}$, $\eta=2^{-1075}$, $\rho=(1+u)^2/(1-u)-1$, $K=c_1+\abs{c_2}$로 둔다.
+
+\begin{theorem}[조각별 오차]\label{thm:logquad:piece}
+$x\in[x_a,x_b)$, $\ell=\log x$이고 $F(x)\ge2^{-1000}$이라 하자. 계산된 $\bar r=\lqclamp(\hat r,\lambda_a,\lambda_b)$는 $\abs{\bar r-\varphi(\ell)}\le E$를 만족하고, $\abs{\hat F(x)-F(x)}/F(x)\le(1+u)e^E-1$이다. 여기서 $E$는 다음 다섯 항의 합이다(오목형).
+\begin{align*}
+E_{\mathrm{coef}}&=\abs{\lambda_b-\varphi_b}+\abs{c_1-C_1}+\abs{c_2-C_2} &&\text{(계수)}\\
+E_{\mathrm{int}}&=\tfrac16\sup\abs{\varphi'''}\cdot\tfrac{\sqrt3}{36}\,w^3 &&\text{(보간)}\\
+E_{\mathrm{node}}&=\max(\abs{\lambda_a-\varphi_a},\abs{\lambda_b-\varphi_b}) &&\text{(자르기)}\\
+E_{\mathrm{in}}&=\sup\nolimits_J\abs{\varphi'}\cdot u\max(\abs{L_a},\abs{L_b})(1+2u),\quad J=[L_a-\Delta,L_b+\Delta],\ \Delta=2u\max\abs{L} &&\text{(입력)}\\
+E_{\mathrm{ev}}&=\bigl((1+u)^3(1+\rho)^2-1\bigr)K+u\bigl(\max(\abs{\lambda_a},\abs{\lambda_b})+K\bigr)(1+u)+4\eta(1+K) &&\text{(평가)}
+\end{align*} 볼록형에서는 $E_{\mathrm{coef}}$를 $\abs{\lambda_a-\varphi_a}+\abs{d_1-D_1}+\abs{d_2-D_2}$로 바꾼다. $\abs{c-C}$는 $C$의 포함 구간 양 끝까지 거리 중 큰 것으로 막는다.
+\end{theorem}
+
+\begin{proof}
+$v^\ast=(L_b-\hat L)/w\in[0,1]$(정확한 값), $P(v)=\lambda_b-v(c_1+c_2v)$라 하자. 구간으로의 사영은 1-립시츠이므로
+\[
+\abs{\bar r-\varphi(\ell)}\le\abs{\hat r-\varphi(\hat L)}+\abs{\lqclamp(\varphi(\hat L))-\varphi(\hat L)}+\abs{\varphi(\hat L)-\varphi(\ell)}.
+\]
+둘째 항: $\varphi(\hat L)\in[\varphi_a,\varphi_b]$이고 양 끝이 각각 $\lambda_a,\lambda_b$에서 $E_{\mathrm{node}}$ 이내이므로 $E_{\mathrm{node}}$ 이하. 셋째 항: \cmd{cr_log}의 정확한 반올림에서 $\abs{\hat L-\ell}\le u\abs\ell\le\Delta$이므로 평균값 정리로 $E_{\mathrm{in}}$ 이하. 첫째 항은 $\abs{\hat r-P(v^\ast)}+\abs{P(v^\ast)-Q(v^\ast)}+\abs{Q(v^\ast)-\varphi(\hat L)}$로 나눈다. 계수: $v^\ast\le1$이므로 $\abs{P-Q}\le E_{\mathrm{coef}}$이고, 생성기가 계수를 0에서 자른 영향도 여기에 들어간다. 보간: Lagrange 나머지 $\varphi'''(\xi)(L-L_a)(L-L_m)(L-L_b)/6$에서 $\sigma=(L-L_m)/w$로 두면 $\abs{(L-L_a)(L-L_m)(L-L_b)}=w^3\abs{\sigma(\sigma^2-1/4)}\le w^3/(12\sqrt3)=w^3\sqrt3/36$이다(최대는 $\sigma=1/(2\sqrt3)$; 구현은 위 근삿값 0.0481126을 쓴다). 평가: $v$의 상대오차는 반올림 세 번(거리, 폭, 나눗셈)으로 $\rho$ 이하이고, $\fl(c_2v)$, $q$, $p$에서 한 번씩 반올림되며 $v$가 두 번 곱해지므로 $\abs{p-v^\ast(c_1+c_2v^\ast)}\le((1+u)^3(1+\rho)^2-1)K$이다. 마지막 뺄셈의 반올림과 언더플로의 절대오차가 나머지 두 항이다. 지수: $F(x)\ge2^{-1000}$이므로 $e^{\bar r}\ge F(x)e^{-E}$는 정규 범위이고 $\hat F=e^{\bar r}(1+\epsilon)$, $\abs\epsilon\le u$이다. 따라서 $\abs{\hat F/F-1}=\abs{e^{\bar r-\varphi(\ell)}(1+\epsilon)-1}\le(1+u)e^E-1$이다.
+\end{proof}
+
+\begin{corollary}[전체 정확도]\label{cor:logquad:main}
+검증을 통과한 표에서 $F(x)\ge2^{-1000}$인 모든 binary64 $x$에 대해 $\abs{\hat F(x)-F(x)}\le\varepsilon^\ast F(x)$이다. $\varepsilon^\ast\le10^{-9}$는 검증기가 보고하는 인증값으로, 감마는 조각별 상한과 포화 상한의 최댓값, 베타는 왼쪽 표, 오른쪽 표(\eqref{eq:logquad:ratio}), 접합 상한의 최댓값이다.
+\end{corollary}
+
+\begin{proof}[증명의 구조]
+정확도를 주장하지 않는 조각은 오른쪽 마디에서 $\varphi_{\mathrm{hi}}<-700$, 곧 조각 전체에서 $F<e^{-700}<2^{-1000}$인 조각뿐이고, 검증기는 이런 조각이 인증된 조각보다 모두 앞에 있음을 확인한다. 따라서 $F(x)\ge2^{-1000}$인 $x<\lqend$는 인증된 조각에 속한다. 감마에서 $x\ge\lqend$이면 반환값 1의 상대오차는 $(1-F(\lqend))/F(\lqend)$(포화 상한, 인증된 하한으로 계산) 이하이다. 베타에서 $x\ge1$은 정확히 1이고, 오른쪽 표에서 $\psi<-700$인 조각은 1을 돌려주며 상대오차가 $e^{-700}/(1-e^{-700})<2^{-1000}$이다. 접합 상한은 마지막 마디의 $\abs{\lambda-\varphi}$에 $\lqcrlog(\lqmid)$의 입력 오차를 더한 로그 오차로 계산한다.
+\end{proof}
+
+\scope{$F(x)\ge2^{-1000}$인 모든 binary64 $x$에서 상대오차 $\le\varepsilon^\ast\le10^{-9}$ \lvl{증명}(정확한 반올림은 아니다). 근거는 \repo{docs/MONOTONE_LOGQUAD_TABLES.md}와 도구 머리 주석의 수작업 증명이고, 계산은 검증 프로그램이 수행한다. 가정: MPFR 방향 반올림 계약, CORE-MATH \cmd{cr_log}·\cmd{cr_exp}·\cmd{cr_expm1}의 정확한 반올림 계약, 급수 표현·Euler 변환·미분 공식(DLMF의 표준 결과), 생성·검증 C++ 코드가 위 상한을 그대로 구현한다는 것 \lvl{가정}. 어느 것도 Lean으로 검증하지 않았다. $F<2^{-1000}$인 입력에서는 단조성만 보장한다.}
+
+\section{생성과 검증 알고리즘}\label{sec:logquad:algo}
+
+감마 표는 \repo{src/logquad_table_tool.cpp}가 다음 순서로 만든다.
+\begin{enumerate}
+\item $\lqend=s(a+1)$에서 시작해 인증된 $(1-F)/F$가 $2\cdot10^{-10}$ 이하가 될 때까지 1.25를 곱한다.
+\item $x=2^{-1074}$와 $\lqend$에 마디를 만든다. 마디마다 $L=\lqcrlog(x)$, $\varphi(L)$의 포함 구간, $\lambda=\min(0,\RN(\text{구간 중점}))$, 마디 오차의 상한을 계산한다.
+\item 조각에서 $\varphi_{\mathrm{hi}}(L_b)<-700$이면 계수 $(0,0)$으로 받아들인다. 아니면 $C_1,C_2$의 포함 구간 중점(음수이면 0)을 계수로 고르고(베타 생성기 \repo{src/logquad_generator.hpp}는 $D_2$의 중점이 양수이면 볼록형), 정리~\ref{thm:logquad:piece}의 상한이 $8\cdot10^{-10}$ 이하이면 받아들인다.
+\item 받아들이지 못하면 $x_m=\lqcrexp(L_a+(L_b-L_a)\cdot0.5)$(실패하면 $x$의 중점)에 마디를 만들고, $L_a<\lqcrlog(x_m)<L_b$와 깊이 200 미만을 요구하며 두 반쪽에 3단계를 되풀이한다.
+\item 마디 열을 파일로 쓰고, 다시 읽어 생성자 검사를 통과시킨 뒤 저장된 $x_i$에서 모든 포함 구간과 상한을 처음부터 다시 계산한다. 각 조각의 상한 $\le10^{-9}$, 단조성만 보장하는 조각의 위치, 포화 상한 $\le10^{-9}$를 확인하고, 하나라도 실패하면 예외로 끝난다.
+\item 진단 \lvl{측정}: 표본 입력에서 MPFR \cmd{gamma_inc}와 비교하고, 무작위 입력 400만 개와 각 마디 주변·각 조각 시작의 연속 256개 입력에서 인접 쌍 역전을 세며, 호출 시간을 잰다.
+\end{enumerate}
+생성 목표 $8\cdot10^{-10}$과 검증 문턱 $10^{-9}$을 나눈 것은 인증이 생성 단계의 메모리 상태가 아니라 저장된 파일만으로 성립하게 하기 위함이다. 다만 검증은 같은 오라클 코드를 쓰므로 독립 구현에 의한 재검증은 아니다. 베타(\repo{src/beta_table_tool.cpp})는 $\lqmid$와 ratio를 구한 뒤 왼쪽 표를 $[2^{-1074},\lqmid]$에서, 오른쪽 표를 $u\in[2^{-54},\succf(\RN(1-\lqmid))]$에서 보수 모드로 같은 알고리즘으로 만들고, 다시 읽어 두 표와 접합 상한을 검증한다. 진단은 인접 쌍 약 320만 개와 mpmath 대조(표본 4,000개)이다. 도구는 인증값 $\le10^{-9}$이고 표본 역전이 0건일 때만(감마는 독립 대조 최대 $\le10^{-9}$도) 성공을 돌려준다.
+
+\section{결과}\label{sec:logquad:results}
+
+재현 명령은 \cmd{python scripts/run_gamma_tables.py}, \cmd{python scripts/run_beta_tables.py}이고 결과는 \repo{results/2026-12-02/gamma-tables.json}, \repo{results/2026-12-02/beta-tables.json}(같은 이름의 \cmd{.md})에 있다. 두 기록 모두 \cmd{all_certified_and_clean}이 참이고 소스의 SHA-256을 남겼다. 감마 14개, 베타 11개 설정값이 모두 인증을 통과했다. 표 크기는 0.2--413.2\,KiB이고(감마는 $16+40\times(\text{조각}+1)$바이트, 예컨대 shape 2는 70,336바이트), 호출당 시간은 14.3--36.6\,ns였다. 시간은 균등 입력 4,096개를 0.1초 이상 되풀이해 잰 값이며, 여러 생성기를 동시에 돌리는 동안 한 PC에서 잰 것이라 성능 보장이 아니다 \lvl{측정}.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\caption{감마 CDF 로그--2차 표(14개 설정값). 모든 행의 표본 인접 쌍 역전은 0건이다. ``정확도 시작''은 첫 인증 조각의 왼쪽 마디로, 그 아래에서는 $F<2^{-1000}$이다($2^{-1074}$이면 모든 양수 입력). 인증값은 증명, 나머지 열은 측정이다.}\label{tab:logquad:gamma}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrlrrrr@{}}
+\toprule
+설정값 & 조각 & 크기 & 인증 & 정확도 시작 & MPFR 대조 & 인접 쌍 & ns/호출 & 생성+검증\\
+ & & (KiB) & 상대오차 & ($x$) & 최대 & & & (초)\\
+\midrule
+$a=0.1$ & 754 & 29.5 & 7.99e-10 & $2^{-1074}$ & 7.44e-10 & 4,195,327 & 27.5 & 0.6\\
+$a=0.5$ & 1,231 & 48.1 & 7.99e-10 & $2^{-1074}$ & 7.56e-10 & 4,319,394 & 26.7 & 0.9\\
+$a=2$ & 1,757 & 68.7 & 7.98e-10 & $1.32\cdot2^{-535}$ & 7.76e-10 & 4,456,125 & 27.6 & 1.3\\
+$a=3.7$ & 2,321 & 90.7 & 8.00e-10 & $1.48\cdot2^{-535}$ & 7.85e-10 & 4,602,771 & 25.8 & 2.1\\
+$a=50$ & 5,027 & 196.4 & 8.00e-10 & $1.0002\cdot2^{-16}$ & 7.80e-10 & 5,306,279 & 23.7 & 6.0\\
+$\chi^2$ df${}=1$ $(0.5,\,s{=}2)$ & 1,232 & 48.2 & 7.97e-10 & $2^{-1074}$ & 7.51e-10 & 4,319,607 & 24.8 & 0.9\\
+$\chi^2$ df${}=3$ $(1.5,\,s{=}2)$ & 1,675 & 65.5 & 7.97e-10 & $2^{-1074}$ & 7.62e-10 & 4,434,803 & 31.8 & 1.1\\
+$\chi^2$ df${}=10$ $(5,\,s{=}2)$ & 2,508 & 98.0 & 7.99e-10 & $1.09\cdot2^{-264}$ & 7.53e-10 & 4,651,370 & 32.6 & 1.7\\
+지수 ($a=1$) & 1,541 & 60.2 & 7.98e-10 & $2^{-1074}$ & 7.27e-10 & 4,399,983 & 29.7 & 0.9\\
+$a=2^{-10}$ & 176 & 6.9 & 7.82e-10 & $2^{-1074}$ & 6.09e-10 & 4,045,028 & 24.4 & 0.1\\
+$a=4096$ & 6,974 & 272.5 & 8.00e-10 & $2147.9$ & 2.42e-10 & 5,812,469 & 26.4 & 145.2\\
+$a=2.5$, $s=3$ & 2,005 & 78.4 & 7.99e-10 & $1.24\cdot2^{-534}$ & 7.54e-10 & 4,520,590 & 28.8 & 1.3\\
+$a=0.3$, $s=1000$ & 988 & 38.6 & 7.96e-10 & $2^{-1074}$ & 7.29e-10 & 4,256,178 & 28.1 & 0.6\\
+$a=7.25$, $s=0.01$ & 2,708 & 105.8 & 7.97e-10 & $1.41\cdot2^{-270}$ & 7.65e-10 & 4,703,364 & 28.1 & 2.0\\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\caption{같은 오라클과 같은 목표($8\cdot10^{-10}$, $F\ge2^{-1000}$ 전체)에서 세 방식의 조각 수와 크기. 비는 바이트 수의 비(선형/로그--2차)이다. 호출 시간은 세 방식 모두 13--73\,ns였다 \lvl{측정}.}\label{tab:logquad:compare}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{$x$에 대한 선형} & \multicolumn{2}{c}{로그--로그 선형} & \multicolumn{2}{c}{\textbf{로그--2차}} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+shape & 조각 & 크기 & 조각 & 크기 & 조각 & 크기 & 비\\
+\midrule
+0.5 & 204,116 & 3.11\,MiB & 45,578 & 1.04\,MiB & \textbf{1,231} & \textbf{48.1\,KiB} & 66.3\\
+2 & 551,869 & 8.42\,MiB & 86,518 & 1.98\,MiB & \textbf{1,757} & \textbf{68.7\,KiB} & 125.5\\
+50 & 12,361,061 & 188.61\,MiB & 394,371 & 9.03\,MiB & \textbf{5,027} & \textbf{196.4\,KiB} & 983.3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:logquad:compare}에서 로그--2차 표는 $x$에 대한 선형 표보다 바이트 수로 shape 0.5에서 66배, shape 2에서 125배, shape 50에서 983배 작다\footnote{$197{,}777{,}024/201{,}136\approx983.3$. \repo{docs/MONOTONE_LOGQUAD_TABLES.md}와 README는 960배로 적었는데, 이는 188.61\,MiB를 196.4\,KiB로 나눌 때 1\,MiB를 1,000\,KiB로 환산한 값과 같다. 이 보고서는 결과 파일의 바이트 수를 따른다.} \lvl{측정}. 로그--로그 선형 표는 그 중간이다. 이는 조각 수가 선형 보간에서 $\varepsilon^{-1/2}$, 2차 보간에서 $\varepsilon^{-1/3}$에 비례하고 좌표 변환이 0 근처 거듭제곱 구간의 비용을 없앤다는 것과 맞는다. 선형 표의 생성+검증은 shape 50에서 820.4초였다. 정확도 시작은 shape 2의 선형 표가 $\sqrt2\cdot2^{-500}$, 로그 좌표의 두 표가 $1.32\cdot2^{-535}$로 다르지만, 셋 다 $F\ge2^{-1000}$ 전체를 덮는다. 10월의 shape 2 표는 $x\ge0.01$만 보장하므로 이 비교에 넣지 않았다.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\caption{베타 CDF 로그--2차 표(11개 설정값). 모든 행의 표본 인접 쌍(3,199,596--3,231,219쌍) 역전은 0건이다. mpmath 대조는 측정이다.}\label{tab:logquad:beta}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrlrr@{}}
+\toprule
+$(a,b)$ & 분할점 $\lqmid$ & 조각(왼+오) & 크기 & 인증 & mpmath & 정확도 시작 & ns/호출 & 생성+검증\\
+ & & & (KiB) & 상대오차 & 대조 최대 & ($x$) & & (초)\\
+\midrule
+$(0.5,2.5)$ & 중앙값 0.0955 & 781+1,191 & 77.1 & 7.97e-10 & 2.24e-10 & $2^{-1074}$ & 32.6 & 21.3\\
+$(2,3)$ & 중앙값 0.386 & 1,532+1,906 & 134.4 & 7.99e-10 & 1.74e-10 & $1.24\cdot2^{-538}$ & 29.6 & 17.2\\
+$(5,1.5)$ & 중앙값 0.798 & 2,326+1,305 & 141.9 & 7.98e-10 & 1.08e-10 & $1.19\cdot2^{-269}$ & 27.2 & 27.1\\
+$(1,1)$ & $1/2$ & 1+1 & 0.2 & 1.05e-12 & 8.22e-14 & $2^{-1074}$ & 18.6 & 0.0\\
+$(0.5,0.5)$ & $\succf(1/2)$ & 505+500 & 39.4 & 7.98e-10 & 7.13e-10 & $2^{-1074}$ & 23.3 & 4.4\\
+$(0.1,0.1)$ & $\succf(1/2)$ & 404+407 & 31.8 & 7.99e-10 & 7.54e-10 & $2^{-1074}$ & 28.0 & 3.6\\
+$(50,1)$ & $1-2^{-6}$ (제한) & 1+1,170 & 45.9 & 7.98e-10 & 4.14e-11 & $2^{-1074}$ & 19.9 & 1.9\\
+$(1,50)$ & $2^{-6}$ (제한) & 1,084+1 & 42.5 & 7.98e-10 & 1.97e-10 & $2^{-1074}$ & 16.9 & 1.5\\
+$(200,300)$ & 중앙값 0.39987 & 5,091+5,212 & 402.6 & 8.00e-10 & 7.06e-10 & $0.00576$ & 36.6 & 96.2\\
+$(2^{-6},1024)$ & $2^{-6}$ (제한) & 10,563+12 & 413.2 & 8.00e-10 & 5.20e-12 & $2^{-1074}$ & 14.3 & 40.2\\
+$(7.3,0.04)$ & $1-2^{-6}$ (제한) & 2,761+1,422 & 163.5 & 7.99e-10 & 5.93e-10 & $1.40\cdot2^{-269}$ & 26.9 & 185.2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+표~\ref{tab:logquad:beta}에서 $(1,1)$, $(50,1)$의 왼쪽, $(1,50)$의 오른쪽은 $\varphi$가 정확히 직선이어서($I_x(a,1)=x^a$) 한 조각으로 인증된다. $(0.5,0.5)$와 $(0.1,0.1)$은 대칭이라 $F(1/2)=1/2$이지만, 분할점은 인증된 \emph{하한}이 $1/2$에 이르는 가장 작은 binary64인 $\succf(1/2)=\hex{0x1.0000000000001p-1}$이 되었다. 접합 상한은 모든 행에서 $1.1\cdot10^{-16}$--$1.6\cdot10^{-15}$였다.
+
+\subsection{SciPy에서 역전이 관측된 설정값}\label{sec:logquad:scipy}
+
+\ref{ch:comp}장의 SciPy~1.18.1 스캔에서 역전이 관측된 감마·베타·카이제곱 설정값 11개는 모두 위 표에 들어 있다. 설정값마다 입력 200만 쌍 $(x,\succf(x))$ 가운데 관측된 역전 건수(괄호 안은 \cmd{np.spacing} 단위의 최대 감소)는 감마 $a=0.1$, 0.5, 2, 3.7, 50에서 12,041(7), 42,095(24), 13,421(15), 51,435(19), 10,005(431), 베타 $(0.5,2.5)$, $(2,3)$, $(5,1.5)$에서 23,721(3), 28,949(4), 24,100(4), 카이제곱 df${}=1$, 3, 10에서 42,212(24), 57,780(51), 57,671(29)건이다 \lvl{측정}. 같은 설정값의 로그--2차 표는 정리~\ref{thm:logquad:mono}와 명제~\ref{prop:logquad:betamono}에 의해 모든 binary64 입력에서 단조이고, 인증 상대오차는 $7.97\cdot10^{-10}$--$8.00\cdot10^{-10}$이다.
+
+\section{한계}\label{sec:logquad:limits}
+
+\begin{itemize}
+\item \textbf{설정값마다 따로 만든다.} 설정값의 연속 범위를 한 번에 인증하지 않는다. 생성+검증 시간은 대부분 감마 0.1--6.0초, 베타 0.0--40.2초였지만 감마 $a=4096$은 145.2초, 베타 $(200,300)$은 96.2초, $(7.3,0.04)$는 185.2초였다 \lvl{측정}. 표 크기도 감마 $a=4096$에서 272.5\,KiB, 베타 $(2^{-6},1024)$에서 413.2\,KiB까지 커진다.
+\item \textbf{범위와 수준.} 설정값은 위 오라클 범위 안이어야 한다. 정확도는 $F(x)\ge2^{-1000}$에서만 주장하고 그 아래에서는 단조성만 보장한다. 보장은 상대오차 $10^{-9}$이며 정확한 반올림이 아니다.
+\item \textbf{신뢰 기반.} 근거는 수작업 증명, MPFR 방향 반올림 계약, CORE-MATH \cmd{log}·\cmd{exp}·\cmd{expm1}의 정확한 반올림 계약이다. 급수 표현과 미분 공식은 DLMF의 표준 결과이고, 생성·검증 C++ 코드와 함께 Lean으로 검증하지 않았다(\ref{ch:formal}장). 독립 대조와 역전 검사는 표본에 대한 측정이다.
+\end{itemize}

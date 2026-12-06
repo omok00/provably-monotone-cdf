@@ -1,0 +1,81 @@
+% Shared by docs/NORMAL_CR64_TERMINATION_KO.tex and docs/NORMAL_CR64_PROOF_KO.tex.
+% The including document defines \UpSoundRef, \WidthDecidesRef, \ShortcutRef,
+% \MainProofTitle, \MillsRef, \TailTableRef, \SoundnessRef, \EnclosureSentence
+% and \EarlyPhaseSentence.
+%======================================================================
+\chapter{조립}\label{ch:assembly}
+
+\section{Constants}
+
+\begin{lemma}[constants]\label{lem:constants}
+6-word constants의 radius는 정상 build에서 $\ln2$가 $2^{-321.55}$, $1/\sqrt{2\pi}$가 $2^{-321.94}$이다. Exact renormalization을 강제한 test build(\fastid{-DMW_FORCE_EXACT_RENORM})에서는 각각 $2^{-317.28}$, $2^{-316.83}$이다. 두 build 모두에서 $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$이다.
+\end{lemma}
+\begin{proof}
+Constants는 $x$와 무관한 deterministic computation이다(Lemma~\ref{lem:determinism}). Script는 평가기의 \fastid{constants} 명령이 출력하는 component와 radius의 16진 표현을 정확한 유리수로 읽는다. $\rho_c=r/(C-r)$은 center $C$에서 계산한다. 두 build 중 큰 값을 쓴다. 두 ball이 참값을 담는다는 것은 soundness의 일부이고, MPFR 비교로도 확인했다.
+\end{proof}
+
+\section{최종 bound}
+
+\begin{theorem}[최종 relative radius]\label{thm:final}
+모든 $x\in A\setminus D$에서 6-word phase의 마지막 ball의 relative radius는 다음 이하이다.
+\begin{center}
+\begin{tabular}{llrr}\toprule
+kernel & sign & bound & $2^{-235}$ 대비 여유\\\midrule
+series & $x<0$ & $2^{-271.583}$ & 36.58비트\\
+series & $x>0$ & $2^{-300.499}$ & 65.49비트\\
+continued fraction & $x<0$ & $2^{-300.433}$ & 65.43비트\\
+continued fraction & $x>0$ & $2^{-311.999}$ & 76.99비트\\\bottomrule
+\end{tabular}
+\end{center}
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:series}과 Lemma~\ref{lem:cf}의 식에 Lemma~\ref{lem:series-loop}의 $n\le176$, Lemma~\ref{lem:cf-loop}의 $i\le435$, Lemma~\ref{lem:exp}의 $\rho_E$, Lemma~\ref{lem:constants}의 $r_l,\rho_c$를 넣는다. 모든 식은 relative radius와 step 수에 대해 단조 증가하므로 상한을 넣으면 된다. Script가 이 식을 정확한 유리수로 계산했다. 중간값은 $\rho_{\mathrm{sum}}\le2^{-300.79}$, $\rho_p\le2^{-300.49}$, $\rho_f\le2^{-302.22}$, $\rho_R\le2^{-301.22}$이다. 표와 중간값의 $\log_2$는 bound가 되도록 위로 반올림한 것이다.
+\end{proof}
+
+\section{Decision procedure}
+
+\begin{lemma}[decide의 성공]\label{lem:decide}
+6-word phase의 마지막 ball을 $(m,K)$라 하자. $\Phi(x)\in2^{-K}\langle M,r\rangle$, $M>0$, $r\le2^{-235}M$이고 enclosure $I=2^{-K}[M-r,M+r]$에 midpoint가 없으면, \fastid{decide}는 exception 없이 5번 이하의 iteration 안에 \texttt{true}와 $\RN(\Phi(x))$를 반환한다.
+\end{lemma}
+\begin{proof}
+$F=\Phi(x)$, $y^*=\RN(F)$라 하자. $I$는 $F$를 담고 midpoint를 담지 않으므로 $y^*$의 rounding cell 안에 있다.
+
+\emph{처음 검사.} $M>0$이고 Lemma~\ref{lem:wellformed}로 $\mathrm{abs\_lower}(m)>0$이며, leading component $c_0>0$이다.
+
+\emph{Candidate의 위치.} $y_0=\mathrm{ldexp}(c_0,-K)=\RN(w)$, $w=2^{-K}c_0$이다(G2). Lemma~\ref{lem:wellformed}에서 $\abs{c_0-M}\le2^{-52}(1+2^{-50})M+2^{-1068}$이고, $M\ge2^{-31}$이며(series에서는 $M=\Phi(x)$의 값 $\ge\Phi(-6)$, 아래 참조) $2^KF\ge M-r$이므로 $\abs{w-F}\le2^{-52}(1+2^{-47})F$이다. $F$가 normal number이면 $F$와 $w$ 사이의 binary64 spacing은 $2^{-53}F(1-2^{-51})$ 이상이다. 따라서 $(F,w]$(또는 $[w,F)$)에는 binary64 수가 3개 이하이다. $y^*\ge\RD(F)$, $y_0\le\RU(w)$이고 $(\RD(F),F]$에는 binary64 수가 없으며 $(w,\RU(w)]$에는 하나 이하이므로, $y_0$와 $y^*$의 index 차이는 4 이하이다($w<F$일 때도 같다). $F$가 subnormal number이면 $\abs{w-F}\le2^{-52}(1+2^{-47})F<(1+2^{-47})2^{-1074}$이므로 $w<2^{-1021}$이다. 따라서 $y_0$와 $y^*$는 $2^{-1074}$의 배수이고 $\abs{y_0-w},\abs{y^*-F}\le2^{-1075}$이므로 $\abs{y_0-y^*}<(2+2^{-47})2^{-1074}$, 곧 차이는 2 이하이다. $F\ge\Phi(-38.25)>2^{-1063}$이므로 $y_0>0$이다(\fastid{denorm_min}으로 바꾸는 경우는 없다). $F\le\Phi(7.5)<1-2^{-45}$이므로 $y_0,y^*<1$이다.
+
+\emph{Midpoint의 scaling.} Candidate $y$의 neighbor를 $z\in\{\predf(y),\succf(y)\}$라 하고, \fastid{compare_edge}가 비교하는 midpoint를 $\mu=(y+z)/2$라 하자. 곧 $\mu^-(y)=(\predf(y)+y)/2$, $\mu^+(y)=(y+\succf(y))/2$이다. Candidate $y$는 $y_0$와 $y^*$ 사이에 있다(iteration에 대한 귀납, 아래 \emph{Iteration} 단락). Series와 $x>0$인 continued fraction에서는 $K=0$이고 $F\ge\Phi(-6)>2^{-30}$이므로 $y^*\ge2^{-30}$이고, 위 단락의 bound로 $y_0=c_0\ge(1-2^{-51})F>2^{-31}$이다. 따라서 $y\ge2^{-31}$이고 $y$와 $z$는 normal number이므로 \fastid{scaled_mid}의 모든 검사가 성립한다. $x<0$인 continued fraction에서는 $M\in[2^{-7.2},2^{-3.4}]$이다(Lemma~\ref{lem:cf}의 증명). $\abs{z-y}\le2^{-52}y+2^{-1074}$이므로, 위 단락의 bound로 $y$와 $z$는 $F$에서 $2^{-50}F+2^{-1073}$ 이내이다. $F>2^{-1063}$이고 $\abs{2^KF-M}\le r\le2^{-235}M$이므로 $y$와 $z$는 $2^{-K}M$에서 relative $2^{-9}$ 이내이고, $2^Ky$와 $2^Kz$는 $[2^{-7.3},2^{-3.3}]$에 있는 normal number이다. 그러면 \fastid{ldexp(y,K)}는 정확하고, 다시 $2^{-K}$배 하면 $y$로 돌아오며, 절반도 정확하다. $z$도 같다. 어느 경우든 \fastid{scaled_mid}는 $2^K\mu$를 정확한 두 binary64 $2^Ky/2$와 $2^Kz/2$의 합으로 준다.
+
+\emph{비교.} \fastid{compare_edge}는 $c_0,\dots,c_5$, $\pm r$, $-2^K\mu$의 두 부분을 더한 정확한 합의 sign을 계산한다. $K=0$이면 $M\le F+r$, $F<1-2^{-45}$, $r\le2^{-235}M$에서, $x<0$인 continued fraction에서는 $M\le2^{-3.4}$에서 $M<1$이다. 따라서 Lemma~\ref{lem:wellformed}로 $\sum_i\abs{c_i}<2$이고 $r\le2^{-235}M$이다. \fastid{decide}는 매 iteration의 처음에 $0<y<1$을 검사한 뒤에만 \fastid{compare_edge}를 부르므로 그때 $0\le z\le1$이다. 두 부분 $-2^Ky/2$와 $-2^Kz/2$는 모두 0 이하이므로 절댓값의 합이 $2^K\mu$이고, $K=0$이면 $2^K\mu=(y+z)/2<1$, $x<0$인 continued fraction에서는 위 단락에서 $2^K\mu\le2^{-3.3}$이다. 따라서 9개 값은 유한하고 절댓값의 합이 4 미만이다. 배열 크기는 $6+3+40$이므로 Lemma~\ref{lem:renorm}의 가정이 성립하고, Lemma~\ref{lem:sign}에 따라 정확하다.
+
+\emph{Iteration.} 두 edge가 모두 양수이면 $I\subset(\mu^-(y),\mu^+(y))$이고 $y=y^*$를 반환한다. $M-r\le2^K\mu^-$이면 $I$에 midpoint가 없으므로 $M+r<2^K\mu^-$이고, candidate를 아래로 한 칸 옮긴다. 이때 $y^*<y$이다. 위쪽도 같다. ``Enclosure가 midpoint와 겹친다''는 분기는 일어나지 않는다. Candidate는 $y^*$ 쪽으로만 움직이므로 $y_0$와 $y^*$ 사이에 머물러 $(0,1)$ 안에 있고, 이동은 4번 이하이다. 따라서 5번째 iteration 안에 $y^*$를 반환한다(허용은 8번).
+\end{proof}
+
+\section{\MainProofTitle}\label{sec:proof-main}
+
+\begin{proof}[Theorem~\ref{thm:main}의 증명]
+$x\in A\setminus D$라 하자.
+
+\emph{Exception이 없다.} \fastid{run_phase<6>}에서 exception이 날 수 있는 곳과 그 이유는 다음과 같다.
+\begin{itemize}
+ \item \fastid{exp_neg}의 ``argument reduction failed'': $\mathrm{ub}\le0.0014<0.25$(Lemma~\ref{lem:horner-values}).
+ \item Series의 ``$n>100000$''과 continued fraction의 ``$i>200000$'': $n\le176$, $i\le435$(Lemma~\ref{lem:series-loop}, \ref{lem:cf-loop}).
+ \item \fastid{inv}의 두 exception: Lemma~\ref{lem:inv}. \fastid{div_d}의 divisor는 양수이다($n$, $2n+1$).
+ \item \fastid{exact_renorm}의 ``out of range''와 ``capacity'', accumulator의 ``overflow'': renormalization에 넘기는 배열(accumulator, \fastid{div_d}의 remainder, \fastid{compare_edge})의 값은 모두 $2^{210}$ 이하이고(continued fraction의 \fastid{lin2}에 들어가는 component는 rescaling 검사 뒤의 값이라 $2^{200}(1+2^{-49})$ 이하이고 $t<38.25$, $a_i\le434$이므로 항은 $2^{209}$ 미만이다) 길이는 176 이하이므로, 절댓값의 합은 $176\cdot2^{210}$ 이하로 $2^{1000}$보다 작다. 배열 크기는 40 이상이다(Lemma~\ref{lem:renorm}, \ref{lem:acc}). 배열에 들어가지 않는 중간값은 더 클 수 있다. 예를 들어 \fastid{inv}의 $r_2$ 분모 $\mathrm{abs\_lower}(\mathrm{mid})\,\mathrm{lb}$는 $2^{400}$에 가깝고, Dekker 판 TwoProd의 \fastid{134217729.0 * a}는 $2^{227}$에 가깝다.
+ \item \fastid{scaled_mid}의 ``inexact'': Lemma~\ref{lem:decide}.
+ \item Constants의 계산: $x$와 무관하고 한 번 실행되어 성공했다(Lemma~\ref{lem:constants}).
+ \item \fastid{run_phase}의 마지막 exception: decide에 실패할 때만 난다.
+ \item Runtime의 자원 할당: \fastid{constants<6>()}의 static 초기화 guard가 하는 할당과, MinGW-w64 GCC에서 thread마다 \fastid{exact_renorm_count()}를 처음 쓸 때 emutls가 하는 할당은 (G6)의 자원 가정에 따라 성공한다. 위의 \fastid{throw}는 하나도 실행되지 않으므로 exception 객체도 할당되지 않는다.
+\end{itemize}
+
+\emph{Enclosure.} \EnclosureSentence
+
+\emph{Width.} Theorem~\ref{thm:final}에서 $\rho=r/\abs M\le2^{-271.58}<1$이므로 $r<\abs M$이다. 따라서 $\langle M,r\rangle$은 0을 담지 않고, 양수 $2^K\Phi(x)$를 담으므로 $M>0$이다. $K=0$인 경우(series와 $x>0$인 continued fraction)에는 $M(1+2^{-271.58})\ge\Phi(x)\ge\Phi(-6)>2^{-30}$이고, $x<0$인 continued fraction에서는 $M\in[2^{-7.2},2^{-3.4}]$이므로(Lemma~\ref{lem:decide}의 증명) $M\ge2^{-31}$이다. 따라서 $2^{-1060}\le2^{-46}M$이고, Lemma~\ref{lem:wellformed}로 $\mathrm{lb}=\mathrm{abs\_lower}(m)\ge(1-2^{-45})M-(1+2^{-42})2^{-271.58}M-2^{-46}M\ge M(1-2^{-44})$이며, $2^{e-1}\le\mathrm{lb}<2^e$로 $e$를 정하면 $r\le2^{-271.58}M\le2^{-271}\mathrm{lb}<2^{e-234}\le\max(2^{K-1255},2^{e-234})$이다. 따라서 \WidthDecidesRef(certificate (G4) 사용)에 따라 enclosure에는 midpoint가 없다.
+
+\emph{Decide.} Lemma~\ref{lem:decide}에 따라 \fastid{decide}가 $\RN(\Phi(x))$를 반환하고, \fastid{run_phase<6>}는 \texttt{true}를 반환한다. 반환값이 맞다는 것은 \SoundnessRef{}로도 따로 보장된다.
+\end{proof}
+
+\begin{proof}[Corollary~\ref{cor:total}의 증명]
+NaN이 아닌 $x$를 생각하자. (G1)이 성립하고 (G3)에 따라 TwoProd test vector 세 개의 결과가 기대값과 같다. 또 첫 호출의 check는 static 변수 \fastid{environment_checked}의 초기화 안에서 실행되고, 그 guard가 하는 할당(\fastid{constants<N>()}의 guard와 같은 mutex)은 (G6)의 자원 가정에 따라 성공한다. 따라서 첫 호출의 environment check와 매 호출의 rounding mode 검사는 exception 없이 통과한다. $x\ge7.5$ 또는 $x\le-38.25$이면 tail table이 $\RN(\Phi(x))$를 반환한다(\TailTableRef). 그 밖에서 $\abs x\le2^{-55}$이면 analytic shortcut이 $\tfrac12$를 반환한다(\ShortcutRef). $x\le-40$과 $x\ge9$는 tail table이 먼저 처리하므로 그 shortcut에는 닿지 않는다. 나머지는 $x\in A\setminus D$이다. \EarlyPhaseSentence{} 이 phase들이 \texttt{true}를 반환하면 그 값은 \SoundnessRef{}로 $\RN(\Phi(x))$이다. \texttt{false}를 반환하거나 \fastid{std::runtime_error}를 던지면 다음 phase로 넘어간다. 마지막 6-word phase는 Theorem~\ref{thm:main}에 따라 $\RN(\Phi(x))$를 반환한다.
+\end{proof}
+

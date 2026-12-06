@@ -1,0 +1,488 @@
+% Build: python scripts/build_series_proof.py
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=14pt]{geometry}
+\usepackage{fontspec,xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}
+\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,enumitem,xurl,xcolor}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={표준정규 CDF의 독립 급수 인증: 증명과 미완료 조건},pdfauthor={이유담}}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+\newtheorem{theorem}{정리}[section]
+\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{proposition}[theorem]{명제}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{정의}
+\newtheorem{assumption}[theorem]{가정}
+\renewcommand{\proofname}{증명}
+\renewcommand{\abstractname}{초록}
+\renewcommand{\refname}{참고문헌}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\erf}{\operatorname{erf}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\RD}{\operatorname{RD}_{p}}
+\newcommand{\RU}{\operatorname{RU}_{p}}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{표준정규 CDF의 독립 급수 인증\\\large 반환값 정확성의 증명과 전 입력 완료 조건의 구분}
+\author{이유담}
+\date{2026년 11월 2일}
+\begin{document}
+\maketitle
+\begin{abstract}
+올바르게 반올림되는 $\erfc$를 합성하는 것만으로 정규 CDF 전체의
+올바른 반올림을 얻을 수 없다는 문제를 재검토한다.
+CORE-MATH의 공개 구현ㆍ검사 자료와 Chevillard--Revol의 원문을 확인하고,
+$\erf$ㆍ$\erfc$ 구현의 정확성에 의존하지 않는 독립 정규 CDF 인증기를 구현했다.
+제곱 입력을 정확히 계산하고, 양수 항 급수의 명시적인 꼬리 경계와
+방향 반올림으로 참값의 포함 구간을 만든다. 성공한 모든 반환값은
+지정한 MPFR 계약 아래 $\RN(\Phi(x))$임을 증명한다.
+제어 흐름은 값 또는 미확정 오류로 유한 종료한다.
+\textbf{모든 binary64 입력에서 반드시 수치 반환에 성공한다는 증명은
+아직 없다. 따라서 요청된 전 입력 완성형 correct-rounding 라이브러리를
+완료했다고 주장하지 않는다.} 남은 조건은 normal CDF 자체의
+반올림 경계 분리 또는 완전한 어려운 입력 인증이다.
+\end{abstract}
+
+\section{조사한 근거와 해석 범위}
+\subsection{CORE-MATH binary64 erfc}
+프로젝트에 고정한 \code{erfc.c}의 SHA-256은 다음과 같다.
+\begin{center}\small\code{53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964}\end{center}
+2026-11-02 조사에서 미러 head
+\code{74fcd1094a316164c94481f40f5c9658439bee63}의 파일도 동일한 해시였다.
+빠른 경로는 double-double 근사와 오차 판정, 정밀 경로는 고정된
+더 정밀한 다항식 및 예외 입력 표를 사용한다.
+실행 중 MPFR을 호출하는 구현은 아니다.
+
+공식 제공 함수 표는 correct rounding 계약을 제시하지만,
+binary64의 검사는 알려진 어려운 입력을 사용한다고 안내한다\cite{core}.
+확인한 표의 binary64 $\erfc$ 행에는 별도 proof 링크가 없었고,
+확인한 소스 트리에서도 $\erfc$ 전체를 위한 독립 증명서를 확보하지 못했다.
+소스가 참조하는 \code{erfc.sage}도 해당 트리에는 없었다.
+이는 다른 곳에도 증명이 없다는 주장이 아니다.
+계수 생성 파일ㆍ수치 검사ㆍ완전한 수학적 증명은 구분해야 한다.
+
+\subsection{확보한 correct-rounding 문헌}
+Chevillard--Revol의 RNC 8 논문 원문\cite{cr08}을 저자 사이트에서 확보했다.
+이 논문은 급수 절단 오차, 평가 오차와 반올림 판정의 연결을 설명한다.
+\textbf{3.6절은 정밀도를 높이는 과정의 전 입력 종료를 미해결 항목으로
+명시한다.} 결론에서도 종료에 대한 이론적 근거를 후속 문제로 둔다.
+따라서 제목의 correct rounding을 전 입력 유한 수치 반환의 독립 증명으로
+해석해서는 안 된다. 저자 제공 파일에는 게재판 수식의 정정도 포함되어 있다.
+
+Chevillard의 후속 논문\cite{c12}의 출판 정보와 초록, 저자가 안내한
+긴 버전의 위치도 확인했다. 이번 조사에서 그 긴 버전 PDF 전체는
+확보하지 못했으므로 읽은 것으로 인용하지 않는다.
+아래 급수의 항등식과 꼬리 경계는 문헌의 오차 인증 방법을 참고하되
+이 문서에서 직접 증명한다. 기존 계수나 오차 상한을 그대로 가정하지 않는다.
+
+별도 프로젝트 \code{crnumerics}의 배포 문서도 확인했다\cite{crdist}.
+그 문서의 정규 CDF 전수 검사는 binary32ㆍbinary16ㆍbfloat16 대상이며,
+그 결과를 binary64 입출력의 보장으로 옮기지 않는다.
+
+\subsection{추가로 확보한 MPFR의 공식 증명 자료}
+MPFR의 공식 문서 \emph{The MPFR Library: Algorithms and Proofs}의
+69쪽 PDF를 확보하고 오차 계산 규칙 및 4.6절(19--20쪽)을 읽었다\cite{mpfrproof}.
+함께 받은 공식 4.2.1 소스의 \code{src/erf.c}, \code{src/erfc.c}도 확인했다.
+급수 부분에서는 각 항의 오차와 합의 오차를 재귀적으로 누적하고,
+최종 정규화까지 포함한 $\erf$의 ULP 오차 경계를 제시한다.
+큰 양수 인수의 $\erfc$에는 다음 생략 항으로 나머지를 감싸는
+점근 전개를 설명한다. 이 점근 전개를 고정 인수에서 임의 정밀도까지
+수렴하는 무한 급수로 취급해서는 안 된다.
+
+소스에서는 해당 오차 경계로 \code{MPFR\_CAN\_ROUND}를 검사하고,
+미확정이면 작업 정밀도를 높인다. $1-\erf$의 상쇄로 잃은 비트도 반영한다.
+이것이 참고할 핵심 증명 구조다. 아래 구현에서는 같은 역할을
+방향 반올림 구간과 양수 항 급수의 꼬리 경계로 수행한다.
+확인한 절은 정규 CDF의 모든 binary64 입력을 대상으로 하는
+최악 정밀도 상한이나 중점 배제 증명은 제시하지 않는다.
+공식 문서를 확보했다는 사실과 요청된 전체 정리가 해결되었다는 사실을
+혼동하지 않는다.
+
+\section{문제 명세와 남아 있는 논리적 차이}
+\[
+ \varphi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}},\qquad
+ \Phi(x)=\int_{-\infty}^{x}\varphi(t)\,dt.
+\]
+목표는 전달된 binary64 입력을 정확한 실수로 해석한 $x$에서
+$\RN(\Phi(x))$를 반환하는 것이다. 최근접 짝수 반올림을 사용한다.
+대상 분포는 평균 0, 분산 1인 표준정규분포다.
+무한대는 CDF의 극한으로 처리하고 NaN에는 순서ㆍ오차 명제를 적용하지 않는다.
+
+\begin{definition}[세 가지 명제]
+\begin{enumerate}
+ \item 반환값 정확성: 수치를 반환했다면 $\RN(\Phi(x))$다.
+ \item 제어 흐름의 유한 종료: 값 또는 오류로 끝난다.
+ \item 성공적 전역 종료: 모든 허용 입력에서 오류 없이 수치를 반환한다.
+\end{enumerate}
+\end{definition}
+앞의 두 명제가 세 번째를 함의하지 않는다. 또한
+$x/\sqrt2$의 무리수성은 $\Phi(x)$가 binary64 반올림 중점과
+다르다는 명제를 함의하지 않는다. 이번 증명은 그런 추론을 사용하지 않는다.
+
+기존 \code{normal\_round\_checked}는 CORE-MATH 끝점 판정 또는 MPFR의
+$\erfc$ 포함 구간을 사용한다. 새 \code{normal\_series\_checked}는
+이 두 특수함수의 반환값을 정확성의 가정으로 사용하지 않는다.
+수치 검사에서만 이들을 별도 비교 기준으로 사용한다.
+
+\section{제곱 입력에서 직접 계산하는 항등식}
+\begin{definition}[양수 항 급수]
+$t=|x|$, $s=t^2$라 하고
+\[
+ b_0=1,\qquad b_{n+1}=b_n\frac{s}{2n+3},\qquad
+ S(s)=\sum_{n=0}^{\infty}b_n
+      =\sum_{n=0}^{\infty}\frac{t^{2n}}{(2n+1)!!}.
+\]
+$(2n+1)!!=1\cdot3\cdot5\cdots(2n+1)$다.
+\end{definition}
+
+\begin{lemma}[정규 중심 확률의 양수 급수 표현]\label{lem:identity}
+모든 $t\ge0$에서
+\[
+ G(t):=\Phi(t)-\tfrac12
+ =\frac{t e^{-t^2/2}}{\sqrt{2\pi}}S(t^2).
+\]
+따라서 $x<0$이면 $\Phi(x)=1/2-G(|x|)$,
+$x\ge0$이면 $\Phi(x)=1/2+G(|x|)$다.
+\end{lemma}
+\begin{proof}
+급수의 연속 항 비율은 $t^2/(2n+3)$로 0에 수렴한다.
+거듭제곱급수이므로 유계 구간에서 항별 미분할 수 있다.
+$h(t)=\sum_{n\ge0}t^{2n+1}/(2n+1)!!$로 두면
+\[
+ h'(t)-t h(t)=1
+\]
+이다. 상수항은 1이고 $t^{2n}$의 계수는 $n\ge1$에서
+$(2n+1)/(2n+1)!!-1/(2n-1)!!=0$이기 때문이다.
+따라서 $(e^{-t^2/2}h(t))'=e^{-t^2/2}$이고 초기값은 0이다.
+$1/\sqrt{2\pi}$를 곱하면 $\int_0^t\varphi(v)\,dv$를 얻는다.
+대칭성에서 음수 입력의 식도 따른다.
+\end{proof}
+
+이 항등식의 장점은 입력을 먼저 $\operatorname{RN}(x/\sqrt2)$로
+변환할 필요가 없다는 것이다. binary64 입력의 제곱은 유효숫자가 최대
+106비트인 dyadic 수이므로 $p\ge128$인 MPFR 변수에 정확히 담을 수 있다.
+\code{normal\_series.cpp}는 제곱 연산의 exact 반환 상태도 검사한다.
+
+\begin{lemma}[명시적 급수 꼬리]\label{lem:tail}
+$q=s/(2N+3)<1$이면
+\[
+ 0\le S(s)-\sum_{n=0}^{N}b_n
+ \le\frac{b_N q}{1-q}.
+\]
+\end{lemma}
+\begin{proof}
+다음 항의 비율은 $q$이며 이후 비율은 그보다 작거나 같다.
+따라서 생략한 양수 항의 합은
+$b_N(q+q^2+\cdots)=b_Nq/(1-q)$ 이하이다.
+\end{proof}
+
+\begin{lemma}[선택한 절단 차수]
+$k=\lceil s\rceil$, $N=k+p+16$이면 $q<1/2$이며
+\[
+ S(s)-\sum_{n=0}^N b_n\le2^{-p-16}S(s).
+\]
+\end{lemma}
+\begin{proof}
+$n\ge k$에서는 $b_{n+1}/b_n=s/(2n+3)<1/2$다.
+따라서 $b_N\le2^{-p-16}b_k$이며,
+꼬리는 $b_Nq/(1-q)\le b_N$다. $b_k\le S(s)$를 사용한다.
+이 상한은 정확한 급수 절단의 오차다. 평가 연산의 오차는 다음 절에서
+각 연산의 방향 반올림으로 포함한다.
+\end{proof}
+
+\section{실제 MPFR 연산의 포함 관계}
+\begin{assumption}[이번 인증기가 사용하는 외부 계약]\label{ass:mpfr}
+MPFR의 정확한 binary64 가져오기, 기본 산술, $\pi$ 상수,
+역제곱근, 지수함수, binary64 변환이 지정 반올림 모드를 만족한다\cite{mpfr}.
+코드가 검사하는 정밀도ㆍ지수 범위와 IEEE 실행 환경을 유지한다.
+$\erf$ 또는 $\erfc$의 정확성은 이 가정에 포함하지 않는다.
+\end{assumption}
+
+\subsection{항과 부분합의 하한ㆍ상한}
+초깃값을 모두 1로 두고 다음을 실행한다.
+\begin{align*}
+ l_{n+1}&=\RD\!\left(\RD(l_ns)/(2n+3)\right),&
+ u_{n+1}&=\RU\!\left(\RU(u_ns)/(2n+3)\right),\\
+ L_{n+1}&=\RD(L_n+l_{n+1}),&
+ U_{n+1}&=\RU(U_n+u_{n+1}).
+\end{align*}
+모든 항과 분모가 음이 아니므로 귀납적으로
+\[
+ l_n\le b_n\le u_n,\qquad
+ L_N\le\sum_{n=0}^N b_n\le U_N.
+\]
+이 명제는 실수 급수만의 분석이 아니라 각 실제 연산에 방향을 지정한 결과다.
+
+$q_u=\RU(s/(2N+3))\le1/2$와
+$d_l=\RD(1-q_u)>0$를 계산하고
+\[
+ E_u=\RU\!\left(\RU(u_Nq_u)/d_l\right),\qquad
+ S_l=L_N,\quad S_u=\RU(U_N+E_u)
+\]
+로 두면 보조정리~\ref{lem:tail}에서 $S_l\le S(s)\le S_u$다.
+특히 꼬리를 계산하는 곱셈ㆍ나눗셈 자체의 오차도 상한에 들어간다.
+
+\subsection{지수함수와 정규화 상수}
+$a=s/2$는 정확하다.
+\[
+ E_l=\RD(e^{-a}),\ E_u=\RU(e^{-a}),\qquad
+ \pi_l\le\pi\le\pi_u.
+\]
+역제곱근은 감소하므로
+\[
+ C_l=\RD((2\pi_u)^{-1/2})
+ \le(2\pi)^{-1/2}\le
+ C_u=\RU((2\pi_l)^{-1/2}).
+\]
+코드의 $2\pi_l$, $2\pi_u$ 계산에도 각각 아래ㆍ위 방향을 지정한다.
+양수 곱셈으로
+\begin{align*}
+ G_l&=\RD\!\left(\RD\!\left(\RD(tE_l)C_l\right)S_l\right),\\
+ G_u&=\RU\!\left(\RU\!\left(\RU(tE_u)C_u\right)S_u\right)
+\end{align*}
+를 구하면 $G_l\le G(t)\le G_u$다.
+
+\subsection{CDF 구간과 반올림 판정}
+$x<0$에서는
+\[
+ F_l=\RD(1/2-G_u),\qquad F_u=\RU(1/2-G_l),
+\]
+$x>0$에서는
+\[
+ F_l=\RD(1/2+G_l),\qquad F_u=\RU(1/2+G_u).
+\]
+따라서 $F_l\le\Phi(x)\le F_u$다.
+음수 꼬리에서 상쇄가 일어나더라도 이 포함 관계는 그대로 성립한다.
+알려진 CDF 범위 $[0,1]$와 교집합을 취하는 것도 포함 관계를 유지한다.
+
+\begin{theorem}[인증기 반환값의 올바른 반올림]\label{thm:sound}
+가정~\ref{ass:mpfr} 아래 NaN이 아닌 입력 $x$에서 인증기가 수치를 반환하면
+그 값은 $\RN(\Phi(x))$다.
+\end{theorem}
+\begin{proof}
+일반 경로에서는 위에서 증명한 $F_l\le\Phi(x)\le F_u$와
+최근접 반올림의 순서 보존성을 사용한다. 반환 조건은
+$\RN(F_l)=\RN(F_u)=r$이므로
+$r\le\RN(\Phi(x))\le r$다.
+0의 부호를 무시하는 C++ 비교에 대비하여, 반환 직전에 0은 $+0$으로
+정규화한다. 음이 아닌 CDF의 언더플로 부호와 일치한다.
+특수 경로의 정확성은 다음 절에서 따로 증명한다.
+\end{proof}
+
+\subsection{유한 정밀도ㆍ지수와 구현의 범위 검사}
+일반 경로에서는 $2^{-55}<|x|<40$이고
+$128\le p\le65536$다. 따라서 $2^{-110}<s<1600$이고
+$N\le1600+65536+16=67152<2^{17}$다.
+분모 $2N+3$은 $2^{18}$보다 작아 정확히 가져올 수 있다.
+
+코드는 $e_{\max}\ge4096$ 및
+$e_{\min}\le-130N-4096$을 검사한다.
+다음 절의 정량적 경계는 각 연산에 상대오차 모형을 적용할 수 있도록
+이 지수 범위가 충분하다는 사실도 확인한다.
+포함 관계만을 사용하는 정리~\ref{thm:sound}는 더 약하다.
+MPFR의 방향 반올림 계약에는 언더플로ㆍ오버플로도 포함되므로,
+하한의 0 또는 상한의 $+\infty$ 자체가 포함 관계를 깨지는 않는다.
+비정의 연산ㆍ부적절한 지수 범위ㆍ유효하지 않은 최종 구간은 거부하며,
+판정이 되지 않으면 결과를 추측해서 반환하지 않는다.
+
+\subsection{구간 폭의 정량적 경계와 성공 조건}
+이 절은 고정한 입력에서 정밀도를 높이는 이유를 증명한다.
+중점 분리 정리를 대신하는 것은 아니다.
+\begin{lemma}[유한 정밀도 구간 폭]\label{lem:width}
+일반 경로에서 $\epsilon=2^{1-p}$, $k=3N+7$이라 두면
+\[
+ 0\le F_u-F_l\le(8N+32)\epsilon.
+\]
+이 경계는 $[0,1]$와 교집합을 취하기 전에도 성립한다.
+\end{lemma}
+\begin{proof}
+정상 범위에 있는 양수 연산 결과 $z$에 대하여
+$(1-\epsilon)z\le\RD(z)\le z\le\RU(z)
+\le(1-\epsilon)^{-1}z$다.
+$r=1-\epsilon$, $B_N=\sum_{n=0}^N b_n$,
+$\tau=2^{-p-16}$로 쓰자.
+항에는 $2n$번, 부분합에는 추가로 최대 $N$번의 반올림이 있으므로
+\[
+ r^{3N}B_N\le L_N,\qquad U_N\le r^{-3N}B_N.
+\]
+실제 꼬리 계산에서는 $q_u\le1/2$를 검사하므로
+분자ㆍ분모ㆍ나눗셈의 세 반올림을 포함하여
+\[
+ \widehat E_u\le r^{-3}u_N\frac{q_u}{1-q_u}
+ \le r^{-(2N+3)}b_N\le r^{-(2N+3)}\tau S.
+\]
+$N\ge3$이고 $B_N\ge(1-\tau)S$에서
+\[
+ r^{3N}(1-\tau)S\le S_l,\qquad
+ S_u\le r^{-(3N+1)}(1+\tau)S.
+\]
+지수함수의 양 끝에는 각각 인자 $r$, $r^{-1}$를 적용한다.
+$\pi$의 양 끝과 역제곱근의 반올림에서는
+$r^2 C\le C_l\le C\le C_u\le r^{-2}C$이며
+$C=(2\pi)^{-1/2}$다.
+이는 $(1+\epsilon)^{-1/2}\ge1-\epsilon$ 및
+$(1-\epsilon)^{-1/2}\le(1-\epsilon)^{-1}$에서 따른다.
+따라서 마지막 세 곱셈까지 포함하면
+\[
+ r^k(1-\tau)G\le G_l\le G\le G_u
+ \le r^{-k}(1+\tau)G.
+\]
+$N<2^{17}$, $p\ge128$이므로 $k\epsilon<1/4$다.
+Bernoulli 부등식과 그 역수에서
+$r^k\ge1-k\epsilon$, $r^{-k}\le1+2k\epsilon$이다.
+또한 $G<1/2$이므로
+\[
+ G_u-G_l\le\tfrac32(k\epsilon+\tau).
+\]
+$G_u<1$이어서 마지막 $1/2\pm G$ 연산의 정확한 중간값은
+절댓값이 2보다 작다. 양 끝의 반올림 오차 합은 $4\epsilon$ 이하이다.
+$\tau=2^{-17}\epsilon$과 $k=3N+7$을 대입하면
+주장한 $(8N+32)\epsilon$보다 작은 경계를 얻는다.
+
+위 상대오차 모형에 필요한 지수 여유도 확인할 수 있다.
+$s>2^{-110}$, $2N+3<2^{18}$에서
+$n\ge1$에서 $b_n>2^{-128n}$이다.
+$S\le e^{s/2}<e^{800}<2^{1600}$이므로,
+위 반올림 인자를 적용한 항ㆍ부분합은 각각 정확한 값의 $1/2$과
+2배 사이에 있다.
+항 계산의 중간 곱셈은 $2^{-128N-111}$보다 크고 $2^{1612}$보다 작다.
+꼬리의 분자도 $b_Nq>2^{-128N-128}$보다 작아지지 않으며,
+분모는 $1/2$ 이상이다.
+지수 인자는 $e^{-800}>2^{-1600}$,
+정규화 인자는 $1/4$보다 크다.
+최종 $G$ 연산의 양수 중간값은 $2^{-1660}$보다 크고 2보다 작다.
+그 뒤 $1/2$와의 합ㆍ차가 0이 아니면, $p$비트 dyadic 피연산자의
+공통 격자에서 절댓값이 $2^{-p-1660}$ 이상이다.
+이들 경계는 검사한 $e_{\min},e_{\max}$ 안에 엄격히 들어간다.
+첫 지수 범위 이탈이 있다고 가정하면 그 직전까지의 상대오차 경계가
+그 연산의 범위 이탈을 배제하므로 모순이다.
+\end{proof}
+
+\begin{proposition}[반올림 경계로부터의 거리가 주어졌을 때]
+$\rho(x)$를 $\Phi(x)$에서 가장 가까운 binary64 반올림 중점까지의
+거리라고 하자. 어떤 허용 정밀도 $p$에서
+\[
+ (8N+32)2^{1-p}<\rho(x)
+\]
+이면 그 패스의 반올림 판정은 반드시 성공한다.
+\end{proposition}
+\begin{proof}
+구간이 참값을 포함하고 폭이 $\rho(x)$보다 작으므로
+어느 중점도 포함할 수 없다. 양 끝은 같은 반올림 구간에 속한다.
+\end{proof}
+정밀도ㆍ지수ㆍ정수 크기의 제한을 제거한 수학적 변형에서는
+$N=\lceil s\rceil+p+16$이므로 위 폭은 0에 수렴한다.
+따라서 $\rho(x)>0$인 개별 입력에서는 유한 정밀도에 성공한다.
+실제 코드의 $P=4096$ 또는 허용 최대 $65536$의 전 입력 충분성은
+이 사실만으로 따르지 않는다. 또한 $\rho(x)=0$인 입력을
+배제한 것도 아니다.
+
+\section{특수 입력과 제어 흐름}
+\begin{lemma}[세 특수 구간의 반올림]
+$x\le-40$이면 결과는 0, $x\ge9$이면 결과는 1,
+$|x|\le2^{-55}$이면 결과는 $1/2$다.
+\end{lemma}
+\begin{proof}
+Mills 상한 $Q(t)<\varphi(t)/t<e^{-t^2/2}$를 $t\ge1$에서 사용한다.
+$e>8/3$이고 $(8/3)^5>2^7$이므로
+$Q(40)<e^{-800}<2^{-1120}<2^{-1075}$다.
+따라서 왼쪽 구간은 최소 양수의 절반 아래에 있다.
+$Q(9)<e^{-40}<2^{-56}<2^{-54}$이므로 오른쪽 구간은
+1 바로 아래 중점보다 위에 있다.
+마지막으로 $\varphi(0)<1/2$에서
+$|\Phi(x)-1/2|<2^{-56}$이다.
+$1/2$의 아래ㆍ위 반올림 경계까지 거리는 각각 $2^{-55}$, $2^{-54}$이므로
+모두 $1/2$로 반올림된다. 무한대는 극한과 일치한다.
+\end{proof}
+
+\begin{theorem}[예산이 있는 제어 흐름의 종료]
+각 정밀도에서 유한한 $N$번의 항 계산을 수행한다.
+실패하면 $p$를 최대 예산 $P$까지 두 배로 높이고, $P$에서도
+실패하면 미확정 오류를 내므로 제어 흐름은 유한 종료한다.
+\end{theorem}
+\begin{proof}
+현재 $p<P$이면 $p'=\min(2p,P)>p$다.
+자연수 감소량 $P-p$가 엄격히 줄며, 각 급수 반복 횟수도 정해져 있다.
+MPFR 연산의 종료와 자원 가용성을 가정한 제어 흐름의 명제다.
+오류 없이 수치를 반환한다는 명제와는 다르다.
+\end{proof}
+
+\section{완료하지 못한 조건을 정확히 명시하기}
+현재 $P=4096$은 기본 자원 예산이며 전 입력 충분성 정리가 아니다.
+이번 검사에서 2048비트까지 필요했다는 사실도 전 입력 상한이 아니다.
+전 입력 완성형을 위해서는 다음 중 하나를 실제로 확보해야 한다.
+\begin{enumerate}
+ \item 정규 CDF의 모든 도달 입력에 대한 반올림 경계 분리 상한과
+       그 상한을 만족하는 평가 정밀도의 증명;
+ \item binary64 입력 전체를 포괄하는 어려운 입력 검색ㆍ분류와
+       완전한 범위 인증, 정확한 중점 입력이 있으면 그 처리;
+ \item 위 역할을 대신하는 검증된 기존 binary64 구현과 적용 가능한
+       정확한 계약ㆍ증명 자료.
+\end{enumerate}
+새 코드에는 아직 이런 전역 증거가 없다.
+CORE-MATH의 $\erfc$ 어려운 입력 목록은 dyadic $\erfc$ 인수에 관한 것으로,
+정확한 정규 CDF 인수 $-x/\sqrt2$의 어려운 입력 전체 목록으로 재사용할 수 없다.
+
+중점 문제가 일반적인 근본 한계임은 간단한 예로 확인할 수 있다.
+정확한 값이 이웃 출력의 중점 $m$이고 구간이 항상
+$[m-\epsilon_p,m+\epsilon_p]$이면, $\epsilon_p\to0$여도
+양 끝의 최근접 결과가 다를 수 있다.
+따라서 ``구간이 좁아진다''만으로 성공적 종료가 나오지 않는다.
+정규 CDF의 입력에 실제 이런 중점이 존재한다고 주장하는 것도 아니다.
+이를 배제하거나 처리하는 증거가 아직 없다는 뜻이다.
+
+\section{코드ㆍ검사와 재현}
+독립 평가 코드는 \code{src/normal\_series.cpp},
+API는 \code{src/normal\_series.hpp}다.
+비교ㆍ실행 도구는 \code{src/normal\_series\_tool.cpp}다.
+평가 함수에는 \code{mpfr\_erf}, \code{mpfr\_erfc},
+\code{cr\_erfc} 호출이 없다. 도구의 비교 기준에는 이들을 사용한다.
+\begin{verbatim}
+python scripts/check_normal_series.py
+build/normal-series/normal-series.exe eval 8
+build/normal-series/normal-series.exe eval -37.5
+python scripts/build_series_proof.py
+\end{verbatim}
+259개 입력이 방향 반올림 $\erfc$ 기준과 일치했고,
+257개 인접 입력 쌍의 순서를 검사했다.
+32개에는 2048비트 $\sqrt2$ㆍ나눗셈ㆍ중심 $\erf$ 공식을 추가 비교했다.
+최대 관측 정밀도는 2048비트, 최대 포함 항수는 3665개였다.
+작은 정밀도 예산의 거부와 부적절한 FP 모드 거부도 확인했다.
+두 별도 정밀도에서 언더플로 결과의 $+0$ 부호도 검사했다.
+이 검사는 전 입력 검색ㆍ증명이나 고속 구현 성능 평가를 대신하지 않는다.
+결과와 소스 해시는 \code{results/2026-11-02/normal-series.json}에 보존한다.
+
+이번 정리는 손으로 작성한 포함 관계의 수학적 증명이다.
+기존 Lean 프로젝트가 이 새 C++ 구현과 급수 정리를 검증한 것으로
+표현하지 않는다. 요청된 전 입력 성공 보장의 미완료 상태를 유지한다.
+
+\begin{thebibliography}{9}
+\bibitem{core} CORE-MATH. Project page and correctly rounded function list.
+\url{https://core-math.gitlabpages.inria.fr/}.
+\bibitem{cr08} S. Chevillard and N. Revol. Computation of the error function erf
+in arbitrary precision with correct rounding. RNC 8, 2008, pp. 27--36.
+Corrected author version, Section 3.6 and conclusion.
+\url{https://www-sop.inria.fr/members/Sylvain.Chevillard/download/papers/ChevillardRevolRNC8.pdf}.
+\bibitem{c12} S. Chevillard. The functions erf and erfc computed with arbitrary
+precision and explicit error bounds. Information and Computation 216 (2012),
+72--95. DOI: 10.1016/j.ic.2011.09.001. Publication metadata and abstract checked;
+the full extended version was not obtained in this audit.
+\bibitem{mpfr} GNU MPFR manual. Arithmetic, constants, rounding, exponent range.
+\url{https://www.mpfr.org/mpfr-4.2.2/mpfr.html}.
+\bibitem{mpfrproof} The MPFR Team. The MPFR Library: Algorithms and Proofs.
+Sections 2.1--2.2 and 4.6, especially pp. 19--20.
+\url{https://www.mpfr.org/algorithms.pdf}.
+Source release 4.2.1, files \code{src/erf.c} and \code{src/erfc.c}:
+\url{https://www.mpfr.org/mpfr-4.2.1/}.
+\bibitem{crdist} crnumerics distribution-function API, inspected commit
+\newline\code{038a7181cdddb3212d93e7dc88ffa26bbf1caa8b}.
+\url{https://github.com/anun333/crnumerics/tree/038a7181cdddb3212d93e7dc88ffa26bbf1caa8b/dist}.
+\end{thebibliography}
+\end{document}

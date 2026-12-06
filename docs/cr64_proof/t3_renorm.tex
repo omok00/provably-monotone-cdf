@@ -1,0 +1,51 @@
+% Shared by docs/NORMAL_CR64_TERMINATION_KO.tex and docs/NORMAL_CR64_PROOF_KO.tex.
+% The including document defines \UpSoundRef, \WidthDecidesRef, \ShortcutRef,
+% \MainProofTitle, \MillsRef, \TailTableRef, \SoundnessRef, \EnclosureSentence
+% and \EarlyPhaseSentence.
+%======================================================================
+\chapter{Expansion과 renormalization}\label{ch:renorm}
+
+\begin{definition}[ulp-nonoverlapping]\label{def:nonoverlap}
+binary64 목록 $v_0,\dots,v_{k-1}$이 0을 포함하지 않고, 절댓값이 감소하며, 모든 $i$에서 $\abs{v_{i+1}}\le\ulp(v_i)$이면 \emph{ulp-nonoverlapping}이라 한다.
+\end{definition}
+
+\begin{lemma}[renormalization]\label{lem:renorm}
+$v_0,\dots,v_{n-1}$이 유한 binary64이고 $n\le2^{20}$, $\sum_i\abs{v_i}<2^{1000}$이며 배열 크기가 $\mathrm{cap}\ge\max(n,40)$이라 하자. 그러면 \fastid{renorm(v, n, cap)}은 exception 없이 $k\le40$을 반환하고, $v_0,\dots,v_{k-1}$은 ulp-nonoverlapping이며 정확한 합은 변하지 않는다. Fallback \fastid{exact_renorm}을 거친 경우에는 모든 component의 sign이 합의 sign과 같고 $\abs{v_{i+1}}<\ulp(v_i)$가 엄격히 성립한다.
+\end{lemma}
+
+\begin{proof}
+\emph{Fast path.} 각 pass는 0 제거, 정렬(순열), TwoSum만 쓴다. 0 제거와 정렬은 배열의 절댓값 합 $T$를 바꾸지 않고, 처음에는 $T=\sum_i\abs{v_i}<2^{1000}$이다. TwoSum $(a,b)\mapsto(s,e)$ 직전에 $T\le(1+2^{-27})\sum_i\abs{v_i}$라 하자. 코드는 $s=\fl(a+b)$, $b'=\fl(s-a)$, $a'=\fl(s-b')$, $e=\fl(\fl(a-a')+\fl(b-b'))$를 계산한다. Standard model로 $s$, $b'$, $a'$는 각각 $a+b$, $b$, $a$에서 $5u(\abs a+\abs b)$ 이내이고 나머지 세 값은 $9u(\abs a+\abs b)$ 이하이므로, TwoSum 안의 값은 절댓값이 $(1+5u)T\le(1+2^{-26})\sum_i\abs{v_i}<2^{1001}$이고 overflow가 없다. 그러면 (G3)에 따라 $s+e=a+b$이므로 합이 보존되고, $\abs e\le u\abs{a+b}$에서 $\abs s+\abs e\le(1+2u)(\abs a+\abs b)$이므로 $T$는 많아야 $1+2u$배가 된다. TwoSum은 $16\cdot2^{20}=2^{24}$번 이하이고 $(1+2u)^{2^{24}}\le1+2^{-27}$이므로, 귀납으로 위 가정은 매번 성립한다. 곧 fast path의 모든 중간 값은 절댓값이 $(1+2^{-26})\sum_i\abs{v_i}$ 이하라서 overflow가 없다. Pass가 끝나면 코드가 $\abs{v_{i+1}}\le\ulp(v_i)$를 직접 검사한다. \fastid{ulp_of}는 \fastid{frexp}과 \fastid{ldexp}만 쓰므로 정확하다(G2). 검사가 통과하고 $k\le40$이면 결론이 그대로 성립한다. 그렇지 않으면 \fastid{exact_renorm}이 호출된다.
+
+\emph{Exact fallback: limb 분해.} $x\ne0$에 대해 \fastid{frexp}가 $\abs x=f2^e$, $f\in[\tfrac12,1)$을 주고 $m=f2^{53}$은 $[2^{52},2^{53})$의 정수, $p=e+1021$이다. $x$가 normal number이면 $p\ge0$이고, subnormal number이면 $x$가 $2^{-1074}$의 배수이므로 $m2^{p}$가 정수이고 이를 새 $m$으로, $p=0$으로 둔다. 어느 경우든 $\abs x=m\,2^{p-1074}$이다. $p=26q+s$($0\le s<26$)로 나누면 $w=m2^s<2^{78}$은 정수이고, $h=\lfloor w/2^{26}\rfloor$, $w_0=w-h2^{26}$, $h_1=\lfloor h/2^{26}\rfloor$, $w_1=h-h_12^{26}$은 모두 정확하다. 스케일링과 \fastid{floor}는 (G2)로 정확하고, 뺄셈은 Sterbenz lemma로 정확하다($h\ge1$이면 $h2^{26}\le w<2h2^{26}$). 그러면 $\abs x\,2^{1074}=(w_0+w_12^{26}+h_12^{52})2^{26q}$이고 세 limb는 $[0,2^{26})$에 있다. $L_q,L_{q+1},L_{q+2}$에 $\pm$를 붙여 더한다. $p\le2045$이므로 $q+2\le80<90$이다. 각 $L_j$는 $26$비트 미만의 수를 많아야 $3n$개 더한 정수라서 $\abs{L_j}<3\cdot2^{20}\cdot2^{26}<2^{48}$이고, 덧셈이 모두 정확하다.
+
+\emph{Carry.} $j=0,\dots,88$에서 $c=\lfloor L_j/2^{26}\rfloor$, $L_j\leftarrow L_j-c2^{26}\in[0,2^{26})$, $L_{j+1}\leftarrow L_{j+1}+c$이다. 값은 모두 $2^{53}$ 미만의 정수라서 정확하고, $S2^{1074}=\sum_jL_j2^{26j}$는 변하지 않는다. 가장 높은 0 아닌 limb $L_{\mathrm{top}}$이 음수이면 아래 limb들은 $[0,2^{26})$에 있으므로 $S<0$이다. 이때 모든 limb의 sign을 바꾸고 carry를 다시 하면 $\abs S$를 얻는다. $\abs S2^{1074}<2^{2074+20}$이므로 $\mathrm{top}\le80<88$이고, ``out of range'' exception은 일어나지 않는다.
+
+\emph{Window.} $\mathrm{lead}=26\,\mathrm{top}+\mathrm{bl}-1$은 정수 $\abs S2^{1074}$의 leading bit 위치이고, $\mathrm{lo}=\max(\mathrm{lead}-52,0)$이다. Window $W$는 bit $\mathrm{lo},\dots,\mathrm{lead}$로 이루어진 정수이다. 각 항 $L_j2^{26j-\mathrm{lo}}$와 부분합이 $2^{53}$ 미만의 정수이므로 $W$는 정확하다. 남은 limb는 bit $\mathrm{lo}$ 아래만 담는다. 출력 $\pm W2^{\mathrm{lo}-1074}$는 binary64로 정확히 표현된다($W<2^{53}$, $\mathrm{lo}\ge0$, 값 $<2^{1000}$). 남은 값은 $2^{\mathrm{lo}-1074}$ 미만이다. $\mathrm{lead}\ge52$이면 출력은 normal number이고 $\ulp=2^{\mathrm{lo}-1074}$이므로 다음 component는 $\ulp$보다 엄격히 작다. $\mathrm{lead}<52$이면 $\mathrm{lo}=0$이고 남은 값이 0이므로 마지막 component이다. 출력은 모두 $\abs S$의 부분이므로 sign이 같고, 합은 정확히 $S$이다.
+
+\emph{길이.} Leading bit 위치는 매번 53 이상 내려가고 $0\le\mathrm{lead}\le1074+1000$이다. 따라서 component는 $\lceil2075/53\rceil=40$개 이하이고, $\mathrm{cap}\ge40$이면 ``capacity'' exception도 없다.
+\end{proof}
+
+\begin{lemma}[tail bound]\label{lem:tail}
+Ulp-nonoverlapping 목록 $v_0,\dots,v_{k-1}$($k\le40$, 합 $S$)에서
+\[
+ \sum_{i\ge j}\abs{v_i}\le\frac{2^{-52j}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074},\qquad \abs{v_0}\le(1+2^{-51})\abs S+2^{-1067}.
+\]
+\end{lemma}
+\begin{proof}
+$v_i$가 normal number이면 $\ulp(v_i)\le2^{-52}\abs{v_i}$이고, subnormal number이면 $\ulp(v_i)=2^{-1074}$이다. 따라서 $\abs{v_{i+1}}\le\max(2^{-52}\abs{v_i},2^{-1074})$이고 귀납으로 $\abs{v_i}\le\max(2^{-52i}\abs{v_0},2^{-1074})$이다. 두 번째 식은 $\abs S\ge\abs{v_0}-\sum_{i\ge1}\abs{v_i}$에서 나온다.
+\end{proof}
+
+\begin{lemma}[exact sign]\label{lem:sign}
+$v_0,\dots,v_{n-1}$과 배열 크기 $\mathrm{cap}$이 Lemma~\ref{lem:renorm}의 가정(유한 binary64, $n\le2^{20}$, $\sum_i\abs{v_i}<2^{1000}$, $\mathrm{cap}\ge\max(n,40)$)을 만족하면 \fastid{sign_of_sum(v, n, cap)}은 exception 없이 정확한 합의 sign을 반환한다(0은 합이 0일 때만).
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:renorm}으로 renormalization한다. Up chain으로 구한 \fastid{rest}는 $\sum_{i\ge1}\abs{v_i}$ 이상이다(Lemma~\ref{lem:chain}). $\mathrm{rest}<\abs{v_0}$이면 합의 sign은 $v_0$의 sign이다. 아니면 \fastid{exact_renorm}의 출력이 모두 합과 같은 sign이므로(Lemma~\ref{lem:renorm}) $v_0$의 sign이 답이고, 출력이 비어 있으면 합은 0이다.
+\end{proof}
+
+\begin{lemma}[determinism]\label{lem:determinism}
+(G1)--(G3) 아래에서 \fastid{normal_cr64}가 계산하는 모든 binary64 값은 입력 $x$만의 함수이다. 특히 constants $\ln2$, $1/\sqrt{2\pi}$의 component와 radius는 플랫폼, 정렬 알고리즘, FMA 사용 여부와 무관한 고정된 값이다.
+\end{lemma}
+\begin{proof}
+기본 연산과 \fastid{sqrt}는 correctly rounded이고, library 함수는 (G2)에 따라 값이 정해진다. TwoProd는 FMA 판이든 Dekker 판이든 $(\RN(ab),\,ab-\RN(ab))$를 반환한다. 정렬 비교 ``$\abs a>\abs b$, 또는 $\abs a=\abs b$이고 $a>b$''는 strict weak order이고, 비교로 구분되지 않는 두 원소는 같은 값이다. 따라서 정렬된 배열은 입력 multiset으로 유일하게 정해진다. 나머지는 고정된 순서의 연산이다.
+\end{proof}
+

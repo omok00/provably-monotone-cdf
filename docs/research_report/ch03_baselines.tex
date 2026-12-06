@@ -1,0 +1,148 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{기준 구현: 인증된 표와 단조 보간}\label{ch:base}
+
+2026-10-05에 표준정규분포, 감마분포(shape 2, scale 1), 포아송분포($\lambda=4$)의 세 고정 설정값에서 C++ 구현, 구조적 단조성 증명, 지정 영역의 상대오차 $10^{-9}$ 인증, 경계 검사와 로컬 속도 측정을 마쳤다. 공통 기반은 \emph{인증된 적응형 표와 단조 선형 보간}이고, 표를 쓰지 않는 CORE-MATH erfc 합성(\cmd{normal_core})과 포아송 양수 항 누적도 구현했다. 런타임은 MPFR/GMP에 링크하지 않고, 표 생성과 인증은 MPFR 4.2.1의 256비트 방향 반올림으로 오프라인에서 한다. 증명은 \repo{docs/TABLE_PROOF.md}, 기록은 \repo{results/2026-10-05/}에 있다. 이 결과는 인증되는 \emph{기준 구현}이며 그 자체를 연구 기여로 주장하지 않는다.
+
+\section{대상과 계약}\label{sec:base:target}
+
+세 사례의 CDF는 다음과 같다. 정규분포는 식~\eqref{eq:bg:identity}의 $F=\Phi$이고, 감마(2,1)은 $x\ge0$에서 $F(x)=1-(1+x)e^{-x}$, $F''(x)=(1-x)e^{-x}$이며, 포아송(4)는 $x\ge0$에서 $F(x)=e^{-4}\sum_{j=0}^{\lfloor x\rfloor}4^j/j!$이다. 구현 $A$의 계약은 두 부분이다(\repo{docs/TABLE_PROOF.md} \S1). (1) NaN을 제외한 모든 binary64 입력에서 $x_1\le x_2\Rightarrow A(x_1)\le A(x_2)$이고 출력은 $[0,1]$에 속하며 $A(-\infty)=0$, $A(+\infty)=1$, $A(-0)=A(+0)$이다. (2) 지정 영역 $D$의 모든 binary64 입력에서 $F(x)>0$이면 $\abs{A(x)-F(x)}/F(x)\le10^{-9}$이다. 실행 가정은 \ref{ch:bg}장의 작업 명세와 같다. 코드는 \cmd{__FAST_MATH__}가 정의되면 컴파일 오류를 내고, \cmd{FLT_EVAL_METHOD == 0}과 binary64 형식을 컴파일 시 검사하며, \cmd{check_fp_environment()}가 반올림 모드와 점진적 언더플로를 런타임에 확인한다.
+
+\section{표의 평가식과 구조적 단조성}\label{sec:base:mono}
+
+표는 정렬된 마디 $(a_i,v_i)$, $i=0,\dots,n$의 배열이다. 각 마디는 binary64 두 개(16바이트)이고, 파일에는 24바이트 헤더(식별 문자열, 분포 종류, 마디 수)가 붙는다. 생성자는 모든 마디가 유한하고 $0\le v_i\le1$이며, $a_{i-1}<a_i$, binary64로 계산한 폭 $a_i-a_{i-1}$이 유한한 양수, $v_{i-1}\le v_i$인지 검사한다. 포아송 표는 마디가 정확히 41개이고 $a_i=i$여야 한다. \cmd{CdfTable::operator()}의 평가 순서는 다음과 같다(\repo{src/table.cpp}).
+\begin{enumerate}
+ \item $x$가 NaN이면 NaN, $x<a_0$이면 0, $x\ge a_n$이면 1을 반환한다.
+ \item 포아송이면 $v_{\lfloor x\rfloor}$를 반환한다($0\le x<40$에서 정수 변환은 $\lfloor x\rfloor$와 같다).
+ \item \cmd{upper_bound}로 $a\le x<b$인 유일한 이웃 마디 $(a,v_0)$, $(b,v_1)$을 찾는다.
+ \item $h=\RN(b-a)$, $d=\RN(v_1-v_0)$, $o=\RN(x-a)$, $t=\RN(o/h)$, $p=\RN(d\,t)$, $r=\RN(v_0+p)$를 차례로 계산한다.
+ \item $\min(v_1,\max(v_0,r))$을 반환한다.
+\end{enumerate}
+
+\begin{theorem}[표 평가의 구조적 단조성]\label{thm:base:mono}
+표가 위 생성자 검사를 통과하면, 실행 가정 아래 $A$는 NaN을 제외한 모든 binary64 입력과 $\pm\infty$에서 비감소이고 출력은 $[0,1]$에 속한다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+한 구간 안에서 $a,b,v_0,v_1$은 고정이다. $h>0$이고 $v_1\ge v_0$이므로 보조정리~\ref{lem:bg:roundmono}에서 $d=\RN(v_1-v_0)\ge\RN(0)=0$이다. 따름정리~\ref{cor:bg:compose}에 의해 $x\mapsto o$, 양수 $h$로 나눈 $t$, 음이 아닌 $d$를 곱한 $p$, $v_0$를 더한 $r$이 차례로 비감소하고, 고정 상수와의 $\max$, $\min$도 비감소다. 서로 다른 구간 $i<j$에 속한 $x<x'$에 대해서는 clamp 때문에 $A(x)\le v_{i+1}\le v_j\le A(x')$이다. $x<a_0$의 0은 $v_0\ge0$ 이하이고 $x\ge a_n$의 1은 $v_n\le1$ 이상이다. 포아송 분기는 $\lfloor x\rfloor$와 정렬된 $v_k$가 모두 비감소다. $\pm0$에서는 $x-a$의 값이 같거나 부호만 다른 0이므로 출력이 수치적으로 같다.
+\end{proof}
+
+이 단조성은 \emph{정렬된 표와 유한한 양의 폭}만으로 성립하며 정확도와 무관하다. 저장값이 정확한 CDF에 가까운지는 다음 절의 인증이 따로 확인한다.
+
+\scope{모든 non-NaN binary64 입력에 대한 종이 증명이다. IEEE 실행 환경과 컴파일러가 보간 연산을 재배치하거나 FMA로 합치지 않는다는 조건을 가정한다 \lvl{가정}. 기계 검증은 아니다. 약 262만 인접 입력 쌍의 검사(\S\ref{sec:base:results})는 구현 실수의 진단이다.}
+
+\section{실제 binary64 연산의 전 구간 오차 인증}\label{sec:base:err}
+
+검증기는 구간마다 세 조건을 추가로 확인한다. $b-a$와 $v_1-v_0$가 binary64에서 정확히 표현되어 $h=b-a$, $d=v_1-v_0$이고(MPFR로 정확히 뺀 값과 native 뺄셈을 비교한다), $v_1\le2v_0$이다. 실패하면 생성기가 구간을 나눈다. 아래에서 $s=(x-a)/h$, $L_v(x)=v_0+d\,s$는 저장값 사이의 실수 선형 보간이다.
+
+\begin{lemma}[평가 반올림 오차]\label{lem:base:R}
+위 조건 아래 $a\le x<b$이면
+\begin{equation}\label{eq:base:R}
+ \abs{A(x)-L_v(x)}\le R:=3u\,d+u\,v_1+2^{-1075}\,(d/h+d+2). \quad\lvl{증명}
+\end{equation}
+\end{lemma}
+\begin{proof}
+$0\le x-a\le h$이고 $h$가 표현 가능하므로 단조성에서 $0\le o\le h$, $0\le t\le1$이다. 보조정리~\ref{lem:bg:rounderr}를 각 연산에 적용하면 $\abs{o-(x-a)}\le uh+\eta/2$, $\abs{o/h-s}\le u+\eta/(2h)$, $\abs{t-o/h}\le u+\eta/2$이므로 $\abs{t-s}\le2u+\eta/(2h)+\eta/2$이다. $d$가 정확하고 $t\le1$이므로 $\abs{p-dt}\le ud+\eta/2$이고 $0\le p\le d$이다. 따라서 마지막 덧셈의 정확한 합은 $v_0+p\le v_1$이고 $\abs{r-(v_0+p)}\le uv_1+\eta/2$이다. 세 항 $d\abs{t-s}+\abs{p-dt}+\abs{r-(v_0+p)}$를 더하면 $R$이며($\eta/2=2^{-1075}$), 중간값의 상한 $t\le1$, $p\le d$를 썼으므로 숨겨진 $u^2$ 항이 없다. $L_v(x)\in[v_0,v_1]$이므로 이 구간으로의 clamp는 거리를 늘리지 않는다.
+\end{proof}
+
+\begin{theorem}[구간 전체의 상대오차 인증]\label{thm:base:interval}
+MPFR 포함 구간 $F(a)\in[L_0,U_0]$, $F(b)\in[L_1,U_1]$, $L_0>0$과 $[a,b]$에서 $\abs{F''}\le M$을 얻었다고 하자. $E_i=\max(\abs{v_i-L_i},\abs{v_i-U_i})$이면 $[a,b)$의 \emph{모든 실수} $x$에 대해
+\begin{equation}\label{eq:base:bound}
+ \frac{\abs{A(x)-F(x)}}{F(x)}\le\frac{\max(E_0,E_1)+Mh^2/8+R}{L_0}.\quad\lvl{증명}\ \lvl{가정}
+\end{equation}
+\end{theorem}
+\begin{proof}
+정확한 끝점 값의 선형 보간을 $L_F$라 하면 $\abs{L_F-F}\le Mh^2/8$이고, 끝점 값을 저장값으로 바꾼 오차는 볼록 결합이므로 $\abs{L_v-L_F}\le\max(E_0,E_1)$이다. 보조정리~\ref{lem:base:R}을 더하고, CDF의 비감소성에서 $F(x)\ge F(a)\ge L_0$를 쓴다.
+\end{proof}
+
+검증기는 끝점 포함 구간의 양 끝이 같은 binary64 값으로 반올림되는지도 확인하므로 각 저장값은 $v_i=\RN(F(a_i))$이다(보조정리~\ref{lem:bg:enclosure}). \cmd{interval_bound}(\repo{src/table_tool.cpp})는 식~\eqref{eq:base:bound} 우변의 모든 단계를 256비트에서 위 방향으로 반올림한다. 분포별 포함 구간과 곡률 상한은 다음과 같다.
+\begin{itemize}
+ \item \textbf{정규}: $\sqrt2$의 아래·위 경계와 $-x$의 부호로 인수 구간을 만들고, 감소함수 $\erfc$에서는 끝점을 뒤집는다. $m=\max(\abs a,\abs b)$, $\rho$를 $[a,b]$에서 $\abs{x}$의 최솟값(0을 포함하면 0)이라 하면 $\abs{F''}\le m\,e^{-\rho^2/2}/\sqrt{2\pi}$이다. 표 영역은 $[-10,8)$이다.
+ \item \textbf{감마(2,1)}: $e^{-x}$와 $1+x$의 곱을 방향 반올림으로 감싸고 1에서 빼며 끝점을 뒤집는다. $1+x$가 256비트에서 정확한지 확인한다. $0\le a\le x\le b$에서 $\abs{F''}\le\max(\abs{1-a},\abs{1-b})e^{-a}$이다. 표 영역은 $[\RN(0.01),30)$이다.
+ \item \textbf{포아송(4)}: 양수 항의 부분합과 $e^{-4}$의 곱을 아래·위 방향으로 계산해 $k=0,\dots,40$의 $\RN(F(k))$를 얻는다. 보간은 없다.
+\end{itemize}
+오른쪽 포화는 공통으로 처리한다. $F$가 비감소이므로 $F>0$에서 $Q/F$는 비증가하고, 마지막 마디 $b$에서 $x\ge b$이면 1 반환의 상대오차는 $Q(x)/F(x)\le(1-L_b)/L_b$이다. 이것은 CDF의 상대오차이며 $Q$의 상대오차가 아니다.
+
+\textbf{생성과 검증.} 생성기는 영역 양 끝에서 시작해 구간의 우변이 $8\times10^{-10}$ 이하이면 채택하고, 아니면 binary64 중점 $a+(b-a)\cdot0.5$에서 이분한다. 중점이 $(a,b)$ 안에 없거나 깊이가 60에 이르거나 마디가 3,999,999개를 넘거나 끝점 포함 구간이 한 binary64 값으로 닫히지 않으면 성공을 주장하지 않고 종료한다. 검증기는 직렬화된 표를 \emph{다시 읽어} 영역 양 끝, 모든 끝점 값, 모든 구간의 우변과 오른쪽 포화 상한이 $10^{-9}$ 이하인지 재계산한다. 정렬은 유지하되 첫 정규 끝점 값을 한 단계 높인 표는 거부되었다(\repo{negative-certificate.txt}). 다만 생성기와 검증기는 같은 MPFR 포위 코드를 공유하므로 독립적인 두 오라클은 아니다.
+
+\scope{표의 모든 구간과 오른쪽 포화에 대한 인증이다. 각 MPFR 연산이 방향 반올림 계약을 지킨다는 것 \lvl{가정}과 위 실행 가정 아래의 수학적 인증이며, 표본 비교가 아니다. 영역 밖($x<-10$의 정규 표, $0<x<0.01$의 감마 표)은 0을 반환하므로 단조성만 보장한다.}
+
+\section{CORE-MATH erfc 합성}\label{sec:base:core}
+
+\cmd{normal_core}(\repo{src/core_cdf.cpp})는 CPU의 AVX·FMA 지원을 확인한 뒤 NaN이면 NaN, $x\le-40$이면 0, $x\ge8$이면 1을 반환하고, 그 밖에서는 $c=\hex{0x1.6a09e667f3bcdp-1}$에 대해
+\begin{equation}\label{eq:base:core}
+ t=\RN(cx),\qquad q=\texttt{cr\_erfc}(-t),\qquad A=\RN(0.5\,q)
+\end{equation}
+를 계산한다. \texttt{cr\_erfc}는 CORE-MATH 미러 커밋 \texttt{91d2102c}의 \repo{src/binary64/erfc/erfc.c}를 수정 없이 가져온 것으로(\repo{vendor/core-math/PROVENANCE.md}에 SHA-256 기록), 계약 $\texttt{cr\_erfc}(y)=\RN(\erfc(y))$를 가정한다\cite{coremathsrc}.
+
+\begin{theorem}[erfc 합성의 단조성]\label{thm:base:coremono}
+CORE-MATH 계약 아래 \cmd{normal_core}는 모든 non-NaN 입력에서 비감소다. \lvl{증명}\ \lvl{가정}
+\end{theorem}
+\begin{proof}
+$c>0$이므로 $t$는 비감소, 부정은 정확하므로 $-t$는 비증가다. $\erfc$가 감소하고 $\RN$이 비감소이므로 $q=\RN(\erfc(-t))$는 비감소이고, 양수 배와 반올림도 순서를 보존한다. $q\in[0,2]$이므로 내부 출력은 $[0,1]$에 있어 양쪽 포화 0, 1과 순서가 맞는다.
+\end{proof}
+
+\begin{theorem}[erfc 합성의 상대오차]\label{thm:base:coreerr}
+$-37.5\le x<8$이면 $\abs{A-F(x)}/F(x)\le e^{19500u}-1+u\,e^{19500u}\le2.1650459203238616\times10^{-12}$이다. \lvl{증명}\ \lvl{가정}
+\end{theorem}
+\begin{proof}[증명의 구조]
+(1) 검증기가 포함 구간으로 $\abs{\sqrt2\,c-1}\le u$를 확인한다. (2) 실제로 평가되는 실수 입력을 $x'=\sqrt2\,t$라 하면 $q=\RN(2F(x'))$이고, $\abs{x}\le37.5$에서 곱셈의 상대·절대 반올림 경계로 $\abs{x'-x}<100u$이다(비정규 입력은 $\eta$ 항으로 포함). (3) 보조정리~\ref{lem:bg:tail}의 하한과 MPFR로 확인한 $e^{3/2}<5$에서 $x<0$일 때 $\varphi/F<5(\abs{x}+1)$이고, 양수 쪽에서는 $F\ge1/2$, $\varphi<1$이므로 $[-38,9]$에서 $(\log F)'<195$이다. (4) $x$와 $x'$ 사이가 $[-38,9]$ 안에 있으므로 $\abs{F(x')/F(x)-1}\le e^{195\cdot100u}-1$이다. (5) $F(-37.5001)>2\delta$(명제~\ref{prop:bg:extreme}(ii))이므로 $q$는 정규수이고 $0.5q$는 정확하며, $\erfc$의 반올림이 상대오차 $u$를 더한다. 상수와 부등식은 \repo{src/kernel_certificate.cpp}가 방향 반올림으로 검사한다.
+\end{proof}
+
+$x\ge8$에서는 정규 표와 같은 오른쪽 포화 상한을 쓰므로 상대오차 인증 영역은 $x\ge-37.5$이고, $-40<x<-37.5$에서는 단조성만 보장한다. 이 합성은 표 없이 꼬리 영역을 넓히는 후보이지만, 정리~\ref{thm:base:coreerr}는 오차 상한일 뿐 $A(x)=\RN(\Phi(x))$를 주지 않는다. 그 차이가 최대 1,716단계라는 것은 \ref{ch:cr}장에서 증명한다.
+
+\section{포아송: 표 조회와 양수 항 누적}\label{sec:base:poisson}
+
+표 조회는 \S\ref{sec:base:mono}의 포아송 분기다. 저장값 41개는 모두 $\RN(F(k))$로 인증되었고 정규수이므로 $0\le x<40$의 상대오차는 $u=2^{-53}$ 이하이며, $x\ge40$은 오른쪽 포화 상한을 쓴다. 표를 쓰지 않는 \cmd{poisson4_positive_sum}은 $k=\lfloor x\rfloor$ ($0\le k\le39$)에 대해 $\mathit{term}_0=\mathit{sum}_0=\hex{0x1.2c155b8213cf4p-6}$($=\RN(e^{-4})$, MPFR로 확인)에서 시작해 $j=1,\dots,k$마다 $\mathit{term}_j=\RN(\RN(4\,\mathit{term}_{j-1})/j)$, $\mathit{sum}_j=\RN(\mathit{sum}_{j-1}+\mathit{term}_j)$를 계산하고 $\min(1,\mathit{sum}_k)$를 반환한다.
+
+\begin{theorem}[양수 누적의 단조성과 오차]\label{thm:base:poisson}
+(i) 출력은 $x$에 대해 비감소다. (ii) $0\le x<40$에서 상대오차는 $(1+u)^{80}-1\le8.8817841970012918\times10^{-15}$ 이하다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+(i) 더 큰 $k$의 호출은 작은 $k$의 호출과 \emph{같은 순서, 같은 반올림의 접두 계산}을 수행한 뒤 양수 항을 더한다. 각 단계에서 $\RN(\mathit{sum}+\mathit{term})\ge\RN(\mathit{sum})=\mathit{sum}$이고, $\min(1,\cdot)$과 양쪽 포화도 순서를 보존한다. 호출 이력에는 의존하지 않는다. (ii) 첫 항은 0.01보다 크고 $j\le39$에서 다음 항은 앞 항의 $1/20$보다 크므로, $0.01/20^{39}>\delta$를 확인하면 모든 항과 합이 정규 범위에 있다. 4배는 정확하다. 초기 반올림, 최대 39번의 나눗셈, 최대 39번의 덧셈에서 각 정확한 항이 받는 $(1+\varepsilon)$ 인자는 보수적으로 80개 이하이고, 양수 합에는 소거가 없으므로 같은 인자 상한이 합에 적용된다. $F\le1$이므로 1로 제한해도 오차가 늘지 않는다.
+\end{proof}
+
+\section{MPFR 기준 구현}\label{sec:base:mpfr}
+
+표보다 먼저 만든 비교 기준은 호출마다 MPFR을 쓰는 세 함수다(\repo{src/cdf.cpp}, \repo{docs/CERTIFICATION.md}). 정규는 $x\le-40$이면 0, $x\ge8$이면 1이고, 그 사이에서 256비트 최근접 반올림으로 $r=\RN_{256}(\sqrt2)$, $z=-\RN_{256}(x/r)$, $q=\RN_{256}(\erfc(z))$를 구해 $\RN(q/2)$를 반환한다. 감마(2,1)은 상측 불완전 감마 $q=\RN_{256}(\Gamma(2,x))$로 $\RN(\RN_{256}(1-q))$를 반환하고, 포아송(4)는 $k=0,\dots,39$의 정확히 반올림된 정적 표를 읽는다. 단조성은 실수 식의 단조성과 고정 정밀도 반올림의 단조성에서, 오차는 MPFR 단계 오차($u_m=2^{-256}$)를 CDF 하한으로 나눈 값과 최종 반올림 $2^{-53}$의 합에서 나온다 \lvl{증명}\ \lvl{가정}. 정규는 $\Phi(-10)$ 하한 $7.61985\times10^{-24}$와 $Q(8)$ 상한 $6.22096\times10^{-16}$으로 $x\ge-10$에서 상대오차 $<2\times10^{-14}$이며, 2026-10-05에 log-CDF 논증으로 $x\ge-37.5$까지 넓혔다. 감마는 $F(0.01)$ 하한 $4.96679\times10^{-5}$, $Q(30)$ 상한 $2.90086\times10^{-12}$로 $x\ge0.01$에서 $<2\times10^{-11}$, 포아송은 $Q(40)\le e^{-4}(4^{41}/41!)/(1-4/42)$의 상한 $2.92630\times10^{-27}$로 $x\ge0$에서 $<2\times10^{-12}$이다.
+
+\section{결과}\label{sec:base:results}
+
+표~\ref{tab:base:cert}는 인증서(\repo{results/2026-10-05/*.certificate.json}, \repo{kernel-certificate.json})의 값이다. 십진 상한은 MPFR 값을 binary64 위 방향으로 변환한 수의 17자리 표현이며, 판정 자체는 MPFR 포함 구간으로 했다. 오른쪽 포화까지 포함해 모든 사례가 각 영역에서 $10^{-9}$ 이하다.
+
+\begin{table}[!ht]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{0.17\linewidth}L{0.13\linewidth}YYL{0.18\linewidth}@{}}
+\toprule
+구현 & 인증 영역 & 내부 상대오차 상한 & 오른쪽 포화 상한 & 구간 수 / 표 크기\\
+\midrule
+정규 표·보간 & $x\ge-10$ & \texttt{7.9999878461616234e-10} & \texttt{6.2209605742717888e-16} & 924,838 / 14,797,448 B (14.11 MiB)\\
+감마(2,1) 표·보간 & $x\ge\RN(0.01)$ & \texttt{7.9999692897896382e-10} & \texttt{2.9008631203488692e-12} & 132,013 / 2,112,248 B (2.01 MiB)\\
+포아송(4) 표 조회 & $x\ge0$ & \texttt{1.1102230246251565e-16} & \texttt{2.9255511651945942e-27} & 40 (값 41개) / 680 B\\
+정규 erfc 합성 & $x\ge-37.5$ & \texttt{2.1650459203238616e-12} & 정규 표와 같음 & 표 없음\\
+포아송(4) 양수 누적 & $x\ge0$ & \texttt{8.8817841970012918e-15} & 포아송 표와 같음 & 표 없음\\
+\bottomrule
+\end{tabularx}
+\caption{2026-10-05 기준 구현의 인증 결과. 표 크기는 마디당 binary64 두 개와 24바이트 헤더를 포함한다. 정규 erfc 합성은 CORE-MATH 계약을 가정한다.}\label{tab:base:cert}
+\end{table}
+
+\textbf{속도} \lvl{측정}. AMD Ryzen 5 7500F 6-Core Processor, \texttt{Windows-10-10.0.26200-SP0}(manifest의 플랫폼 문자열), g++ 14.2.0(MSYS2), MPFR 4.2.1, \cmd{-O2 -fno-fast-math -ffp-contract=off}(CORE-MATH는 추가로 \cmd{-msse4.1 -mavx -mfma})에서, 표 영역의 균일 입력 2,000개(seed 20261005)를 100개 예열 후 100회(기준 구현은 1회) 반복 호출했다. 표 로딩·생성은 제외했다. 호출당 시간은 정규 표 44.43 ns, CORE-MATH 합성 373.11 ns, 인증하지 않은 libm 식 52.74 ns, MPFR 기준 91,278.95 ns, 감마 표 26.33 ns, libm 식 35.59 ns, MPFR 기준 99,641.65 ns, 포아송 표 3.00 ns, 양수 누적 44.50 ns, 정확히 반올림된 정적 표 기준 7.60 ns였다(\repo{benchmark.json}). 한 PC의 단일 측정이며 성능 보장이 아니다. 빠른 실행 파일은 MPFR/GMP DLL에 의존하지 않는다.
+
+\textbf{진단 검사} \lvl{측정}. 모든 표 마디와 직전 입력, 분포마다 원시 64비트 패턴 100,000개, erfc 합성의 분기 경계, 포아송 점프, SciPy 반례 입력 등 정규 2,055,584쌍, 감마 365,985쌍, 포아송 204,046쌍(합계 2,625,615쌍)의 인접 입력에서 역전이 없었고 특수값 계약도 통과했다. MPFR 기준 대비 표본 최대 상대오차는 정규 표 $7.846\times10^{-10}$, erfc 합성 $1.879\times10^{-13}$, 감마 표 $7.954\times10^{-10}$, 포아송 표 0, 양수 누적 $3.331\times10^{-16}$이었다(\repo{selftest.json}).
+\section{시도했으나 채택하지 않은 후보}\label{sec:base:failed}
+
+\begin{itemize}
+ \item \textbf{실수 공식의 직접 binary64 계산} \lvl{측정}. 감마 \cmd{1-(1+x)*exp(-x)}는 $[0.01,30]$의 무작위 인접 입력 1,000,000쌍 중 5,192쌍에서 역전했다. 예컨대 입력이 한 단계 증가할 때 출력은 64단계 감소한다(\repo{results/2026-10-05/naive-scan.txt}).
+\begin{gather*}
+ x:\ \text{\hex{0x1.884b992dfcbf4p-3}}\to\text{\hex{0x1.884b992dfcbf5p-3}},\\
+ A(x):\ \text{\hex{0x1.08d0b816487ap-6}}\to\text{\hex{0x1.08d0b8164876p-6}}.
+\end{gather*} 실수 식은 증가하지만 $x$가 $(1+x)$와 $e^{-x}$ 두 자리에 반대 방향으로 나타나 반올림 오차가 증가량을 넘는다. libm \texttt{erfc}로 만든 정규 식 \cmd{0.5*erfc(-x/sqrt(2.0))}는 $[-10,8]$의 같은 수의 표본에서 역전이 관측되지 않았지만, 그 커널의 계약이 없으므로 보장을 얻지 못해 채택하지 않았다.
+ \item \textbf{호출마다 MPFR 256비트 계산}. 단조성과 영역별 오차를 인증할 수 있으나 호출당 약 91--100 $\mu$s로 표 평가(수십 ns)보다 수천 배 느려, 정확도와 속도의 비교 기준으로만 유지했다.
+\end{itemize}
+이 단계의 교훈은 세 가지다. 실수 식의 단조성은 binary64 평가의 단조성을 주지 않는다. 표본에서 역전 0건은 증명이 아니다. 단조성은 연산 구조로, 정확도는 전 구간 포함 구간 검사로 \emph{분리해서} 증명하면 두 보장을 함께 얻을 수 있다.
+
+\section{이 단계가 남긴 문제}\label{sec:base:open}
+
+\begin{enumerate}
+ \item \textbf{정확한 반올림이 아니다.} 모든 구현은 상대오차 상한만 주며, \cmd{normal_core}는 정확히 반올림되는 커널을 쓰는데도 $\RN(\Phi(x))$와 다를 수 있다. 더 강한 목표인 정확한 반올림은 \ref{ch:cr}장과 \ref{ch:total}장에서 다룬다.
+ \item \textbf{메모리와 설정값.} $x$에 대한 선형 보간은 정규 표에 14.11 MiB를 쓰고 설정값마다 새 표가 필요하다. 감마(2,1)과 포아송(4)는 명시적 공식이 있는 사례일 뿐이고, SciPy에서 역전이 관측된 일반 shape의 감마·베타는 인증된 구현이 없었다. 이것이 \ref{ch:logquad}장의 로그--2차 단조 표와 \ref{ch:comp}장의 합성 계산법의 동기다.
+ \item \textbf{영역의 틈과 신뢰 기반.} 정규 표의 $x<-10$, 감마 표의 $0<x<0.01$, erfc 합성의 $-40<x<-37.5$는 단조성만 보장하고, 생존함수 $Q$의 상대오차는 보장하지 않는다. 증명은 종이 증명이며 생성기와 검증기가 MPFR 오라클 코드를 공유한다(기계 검증은 \ref{ch:formal}장).
+\end{enumerate}

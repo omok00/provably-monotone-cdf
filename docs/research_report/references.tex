@@ -1,0 +1,76 @@
+% 공통 참고문헌. 키는 장 파일에서 \cite{키}로 쓴다.
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{참고문헌}
+\setlength{\itemsep}{1pt}\small
+
+\bibitem{ieee754} IEEE Computer Society. \emph{IEEE Standard for Floating-Point Arithmetic}, IEEE Std 754-2019. \url{https://doi.org/10.1109/IEEESTD.2019.8766229}.
+
+\bibitem{muller} J.-M. Muller. \emph{Elementary Functions: Algorithms and Implementation}, 3rd ed. Birkh\"auser, 2016. 12장 Final Rounding, 특히 \S12.2 Monotonicity. \url{https://doi.org/10.1007/978-1-4899-7983-4}.
+
+\bibitem{tutorial} POSTECH Programming Languages Laboratory. \emph{Numerics / Floating Point tutorial}. 지도교수 지정 자료. \url{https://github.com/postech-pl/lab-docs/blob/main/paper/all-tutorial.md}.
+
+\bibitem{ferguson} W. E. Ferguson, Jr. and T. Brightman. Accurate and monotone approximations of some transcendental functions. \emph{Proc. 10th IEEE Symposium on Computer Arithmetic}, 1991, pp.~237--244.
+
+\bibitem{ziv} A. Ziv. Fast evaluation of elementary mathematical functions with correctly rounded last bit. \emph{ACM Trans. Math. Softw.} 17(3):410--423, 1991. \url{https://doi.org/10.1145/114697.116813}.
+
+\bibitem{coremath} A. Sibidanov, P. Zimmermann, and S. Glondu. The CORE-MATH project. \emph{Proc. 29th IEEE Symposium on Computer Arithmetic (ARITH)}, 2022, pp.~26--34. \url{https://doi.org/10.1109/ARITH54963.2022.00014}. 프로젝트: \url{https://core-math.gitlabpages.inria.fr/}.
+
+\bibitem{coremathsrc} CORE-MATH binary64 \texttt{erfc}, 고정 미러 커밋 \nolinkurl{91d2102cefc484aacfccc9acd737c4f4410813af}, MIT 라이선스. \url{https://github.com/Cactus-proj/core-math/blob/91d2102cefc484aacfccc9acd737c4f4410813af/src/binary64/erfc/erfc.c}.
+
+\bibitem{rlibmpopl} J. P. Lim, M. Aanjaneya, J. Gustafson, and S. Nagarakatte. An approach to generate correctly rounded math libraries for new floating point variants. \emph{Proc. ACM Program. Lang.} 5(POPL), 2021. \url{https://doi.org/10.1145/3434310}.
+
+\bibitem{rlibmpldi} J. P. Lim and S. Nagarakatte. High performance correctly rounded math libraries for 32-bit floating point representations. \emph{PLDI 2021}. \url{https://doi.org/10.1145/3453483.3454049}.
+
+\bibitem{cody} W. J. Cody. Rational Chebyshev approximations for the error function. \emph{Math. Comp.} 23(107):631--637, 1969. \url{https://doi.org/10.1090/S0025-5718-1969-0247736-4}.
+
+\bibitem{marsaglia} G. Marsaglia. Evaluating the normal distribution. \emph{J. Stat. Softw.} 11(4), 2004. \url{https://doi.org/10.18637/jss.v011.i04}.
+
+\bibitem{chevillard12} S. Chevillard. The functions erf and erfc computed with arbitrary precision and explicit error bounds. \emph{Information and Computation} 216:72--95, 2012. \url{https://doi.org/10.1016/j.ic.2011.09.001}.
+
+\bibitem{cr08} S. Chevillard and N. Revol. Computation of the error function erf in arbitrary precision with correct rounding. \emph{RNC 8}, 2008, pp.~27--36.
+
+\bibitem{slz} D. Stehl\'e, V. Lef\`evre, and P. Zimmermann. Searching worst cases of a one-variable function using lattice reduction. \emph{IEEE Trans. Computers} 54(3):340--346, 2005.
+
+\bibitem{bacsel} G. Hanrot, V. Lef\`evre, D. Stehl\'e, and P. Zimmermann. \emph{BaCSeL 4.0}, README and source code. \url{https://gitlab.inria.fr/zimmerma/bacsel}.
+
+\bibitem{flint} The FLINT team. \emph{FLINT: Fast Library for Number Theory}. \url{https://flintlib.org}.
+
+\bibitem{mpfr} L. Fousse, G. Hanrot, V. Lef\`evre, P. P\'elissier, and P. Zimmermann. MPFR: A multiple-precision binary floating-point library with correct rounding. \emph{ACM Trans. Math. Softw.} 33(2), 2007. 매뉴얼: \url{https://www.mpfr.org/mpfr-4.2.2/mpfr.html}.
+
+\bibitem{mpfrproof} The MPFR Team. \emph{The MPFR Library: Algorithms and Proofs}. \url{https://www.mpfr.org/algorithms.pdf}.
+
+\bibitem{brisebarre} N. Brisebarre and J.-M. Muller. Correctly rounded multiplication by arbitrary precision constants. \emph{IEEE Trans. Computers} 57(2):165--174, 2008. \url{https://doi.org/10.1109/TC.2007.70813}.
+
+\bibitem{eft} T. Ogita, S. M. Rump, and S. Oishi. Accurate sum and dot product. \emph{SIAM J. Sci. Comput.} 26(6):1955--1988, 2005. \url{https://doi.org/10.1137/030601818}.
+
+\bibitem{dekker} T. J. Dekker. A floating-point technique for extending the available precision. \emph{Numer. Math.} 18(3):224--242, 1971. \url{https://doi.org/10.1007/BF01397083}.
+
+\bibitem{shewchuk} J. R. Shewchuk. Adaptive precision floating-point arithmetic and fast robust geometric predicates. \emph{Discrete Comput. Geom.} 18(3):305--363, 1997. \url{https://doi.org/10.1007/PL00009321}.
+
+\bibitem{horner} P. Langlois, S. Graillat, and N. Louvet. Compensated Horner scheme. \emph{Dagstuhl Seminar Proceedings} 05391, 2006. \url{https://doi.org/10.4230/DagSemProc.05391.3}.
+
+\bibitem{dlmf} F. W. J. Olver et al., eds. \emph{NIST Digital Library of Mathematical Functions}. \S5.11(ii)(Stirling 급수의 나머지), 7장(오차함수), 8장(불완전 감마·베타 함수, 특히 \S8.17.8), \S18.38(i). \url{https://dlmf.nist.gov/}.
+
+\bibitem{tosem} R. Bagnara, M. Chiari, R. Gori, and A. Bagnara. A practical approach to verification of floating-point C/C++ programs with math.h/cmath functions. \emph{ACM Trans. Softw. Eng. Methodol.} 30(1), 2020. \url{https://doi.org/10.1145/3410875}.
+
+\bibitem{vanmulbregt} P. van Mulbregt. Computing the cumulative distribution function and quantiles of the limit of the two-sided Kolmogorov--Smirnov statistic. arXiv:1803.00426, 2018.
+
+\bibitem{scipy} SciPy developers. \texttt{scipy.stats} 및 \texttt{scipy.special.ndtr} 문서. \url{https://docs.scipy.org/doc/scipy/}. 실험 버전은 SciPy 1.18.1.
+
+\bibitem{gsl} GNU Scientific Library. \emph{Random Number Distributions}. \url{https://www.gnu.org/software/gsl/doc/html/randist.html}.
+
+\bibitem{lean} L. de Moura and S. Ullrich. The Lean 4 theorem prover and programming language. \emph{CADE-28}, 2021. 사용 버전 4.19.0. \url{https://github.com/leanprover/lean4/tree/v4.19.0}.
+
+\bibitem{mathlib} The mathlib Community. \emph{mathlib4}, tag v4.19.0, commit \nolinkurl{c44e0c8ee63ca166450922a373c7409c5d26b00b}. \url{https://github.com/leanprover-community/mathlib4}.
+
+\bibitem{baker} A. Baker. \emph{Transcendental Number Theory}. Cambridge University Press, 1975.
+
+\bibitem{niven} I. Niven. \emph{Irrational Numbers}. Carus Mathematical Monographs 11, Mathematical Association of America, 1956. 유리수 각($\pi$의 유리수배)의 삼각함수가 유리수 값을 갖는 경우의 분류.
+
+\bibitem{lang} S. Lang. \emph{Introduction to Transcendental Numbers}. Addison-Wesley, 1966. Schanuel 추측의 원 서술.
+
+\bibitem{kahan85} W. Kahan. On the monotonicity of some computed functions. 미출판 노트(MONOT1, ``Preliminary''), University of California at Berkeley, 1985년 3월 21일. \url{https://people.eecs.berkeley.edu/~wkahan/MONOT.pdf}.
+
+\bibitem{juliamono} Julia Discourse. Should Julia guarantee semi-monotonic (where appropriate) or even monotonic math such as trancendentals? 토론 스레드 140346. \url{https://discourse.julialang.org/t/should-julia-guarantee-semi-monotonic-where-appropriate-or-even-monotonic-math-such-as-trancendentals/140346}.
+
+\end{thebibliography}

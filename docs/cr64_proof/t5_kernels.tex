@@ -1,0 +1,152 @@
+% Shared by docs/NORMAL_CR64_TERMINATION_KO.tex and docs/NORMAL_CR64_PROOF_KO.tex.
+% The including document defines \UpSoundRef, \WidthDecidesRef, \ShortcutRef,
+% \MainProofTitle, \MillsRef, \TailTableRef, \SoundnessRef, \EnclosureSentence
+% and \EarlyPhaseSentence.
+%======================================================================
+\chapter{Kernel}\label{ch:kernels}
+
+이 장에서 $x\in A\setminus D$이다. 즉 $2^{-55}<\abs x$, $-38.25<x<7.5$이다. 6-word phase는 $\abs x<6$이면 series, 아니면 continued fraction을 쓴다. Relative rule(Lemma~\ref{lem:rules})을 쓰는 곳마다 정확한 결과의 크기가 $[2^{-520},2^{600}]$에 있음을 함께 보인다. 모든 ball의 크기는 $2^{210}$ 이하이고 모든 radius는 1 이하이다. Relative radius로 bound하는 ball은 그 bound가 $2^{-271}$ 이하이다(가장 큰 것이 Theorem~\ref{thm:final}의 $2^{-271.58}$이다). Center가 0에 가까울 수 있는 나머지 ball, 곧 \fastid{exp_neg}의 \fastid{mul_d} 출력($kd=0$이면 center가 0이다), $r$, $u$, Horner 안의 ball, \fastid{inv}와 \fastid{hull} 안의 ball은 relative radius가 크거나 정의되지 않을 수 있지만 radius가 $2^{-290}$ 이하이다(Lemma~\ref{lem:horner-values}(b), (c)의 $r_r\le2^{-302.4}$, $r_u\le2^{-310.4}$. 같은 lemma (b)의 증명에서 \fastid{mul_d} 출력의 radius는 Lemma~\ref{lem:ops}로 $(1+\lambda_1)kd\,r_l+\theta_0kd\abs L+\eta$ 이하이고, 이 값은 (b)의 bound 이하이다. Lemma~\ref{lem:exp}의 증명에서 $r_n\le2^{-290}$이고, 그 증명이 \fastid{mul(u,e)}와 \fastid{div_d}에 쓰는 bound에 $r_{n+1}\le2^{-290}$을 넣으면 두 출력의 radius도 $2^{-299}$ 이하이다. \fastid{inv}에서는 $\abs Q\ge2^{-10}$이므로 $\abs{Y_j}\le2^{10.01}$이고 내부 ball의 radius가 $2^{-300}$ 이하이다. \fastid{hull}은 입력의 radius를 0으로 둔 ball로 계산하고 입력의 center는 $1/2$ 미만이므로(Lemma~\ref{lem:cf}의 증명에서 몫의 크기는 $2^{-2.5}$ 이하이다), \fastid{hull} 안의 ball은 Lemma~\ref{lem:ops}로 radius가 $\theta_0+\eta$ 이하이다). 이 bound들은 계산 순서에 대한 귀납으로 함께 성립한다. Scalar($kd\le1056$, $n\le25$, $2n+1\le353$, $t<38.25$, $a_i\le434$)는 $2^{11}$ 미만이므로 Lemma~\ref{lem:ops}의 scalar 조건과 곱 조건($2^{11}\cdot2^{210}<2^{599}$, $2^{210}\cdot2^{210}<2^{599}$)도 성립한다.
+
+\section{Exponential}\label{sec:exp}
+
+\fastid{exp_neg(y,k)}는 $y=a^2/2$(정확한 두 word; $a=\abs x$)에서 $kd=\mathrm{nearbyint}(\fl(Y_0c_e))$, $c_e=\fl(1/\ln2)$를 잡고, $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,kd))$, $u=\mathrm{scale2}(\mathrm{neg}(r),-8)$, $\mathrm{ub}=\mathrm{abs\_upper}(u)$를 계산한다. 그다음 Taylor 차수 $M$을 정하고 Horner로 $e_{M+1}=1$, $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$를 계산한 뒤, radius에 $2\cdot\mathrm{next}$를 더하고 8번 squaring한다.
+
+\begin{lemma}[range reduction과 Horner 값]\label{lem:horner-values}
+$2^{-55}<a<38.25$라 하자. $L$과 $r_l$을 6-word $\ln2$ ball의 center와 radius라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $0\le kd\le1056$이고, $a<6$이면 $kd\le27$이다. 정확한 $R=y-kd\ln2$는 $\abs R\le r_{\max}:=0.346574$를 만족한다.
+ \item $r$의 radius는 $r_r\le(1+\lambda)^2kd\,r_l+\theta_a(1+\lambda)(kd\cdot0.69315+r_{\max})+3\eta_a$이다.
+ \item $u$의 radius는 $r_u\le(1+\lambda)r_r/256+2^{-1060}$이고 $\mathrm{ub}\le\mathrm{ub}^+:=0.0013811$($\ge2^{-9.5}$)이다.
+ \item Horner의 각 ball $e_n$에 대해 그 참값(모든 $u$ 원소에서의 다항식 값)과 center는 $[h_{\min},h_{\max}]=[1-0.0014,\,1+0.0014]$에 있다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $c_e\in[1,2)$이므로 $\abs{c_e-1/\ln2}\le2^{-53}$이다. $y=Y_0+Y_1$, $\abs{Y_1}\le u\abs{Y_0}$이므로
+\[
+ \Bigl|\frac y{\ln2}-\fl(Y_0c_e)\Bigr|\le\frac{\abs{Y_1}}{\ln2}+Y_0\Bigl|\frac1{\ln2}-c_e\Bigr|+Y_0c_eu\le3.886\,u\,Y_0<2^{-41.5}
+\]
+이다($Y_0<731.6$). \fastid{nearbyint}는 가장 가까운 정수를 주므로 $\abs{y/\ln2-kd}\le\tfrac12+2^{-41.5}$이고 $\abs R\le\ln2(\tfrac12+2^{-41.5})<r_{\max}$이다. $y<38.25^2/2=731.53125$이므로 $kd\le\mathrm{nearbyint}(1055.4)=1055$이고, $a<6$이면 $y<18$이므로 $kd\le26$이다.
+(b) Lemma~\ref{lem:ops}를 \fastid{mul_d}($T=kd\,L$, $R=kd\,r_l$, $\abs L\le0.69315$)와 \fastid{sub}($\abs T\le r_{\max}+2^{-300}$)에 쓰면 $(1+\lambda_1)^2kd\,r_l+\theta_0(1+\lambda_1)(kd\abs L+r_{\max}+2^{-300})+2\eta$를 얻는다. 이 값은 주어진 식 이하이다.
+(c) \fastid{neg}는 정확하고 \fastid{scale2}의 \fastid{up} 두 번과 subnormal component가 $r_u$를 준다. $u$의 center $U$는 $\abs U\le\abs R/256+r_u$이고, Lemma~\ref{lem:wellformed}로 $\mathrm{ub}\le(1+2^{-42})(r_{\max}/256+2r_u)(1+2^{-50})+2^{-1060}<0.0013540$이다.
+(d) $e_n$의 참값은 $1+\sum_{j\ge1}u^j/(n(n+1)\cdots(n+j-1))$ 꼴의 유한합이므로 1에서 $\sum_{j\ge1}\mathrm{ub}^j=\mathrm{ub}/(1-\mathrm{ub})<0.001384$ 이상 떨어지지 않는다. Center는 참값에서 radius($\le2^{-290}$, Lemma~\ref{lem:exp})만큼 떨어져 있다.
+\end{proof}
+
+\begin{lemma}[Taylor 차수]\label{lem:taylor}
+\fastid{exp_neg}의 차수 loop는 $M\le25$에서 끝나고, 그때 $\mathrm{next}<2^{-334}$이다.
+\end{lemma}
+\begin{proof}
+Loop는 $\mathrm{next}=\up(\fl(\up(\fl(\mathrm{term}\cdot\mathrm{ub}))/(M+1)))$를 계산하고 $\mathrm{next}<2^{-334}$이면 멈춘다. Lemma~\ref{lem:updown}으로 computed $\mathrm{next}$는 $\mathrm{term}\cdot\mathrm{ub}/(M+1)\cdot(1+2^{-40})$ 이하이다(absolute 항 $2^{-1067}$은 $\mathrm{term}\ge2^{-334}$에 비해 무시할 수 있다). Script는 $\mathrm{term}_0=1$, $\mathrm{term}_{M+1}=\mathrm{term}_M\,\mathrm{ub}^+/(M+1)\,(1+2^{-40})$을 정확한 유리수로 계산해 $M=25$에서 처음으로 $2^{-334}$ 아래로 내려감을 확인한다. Computed 값은 이 수열 이하이므로 loop는 그 전에 멈춘다.
+\end{proof}
+
+\begin{lemma}[exponential의 relative radius]\label{lem:exp}
+\fastid{exp_neg}가 반환하는 ball $E$의 center는 $[0.707,1.415]$에 있고 relative radius는 $\rho_E(kd)$ 이하이다. 여기서
+\[
+\begin{gathered}
+ q=(1+\lambda)^3(\mathrm{ub}^++r_u),\qquad c=(1+\lambda)^3\bigl(h_{\max}r_u+\mathrm{ub}^+h_{\max}(\theta_D+2\theta_a)\bigr)+\theta_ah_{\max}(1+\lambda)+4\eta_a,\\
+ \varepsilon_t=(1+\lambda)\Bigl(\frac c{1-q}+2\cdot2^{-334}\Bigr),\qquad \rho^{(0)}=\varepsilon_t/h_{\min},\qquad \rho^{(j+1)}=(1+\lambda)\bigl(2\rho^{(j)}+(\rho^{(j)})^2\bigr)+\theta,
+\end{gathered}
+\]
+$\rho_E(kd)=\rho^{(8)}$이고 $r_r$, $r_u$는 Lemma~\ref{lem:horner-values}의 bound이다. 수치로는 $\rho_E(27)\le2^{-302.93}$, $\rho_E(1056)\le2^{-301.67}$이다.
+\end{lemma}
+\begin{proof}
+\emph{Horner(absolute).} $e_n$의 radius를 $r_n$이라 하자($r_{M+1}=0$). Lemma~\ref{lem:ops}를 \fastid{mul(u,e)}($R=\abs Ur_{n+1}+\abs{E_{n+1}}r_u+r_ur_{n+1}$, $\abs T\le\mathrm{ub}^+h_{\max}$)에, Lemma~\ref{lem:divd}를 $n$으로 나누기에(나누는 ball의 center는 \fastid{mul}의 center라서 Lemma~\ref{lem:ops}로 크기가 $(1+\theta_0)\mathrm{ub}^+h_{\max}+\eta$ 이하이므로 $\abs{\mathrm{Rem}}\le(3u(1+2^{-50}))^6\bigl((1+\theta_0)\mathrm{ub}^+h_{\max}+\eta\bigr)+2^{-899}n$), Lemma~\ref{lem:ops}를 \fastid{add(1,\cdot)}($\abs T\le h_{\max}$)에 차례로 쓰고 $1/n\le1$로 두면
+\[
+ r_n\le q\,r_{n+1}+c
+\]
+이다. $(1+\theta_0)$배와 $\eta$에서 오는 $2^{-629}$ 이하의 차이는 $c$의 $\theta_D$ 항에 들어간다. Lemma~\ref{lem:horner-values}(d)가 $\abs{E_{n+1}}\le h_{\max}$를 준다. 여기서 쓰인 $r_{n+1}\le2^{-290}$은 이 부등식 자체에서 귀납으로 나온다. $q<2^{-9.4}$이므로 $r_1\le c(1+q+q^2+\cdots)\le c/(1-q)$이다. Horner의 step 수와 무관하다. Taylor tail $2\cdot\mathrm{next}<2\cdot2^{-334}$(Lemma~\ref{lem:taylor})을 더하는 \fastid{up}이 $(1+\lambda)$를 곱해 $\varepsilon_t$를 준다. Center가 $h_{\min}$ 이상이므로 relative radius는 $\rho^{(0)}$ 이하이다.
+\emph{Squaring.} \fastid{mul(e,e)}에 (R3)을 쓴다. 값은 $e^{-R}$ 근처의 $[e^{-0.3466},e^{0.3466}]\subset[0.70708,1.41426]$에 있고 center는 값에서 relative $2^{-280}$ 이내이므로 $[0.707,1.415]$에 있으며, 크기 조건이 성립한다.
+수치는 script가 $kd=27$과 $kd=1056$에서 정확한 유리수로 계산한 값이다. $kd$가 작을수록 bound도 작다.
+\end{proof}
+
+\section{Series}\label{sec:series}
+
+\fastid{phi_series}는 $a=\abs x<6$에서 $a^2$를 정확한 두 word로 두고, $\mathrm{term}_0=a$, $\mathrm{sum}_0=a$에서 시작해 $n=1,2,\dots$마다
+\[
+ \mathrm{term}_n=\mathrm{div\_d}(\mathrm{mul}(\mathrm{term}_{n-1},a^2),\,2n+1),\qquad \mathrm{sum}_n=\mathrm{add}(\mathrm{sum}_{n-1},\mathrm{term}_n)
+\]
+를 계산하고, $2n+5\ge2\,\mathrm{a2u}$이고 $\mathrm{abs\_upper}(\mathrm{term}_n)<2^{-334}\,\mathrm{sum}.c_0$이면 멈춘다. 여기서 $(s,e)=\mathrm{TwoProd}(a,a)$, $\mathrm{a2u}=\up(\fl(s+\abs e))$이므로 $a^2\le\mathrm{a2u}\le(1+2^{-45})a^2$이다. 참값은 $t_n=a^{2n+1}/(2n+1)!!$이다.
+
+\begin{lemma}[series의 iteration bound와 크기]\label{lem:series-loop}
+Loop는 어떤 $n_s\le176$에서 멈춘다. $0\le n\le n_s$에서 $t_n$은, $1\le n\le n_s$에서 $t_{n-1}a^2$는 $[2^{-508},2^{32}]$에 있다. 또 $\rho(\mathrm{term}_n)\le\mathrm{RT}_n$, $\rho(\mathrm{sum}_n)\le\mathrm{RS}_n$이다. 여기서 $\mathrm{RT}_0=\mathrm{RS}_0=0$,
+\[
+ \mathrm{RT}_n=(1+\lambda)\bigl((1+\lambda)\mathrm{RT}_{n-1}+\theta\bigr)+\theta_D+\theta,\qquad \mathrm{RS}_n=(1+\lambda)\max(\mathrm{RS}_{n-1},\mathrm{RT}_n)+\theta
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$n\le\min(n_s,176)$에 대한 귀납으로 크기와 relative radius를 보이고, 마지막에 $n=176$에서 loop가 반드시 멈춤을 보인다.
+
+\emph{크기.} 위쪽은 $t_n\le S(a)\le\sqrt{2\pi}e^{a^2/2}/2<2^{26.3}$이다. 아래쪽에서 $t_0=a>2^{-55}$, $t_1=a^3/3>2^{-167}$이다. $n\ge2$이면 loop가 $n-1$에서 멈추지 않았으므로 둘 중 하나이다.
+\begin{itemize}
+ \item $2(n-1)+5<2\,\mathrm{a2u}$인 경우: $a^2>(n+1.5)/(1+2^{-45})$이므로 $k\le n$에서 $t_k/t_{k-1}=a^2/(2k+1)\ge(n+1.5)/((2n+1)(1+2^{-45}))>1/2$이고, $t_n\ge a2^{-n}\ge2^{-231}$이다.
+ \item $\mathrm{abs\_upper}(\mathrm{term}_{n-1})\ge2^{-334}\mathrm{sum}.c_0$인 경우: 귀납 가정의 relative radius($\le2^{-290}$)와 Lemma~\ref{lem:wellformed}로 $\mathrm{abs\_upper}(\mathrm{term}_{n-1})\le(1+2^{-41})t_{n-1}+2^{-1060}$이다. 또 $\mathrm{sum}.c_0\ge(1-2^{-50})a$이다(참값 합 $\ge t_0=a$). 따라서 $t_{n-1}\ge2^{-334.01}a$이고 $t_n=t_{n-1}a^2/(2n+1)\ge2^{-334.01}a^3/353>2^{-508}$이다.
+\end{itemize}
+$n\ge1$이면 $t_n\le t_{n-1}a^2<36\,t_{n-1}\le36\,S(a)<36\cdot2^{26.3}<2^{32}$이므로 곱도 같은 범위에 있다.
+
+\emph{Relative radius.} \fastid{mul(term, a2)}에 (R3)을 쓴다($a^2$의 radius 0). \fastid{div_d}에 (R4), \fastid{add}에 (R1)을 쓴다(모두 양수). 크기 조건은 위에서 보였다.
+
+\emph{$n=176$에서 멈춤.} $2\cdot176+5=357\ge2\,\mathrm{a2u}$이다($\mathrm{a2u}<36.01$). 또 $\mathrm{abs\_upper}(\mathrm{term}_{176})\le(1+2^{-41})a\cdot a^{352}/353!!+2^{-1060}$이다. Script는 정확한 유리수로 $6^{352}/353!!\cdot(1+2^{-38})<2^{-334}$을 확인한다($a<6$). 그러면 $\mathrm{abs\_upper}(\mathrm{term}_{176})<2^{-334}(1-2^{-50})a\le2^{-334}\mathrm{sum}.c_0$이다. 곱 $2^{-334}\cdot\mathrm{sum}.c_0$은 power of two를 곱하는 것이라 정확하다. 두 조건이 모두 성립하므로 loop는 늦어도 $n=176$에서 멈춘다.
+\end{proof}
+
+\begin{lemma}[series의 relative radius]\label{lem:series}
+Loop 뒤의 \fastid{sum}(tail 포함)은 $\rho\le\rho_{\mathrm{sum}}:=(1+\lambda)\bigl(\mathrm{RS}_{176}+1.4(1+\lambda)(1+3\nu)2^{-334}\bigr)$이고, $p=\mathrm{scale2}(\mathrm{mul}(\mathrm{mul}(c,E),\mathrm{sum}),-k)$는
+\[
+ \rho_p\le(1+\lambda)\Bigl((1+\lambda)\bigl(\rho_1+\rho_{\mathrm{sum}}+\rho_1\rho_{\mathrm{sum}}\bigr)+\theta\Bigr),\qquad \rho_1=(1+\lambda)(\rho_c+\rho_E+\rho_c\rho_E)+\theta
+\]
+를 만족한다($\rho_c$는 $1/\sqrt{2\pi}$ ball의 relative radius, $\rho_E=\rho_E(27)$). 마지막 ball은 $x>0$이면 $\rho\le(1+\lambda)\rho_p+\theta$, $x<0$이면 $\rho\le(1+\lambda)\kappa\rho_p+\theta$이다. 여기서 $\kappa=\bigl(\lfloor10^6\cdot0.5/\Phi(-6)\rfloor+1\bigr)10^{-6}(1+2^{-200})\approx2^{28.92}$이다.
+\end{lemma}
+\begin{proof}
+\emph{Tail.} 멈출 때 $2n+5\ge2\,\mathrm{a2u}\ge2a^2$이므로 $a^2/(2n+3)\le(2n+5)/(2(2n+3))\le7/10$이다($n\ge1$). $\mathrm{next}=\up(\fl(\up(\fl(\mathrm{abs\_upper}(\mathrm{term})\cdot\mathrm{a2u}))/(2n+3)))$이고 $\mathrm{abs\_upper}(\mathrm{term})<2^{-334}\mathrm{sum}.c_0$이므로 $2\cdot\mathrm{next}\le1.4(1+2^{-44.9})2^{-334}\abs{M_{\mathrm{sum}}}(1+2^{-50})$이다. Radius에 더하는 \fastid{up}이 $(1+\lambda)$를 곱한다.
+\emph{곱.} Lemma~\ref{lem:exp}로 $c\cdot E\in[0.282,0.565]\subset[0.28,0.57]$이고($0.707/\sqrt{2\pi}>0.282$, $1.415/\sqrt{2\pi}<0.565$) \fastid{sum}의 값은 $[a,2^{26.3}]$에 있으므로 (R3)을 두 번 쓴다. $k\le26$이고 값이 $2^{-83}$ 이상이므로 (R6)의 크기 조건이 성립한다. \fastid{scale2}의 center는 뒤 component가 subnormal 범위로 떨어지면 정확하지 않지만, $2^{-k}$배 한 center에서 $6\cdot2^{-1075}$ 이내이고(Lemma~\ref{lem:ops}) (R6)은 이것만 쓴다. 따라서 (R6)과 Lemma~\ref{lem:rules}의 마지막 계산으로 relative radius에 $1+\lambda$가 곱해질 뿐이다.
+\emph{마지막.} $x>0$이면 $\tfrac12+P$는 같은 sign의 합이므로 (R1)이다. $x<0$이면 (R2)에서 $r_p/(\tfrac12-P)=\rho_pP/(\tfrac12-P)$이다. $\Phi(x)=\tfrac12-p$의 참값이 $\Phi(-6)$보다 크고 $\abs{P-p}\le r_p\le\rho_pP$이다. $\rho_p$ 식의 값은 $2^{-300.49}$ 이하이고(Theorem~\ref{thm:final}의 증명의 중간값이다. 이 값은 $\kappa$를 쓰지 않는다) $P\le p+\rho_pP<\tfrac12+\rho_pP$에서 $P<1$이므로, $r_p<2^{-300}<2^{-290}<2^{-260}\Phi(-6)$이고($\Phi(-6)>2^{-30}$) $\tfrac12-P\ge\Phi(-6)(1-2^{-260})$, $P<\tfrac12$이다. 따라서 $P/(\tfrac12-P)\le\kappa$이다. $\Phi(-6)$은 mpmath 300비트로 계산해 $\kappa$를 위로 반올림했다. \repo{scripts/check_cr64_range.py}는 convergent의 bracketing(\MillsRef)과 $e^{-1}$, $\pi$의 유리수 bound로 같은 $\kappa$를 다시 얻고 $2\kappa\Phi(-6)(1-2^{-260})\ge1$을 확인한다.
+\end{proof}
+
+\section{Continued fraction}\label{sec:cf}
+
+\fastid{mills_cf}는 $t=\abs x\in[6,38.25)$에서 $P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$에서 시작해 $P_i=\mathrm{lin2}(P_{i-1},t,P_{i-2},a_i)$, $Q_i=\mathrm{lin2}(Q_{i-1},t,Q_{i-2},a_i)$($a_1=1$, $a_i=i-1$)를 계산한다. $Q_i$의 leading component가 $2^{200}$보다 크면 네 ball을 모두 $2^{-200}$배 한다. Stopping rule은 $a_1\cdots a_i\le\mathrm{num\_m}\,2^{\mathrm{num\_e}}$을 up rounding으로 유지하고, $\mathrm{ql}=\mathrm{abs\_lower}(q)$, $\mathrm{qol}=\mathrm{abs\_lower}(q_{\mathrm{old}})$의 \fastid{frexp} 분해 $m_12^{e_1}$, $m_22^{e_2}$와 $b=\up(\fl(\mathrm{num\_m}/\down(\fl(m_1m_2))))<2^{e_b}$로
+\[
+ X=e_b+\mathrm{num\_e}-e_1-e_2-2\,\mathrm{scale}\ \le\ \mathrm{goal}=-(53\cdot6+12)-e_t
+\]
+이면 멈춘다. 여기서 $t\in[2^{e_t-1},2^{e_t})$이다. 반환값은 $\mathrm{hull}(\mathrm{div}(p,q),\mathrm{div}(p_{\mathrm{old}},q_{\mathrm{old}}))$이다.
+
+\begin{lemma}[continued fraction의 iteration bound]\label{lem:cf-loop}
+\begin{enumerate}[label=(\alph*)]
+ \item $Q_i(t)$는 nonnegative 정수 계수의 다항식이고, $G_i(t):=\abs{f_i-f_{i-1}}=(i-1)!/(Q_i(t)Q_{i-1}(t))$는 $t>0$에서 nonincreasing이다.
+ \item Stopping test가 통과하면 $G_i(t)\le2^{\mathrm{goal}}=2^{-330-e_t}$이다.
+ \item $G_i(t)\le2^{-331-e_t}(1-2^{-30})$이면 step $i$의 test가 통과한다.
+ \item Loop는 $i_s\le i^*(e_t)$에서 멈춘다. 여기서 $i^*(3)=435$, $i^*(4)=271$, $i^*(5)=108$, $i^*(6)=61$이다.
+ \item $i\le i_s$에서 저장된 ball들은 $2^{-\mathrm{scale}}P_i$ 등을 담고, center가 $[2^{-16},2^{210}]$에 있으며, relative radius가 $\mathrm{RR}_i$ 이하이다. $\mathrm{RR}_0=0$, $\mathrm{RR}_i=(1+\lambda)^2\mathrm{RR}_{i-1}+\theta$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $Q_{-1}=0$, $Q_0=1$, $Q_i=tQ_{i-1}+a_iQ_{i-2}$이므로 귀납으로 계수가 nonnegative이고 $t>0$에서 $Q_i>0$이며 증가한다. 분자 $a_1\cdots a_i=(i-1)!$은 $t$와 무관하다. 등식은 determinant identity $P_iQ_{i-1}-P_{i-1}Q_i=(-1)^{i-1}a_1\cdots a_i$이다(\MillsRef).
+
+(b) $\mathrm{num\_m}\,2^{\mathrm{num\_e}}\ge(i-1)!$이다(\fastid{up}과 정확한 \fastid{frexp}). $\mathrm{ql}\le2^{-\mathrm{scale}}Q_i$이고 $\mathrm{qol}\le2^{-\mathrm{scale}}Q_{i-1}$이다(\fastid{abs_lower}는 ball의 모든 원소의 lower bound이다). $\down(\fl(m_1m_2))\le m_1m_2$이므로 $b\ge\mathrm{num\_m}/(m_1m_2)$이다. 따라서
+\[
+ G_i\le\frac{\mathrm{num\_m}\,2^{\mathrm{num\_e}}}{\mathrm{ql}\cdot\mathrm{qol}\cdot2^{2\mathrm{scale}}}=\frac{\mathrm{num\_m}}{m_1m_2}2^{\mathrm{num\_e}-e_1-e_2-2\mathrm{scale}}\le b\,2^{\mathrm{num\_e}-e_1-e_2-2\mathrm{scale}}<2^X\le2^{\mathrm{goal}}.
+\]
+
+(c) 반대 방향의 bound이다. $\mathrm{num\_m}2^{\mathrm{num\_e}}\le(i-1)!(1+2^{-46})^{i}\le(i-1)!(1+2^{-37.2})$이다($i\le435$). (e)의 relative radius와 Lemma~\ref{lem:wellformed}로 $\mathrm{ql}\ge2^{-\mathrm{scale}}Q_i(1-2^{-44})$이고 $\mathrm{qol}$도 같다. $b\le(1+2^{-44.9})\mathrm{num\_m}/(m_1m_2)$이고 $2^{e_b}\le2b$이다. 따라서 $2^X\le2(1+2^{-37})G_i$이다. $G_i\le2^{-331-e_t}(1-2^{-30})$이면 $2^X<2^{-330-e_t}$, 즉 정수 $X$가 $\mathrm{goal}$보다 작다.
+
+(d) Script는 각 binade $e_t$의 가장 작은 $t_{\mathrm{lo}}=6,8,16,32$에서 $Q_i(t_{\mathrm{lo}})$를 정확한 정수로 계산해, $(i-1)!/(Q_iQ_{i-1})\le2^{-331-e_t}(1-2^{-30})$인 가장 작은 $i$를 찾는다. 그 값이 $i^*(e_t)$이다. (a)에 따라 binade 안의 모든 $t\ge t_{\mathrm{lo}}$에서도 같은 부등식이 성립하므로 (c)에 따라 test가 늦어도 $i^*(e_t)$에서 통과한다.
+
+(e) 참값 $P_i,Q_i$는 $i\ge1$에서 양수이고 $Q_i$는 증가한다. $Q_{i-2}\le Q_{i-1}$이므로 $Q_i\le(t+a_i)Q_{i-1}<2^9Q_{i-1}$이다($i\le435$). Rescaling은 leading component가 $2^{200}$을 넘을 때 일어나므로 저장된 $Q_i$는 $[2^{-1},2^{210}]$, $Q_{i-1}$은 $2^{-10}$ 이상이다. 또 $P_iQ_{i-2}-P_{i-2}Q_i=(-1)^ita_1\cdots a_{i-1}$이므로(\MillsRef) odd convergent는 감소하고 even convergent는 증가한다. 따라서 $f_i\in[f_2,f_1]=[t/(t^2+1),1/t]$이고 저장된 $P_{i-1}\ge Q_{i-1}/38.3\ge2^{-16}$이다. Relative radius는 \fastid{lin2}에 (R5)를 쓰고, rescaling한 step에서는 Lemma~\ref{lem:rules}의 마지막 문장을 쓴 것이다. 어느 step이든 $\rho\le(1+\lambda)\max+\theta\le\mathrm{RR}_i$이다($P_0=0$, $Q_{-1}=0$은 radius 0의 정확한 ball이다).
+\end{proof}
+
+\begin{lemma}[continued fraction의 relative radius]\label{lem:cf}
+\fastid{mills_cf}의 결과는 relative radius가
+\[
+ \rho_R:=(1+\lambda)\Bigl(\theta+2^{-331}\tfrac{37}{36}(1+2^{-200})+2\rho_f(1+2^{-250})\Bigr)
+\]
+이하이다. 여기서 $\rho_f=(1+\lambda)(\mathrm{RR}_{435}+\rho_I+\mathrm{RR}_{435}\rho_I)+\theta$이고, $\rho_I$는 Lemma~\ref{lem:inv}의 bound에 $\rho_b=\mathrm{RR}_{435}$를 넣은 값이다. 마지막 ball은 $m=\mathrm{mul}(\mathrm{mul}(c,E),R)$에 대해 $x<0$이면 $\rho\le\rho_m:=(1+\lambda)(\rho_1'+\rho_R+\rho_1'\rho_R)+\theta$이다. 여기서 $\rho_1'=(1+\lambda)(\rho_c+\rho_E(1056)+\rho_c\rho_E(1056))+\theta$이다. $x>0$이면 $\rho\le(1+\lambda)\rho_m2^{-29}+\theta$이다.
+\end{lemma}
+\begin{proof}
+\emph{나눗셈.} $\mathrm{div}(p,q)=\mathrm{mul}(p,\mathrm{inv}(q))$이다. $Q$의 크기는 $[2^{-10},2^{210}]$에 있으므로 Lemma~\ref{lem:inv}가 쓰인다. 몫의 크기는 $f_i\in[2^{-5.3},2^{-2.5}]$이고 (R3)이 쓰인다. 두 몫 모두 relative radius가 $\rho_f$ 이하이다(Lemma~\ref{lem:cf-loop}(e)와 단조성).
+\emph{Hull.} Lemma~\ref{lem:hull}을 $\rho=\rho_f$, $f=f_{i_s}$, $g=f_{i_s-1}$, $G=G_{i_s}(t)\le2^{-330-e_t}$(Lemma~\ref{lem:cf-loop}(b))로 쓴다. 가정 $\rho\le2^{-280}$은 $\rho_f\le2^{-302.22}$(Theorem~\ref{thm:final}의 증명의 중간값)에서 나온다. Bracketing(\MillsRef)으로 $R(t)$는 $f$와 $g$ 사이에 있으므로 $m=\min(f,g)\ge R(t)-G$이다. 또 $R(t)\ge f_2=t/(t^2+1)$이다. 따라서
+\[
+ \frac G{2m}\le\frac{2^{-330-e_t}}{2R(t)}(1+2^{-300})\le2^{-331}\frac{t+1/t}{2^{e_t}}(1+2^{-300})<2^{-331}\Bigl(1+\frac1{36}\Bigr)(1+2^{-300})
+\]
+이다($t<2^{e_t}$, $t\ge6$).
+\emph{조립.} 곱 단락에서처럼 $c\cdot E\in[0.282,0.565]$이고 $R\in[1/39.3,1/6]$이므로 (R3)을 두 번 쓴다. $m$의 relative radius는 $2^{-271}$ 이하이므로(이 장의 첫 단락) center $M$은 참값 $2^k\Phi(-t)$에서 relative $2^{-270}$ 이내이고, 따라서 $M\in[0.282(1-2^{-270})/39.3,\,0.565(1+2^{-270})/6]\subset[2^{-7.2},2^{-3.4}]$이다. $x<0$이면 $(m,k)$가 마지막 ball이다. $x>0$이면 $\mathrm{scale2}(m,-k)$의 center $M'$은 $\abs{M'-2^{-k}M}\le6\cdot2^{-1075}$을 만족한다(Lemma~\ref{lem:ops}). 값의 크기는 leading component만 bound하고 뒤 component는 subnormal 범위로 떨어질 수 있으므로 center가 정확하다고 쓰지 않는다. 그다음 $\mathrm{sub}(1,\cdot)$에 (R2)를 쓴다. 더하는 radius는 $(1+2^{-44})2^{-k}r_m+2^{-1065}$ 이하이고 $T=1-M'$이다. $2^{-k}M\le\Phi(-6)(1+2^{-270})$이고 $M'\le\Phi(-6)(1+2^{-270})+6\cdot2^{-1075}$이므로 둘 다 $2^{-29.9}$보다 작고(\MillsRef{}에 따라 $\Phi(-6)\le\phi(6)f_3(6)$, $f_3(6)=38/234$) $\rho_m\ge\theta_0$이므로 $\bigl((1+2^{-44})2^{-k}r_m+2^{-1065}\bigr)/T\le(1+2^{-44})\rho_m2^{-29.9}/(1-2^{-29.9})+2^{-1064}\le\rho_m2^{-29}$이다.
+\end{proof}
+

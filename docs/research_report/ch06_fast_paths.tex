@@ -1,0 +1,151 @@
+\providecommand{\fastid}[1]{\texttt{\detokenize{#1}}}
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{빠른 경로}\label{ch:fast}
+
+\ref{ch:total}의 전 입력 평가기 \fastid{normal_cdf_rn}은 판정 구간을 고정 256비트 MPFR\cite{mpfr} 계산으로 만들기 때문에 호출 한 번에 수백 $\mu$s에서 ms 단위의 시간이 든다. 이 장은 같은 값을 더 싸게 얻으려고 먼저 만든 두 경로, 즉 $\abs{x}\le2$에서 binary64와 FMA만 쓰는 중앙 경로(2026-11-09)와 $\erfc$의 연분수로 포함 구간을 만드는 앞단 \fastid{normal_cdf_rn_fast}(2026-12-02)를 설명한다. 두 경로는 판정하지 못한 입력을 MPFR 평가기로 넘긴다. 런타임에서 MPFR을 완전히 없앤 평가기는 \ref{ch:cr64}장에서 다룬다. 두 경로 모두 인증하지 못하면 값을 내지 않고 다음 단계로 넘기며, 정확성은 \ref{ch:cr}의 판정 원리($L\le\Phi(x)\le U$이고 $\RN(L)=\RN(U)$이면 그 값이 $\RN(\Phi(x))$)에 기댄다. 이하 $u=2^{-53}$, $C=(2\pi)^{-1/2}$이다.
+
+\section{중앙 경로: binary64와 FMA만 쓰는 인증}\label{sec:fast:central}
+
+구현은 \repo{src/normal_central_fast.cpp}, API는 \repo{src/normal_central_fast.hpp}, 증명은 \repo{docs/NORMAL_CENTRAL_FAST.pdf}에 있다. 런타임은 MPFR이나 $\erf$/$\erfc$ 커널을 호출하지 않고 binary64 사칙연산, FMA, 인접 수 연산(\fastid{nextafter})만 쓴다. 여러 binary64 성분으로 오차를 따로 들고 다니는 보상(compensated) 계산이다.
+
+\subsection{계약, 급수, 상수}\label{sec:fast:series}
+
+\paragraph{계약.} \lvl{가정} 모든 연산은 정확한 결과를 binary64 최근접 짝수 반올림한 값이고, FMA는 $ab+c$를 한 번만 반올림한다. 점진적 underflow를 쓰고, 분석한 식에서 overflow가 없으며, 재결합이나 암묵적 FMA 축약이 없다(\cmd{-fno-fast-math -ffp-contract=off}). 호출자는 \fastid{check_fp_environment()}로 환경을 확인한다. 이는 기본 연산의 계약이며 컴파일러나 프로세서의 검증이 아니다.
+
+\paragraph{정의역과 급수.} 유한하고 $\abs{x}\le2$인 입력만 받는다. $\abs{x}\le2^{-55}$이면 밀도 상한 $\Phi'<1/2$에서 $\abs{\Phi(x)-1/2}<2^{-56}$이고, $1/2$의 두 반올림 중점 $1/2-2^{-55}$, $1/2+2^{-54}$ 사이에 엄격히 들어가므로 $1/2$을 반환한다. 그 밖에서는 $r=x^2/2$로 두고 지수급수를 항별 적분하여
+\begin{equation}\label{eq:fast:series}
+ \Phi(x)=\tfrac12+xC\,[P(r)+R(r)],\qquad
+ P(r)=\sum_{k=0}^{N}c_kr^k,\qquad c_k=\frac{(-1)^k}{k!\,(2k+1)}
+\end{equation}
+를 쓴다. 이웃한 항의 크기 비는 $r(2k+1)/((k+1)(2k+3))\le2/3$ ($0\le r\le2$)이므로 교대급수의 나머지는 $\abs{R(r)}\le r_{\max}^{N+1}/((N+1)!(2N+3))<T$이다. 차수와 예산은 표~\ref{tab:fast:budget}과 같고, 두 꼬리 부등식 $2^{-25}/(25!\cdot51)<2^{-114}$, $2^{41}/(41!\cdot83)<2^{-128}$은 생성기가 정확한 유리수로 확인한다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lcccccc}\toprule
+범위 & 차수 $N$ & $r_{\max}$ & 꼬리 $T$ & $A$ & $B$ & 인증된 표본 수\\\midrule
+$\abs{x}\le1$ & 24 & $1/2$ & $2^{-114}$ & $2^{-39}$ & 1 & 50,129\\
+$1<\abs{x}\le2$ & 40 & 2 & $2^{-128}$ & $2^{-43}$ & 4 & 29,899\\\bottomrule
+\end{tabular}
+\caption{중앙 경로의 차수와 오차 예산($A,B$는 보조정리~\ref{thm:fast:argument}). 마지막 열은 \S\ref{sec:fast:measure}의 측정값이며 첫 행은 미소 입력을 포함한다.}\label{tab:fast:budget}
+\end{table}
+
+\paragraph{상수의 정확한 유리수 인증.} \lvl{증명} \repo{scripts/generate_normal_central_constants.py}가 \repo{src/normal_central_constants.hpp}(머리 주석 “Generated and rationally certified; do not edit.”)와 기록 \repo{results/2026-11-09/normal-central-constants.json}을 만든다. 41개 계수마다 binary64 삼중쌍 $(q_k,l_k,R_k)$를 저장하고, Python \fastid{Fraction}의 유리수 산술로
+\begin{equation}\label{eq:fast:coeff}
+ \abs{c_k-q_k-l_k}\le R_k,\qquad \abs{c_k-q_k}\le u\abs{c_k}
+\end{equation}
+를 확인한다. 부동소수점 변환은 후보만 제안하고, 양옆 중점과의 정확한 비교로 $q_k=\RN(c_k)$를 검증한다. 또 $\abs{q_k}\ge2^{-170}$, $\abs{q_{k+1}}\le\tfrac38\abs{q_k}$, 도함수 계수 $d_k=\RN((k+1)q_{k+1})$의 비 $\abs{d_{k+1}}<\tfrac38\abs{d_k}$ ($1\le k\le38$), 아래의 $\gamma_j$ 부등식을 확인한다. 밀도 상수는 $C_h=\hex{0x1.9884533d43651p-2}$, $C_l=\hex{-0x1.cbc0d30ebfd15p-56}$, $R_C=2^{-110}$이다. Machin 공식 $\pi=16\arctan\tfrac15-4\arctan\tfrac1{239}$($a=\arctan\tfrac15$, $b=\arctan\tfrac1{239}$이면 $\tan2a=\tfrac5{12}$, $\tan4a=\tfrac{120}{119}$, $\tan(4a-b)=1$, $4a-b\in(0,\tfrac\pi2)$)의 교대급수를 90항, 30항에서 잘라 $\pi_L<\pi<\pi_U$를 얻고, $C_\pm=C_h+C_l\pm R_C$에 대해 $0<C_-<C_+$, $2\pi_UC_-^2<1<2\pi_LC_+^2$을 확인한다. $2\pi C^2=1$이므로 $C_-<C<C_+$이다. MPFR은 쓰지 않으며 120자리 \fastid{Decimal}은 후보 제안에만 쓴다.
+
+\subsection{평가 알고리즘과 판정}\label{sec:fast:algorithm}
+
+구간 연산은 반올림한 끝점을 인접 수로 한 칸 바깥으로 넓힌다(곱셈은 네 끝점 곱의 최소·최대). 정확한 합·곱 $w$에 대해 $\predf(\RN(w))\le w\le\succf(\RN(w))$이므로, subnormal이나 0으로 반올림된 경우에도 정확한 실수 연산을 감싼다. \fastid{normal_central_fast(x, answer)}의 단계는 다음과 같다.
+\begin{enumerate}
+ \item 유한하지 않거나 $\abs{x}>2$이면 거절, $\abs{x}\le2^{-55}$이면 $1/2$.
+ \item $N=24$ ($\abs{x}\le1$) 또는 $40$. TwoProduct$(x/2,x)$로 $t+\eta=x^2/2$를 정확히 얻는다.
+ \item 주 Horner: $h_N=q_N$, $k=N-1,\dots,0$에서 $h_{k+1}t=m_k+\pi_k$ (TwoProduct), $m_k+q_k=h_k+\sigma_k$ (TwoSum). $p=h_0$.
+ \item 보정 다항식: 계수 구간 $e_k=\pi_k+\sigma_k+[l_k\pm R_k]$, $e_N=[l_N\pm R_N]$을 $t$에 대해 구간 Horner로 평가한다.
+ \item 도함수 근사 $d$($d_k$의 FMA Horner)로 $v=\RN(d\eta)$를 더하고, $A\abs\eta+B\eta^2+T$의 위쪽 상한만큼 넓혀 $E_P$를 얻는다.
+ \item $xC_h=a_h+a_l$ (TwoProduct), $E_A=a_l+xC_l+[-\abs xR_C,\abs xR_C]$.
+ \item $a_hp=b_h+b_l$ (TwoProduct), $\tfrac12+b_h=h+s_l$ (TwoSum).
+ \item $E=s_l+b_l+a_hE_P+pE_A+E_AE_P=[e_L,e_U]$을 구간 연산으로 계산한다.
+ \item $q_L=\RN(h+e_L)$, $q_U=\RN(h+e_U)$. $q_L=q_U$이고 유한하면 $q_L$을 반환, 아니면 거절.
+\end{enumerate}
+
+오차 없는 변환\cite{eft}이 정확하려면 overflow와 잔차의 underflow가 없어야 한다. 증명 PDF는 $x$의 이진 분모가 $2^{107}$ 이하라는 것과, 계수의 교대 부호 및 $\tfrac38$ 비로부터 귀납적으로 $\abs{q_k}/16\le\abs{h_k}\le(1+u)\abs{q_k}$임을 보여, 관련된 모든 곱·합의 정확한 이진 분모 지수가 500 미만임을 확인한다 \lvl{증명}. 3단계를 풀면 $h_k=h_{k+1}t+q_k-(\pi_k+\sigma_k)$가 정확히 성립하므로
+\begin{equation}\label{eq:fast:horner}
+ P(t)-p=(c_N-q_N)t^N+\sum_{k=0}^{N-1}(c_k-q_k+\pi_k+\sigma_k)\,t^k
+\end{equation}
+이고, \eqref{eq:fast:coeff}에 의해 4단계의 구간이 $P(t)-p$를 감싼다. 이것이 보상 Horner의 원리\cite{horner}이며, 계수 포함 구간이 정확한 Taylor 계수와의 연결을 맡는다.
+
+\begin{lemma}[제곱 인자의 보정]\label{thm:fast:argument}
+$\abs{P(r)-P(t)-v}\le A\abs\eta+B\eta^2$. \lvl{증명}
+\end{lemma}
+\begin{proof}[증명 개요]
+$[0,r_{\max}]$에서 $\abs{P'},\abs{P''}\le e^{r_{\max}}$이고 $e^{1/2}<2$, $e^2<8$이다. $d_k$의 상대오차는 $3u$ 미만이므로 FMA Horner의 오차는 $e^{r_{\max}}[\gamma_{N-1}(1+3u)+3u]$ 이하($\gamma_j=ju/(1-ju)$)이고, 안쪽에서 $56u<2^{-40}$, 바깥쪽에서 $352u<2^{-44}$이다. $\abs d<3$ (바깥쪽 9)이므로 $\abs{v-d\eta}\le3u\abs\eta$ ($9u\abs\eta$), Taylor 정리의 2차 나머지는 $\eta^2$ ($4\eta^2$) 이하이며, $2^{-40}+3u<2^{-39}$, $2^{-44}+9u<2^{-43}$이다.
+\end{proof}
+
+따라서 $\delta_P=P(r)+R(r)-p\in E_P$이다. $\delta_A=xC-a_h\in E_A$로 두면 \eqref{eq:fast:series}에서
+$\Phi(x)=\tfrac12+(a_h+\delta_A)(p+\delta_P)=h+s_l+b_l+a_h\delta_P+p\,\delta_A+\delta_A\delta_P\in h+E$이다.
+
+\begin{theorem}[반환값의 정확성]\label{thm:fast:central}
+위 계약과 상수 인증 아래에서 \fastid{normal_central_fast(x, answer)}가 참을 반환하면 \fastid{answer}$=\RN(\Phi(x))$이다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+미소 입력은 앞에서 보였다. 나머지에서는 $h+e_L\le\Phi(x)\le h+e_U$이고 최근접 반올림의 단조성으로 $q_L\le\RN(\Phi(x))\le q_U$이며, 참은 $q_L=q_U$일 때만 반환한다. $q_L,q_U$는 $\Phi$의 바깥쪽 binary64 상하한이 아니라 끝점을 반올림한 값이지만, 결론에는 단조성만 필요하다.
+\end{proof}
+
+\begin{corollary}[성공한 값의 순서]\label{thm:fast:order}
+\fastid{normal_central_hybrid_checked}는 빠른 경로가 성공하면 그 값을, 아니면 기존 검사 평가기 \fastid{normal_round_checked}의 값을 반환한다. 기존 평가기가 값을 반환할 때마다 $\RN(\Phi(x))$라면, 두 호출이 모두 성공한 $x_1\le x_2$에서 출력은 $\Phi$와 $\RN$의 단조성으로 $q_1\le q_2$이다. 차수가 바뀌는 $\abs x=1$과 대체 경로로 넘어가는 $\abs x=2$에서도 같다. \lvl{증명}
+\end{corollary}
+
+\scope{정리~\ref{thm:fast:central}은 반환값에 대한 종이 증명이다(\repo{docs/NORMAL_CENTRAL_FAST.pdf}). IEEE 실행 환경과 컴파일 옵션은 \lvl{가정}이다. 빠른 경로가 모든 $\abs x\le2$에서 성공한다는 보장은 없고 실제로 거절하는 입력이 있다. C++ 소스와 증명의 대응은 사람이 확인한 것이며 Lean 검증이 아니다(\ref{ch:formal}).}
+
+\subsection{측정과 독립 실행 파일}\label{sec:fast:measure}
+
+\cmd{python scripts/check_normal_central_fast.py}의 기록 \repo{results/2026-11-09/normal-central-fast.json}을 표~\ref{tab:fast:central}에 정리했다 \lvl{측정}. 시험 입력은 특수점 10개($\pm0,\pm1,\pm2,\pm2^{-55}$, 알려진 중앙 난점 $\pm\hex{0x1.910f7e7f3b0c7p-51}$)와 그 양옆 이웃 20개, $[-2,2)$ 균일 20,000개, 크기 $[2^{-55},1)$의 로그 척도 20,000개, 격자 $k/10^4$ ($\abs k\le20000$) 40,001개다. 기준값은 런타임과 다른 256비트 방향 반올림 MPFR 공식 $\tfrac12(1+\erf(x/\sqrt2))$의 두 끝점이 같은 binary64로 반올림될 때만 채택한다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lr}\toprule
+항목 & 값\\\midrule
+시험 입력 / 빠른 경로에서 인증 & 80,031 / 80,028\\
+거절(정의역 안 / 밖) & 3 (1 / 2)\\
+오답(기준값과 비트 불일치) & 0\\
+인접 입력 쌍(둘 다 인증) / 역전 & 80,025 / 0\\
+$[-2,2)$ 호출당 시간: 빠른 경로만 / 하이브리드 / 기존 평가기 & 1.84 / 1.70 / 9.96 $\mu$s\\
+$[-1,1)$ 호출당 시간: 빠른 경로만 / 하이브리드 / 기존 평가기 & 1.25 / 1.25 / 6.34 $\mu$s\\\bottomrule
+\end{tabular}
+\caption{중앙 경로의 회귀 검사(2026-11-09).}\label{tab:fast:central}
+\end{table}
+
+거절된 입력은 $\abs x=2$ 바로 바깥의 이웃 두 개 $\pm\hex{0x1.0000000000001p+1}$과 정의역 안의 \hex{0x1.910f7e7f3b0c7p-51} 하나다. 마지막 것은 \ref{ch:cr}의 브루트포스에서 반올림 경계까지의 거리가 국소 간격의 약 $5.6\times10^{-18}$배로 기록된 중앙 난점이다. 세 입력 모두 기존 검사 평가기의 값이 기준값과 일치했고, $\pm\infty$, NaN, $\pm3$은 값을 바꾸지 않고 거절했다. 시간은 범위마다 3,000점, 순서를 바꾼 5회 시행(시행당 3회 반복)의 중앙값이며 검색 작업이 동시에 돌던 한 PC의 측정이다. 빠른 경로만의 시간이 하이브리드보다 큰 것은 잡음 수준을 보여 준다. 처음의 $[-1,1]$ 구현은 \repo{results/2026-11-09/central-fast-v1/}에 보존했다.
+
+독립 실행 파일 \fastid{normal-central-only}는 빠른 경로 소스와 작은 드라이버 \repo{src/normal_central_standalone.cpp}만으로 빌드한다. 드라이버는 binary64 형식, 최근접 반올림 모드, subnormal 동작을 확인한 뒤, 인증에 성공하면 16진 값과 종료 코드 0을, 거절하면 “UNRESOLVED: no value returned”와 종료 코드 2를, 환경 오류나 잘못된 입력이면 1을 반환한다. \repo{results/2026-11-09/normal-central-standalone.json}에 따르면 import는 \fastid{KERNEL32.dll}, \fastid{msvcrt.dll}, \fastid{libstdc++-6.dll}뿐이고 MPFR·GMP·CORE-MATH를 링크하지 않는다. 일곱 CLI 검사에서 \cmd{0.5}, \cmd{-2}, \cmd{0}은 값과 코드 0(예: \cmd{-2}$\mapsto$\hex{0x1.74bcf82c9d86p-6}), 중앙 난점·\cmd{3}·\cmd{nan}은 코드 2, \cmd{garbage}는 코드 1이었다.
+
+\section{연분수 앞단 \texorpdfstring{\texttt{normal\_cdf\_rn\_fast}}{normal\_cdf\_rn\_fast}}\label{sec:fast:rn}
+
+구현은 \repo{src/normal_rn_fast.cpp}, 설명은 \repo{docs/NORMAL_RN_FAST.md}에 있다. 목표는 \fastid{normal_cdf_rn}과 \emph{모든 입력에서 같은 값}을 반환하면서 평균 비용만 줄이는 것이다. 단계는 다음과 같다.
+\begin{enumerate}
+ \item NaN이면 NaN. 인증된 꼬리 상수 표(\fastid{normal_tail_certified}, \ref{ch:total})에 있으면 그 값.
+ \item 해석적 단축 구간 $x\le-40$, $x\ge9$, $\abs x\le2^{-55}$이면 \fastid{normal_cdf_rn(x)}를 그대로 호출한다.
+ \item $\abs x\ge3.6$이면 아래의 96비트 연분수 포함 구간을 만든다. $\abs x<3.6$이면 기존 MPFR $\erfc$ 포함 구간 평가기 \fastid{normal_round_checked}를 CORE-MATH 없이 96비트 한 단계로 호출한다. 두 끝점이 같은 binary64로 반올림되면 그 값을 반환한다.
+ \item 판정하지 못하면(연분수가 반복 상한 안에 수렴하지 않거나, 끝점이 다르게 반올림되거나, 96비트 평가기가 예외를 던지면) \fastid{normal_cdf_rn(x)}를 호출한다.
+\end{enumerate}
+
+\subsection{연분수와 수렴값의 교대}\label{sec:fast:cf}
+
+$z=\abs x/\sqrt2$이고 $\abs x\ge3.6$이면 $z>2.5$이다. DLMF 7.9.2\cite{dlmf}는 $\Re z>0$에서
+\begin{equation}\label{eq:fast:cf}
+ M(z):=\sqrt\pi\,e^{z^2}\erfc z=\cfrac{1}{z+\cfrac{1/2}{z+\cfrac{1}{z+\cfrac{3/2}{z+\cdots}}}}
+\end{equation}
+를 준다. $a_1=1$, $a_n=(n-1)/2$ ($n\ge2$)로 두고 $A_n=zA_{n-1}+a_nA_{n-2}$, $B_n=zB_{n-1}+a_nB_{n-2}$, $A_{-1}=1$, $A_0=0$, $B_{-1}=0$, $B_0=1$이라 하면 수렴값은 $C_n=A_n/B_n$이다. 이 공식이 이 경로가 기존 계약에 새로 더하는 유일한 수학적 사실이다. 저장소 자료는 다음 성질을 한 줄로 적고 있어, 여기서 고전적인 증명을 적는다.
+
+\begin{lemma}[연속한 수렴값은 극한을 사이에 둔다]\label{thm:fast:bracket}
+$z>0$이면 모든 $n\ge1$에서 $\min(C_{n-1},C_n)\le M(z)\le\max(C_{n-1},C_n)$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+귀납적으로 $B_n>0$ ($n\ge0$)이다. $D_n=A_nB_{n-1}-A_{n-1}B_n$은 $D_n=-a_nD_{n-1}$, $D_0=-1$이므로 $D_n=(-1)^{n+1}a_1\cdots a_n$이고 $C_n-C_{n-1}=D_n/(B_nB_{n-1})$이다. 이를 두 번 더하고 $B_n-a_nB_{n-2}=zB_{n-1}$을 쓰면 $C_n-C_{n-2}=(-1)^na_1\cdots a_{n-1}z/(B_nB_{n-2})$ ($n\ge2$)이다. 따라서 짝수 번째 수렴값은 증가하고 홀수 번째는 감소하며 $C_{2j}<C_{2j+1}$이므로 모든 짝수 번째 값이 모든 홀수 번째 값보다 작다. \eqref{eq:fast:cf}로 수열이 $M(z)$에 수렴하므로 $M(z)$는 짝수 번째 값들의 상한이자 홀수 번째 값들의 하한이고, 연속한 두 수렴값은 짝·홀 하나씩이다.
+\end{proof}
+
+\paragraph{방향 반올림 점화식.} \fastid{mills_enclosure}는 작업 정밀도 $p+16=112$비트에서 점화식을 네 벌 계산한다. $A^-_n,B^-_n$은 모든 곱·덧셈을 아래로, $A^+_n,B^+_n$은 위로 반올림한다. 모든 양이 음이 아니고 음이 아닌 수의 곱·합은 각 인자에 대해 단조이므로 귀납적으로 $A^-_n\le A_n\le A^+_n$, $B^-_n\le B_n\le B^+_n$이고, $C_n^-=\RD(A^-_n/B^+_n)\le C_n\le\RU(A^+_n/B^-_n)=C_n^+$이다. 보조정리~\ref{thm:fast:bracket}에서 $\min(C_{n-1}^-,C_n^-)\le M(z)\le\max(C_{n-1}^+,C_n^+)$이다. $n\ge8$부터 4단계마다 폭이 하한의 $2^{-90}$배 이하인지 보고, 20,000단계 안에 만족하지 않으면 실패를 반환한다. 이 검사는 정밀도 기준일 뿐이며 포함 관계는 어느 $n$에서나 성립한다. 이어서 $\erfc z$의 하한을 $\RD\bigl(\RD(\RD(e^{-\RU(z^2)})\,M^-)/\RU(\sqrt{\RU(\pi)})\bigr)$로, 상한을 방향을 모두 뒤집어 계산한다. 입력 쪽에서는 96비트로 $z_l=\RD(\abs x\,\RD(1/\sqrt2))$, $z_u=\RU(\abs x\,\RU(1/\sqrt2))$를 만들고, $\erfc$가 감소하므로 $\erfc z\in[\erfc^-(z_u),\erfc^+(z_l)]$이다. $x<0$이면 $\Phi(x)=\erfc(z)/2$, $x>0$이면 $1-\erfc(z)/2$를 방향 반올림으로 계산해 $[L,U]$를 얻고, \fastid{mpfr_get_d}로 두 끝점을 최근접 반올림한 값이 같을 때만 반환한다.
+
+\begin{theorem}[\fastid{normal_cdf_rn}과의 일치]\label{thm:fast:rnfast}
+\ref{ch:total}의 완료 인증서의 계약(IEEE 실행 환경, MPFR 방향 반올림, 검색 소스와 SLZ 모델의 대응)과 DLMF 7.9.2 아래에서, 모든 binary64 입력 $x$에 대해 \fastid{normal_cdf_rn_fast(x)}는 \fastid{normal_cdf_rn(x)}와 같은 값을 반환한다. \lvl{증명}
+\end{theorem}
+\begin{proof}
+NaN이면 둘 다 NaN이다. 1단계의 표는 \fastid{normal_cdf_rn}의 첫 단계와 같고, 2단계와 4단계는 \fastid{normal_cdf_rn}을 직접 호출한다. 3단계가 값을 반환하면, 연분수 쪽은 위의 논증으로, 96비트 MPFR 쪽은 \ref{ch:cr}의 포함 구간 평가기의 정확성으로 $L\le\Phi(x)\le U$이고 $\RN(L)=\RN(U)$이므로 판정 정리에 의해 반환값은 $\RN(\Phi(x))$이다. 한편 \ref{ch:total}의 닫는 정리에 의해 \fastid{normal_cdf_rn(x)}$=\RN(\Phi(x))$이다.
+\end{proof}
+
+따라서 \fastid{normal_cdf_rn}의 전 입력 종료와 단조성이 그대로 옮겨지고, 바뀌는 것은 평균 비용뿐이다.
+
+\paragraph{측정.} \lvl{측정} \cmd{python scripts/check_normal_rn_fast.py}의 기록 \repo{results/2026-12-02/normal-rn-fast.json}을 표~\ref{tab:fast:rn}에 정리했다. 혼합 표본은 활성 범위 균일, $[-8,8)$ 균일, 크기 $[2^{-55},2^{5})$의 로그 척도, $\pm3.6$ 주변 $\pm5\times10^{-4}$의 네 범주에서 같은 확률로 뽑았다. \repo{docs/NORMAL_RN_FAST.md}는 활성 범위 균일 표본에서 기존 평가기가 약 1.6 ms였다고 적지만 이 값은 JSON 기록에 없다(해당 항목이 0이다). 같은 혼합 표본 안에서 비교하면 앞단이 약 11배 빠르다. 일치 검사와 시간은 표본 진단이고, 모든 입력에서의 일치는 정리~\ref{thm:fast:rnfast}가 보장한다.
+
+\begin{table}[htbp]\centering\small
+\begin{tabularx}{\linewidth}{L{0.33\linewidth}Y}\toprule
+검사 & 결과\\\midrule
+연분수 구간 $\supseteq$ 400비트 MPFR $\erfc$ 방향 반올림 구간 & $z\in[2.5,28.5]$의 200,000개($z=2.5$ 근처에 몰린 표본과 고정점 4개 포함): 위반 0, 수렴 실패 0, 최대 상대 폭 $2^{-89.94}$\\
+\fastid{normal_cdf_rn_fast} 대 \fastid{normal_cdf_rn}, 비트 단위 & 10개 프로세스 $\times$ 50,000 = 500,000 입력, 불일치 0. 연분수 236,898, 96비트 MPFR 257,009, 대체 호출 0, 나머지 6,093은 꼬리 표·단축 구간\\
+호출당 시간, 활성 범위 $[-38.25,7.5)$ 균일 50,000점 & 앞단 약 32.4 $\mu$s (연분수 42,081, MPFR 7,919, 대체 0)\\
+호출당 시간, 위의 혼합 표본 & 앞단 55.5--57.3 $\mu$s, \fastid{normal_cdf_rn} 중앙값 약 0.64 ms\\\bottomrule
+\end{tabularx}
+\caption{연분수 앞단의 진단 측정(2026-12-02, 한 PC).}\label{tab:fast:rn}
+\end{table}
+
+\scope{정리~\ref{thm:fast:rnfast}는 연분수 공식(DLMF 7.9.2), MPFR 방향 반올림과 \fastid{mpfr_get_d}의 최근접 반올림 \lvl{가정}, \ref{ch:total}의 완료 인증서의 계약 아래의 종이 증명이다 \lvl{증명}. 수렴 속도와 시간은 \lvl{측정}이다. 이 앞단은 \S\ref{sec:fast:central}의 binary64 중앙 경로를 쓰지 않으며, 두 빠른 경로를 결합한 평가기는 저장소에 없다.}

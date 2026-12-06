@@ -1,0 +1,412 @@
+% UTF-8. Build: python scripts/build_normal_ulp_proof.py
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=14pt]{geometry}
+\usepackage{fontspec,xeCJK}
+\xeCJKsetup{CJKspace=true}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}
+\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,xcolor,xurl}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={정규 CDF erfc 합성 구현의 정확한 최대 ULP 단계 거리},pdfauthor={이유담}}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+\newtheorem{theorem}{정리}[section]
+\newtheorem{lemma}[theorem]{보조정리}
+\newtheorem{proposition}[theorem]{명제}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{정의}
+\newtheorem{assumption}[theorem]{가정}
+\renewcommand{\proofname}{증명}
+\renewcommand{\abstractname}{초록}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\erfc}{\operatorname{erfc}}
+\newcommand{\erf}{\operatorname{erf}}
+\newcommand{\rank}{\mathcal R}
+\newcommand{\dist}{\operatorname{dist}_{64}}
+\newcommand{\bits}{\operatorname{bits}}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{정규 CDF의 \texttt{erfc} 합성 구현:\\정확한 최대 ULP 단계 거리의 조건부 증명}
+\author{이유담}
+\date{2026년 10월 16일}
+\begin{document}
+\maketitle
+\begin{abstract}
+현재 \code{src/core\_cdf.cpp}의 \code{normal\_core}를 대상으로,
+정확한 표준정규 CDF를 올바르게 반올림한 binary64 값과의
+최대 표현 가능 값 단계 거리가 정확히 $1716$임을 증명한다.
+먼저 연속적인 순위 함수로 입력 변환ㆍ커널ㆍ배율의 오차를 분석하여
+NaN을 제외한 모든 binary64 입력에서 거리 $1716$ 이하를 보인다.
+그다음 MPFR 방향 반올림 포함 구간으로 $1716$을 달성하는 입력을 인증한다.
+전 입력 상한은 표본 탐색 결과를 사용하지 않는다.
+증명은 명시한 IEEE 실행 조건, CORE-MATH의 올바른 반올림 계약,
+그리고 유한 개 수치 상수의 포함 구간을 계산하는 MPFR 계약에 조건부다.
+이는 전체 C++ 프로그램의 Lean 기계 검증을 뜻하지 않는다.
+\end{abstract}
+
+\section{대상 프로그램과 거리의 정의}
+정확한 밀도ㆍCDFㆍ꼬리를
+\[
+ \varphi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}},\quad
+ \Phi(x)=\int_{-\infty}^{x}\varphi(t)\,dt,\quad
+ Q(t)=1-\Phi(t)
+\]
+로 쓴다. $u=2^{-53}$, $\eta=2^{-1074}$, $\delta=2^{-1022}$이다.
+$\eta$는 최소 양수, $\delta$는 최소 양의 정규수다.
+이 문서의 $\mathbb F_{64}$는 무한대와 NaN을 포함하는 binary64 입력 집합이다.
+
+\begin{assumption}[실행ㆍ외부 함수 계약]\label{ass:execution}
+기본 연산은 binary64 최근접 짝수 반올림을 사용하고 점진적 언더플로를
+유지한다. 초과 정밀도나 허용하지 않은 연산 재배치는 없다.
+\code{cr\_erfc(z)}는 도달하는 유한 입력에서, 비정규수 출력을 포함하여
+$\RN(\erfc(z))$를 반환한다. 반환하는 0의 부호는 양수다.
+수치 인증에 사용하는 MPFR 연산은 지정 방향의 반올림 계약을 만족하며,
+지수 범위는 인증에 충분하다. 지원 CPUㆍ컴파일 조건을 유지한다.
+\end{assumption}
+
+분석 대상 상수와 실제 계산은 다음과 같다.
+\begin{align}
+ c&=\code{0x1.6a09e667f3bcdp-1},\nonumber\\
+ A(x)&=
+ \begin{cases}
+ 0,&x\le-40,\\
+ 1,&x\ge8,\\
+ \RN\!\left(\frac12\RN\!\left(\erfc(-\RN(cx))\right)\right),&-40<x<8.
+ \end{cases}\label{eq:program}
+\end{align}
+$B(x)=\RN(\Phi(x))$를 비교 기준으로 둔다.
+$\Phi(-\infty)=0$, $\Phi(+\infty)=1$이다.
+
+\begin{definition}[ULP 단계 거리]
+음이 아닌 유한 binary64 값 $a,b$에 대해
+\[
+ \dist(a,b)=|\bits(a)-\bits(b)|
+\]
+로 정의한다. 양의 binary64 비트열을 부호 없는 정수로 읽을 때
+인접한 표현 가능 값끼리는 정확히 1 차이가 난다.
+따라서 이는 두 값 사이의 인접 binary64 단계 수다.
+\end{definition}
+
+이 문서의 ``최대 1716 ULP''는 정확히 $\dist(A(x),B(x))$에 관한 명제다.
+이는 실수 오차 $|A(x)-\Phi(x)|$를 어느 한 점의 ULP 크기로 나눈
+측정법과 동일한 정의가 아니다. 지수 경계에서는 ULP 크기가 바뀐다.
+
+\section{실수까지 확장한 연속 순위 함수}
+\begin{definition}[연속 순위]
+$0\le v\le2$에서 다음 연속 함수를 정의한다.
+\[
+ \rank(v)=
+ \begin{cases}
+  v/\eta,&0\le v\le\delta,\\
+  (e+1023)2^{52}+(v-2^e)2^{52-e},
+   &2^e\le v\le2^{e+1},\ -1022\le e\le0.
+ \end{cases}
+\]
+겹치는 경계에서 값은 일치한다. 표현 가능한 $v$에서는
+$\rank(v)=\bits(v)$다.
+\end{definition}
+
+특히 $[0,2\delta]$에서는 $\rank(v)=v/\eta$다.
+첫 정규수 구간 $[\delta,2\delta]$의 간격도 $\eta$이기 때문이다.
+
+\begin{lemma}[최근접 반올림의 순위 오차]\label{lem:round}
+$0\le v\le2$이면 $|\rank(\RN(v))-\rank(v)|\le1/2$다.
+\end{lemma}
+\begin{proof}
+인접 binary64 값 사이에서 $\rank$는 선형이고 양 끝의 순위 차이는 1이다.
+최근접 반올림의 경계는 두 값의 산술 중점이므로 순위로도 중점이다.
+중점에서 어느 쪽을 고르든 오차는 $1/2$다.
+\end{proof}
+
+\begin{lemma}[로그 거리 상한]\label{lem:logrank}
+$0<a,b\le2$이면
+\[
+ |\rank(a)-\rank(b)|\le2^{53}|\log a-\log b|.
+\]
+\end{lemma}
+\begin{proof}
+비정규수 구간에서 $v\rank'(v)=v/\eta\le2^{52}$이고,
+정규수 binade 내부에서는
+$v\rank'(v)=v2^{52-e}\le2^{53}$이다.
+따라서 거의 모든 $v>0$에서 $\rank'(v)\le2^{53}/v$다.
+$a,b$ 사이에서 적분하면 결론을 얻는다.
+\end{proof}
+
+\begin{lemma}[1/2 배율의 순위 비팽창성]\label{lem:half}
+$0\le a,b\le2$이면
+\[
+ |\rank(a/2)-\rank(b/2)|\le|\rank(a)-\rank(b)|.
+\]
+\end{lemma}
+\begin{proof}
+$\rho(v)=\rank(v/2)$라 하자.
+$v<2\delta$에서는 $\rho'(v)=1/(2\eta)\le\rank'(v)$이고,
+$v>2\delta$에서는 두 정규수 binade의 간격도 정확히 두 배 관계여서
+$\rho'(v)=\rank'(v)$다. 경계 밖에서의 이 부등식을 적분한다.
+또한 $v\ge2\delta$에서는
+$\rank(v/2)=\rank(v)-2^{52}$가 성립한다.
+\end{proof}
+
+\begin{lemma}[커널과 최종 배율의 총 순위 오차]\label{lem:kernel}
+$0<f\le1$, $q=\RN(2f)$,
+$a=\RN(q/2)$라 하면
+\[
+ |\rank(a)-\rank(f)|\le1.
+\]
+추가로 $f>\delta$이면 위 상한은 $1/2$로 개선된다.
+\end{lemma}
+\begin{proof}
+일반 경우에는 보조정리~\ref{lem:round}, \ref{lem:half}에서
+\[
+ |\rank(a)-\rank(f)|
+ \le\frac12+|\rank(q/2)-\rank(2f/2)|
+ \le\frac12+\frac12=1.
+\]
+$f>\delta$이면 $q\ge2\delta$이고 $q/2$는 표현 가능한 정규수라서
+마지막 배율은 정확하다. $q$와 $2f$ 모두에 순위 이동식
+$\rank(v/2)=\rank(v)-2^{52}$를 적용하면 상한 $1/2$가 나온다.
+\end{proof}
+
+\section{입력 변환 오차와 정규 꼬리 부등식}
+\begin{definition}[상수와 유효 입력]
+\[
+ \alpha=\sqrt2c-1>0,\quad \beta=\sqrt2\,2^{-49},\quad
+ X=\frac{37501}{1000},\quad Y=\frac{938}{25},\quad
+ d=\frac{1143}{25}u,\quad H=\frac{3753}{100}.
+\]
+즉 $X=37.501$, $Y=37.52$, $d=45.72u$, $H=37.53$은
+이 문서에서는 정확한 유리수다. 런타임 분기 상수로 추가하는 것이 아니다.
+$t=\RN(cx)$, $y=\sqrt2t$라 두면 커널이 평가하는 정확한 CDF는
+$f=\Phi(y)=\erfc(-t)/2$다.
+\end{definition}
+
+\begin{lemma}[전 입력 변환 오차]\label{lem:argument}
+$-40<x<8$에서
+\[
+ |y-x|\le |x|\alpha+\beta<48u.
+\]
+$|x|\le X$이면 추가로 $|y-x|<d$다.
+\end{lemma}
+\begin{proof}
+상수 $0<c<3/4$와 $|x|<40$에서 $|cx|<30<32$다.
+이 범위의 인접 binary64 간격은 최대 $2^{-48}$이므로,
+비정규수를 포함해 $|\RN(cx)-cx|\le2^{-49}$다.
+따라서
+\[
+ |y-x|\le |x|\,|\sqrt2c-1|+\sqrt2\,2^{-49}.
+\]
+상수 인증은 $40\alpha+\beta<48u$ 및 $X\alpha+\beta<d$를 확인한다.
+\end{proof}
+
+\begin{lemma}[Mills 부등식]\label{lem:mills}
+$s>0$이면
+\[
+ \frac{s\varphi(s)}{1+s^2}<Q(s)<\frac{\varphi(s)}s.
+\]
+\end{lemma}
+\begin{proof}
+부분 적분으로
+$Q(s)=\varphi(s)/s-\int_s^\infty\varphi(t)/t^2\,dt$다.
+적분은 양수이므로 상한을 얻는다.
+또한 해당 적분은 $Q(s)/s^2$보다 작으므로 이 식을 정리하면 하한을 얻는다.
+\end{proof}
+
+\begin{proposition}[방향 반올림으로 인증한 유한 상수]\label{prop:constants}
+$\epsilon=48u$라 하자. 다음 부등식들이 성립한다.
+\begin{align}
+ 0<\alpha&<0.616u,&40\alpha+\beta&<48u,&X\alpha+\beta&<d,\label{eq:c1}\\
+ T+1/T&<H\quad(T=X+d),&e^2&<8,\label{eq:c2}\\
+ \frac{(X+\epsilon)\varphi(X+\epsilon)}{1+(X+\epsilon)^2}
+   &>\delta,\label{eq:c3}\\
+ \frac{\varphi(X-\epsilon)}{X-\epsilon}&<2\delta,\label{eq:c4}\\
+ \frac{\varphi(X-\epsilon)(Y\alpha+\beta)}\eta&<1711,\label{eq:c5}\\
+ \frac{\varphi(Y-\epsilon)}{Y-\epsilon}&<\delta,&
+ \varphi(Y-\epsilon)&<40\delta,\label{eq:c6}\\
+ \frac{\varphi(40)}{40}&<\eta/2.\label{eq:c7}
+\end{align}
+또한 $\RN(\Phi(8))=\code{0x1.ffffffffffffap-1}$이다.
+\end{proposition}
+\begin{proof}[수치 상수의 인증]
+\code{src/normal\_ulp\_certificate.cpp}가 각 상수의 포함 구간을
+256비트 MPFR 방향 반올림으로 계산한다.
+$X,Y,d,H$는 십진 \code{double}로 가져오지 않고 정수 비율로 감싼다.
+$\sqrt2$, $\pi$, 지수함수와 모든 곱ㆍ나눗셈을 필요한 방향으로 반올림해,
+상한과 하한이 위의 엄격한 부등식을 만족하는지 확인한다.
+예를 들어 밀도의 상한에는 $s^2$와 $\sqrt{2\pi}$의 하한을 사용한다.
+\eqref{eq:c3}의 실제 코드는 인수를 위로 감싼 뒤 그 지점의 Mills 하한을
+계산한다. $s\ge1$에서 $s/(1+s^2)$와 $\varphi(s)$가 모두 비증가하므로
+그 하한이 $\delta$보다 크면 \eqref{eq:c3}도 성립한다.
+증명에는 이로부터 얻는 $Q(X+\epsilon)>\delta$를 사용한다.
+나머지 상한들도 인수를 아래로 감싸 더 큰 밀도ㆍ꼬리를 사용한다.
+
+$\Phi(8)$는 정확한 인수 변환을 포함하는 MPFR 구간으로 감싸고
+양 끝을 binary64로 반올림하여 같은 비트열임을 확인한다.
+따라서 이는 입력 구간의 표본 검사가 아니라, 해석적 증명에 필요한
+유한 개 상수 부등식의 포함 구간 인증이다.
+재현 명령은 \code{python scripts/certify\_normal\_ulp.py}이며,
+결과ㆍ상한의 16진 표현ㆍ소스 해시는
+\url{../results/2026-10-16/normal-ulp-certificate.json}에 있다.
+\end{proof}
+
+\begin{lemma}[로그 CDF의 도함수]\label{lem:hazard}
+$z\ge-X-d$이면 $0<(\log\Phi)'(z)<H$다.
+\end{lemma}
+\begin{proof}
+$z\ge0$에서는 $\Phi(z)\ge1/2$이므로
+$\varphi(z)/\Phi(z)\le2\varphi(0)<1$이다.
+$z=-s$, $0\le s\le1$에서는
+$Q(s)\ge\int_1^2\varphi(t)\,dt\ge\varphi(2)$이므로 비율은 $e^2<8$ 이하다.
+$1\le s\le T=X+d$이면 Mills 하한에서
+$\varphi(s)/Q(s)<s+1/s\le T+1/T<H$다.
+세 경우 모두 $H=37.53$보다 작다.
+\end{proof}
+
+\section{모든 입력의 상한}
+\begin{theorem}[전 입력 최대 거리의 상한]\label{thm:upper}
+가정~\ref{ass:execution} 아래 NaN을 제외한 모든 binary64 입력에서
+\[
+ \boxed{\dist(A(x),\RN(\Phi(x)))\le1716.}
+\]
+\end{theorem}
+\begin{proof}
+입력 영역을 다섯 구간으로 나눈다.
+
+\medskip\noindent\textbf{(i) $-X\le x<8$.}
+보조정리~\ref{lem:argument}에서 $|y-x|<d$이며,
+$x,y\ge-X-d$다. 따라서 보조정리~\ref{lem:hazard}, \ref{lem:logrank}에서
+\begin{align*}
+ |\rank(\Phi(y))-\rank(\Phi(x))|
+ &\le2^{53}|\log\Phi(y)-\log\Phi(x)|\\
+ &<2^{53}Hd
+ =\frac{1143}{25}\frac{3753}{100}
+ =1715.8716.
+\end{align*}
+Mills 하한과 \eqref{eq:c3}에서 $\Phi(y)>\delta$이므로
+보조정리~\ref{lem:kernel}의 개선된 상한 $1/2$를 쓸 수 있다.
+$B(x)$의 반올림 오차도 순위로 $1/2$ 이하이다. 그러므로
+\[
+ \dist(A(x),B(x))<1715.8716+\tfrac12+\tfrac12
+ =1716.8716<1717.
+\]
+거리는 정수이므로 $1716$ 이하다.
+
+\medskip\noindent\textbf{(ii) $-Y\le x<-X$.}
+$|y-x|<48u$이고 $|y-x|\le Y\alpha+\beta$다.
+$x,y\le-X+48u$이므로 Mills 상한과 \eqref{eq:c4}에서
+$\Phi(x),\Phi(y)<2\delta$다. 따라서 이 두 값 사이에서 순위 함수는
+기울기 $1/\eta$인 선형 함수다. 또한 $x,y$ 사이의 밀도는
+$\varphi(X-48u)$ 이하이다. 평균값 정리와 \eqref{eq:c5}에서
+\[
+ |\rank(\Phi(y))-\rank(\Phi(x))|
+ \le\frac{\varphi(X-48u)(Y\alpha+\beta)}\eta<1711.
+\]
+일반 커널ㆍ배율 상한 1과 목표 반올림 상한 $1/2$를 더하면
+거리 $<1712.5$이며 정수 거리로 $1712$ 이하이다.
+
+\medskip\noindent\textbf{(iii) $-40<x<-Y$.}
+$x,y\le-Y+48u$이고 \eqref{eq:c6}에서 두 CDF 값은 $\delta$ 미만이다.
+사이의 밀도는 $40\delta$ 미만이다. 따라서
+\[
+ |\rank(\Phi(y))-\rank(\Phi(x))|
+ <\frac{40\delta\,48u}{\eta}
+ =40\cdot48\cdot2^{-1}=960.
+\]
+커널ㆍ배율과 목표 반올림을 합쳐 거리 $<961.5$,
+즉 정수 거리 $961$ 이하이다.
+
+\medskip\noindent\textbf{(iv) $x\le-40$.}
+Mills 상한과 \eqref{eq:c7}에서 $\Phi(x)<\eta/2$이므로 $B(x)=0=A(x)$다.
+$x=-\infty$도 두 값 모두 0이다.
+
+\medskip\noindent\textbf{(v) $x\ge8$.}
+$A(x)=1$이다. $\Phi$와 최근접 반올림이 비감소하므로
+$B(8)\le B(x)\le1$이다. 인증한 $B(8)$은 1의 여섯 번째 이전 값이므로
+거리 $6$ 이하이다. $x=+\infty$에서는 거리가 0이다.
+다섯 구간의 상한 중 최대가 $1716$이다.
+\end{proof}
+
+\section{상한을 달성하는 입력}
+\begin{theorem}[최대값의 달성]\label{thm:tight}
+동일한 가정과 프로그램에서
+\[
+ \boxed{\max_{x\in\mathbb F_{64}\setminus\{\mathrm{NaN}\}}
+       \dist(A(x),\RN(\Phi(x)))=1716.}
+\]
+\end{theorem}
+\begin{proof}
+다음 입력을 취한다.
+\begin{center}
+\code{x = -0x1.2c01def39fb1cp+5}\quad
+($x\approx-37.500913527785286$).
+\end{center}
+수정하지 않은 대상 \code{normal\_core}와 고정 버전 CORE-MATH를
+지정 빌드 조건으로 실행한 값은
+\begin{center}
+\code{A(x) = 0x1.fffffff7edcb2p-1022}
+\end{center}
+이다. 인증 프로그램은 이 입력을 정확하게 MPFR로 가져오고,
+$1/\sqrt2$의 양쪽 경계, 인수의 곱셈 경계, 감소함수 $\erfc$의
+끝점 순서, 1/2 배율을 모두 포함하여 $L\le\Phi(x)\le U$를 만든다.
+두 끝점의 최근접 binary64 변환이 모두
+\begin{center}
+\code{B(x) = 0x1.fffffff7ee366p-1022}
+\end{center}
+임을 확인한다. 따라서 이 값은 정확한 $\RN(\Phi(x))$다.
+같은 지수에서 비트열의 차이는
+\[
+ \code{0x7ee366}-\code{0x7edcb2}
+ =\code{0x6b4}=1716.
+\]
+즉 상한을 달성하는 입력이 존재한다.
+정리~\ref{thm:upper}와 합치면 정확한 최대값을 얻는다.
+\end{proof}
+
+이 입력은 상한을 달성하는 예를 찾기 위한 필터 탐색으로 발견했다.
+3,524개 인수 후보 중 입력 곱셈의 잔차 조건을 통과한 3개에 대해
+MPFR 기준을 확인한 시점에 발견되었다.
+\emph{이 탐색은 상한의 증명에 사용되지 않는다.}
+상한은 모든 입력을 포괄하는 해석적 분할에서 얻고,
+탐색은 최대값의 달성을 보이는 하나의 증거만 제공한다.
+또한 같은 달성 예를 별도 공식
+$\Phi(x)=(1+\erf(x/\sqrt2))/2$의 2048비트 포함 구간으로 재검사했다.
+여기서는 reciprocal square root 대신 $\sqrt2$의 방향 반올림과
+나눗셈을 사용하고, 꼬리의 상쇄를 견디도록 정밀도를 높였다.
+이 검사는 같은 MPFR 계약을 사용하며 외부 라이브러리를 독립 증명한 것은 아니다.
+
+\section{검증 범위와 재현}
+증명 대상은 식~\eqref{eq:program}의 상수ㆍ분기ㆍ연산 순서에 고정한다.
+\code{normal\_round\_checked}, 정규 표 보간,
+정확한 $\RN(x/\sqrt2)$를 사용한 별도 합성식,
+또는 SciPy의 CDF 전체에 같은 최대값을 주장하지 않는다.
+참값 대비 상대오차의 최댓값이나 다른 ULP 정의의 최댓값도 아니다.
+
+상수 인증과 달성 예는 다음 명령으로 재현한다.
+\begin{verbatim}
+python scripts/certify_normal_ulp.py
+python scripts/build_normal_ulp_proof.py
+\end{verbatim}
+첫 명령은 원본 CDFㆍCORE-MATH 소스를 별도 빌드하고 상수와 달성 예를
+검사한다. 결과에는 MPFR 버전, 소스 해시, 빌드 옵션,
+참값의 256비트 포함 구간 및 상수 경계가 기록된다.
+둘째 명령은 이 문서를 PDF로 만들고 모든 폰트의 내장을 검사한다.
+
+이 결과는 명시한 라이브러리ㆍ실행 계약 아래의 수학적 증명과
+방향 반올림 수치 인증이다. C++의 모든 비트 연산과 라이브러리 내부까지
+증명 보조기로 연결한 결과는 아니다.
+기존 Lean 증명은 이번 순위 함수와 $1716$ 정리를 새로 검증하지 않았다.
+
+\begin{thebibliography}{9}
+\bibitem{core} CORE-MATH project. Correctly rounded elementary functions.
+\url{https://core-math.gitlabpages.inria.fr/}.
+\bibitem{source} CORE-MATH binary64 erfc, pinned mirror commit\newline
+\code{91d2102cefc484aacfccc9acd737c4f4410813af}.
+\url{https://github.com/Cactus-proj/core-math/blob/91d2102cefc484aacfccc9acd737c4f4410813af/src/binary64/erfc/erfc.c}.
+\bibitem{mpfr} GNU MPFR manual, rounding and mathematical functions.
+\url{https://www.mpfr.org/mpfr-4.2.2/mpfr.html}.
+\end{thebibliography}
+\end{document}

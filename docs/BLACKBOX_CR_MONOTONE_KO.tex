@@ -1,0 +1,209 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=18mm]{geometry}
+\usepackage{fontspec,xeCJK}
+\xeCJKsetup{CJKspace=true,CJKecglue={}}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\setCJKmainfont{Malgun Gothic}[ItalicFont={Malgun Gothic},ItalicFeatures={FakeSlant=0.15}]
+\setCJKsansfont{Malgun Gothic}\setCJKmonofont{Malgun Gothic}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,enumitem,xcolor,xurl}
+\usepackage[unicode,colorlinks=true,linkcolor=blue!40!black,urlcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{2.5pt}\setlength{\emergencystretch}{3em}
+\setlist{itemsep=0.5pt,topsep=2pt}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt}{3pt}
+\AtBeginDocument{\setlength{\abovedisplayskip}{5pt plus 2pt}\setlength{\belowdisplayskip}{5pt plus 2pt}%
+ \setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt plus 2pt}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\renewcommand{\proofname}{Proof}
+\newcommand{\RN}{\operatorname{RN}}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\set}[1]{\{#1\}}
+\newcommand{\Or}{\mathcal{O}}
+\newcommand{\Mid}{\mathcal{M}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\true}{\textsf{true}}
+\newcommand{\false}{\textsf{false}}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Black box만으로 얻는 두 가지 보장: correct rounding과 단조성}\\[5pt]
+{\small 이유담\quad 2026년 12월 6일}
+\end{center}
+
+$F$는 단조 비감소인 CDF이고, $F$에 대해 아는 것은 black box 하나뿐이라고 하자. 이 black box는 입력 $x$와 정밀도 $p$를 받아 $F(x)$를 담는 구간(enclosure)을 돌려준다. 이것만으로 다음 두 가지를 얻는다.
+\begin{enumerate}
+ \item \textbf{Correct rounding}(\S2). 반환값은 항상 $\RN(F(x))$이다. 다만 끝난다는 보장은 $F(x)$가 midpoint가 아닐 때에만 있고, 필요한 정밀도는 미리 알 수 없다.
+ \item \textbf{단조성}(\S3). Rounding 방향을 입력마다 정하지 않고 midpoint마다 한 번 고정하면(canonical threshold), 출력은 \emph{항상} 단조이다. 출력은 항상 faithful이고, $F(x)$가 midpoint에서 $\varepsilon$(출력 간격의 $2^{-R}$배)보다 멀면 $\RN(F(x))$와 같다. 필요한 enclosure 폭은 입력과 무관하게 미리 정해진다.
+\end{enumerate}
+
+\section{설정}
+
+\textbf{Output grid.} $[0,1]$의 binary64 값을 $0=y_0<y_1<\dots<y_N=1$로 둔다. 간격과 midpoint는
+\[
+ h_k=y_{k+1}-y_k,\qquad \mu_k=\frac{y_k+y_{k+1}}{2}\qquad(0\le k<N)
+\]
+이고, $\Mid=\set{\mu_0,\dots,\mu_{N-1}}$이다. $y_j$의 \emph{rounding cell}은 열린 구간 $C_j=(\mu_{j-1},\mu_j)$이다($\mu_{-1}=-\infty$, $\mu_N=+\infty$). $F$의 값은 $[0,1]$에 있으므로 $[0,1]$ 안의 $v$만 생각하면
+\[
+ v\in C_j\ \Longrightarrow\ \RN(v)=y_j .
+\]
+Tie 규칙(ties-to-even)은 $v$가 midpoint와 정확히 같을 때만 쓰인다.
+
+\textbf{Black box.} Enclosure oracle $\Or$는 입력 $x$와 정밀도 $p$에 대해
+\[
+ \Or(x,p)=[l_p,u_p],\qquad l_p\le F(x)\le u_p,\qquad u_p-l_p\to0\quad(p\to\infty)
+\]
+를 내는 deterministic 절차이다. 그 밖에는 아무것도 가정하지 않는다. 오차가 어떤 속도로 줄어드는지, 어떤 입력이 어려운지, 내부에서 무엇을 계산하는지 모른다.
+
+\section{Black box만으로 correct rounding: Ziv의 방법}
+
+\textbf{Algorithm Z.} $p=p_0,2p_0,4p_0,\dots$ 순서로 $[l,u]=\Or(x,p)$를 구한다. 어떤 $j$에 대해 $[l,u]\subset C_j$, 곧 $\mu_{j-1}<l\le u<\mu_j$이면 $y_j$를 반환한다. 이 판정에는 $l,u$와 두 midpoint의 정확한 비교만 필요하다.
+
+\begin{theorem}[soundness]\label{thm:sound}
+Z가 $y_j$를 반환하면 $y_j=\RN(F(x))$이다.
+\end{theorem}
+\begin{proof}
+$F(x)\in[l,u]\subset C_j$이고, $C_j$ 위에서 $\RN$은 $y_j$이다.
+\end{proof}
+Black box의 내부는 전혀 쓰지 않는다. Enclosure가 $F(x)$를 담기만 하면 틀린 값은 나오지 않는다.
+
+\begin{theorem}[termination]\label{thm:term}
+Z가 끝나는 것은 $F(x)\notin\Mid$인 것과 동치이다.
+\end{theorem}
+\begin{proof}
+($\Leftarrow$) $F(x)\in C_j$인 $j$가 있으므로 $\delta=\min\bigl(F(x)-\mu_{j-1},\,\mu_j-F(x)\bigr)>0$이다. $u_p-l_p<\delta$가 되는 $p$에서는 $l_p>u_p-\delta\ge F(x)-\delta$이고 $u_p<l_p+\delta\le F(x)+\delta$이므로 $[l_p,u_p]\subset C_j$이다.
+($\Rightarrow$) $F(x)=\mu_k$이면 모든 $p$에서 $\mu_k\in[l_p,u_p]$인데, $\mu_k$를 담는 cell은 없다.
+\end{proof}
+
+\textbf{무엇이 어려운가.} 증명에서 보듯 Z는 enclosure 폭이 $\delta(x)=\operatorname{dist}(F(x),\Mid)$ 아래로 내려갈 때 끝난다. $\delta(x)$는 입력마다 다르고 black box만으로는 그 하한을 알 수 없다(Table Maker's Dilemma). 그래서 black box만으로 ``항상 맞다''는 얻지만 ``언제 끝나는가''는 얻지 못한다. ``끝나기는 하는가''는 ``$F(x)$가 midpoint일 수 있는가''라는 수론의 질문이 된다.
+
+\begin{lemma}[midpoint는 dyadic rational]\label{lem:dyadic}
+$y_k$, $y_{k+1}$은 $2^{-1074}$의 정수배이므로 모든 $\mu_k$는 $2^{-1075}$의 정수배이다. 따라서 $F(x)$가 무리수이거나, 기약 분모가 2의 거듭제곱이 아닌 유리수이면 $F(x)\notin\Mid$이고 Z는 끝난다.
+\end{lemma}
+
+\begin{example}[midpoint가 될 수 없는 경우]
+Exponential distribution $F(x)=1-e^{-\lambda x}$. Binary64 수는 유리수이므로 유한한 $x>0$에서 $\lambda x$는 0이 아닌 유리수이고, Lindemann--Weierstrass theorem에 의해 $e^{-\lambda x}$는 transcendental이다. 곧 $F(x)\notin\Mid$이다. $x\le0$이면 $F(x)=0$, $x=+\infty$이면 $F(x)=1$로 역시 midpoint가 아니다. 따라서 모든 입력에서 Z가 끝난다.
+\end{example}
+
+\begin{example}[midpoint가 되는 경우]
+Power distribution $F(x)=x^2$에서 $x=1-2^{-27}$이면
+\[
+ F(x)=1-2^{-26}+2^{-54}=\tfrac12\bigl[(1-2^{-26})+(1-2^{-26}+2^{-53})\bigr]
+\]
+로, 이웃한 두 binary64 수의 midpoint이다. 여기서 Z는 끝나지 않는다. 그래서 $F(x)$를 유리수로 정확히 계산해 rounding하는 \emph{exact tie test}를 붙인다.
+\end{example}
+
+\textbf{프로젝트의 결과}(\code{crf::cdf}, 분포 39개). Soundness(Theorem~\ref{thm:sound})는 39개 모두에서 성립한다. 정밀도 상한이 없을 때 종료의 근거는 다음과 같다(구현은 160 word, 상대 약 $2^{-8000}$에서 멈추고 예외를 던진다).
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.47\linewidth}rY}\toprule
+종료의 근거 & 개수 & 예\\\midrule
+$F(x)$가 midpoint일 수 없음(Lindemann--Weierstrass, Niven, Gelfond--Schneider) & 13 & exponential, logistic, Cauchy, Poisson\\
+Midpoint가 되는 모든 경우를 exact tie test가 계산 & 11 & uniform, power, Pareto, Burr XII\\
+Exact tie test의 크기 상한 안에서만 & 1 & Kumaraswamy\\
+Schanuel's conjecture 아래에서만 & 3 & Gumbel(max, min), Gompertz\\
+미해결($\operatorname{erf}$, incomplete gamma/beta) & 11 & normal$(\mu,\sigma)$, gamma, beta, Student-$t$\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Standard normal의 경우.} $\Phi$는 미해결 부류에 속한다. $\Phi(x)$가 midpoint가 될 수 없음을 보이는 수론 결과는 알려져 있지 않다. 그래서 \code{normal_cdf_cr64}는 수론 대신 finite certificate를 쓴다. 이 평가기가 실제로 계산하는 입력은 $2^{-55}<\abs x$, $-38.25<x<7.5$인 binary64 $x$이다(나머지 입력은 미리 인증한 tail table과 shortcut이 처리한다). Lattice reduction(SLZ)으로 이 입력을 모두 탐색해, 그런 모든 $x$에서 $\abs{\Phi(x)-\mu}\ge2^{-180}\,\mathrm{ulp}(\Phi(x))$임을 확인했다($\mu\in\Mid$). 곧 $\delta(x)$의 하한이 알려져 있다. $2^{-180}$ ulp는 relative로 $2^{-233}$보다 크므로, ball의 relative radius(radius$/\abs{\text{center}}$)가 $2^{-235}$ 이하이면 판정이 성공한다. 마지막 단계(binary64 6개, 약 318 bit)의 relative radius는 $2^{-271.58}$ 이하임이 증명되어 있으므로 이 단계는 반드시 판정한다. Black box(ball arithmetic)는 soundness를 주고, certificate는 종료와 정밀도 상한을 준다.
+
+\section{단조성}
+
+\textbf{Correct rounding이면 단조이다.} $\RN$은 단조 비감소이므로($v\le v'\Rightarrow\RN(v)\le\RN(v')$), $x\le x'$이면 $\RN(F(x))\le\RN(F(x'))$이다.
+
+\textbf{정확하지만 correct rounding이 아니면 깨질 수 있다.} $F$가 평평하면 연속한 많은 입력의 $F(x)$가 midpoint 근처에서 거의 같다. 그러면 오차가 출력 간격보다 훨씬 작아도 계산값이 midpoint의 양쪽을 오가며 출력이 역전된다. 예를 들어 Gamma$(2.5,1)$의 $x\approx30$에서 오차가 출력 간격의 $4\times10^{-5}$ 이하인 72-bit 값을 $\RN$하면, 연속 입력 40,001개에서 역전이 3,116번 생겼다. 오차가 수 ulp인 SciPy 1.18.1은 역전이 보고된 지점 주변의 연속 입력 200,001개에서 normal 5,377번, gamma$(a=0.1)$ 42,177번, beta$(0.5,2.5)$ 36,206번 역전했다.
+
+\textbf{Canonical threshold rounding.} ``$F(x)\ge\mu_k$인가''를 입력마다 판정하지 않는다. 대신 midpoint마다 입력 축 위의 threshold $s_k$를 \emph{하나} 정해 고정한다.
+
+\begin{definition}
+$\varepsilon_k=h_k2^{-R}$($R\ge2$)로 둔다. Predicate $P_k(t)$는 $p=p_0,2p_0,\dots$에서 $[l,u]=\Or(t,p)$를 구해 다음과 같이 정한다.
+\[
+ P_k(t)=\begin{cases}
+ \true & \mu_k\le l,\\
+ \false & u<\mu_k,\\
+ \bigl[\tfrac{l+u}{2}\ge\mu_k\bigr] & l<\mu_k\le u\text{ 이고}\ u-l\le\varepsilon_k,\\
+ \text{정밀도를 두 배로} & \text{그 밖.}
+ \end{cases}
+\]
+Binary64 입력을 순서를 보존하는 정수 key로 바꾸고, $P_k(-\infty)=\false$, $P_k(+\infty)=\true$에서 bisection하여 $P_k(\operatorname{pred}s_k)=\false$, $P_k(s_k)=\true$인 $s_k$를 얻는다($\operatorname{pred}s$는 key가 하나 작은 입력). $P_k$가 $t$에 대해 단조가 아니어도 bisection은 이런 $s_k$를 항상 낸다. 출력은
+\[
+ A(x)=y_{c(x)},\qquad c(x)=\#\set{k : s_k\le x}
+\]
+이다. $s_k$는 $k$(와 $\Or$, $R$, $p_0$, 정밀도 일정, bisection 규칙)에만 의존하고 평가하는 입력 $x$와는 무관하다.
+\end{definition}
+
+\begin{theorem}[단조성]\label{thm:mono}
+Threshold $s_k$가 무엇이든 $A$는 단조 비감소이다.
+\end{theorem}
+\begin{proof}
+$x\le x'$이면 $\set{k:s_k\le x}\subseteq\set{k:s_k\le x'}$이므로 $c(x)\le c(x')$이고, $y_c$는 $c$에 대해 증가한다.
+\end{proof}
+이 증명은 $F$의 단조성도, black box의 정확성도 쓰지 않는다. 다만 아래 평가 방법은 $F(x)$의 enclosure로 대부분의 $k$를 분류하므로, 계산한 값이 $A(x)$와 같으려면 black box가 올바르고 $F$가 단조여야 한다.
+
+\begin{theorem}[정확도]\label{thm:acc}
+$F$가 단조 비감소이고 $\Or$가 올바르다고 하자. $y_j\le F(x)<y_{j+1}$이면
+\begin{enumerate}[label=(\alph*)]
+ \item $A(x)\in\set{y_j,y_{j+1}}$이다(faithful rounding).
+ \item $\abs{A(x)-F(x)}\le h_j/2+\varepsilon_j$이다.
+ \item $\abs{F(x)-\mu_j}>\varepsilon_j$이면 $A(x)=\RN(F(x))$이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+$P_k(t)=\true$이면 $F(t)\ge\mu_k-\varepsilon_k/2$이고, $\false$이면 $F(t)<\mu_k+\varepsilon_k/2$이다. 처음 두 경우는 $l\le F(t)\le u$에서 바로 나오고, 세 번째 경우는 $\abs{\tfrac{l+u}{2}-F(t)}\le\tfrac{u-l}{2}\le\varepsilon_k/2$에서 나온다. $t<s_k$이면 $t\le\operatorname{pred}s_k$이고 $F$가 단조이므로, threshold는 다음 계약을 만족한다.
+\[
+ t<s_k\ \Rightarrow\ F(t)<\mu_k+\varepsilon_k,\qquad F(s_k)\ge\mu_k-\varepsilon_k .
+\]
+$R\ge1$이면 $\varepsilon_k\le h_k/2$이다.
+\begin{itemize}
+ \item $k<j$이면 $\mu_k+\varepsilon_k\le y_{k+1}\le y_j\le F(x)$이므로, 계약에 의해 $s_k\le x$이다.
+ \item $k>j$이면 $F(x)<y_{j+1}\le y_k\le\mu_k-\varepsilon_k\le F(s_k)$이므로 $x<s_k$이다.
+\end{itemize}
+남는 것은 $k=j$뿐이므로 $c(x)\in\set{j,j+1}$이고 (a)가 나온다. 같은 계약에서 $F(x)\ge\mu_j+\varepsilon_j$이면 $s_j\le x$이고, $F(x)<\mu_j-\varepsilon_j$이면 $x<s_j$이다. 이것이 (c)이다. (b)는 (a)와 (c)에서 나온다. $F(x)=1$이면 모든 $k<N$에 첫 bullet이 적용되어 $A(x)=1$이다.
+\end{proof}
+
+\begin{theorem}[정밀도의 사전 상한]\label{thm:prec}
+Predicate와 평가는 enclosure 폭이 $\varepsilon$ 이하가 되면 반드시 답한다. 따라서 필요한 정밀도는 black box의 폭이 $h\,2^{-R}$ 이하가 되는 정밀도로 미리 정해진다. Relative accuracy를 주는 black box라면 약 $53+R+O(1)$ bit이며, hard-case 탐색이 필요 없다.
+\end{theorem}
+
+\textbf{평가 방법.} $A(x)$를 구할 때 threshold를 모두 계산하지는 않는다. $F(x)$의 enclosure $[l,u]$ 하나로 거의 모든 $k$를 분류한다.
+\[
+ l\ge\mu_k+\varepsilon_k\ \Rightarrow\ s_k\le x,\qquad u<\mu_k-\varepsilon_k\ \Rightarrow\ x<s_k .
+\]
+Enclosure가 충분히 좁으면 남는 midpoint는 많아야 하나이다. 그 $s_k$만 bisection(predicate 약 64번)으로 구하고 cache한다.
+
+\textbf{검증과 측정.} Theorem~\ref{thm:acc}과, 계약을 만족하는 threshold에 대한 Theorem~\ref{thm:mono}은 Lean으로 검사했다(정리 24개, \path{formal/CdfProof/ConsistentRounding.lean}). Standard normal에서는 certified correct rounding 평가기 \code{normal_cdf_rn}과 bit 단위로 비교했고, midpoint 근처 입력 25,765개를 포함해 불일치가 0이었다($R=2,4,30$). 위의 SciPy 창 세 곳과 gamma 창에서 역전은 0이었다.
+
+\textbf{한계.} $\abs{F(x)-\mu_j}\le\varepsilon_j$이면 $\RN(F(x))$와 다를 수 있다(기본 설정에서는 관측되지 않음). 지금의 black box(MPFR, 급수)로는 호출당 평균 수 µs에서 1.3\,ms가 들고($R=30$), $R=2$이면 수 ms가 든다. 서로 다른 구현이 bit 단위로 같으려면 $\Or$, $R$, $p_0$, 정밀도 일정, bisection 규칙을 함께 고정해야 한다.
+
+\section{비교}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.2\linewidth}YY}\toprule
+ & Correct rounding(Ziv, \S2) & Canonical threshold(\S3)\\\midrule
+필요한 것 & Enclosure, 폭 $\to0$ & 같음\\
+출력 & 항상 $\RN(F(x))$ & 항상 faithful. $\abs{F-\mu}>\varepsilon$이면 $\RN(F(x))$\\
+단조성 & $\RN\circ F$이므로 단조 & Threshold와 무관하게 단조\\
+종료 & $F(x)\notin\Mid$일 때만(수론 또는 certificate) & 항상\\
+정밀도 상한 & Hard-case 탐색 없이는 모름 & 폭 $h\,2^{-R}$로 미리 정해짐(relative accuracy면 약 $53+R$ bit)\\
+Lean & \code{ziv_decides}, \code{no_decision_at_midpoint} & \code{out_mono}, \code{out_faithful}, \code{out_nearest}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{한 줄 요약.} Black box만으로 ``맞는 값''은 바로 얻는다(Theorem~\ref{thm:sound}). 어려운 것은 종료이다. ``끝나는가''는 midpoint에 관한 수론 문제이고, ``언제 끝나는가''는 hard-case 탐색이 필요한 문제이다. 단조성은 rounding 방향을 midpoint마다 한 번 고정하면 바로 얻는다(Theorem~\ref{thm:mono}).
+
+{\small\textbf{자료.} \path{docs/CR_FAMILIES.md}, \path{docs/CONSISTENT_ROUNDING.md}, \path{docs/NORMAL_CR64_PROOF_KO.pdf}, Ziv(1991, ACM TOMS).}
+
+\end{document}

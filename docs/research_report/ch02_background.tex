@@ -1,0 +1,215 @@
+\providecommand{\cmd}[1]{\texttt{\detokenize{#1}}}
+\chapter{배경과 문제 정의}\label{ch:bg}
+
+이 장은 이후 모든 장이 쓰는 부동소수점 개념과 기호, 표준정규 CDF의 성질, 세 수준의 목표와 그 관계, Table Maker's Dilemma, 관련 연구, 작업 명세, 기존 라이브러리의 현황을 정리한다. 정의와 증명은 \repo{docs/NORMAL_CORRECT_ROUNDING_EN.pdf}의 배경 절을 따른다.
+
+\section{binary64 형식}\label{sec:bg:binary64}
+
+IEEE 754 binary64 값은 부호 1비트, 지수 필드 11비트, 소수(fraction) 필드 52비트로 이루어진다\cite{ieee754}. 부호를 $s\in\set{0,1}$, 지수 필드를 부호 없는 정수로 읽은 값을 $e$, 소수 필드를 $f\in\set{0,\dots,2^{52}-1}$라 하면 유한값은
+\begin{equation}\label{eq:bg:decode}
+ x=(-1)^s M\,2^{E},\qquad
+ (M,E)=\begin{cases}
+ (f,\,-1074), & e=0,\\
+ (2^{52}+f,\,e-1075), & 1\le e\le 2046
+ \end{cases}
+\end{equation}
+이다. $e=2047$은 $f=0$이면 무한대, $f\neq0$이면 NaN이다. $1\le e\le 2046$인 값을 정규수(normal number), $e=0$이고 $f\neq0$인 값을 비정규수(subnormal number)라 한다. 정규수는 숨은 선행 비트를 포함해 53비트 유효숫자를 가진다. 식~\eqref{eq:bg:decode}에서 모든 유한 binary64 값은 $m2^k$ ($m,k\in\Z$) 꼴의 이진 유리수다. 이 연구의 목표는 언제나 \emph{저장된 그 값}에서의 CDF다. 예컨대 \texttt{0.1}로 저장된 입력은 $1/10$이 아니라 그에 가까운 한 이진 유리수다.
+
+이 보고서 전체에서 다음 상수를 쓴다.
+\begin{equation}\label{eq:bg:constants}
+ \eta=2^{-1074},\qquad \delta=2^{-1022},\qquad F_{\max}=(2^{53}-1)2^{971},\qquad u=2^{-53}.
+\end{equation}
+$\eta$는 최소 양의 비정규수, $\delta$는 최소 양의 정규수, $F_{\max}$는 최대 유한값, $u$는 단위 반올림(unit roundoff)이다. $\F$는 유한 binary64 값의 집합이고, $+0$과 $-0$은 수치적으로 같은 원소로 본다. 비정규수는 $k\eta$ ($1\le k<2^{52}$)로서 0까지 균일한 격자를 이룬다. 이 격자를 유지하는 동작이 점진적 언더플로(gradual underflow)다. 비정규 결과를 0으로 바꾸는 FTZ(flush-to-zero)와 비정규 입력을 0으로 읽는 DAZ(denormals-are-zero)는 이 연구의 실행 가정에서 제외한다.
+
+\begin{definition}[ULP, succ, pred, 단계 거리]\label{def:bg:ulp}
+$x\in\F$, $x\neq0$에 대하여 $2^k\le\abs{x}<2^{k+1}$, $k\ge-1022$이면 $\ulp(x)=2^{k-52}$, $\abs{x}<\delta$이면 $\ulp(x)=\eta$로 둔다. $\succf(x)=\min\set{y\in\F:y>x}$, $\predf(x)=\max\set{y\in\F:y<x}$이다. $a\le b$인 $a,b\in\F$의 단계 거리(ULP 거리)는 $a$에 $\succf$를 적용해 $b$에 이르는 횟수다.
+\end{definition}
+
+한 이진 구간(binade) $[2^k,2^{k+1})$ 안에서 간격은 $2^{k-52}$로 일정하다. 양수 $x$에 대해 $\succf(x)=x+\ulp(x)$이지만, $x=2^k$ ($k>-1022$)에서는 아래쪽 간격이 위쪽의 절반이다. 예를 들어
+\begin{equation}\label{eq:bg:half}
+ \predf(1/2)=1/2-2^{-54},\quad \succf(1/2)=1/2+2^{-53},\quad
+ \predf(1)=1-2^{-53},\quad \succf(1)=1+2^{-52}.
+\end{equation}
+1과 다음 수의 간격 $2^{-52}$(machine epsilon)는 $u$의 두 배다. 이 비대칭은 확률값의 최종 반올림에서 중요하다. 예컨대 $1/2$의 아래쪽 반올림 경계는 $1/2-2^{-55}$, 위쪽 경계는 $1/2+2^{-54}$이다. 입력과 출력은 16진 리터럴(\hex{0x1.8p-1}$=(1+8/16)2^{-1}=0.75$)로 정확히 기록한다.
+
+\section{반올림 함수와 그 단조성}\label{sec:bg:round}
+
+\begin{definition}[반올림 함수]\label{def:bg:round}
+$\abs{r}\le F_{\max}$인 실수 $r$에 대하여 $\RD(r)=\max\set{y\in\F:y\le r}$, $\RU(r)=\min\set{y\in\F:y\ge r}$로 두고, $\RN(r)$은 $\RD(r)$과 $\RU(r)$ 가운데 $r$에 더 가까운 값이다. 두 거리가 같으면(중점) 식~\eqref{eq:bg:decode}의 정수 유효숫자 $M$의 마지막 비트가 짝수인 값을 고른다(ties-to-even). 정밀도 $p$의 MPFR 수로의 방향 반올림은 $\RD_p$, $\RU_p$로 쓴다.
+\end{definition}
+
+방향 반올림의 ``아래''는 $-\infty$ 방향이며 0 방향이 아니다. 같은 값으로 반올림되는 실수의 집합을 그 값의 반올림 칸(rounding cell)이라 하고, $\RN$의 칸 경계는 인접한 두 binary64 값의 중점이다. IEEE 754는 덧셈, 뺄셈, 곱셈, 나눗셈, 제곱근, FMA의 결과가 정확한 실수 결과를 현재 반올림 모드로 한 번 반올림한 값이라고 규정한다\cite{ieee754}. 따라서 최근접 모드에서 $\fl(a\circ b)=\RN(a\circ b)$이다. 실제 실행이 이 대응을 지킨다는 것, 즉 컴파일러가 연산을 재배치하거나 FMA로 합치지 않고 초과 정밀도를 쓰지 않는다는 것은 이 연구 전체의 실행 가정이다 \lvl{가정}(\S\ref{sec:bg:spec}).
+
+\begin{lemma}[반올림의 단조성]\label{lem:bg:roundmono}
+$\circ\in\set{\RD,\RU,\RN}$이고 $a\le b$이면 $\circ(a)\le\circ(b)$이다. \lvl{증명} \lvl{Lean}
+\end{lemma}
+\begin{proof}
+$\RD(a)\le a\le b$이고 $\RD(a)\in\F$이므로 $\RD(a)$는 $\RD(b)$를 정의하는 집합의 원소이고, $\RD(a)\le\RD(b)$다. $\RU$도 대칭적이다. $\RN$에 대해 $a<b$인데 $v_a=\RN(a)>v_b=\RN(b)$라고 하자. 최근접성에서 $(a-v_a)^2\le(a-v_b)^2$, $(b-v_b)^2\le(b-v_a)^2$이다. 첫 부등식을 정리하면 $(v_a-v_b)(v_a+v_b-2a)\le0$, 곧 $a\ge(v_a+v_b)/2$이고, 둘째 부등식에서 $(v_a-v_b)(2b-v_a-v_b)\le0$, 곧 $b\le(v_a+v_b)/2$이다. 그러면 $a\ge b$가 되어 모순이다.
+\end{proof}
+
+$\RN$의 논증은 결정적인 최근접 선택만 쓰며 동점 규칙에는 의존하지 않는다(동점 규칙은 $\RN(-r)=-\RN(r)$ 같은 다른 성질에 필요하다). Lean 검증은 실수 위의 추상 최근접 선택 모형에 대한 것이며(\repo{formal/CdfProof/Rounding.lean}), 비트 수준 binary64 의미론과의 차이는 \ref{ch:formal}장에서 다룬다.
+
+\begin{corollary}[순서를 보존하는 연산의 합성]\label{cor:bg:compose}
+고정된 $c\in\F$에 대해 결과가 유한하면, $x\mapsto\RN(x+c)$, $\RN(x-c)$는 비감소, $x\mapsto\RN(c-x)$는 비증가다. $c>0$이면 $x\mapsto\RN(cx)$, $\RN(x/c)$는 비감소이고 $c<0$이면 비증가다. 비감소 사상의 합성과 비증가 사상 두 개의 합성은 비감소다.
+\end{corollary}
+\begin{proof}
+고정된 $c$에 대해 정확한 실수 연산이 $x$에 대해 각 방향으로 단조이므로 보조정리~\ref{lem:bg:roundmono}를 적용한다.
+\end{proof}
+
+이 따름정리는 입력 변수가 식에 \emph{한 번} 나타나는 경우에만 바로 적용된다. 증가하는 실수 식 $1-(1+x)e^{-x}$에서는 $x$가 반대 방향으로 작용하는 두 자리에 나타나며, 실제로 binary64 평가가 역전한다(\ref{ch:base}장). 이 관찰을 체계화한 것이 \ref{ch:comp}장의 계산법이다.
+
+\begin{lemma}[반올림 오차]\label{lem:bg:rounderr}
+$\abs{r}\le F_{\max}$이면 $\abs{\RN(r)-r}\le\max(u\abs{r},\eta/2)\le u\abs{r}+\eta/2$이다. 특히 $\abs{r}\ge\delta$이면 $\RN(r)=r(1+\varepsilon)$, $\abs{\varepsilon}\le u$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+$2^k\le\abs{r}<2^{k+1}$이 정규 범위이면 $r$을 둘러싼 두 binary64 값의 간격은 $2^{k-52}=2u\,2^k\le2u\abs{r}$이고, 최근접 값은 간격의 절반 안에 있다. $\abs{r}<\delta$이면 간격이 $\eta$이므로 오차는 $\eta/2$ 이하다.
+\end{proof}
+
+\section{CDF와 표준정규분포}\label{sec:bg:phi}
+
+실수 확률변수 $X$의 누적분포함수는 $F_X(x)=\Pr(X\le x)$이다. $x_1\le x_2$이면 사건 $\set{X\le x_1}$이 $\set{X\le x_2}$에 포함되므로 $F_X(x_1)\le F_X(x_2)$, 즉 모든 CDF는 비감소한다. 요구되는 성질은 순증가가 아니라 비감소다. 이산분포와 지지집합이 유계인 분포는 평탄 구간을 가지며, 순증가하는 실수 CDF도 반올림하면 같은 출력이 이어지는 구간(plateau)이 생긴다. 단조성 명제는 \emph{분포와 설정값을 고정}하고 입력 $x$만 바꾸는 비교다. 평균·표준편차, 감마의 shape·scale, 베타의 두 shape, 포아송의 $\lambda$가 설정값이다. 일반 감마와 베타의 CDF는 각각 정규화된 불완전 감마함수와 불완전 베타함수로 표현된다\cite{dlmf}.
+
+표준정규분포의 밀도와 CDF, 오차함수는
+\begin{equation}\label{eq:bg:defs}
+ \varphi(x)=\frac{e^{-x^2/2}}{\sqrt{2\pi}},\quad
+ \Phi(x)=\int_{-\infty}^{x}\varphi(s)\,ds,\quad
+ \erf(z)=\frac{2}{\sqrt\pi}\int_0^z e^{-t^2}dt,\quad
+ \erfc(z)=1-\erf(z)
+\end{equation}
+이다\cite{dlmf}. 가우스 적분 $\int_{\R}e^{-t^2}dt=\sqrt\pi$와 치환 $s=\sqrt2\,t$에서
+\begin{equation}\label{eq:bg:identity}
+ Q(x):=1-\Phi(x)=\tfrac12\erfc(x/\sqrt2),\qquad \Phi(x)=\tfrac12\erfc(-x/\sqrt2),\qquad \Phi(-x)=Q(x)
+\end{equation}
+를 얻는다. $\Phi'=\varphi>0$, $\Phi''(x)=-x\varphi(x)$이고 $\erfc'(z)=-\tfrac{2}{\sqrt\pi}e^{-z^2}<0$이다. 따라서 $\Phi$는 순증가, $\erfc$는 순감소이며, 식~\eqref{eq:bg:identity}에서 $x$가 커지면 $-x/\sqrt2$는 작아지고 감소함수 $\erfc$가 방향을 한 번 더 뒤집는다. 이 두 번의 뒤집기가 \ref{ch:base}장의 erfc 합성이 단조인 이유다.
+
+\begin{lemma}[가우스 꼬리 부등식]\label{lem:bg:tail}
+$t>0$이면 $\varphi(t)\,e^{-3/2}/(t+1)\le Q(t)<\varphi(t)/t$이다. \lvl{증명}
+\end{lemma}
+\begin{proof}
+상한: $s>t$에서 $1<s/t$이고 $\varphi'(s)=-s\varphi(s)$이므로 $Q(t)<\tfrac1t\int_t^\infty s\varphi(s)\,ds=\varphi(t)/t$. 하한: $s\mapsto t+s$로 치환하면 $Q(t)=\varphi(t)\int_0^\infty e^{-ts-s^2/2}ds$이고, $0\le s\le 1/(t+1)$에서 $ts+s^2/2\le3/2$이므로 이 구간만 적분해 하한을 얻는다.
+\end{proof}
+
+하한에서 $x<0$일 때 $\varphi(x)/\Phi(x)=\varphi(\abs{x})/Q(\abs{x})\le e^{3/2}(\abs{x}+1)<5(\abs{x}+1)$이다. 이는 $\log\Phi$의 기울기 상한으로 \ref{ch:base}장의 오차 인증에 쓰인다.
+
+\begin{proposition}[$\Phi$가 binary64 범위를 벗어나는 곳]\label{prop:bg:extreme}
+유한 binary64 입력 $x$에 대하여 다음이 성립한다.
+\begin{enumerate}[label=(\roman*)]
+ \item $x\le-40$이면 $0<\Phi(x)<2^{-1120}<\eta/2$이므로 $\RN(\Phi(x))=0$이다. \lvl{증명}
+ \item $\Phi(-37.5001)>2\delta$이다. 따라서 $x\ge-37.5001$이면 $\Phi(x)$는 정규 범위에 있다. \lvl{가정}(MPFR 방향 반올림으로 확인)
+ \item $x\ge9$이면 $\RN(\Phi(x))=1$이고, $\abs{x}\le2^{-55}$이면 $\RN(\Phi(x))=1/2$이다. \lvl{증명}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) 보조정리~\ref{lem:bg:tail}에서 $t\ge1$이면 $Q(t)<e^{-t^2/2}$이다. 급수에서 $e>8/3$이므로 $e^5>(8/3)^5=32768/243>2^7$이고, $\Phi(-40)=Q(40)<e^{-800}=(e^{5})^{-160}<2^{-1120}$이다. $\Phi$가 증가하므로 $x\le-40$ 전체에 성립한다. (ii)는 \repo{src/kernel_certificate.cpp}가 MPFR 아래 방향 포함 구간으로 검사한다. (iii) $Q(9)<e^{-81/2}<e^{-40}<2^{-56}$이고 1 아래의 반올림 경계는 $1-2^{-54}$이다. $\abs{x}\le2^{-55}$이면 $\varphi\le\varphi(0)<1/2$에서 $\abs{\Phi(x)-1/2}<2^{-56}$이고, 식~\eqref{eq:bg:half}의 경계 거리 $2^{-55}$, $2^{-54}$보다 작다.
+\end{proof}
+
+따라서 $\Phi$의 값이 비정규 범위로 들어가 $\RN$이 0이 되는 입력은 모두 $(-40,-37.5001)$ 안에 있다. 비교하면 $\Phi(-10)$의 MPFR 하한은 약 $7.62\times10^{-24}$, $Q(8)$의 상한은 약 $6.22\times10^{-16}$이다(\repo{docs/CERTIFICATION.md}). $\RN(\Phi(8))=\hex{0x1.ffffffffffffap-1}<1$이므로 정확한 반올림에서는 8을 1 반환 경계로 쓸 수 없다. 이 사실들은 \ref{ch:total}장의 해석적 단축 영역으로 다시 쓰인다.
+
+\section{세 수준의 목표와 그 관계}\label{sec:bg:goals}
+
+분포와 설정값을 고정하고 정확한 CDF를 $F$, 구현을 $A:\F\cup\set{\pm\infty}\to[0,1]$라 하자(NaN 입력은 NaN을 반환하며 순서 명제에서 제외한다).
+
+\begin{definition}[세 수준의 목표]\label{def:bg:goals}
+\begin{enumerate}[label=(G\arabic*)]
+ \item \emph{단조성}: 모든 $x_1\le x_2$ ($x_i\in\F\cup\set{\pm\infty}$)에 대해 $A(x_1)\le A(x_2)$.
+ \item \emph{인증 영역의 상대오차}: 명시한 영역 $D$에 대해 $\varepsilon_{\mathrm{rel}}=\sup_{x\in D,\,F(x)>0}\abs{A(x)-F(x)}/F(x)\le10^{-9}$.
+ \item \emph{정확한 반올림(correct rounding)}: 모든 $x\in\F\cup\set{\pm\infty}$에 대해 $A(x)=\RN(F(x))$.
+\end{enumerate}
+\end{definition}
+
+\ref{ch:intro}장의 표기를 따라 세 목표를 (G1)--(G3)이라 부른다. (G1)은 입력 쌍에 대한 순서 명제, (G2)는 영역 $D$ 위의 점별 부등식, (G3)은 각 입력에서 출력을 하나로 지정하는 등식이다. (G2)에 영역이 필요한 이유는 명제~\ref{prop:bg:extreme}(i)에 있다. $0<F(x)<\eta/2$이면 0이 가장 가까운 binary64 값이고 상대오차는 1이므로, 모든 입력에서 상대오차 $10^{-9}$를 요구하는 명세는 성립할 수 없다.
+
+\begin{theorem}[정확한 반올림은 단조성을 함의한다]\label{thm:bg:crmono}
+모든 $x$에서 $A(x)=\RN(F(x))$이면 $A$는 단조 비감소다. \lvl{증명} \lvl{Lean}
+\end{theorem}
+\begin{proof}
+$x_1\le x_2$이면 CDF의 비감소성에서 $F(x_1)\le F(x_2)$이고, 보조정리~\ref{lem:bg:roundmono}에서 $\RN(F(x_1))\le\RN(F(x_2))$이다. $\pm\infty$에서는 극한값 $F(-\infty)=0$, $F(+\infty)=1$을 쓰며 $\RN(0)=0$, $\RN(1)=1$이다.
+\end{proof}
+
+\scope{실수 $F$와 반올림 사상에 대한 수학적 명제다. 추상 모형에서의 형식 검증은 \repo{formal/CdfProof/Cdf.lean}의 \texttt{rounded\_probability\_cdf\_monotone}이다. 구현이 실제로 $\RN(F(x))$를 반환한다는 것은 별도의 증명 대상이며, 표준정규분포에 대해서는 \ref{ch:cr}장과 \ref{ch:total}장이 다룬다.}
+
+나머지 관계는 다음과 같다.
+\begin{enumerate}
+ \item (G3)은 $F(x)\ge\delta$인 영역에서 상대오차 $u\approx1.11\times10^{-16}$ 이하를 주므로(보조정리~\ref{lem:bg:rounderr}) 그 영역에서 (G2)를 함의한다. 그러나 극단적 하측 꼬리에서는 (G2)를 주지 않는다.
+ \item (G2)는 (G1)을 함의하지 않는다. $\abs{A(x_i)-F(x_i)}\le\varepsilon$이면 $A(x_2)-A(x_1)\ge F(x_2)-F(x_1)-2\varepsilon$이므로 $F(x_2)-F(x_1)\ge2\varepsilon$은 충분조건일 뿐이고, 인접 입력의 참 증가량은 이보다 훨씬 작을 수 있다. 확률 0.75 근처의 binary64 간격은 $2^{-53}$이므로 상대오차 $10^{-9}$는 약 680만 개의 간격을 허용한다.
+ \item (G1)은 (G2)를 함의하지 않고(상수 함수), (G1)과 (G2)를 함께 만족해도 (G3)은 따라오지 않는다.
+ \item 기본 함수 하나가 정확히 반올림되어도 합성식은 그렇지 않다. $t=\RN(x/\sqrt2)$로 인수를 반올림한 $\RN(\tfrac12\erfc(-t))$는 목표 $\RN(\tfrac12\erfc(-x/\sqrt2))$와 다른 실수를 반올림한다(\ref{ch:cr}장).
+\end{enumerate}
+
+\subsection{Ferguson--Brightman 충분조건}\label{sec:bg:fb}
+
+Ferguson과 Brightman은 정확도로부터 단조성을 얻는 충분조건을 제시했다\cite{ferguson}. 증가하고 양수인 $f$의 근사 $A$가 상대오차 상한 $R<1$을 가지고, 모든 인접 기계수 $m<m^{+}$에 대해
+\begin{equation}\label{eq:bg:fb}
+ R<\frac{\abs{f(m^{+})-f(m)}}{\abs{f(m^{+})}+\abs{f(m)}}
+\end{equation}
+이면 $A$는 그 기계수 집합에서 단조성을 보존한다. 증명은 짧다. $A(m)\le f(m)(1+R)$, $A(m^{+})\ge f(m^{+})(1-R)$에서 $A(m^{+})-A(m)\ge f(m^{+})-f(m)-R\,(f(m^{+})+f(m))>0$이고, 인접 쌍의 순서를 이어 붙이면 된다. 더 높은 정밀도의 단조 근사를 마지막에 고정된 반올림 사상으로 줄여도 보조정리~\ref{lem:bg:roundmono}에 의해 단조성은 유지된다.
+
+이 조건은 $\Phi$에 대해 지나치게 강하다. 첫째, 0 근처에서 $m=0$, $m^{+}=\eta$이면 분자는 $\Phi(\eta)-\Phi(0)<\varphi(0)\eta<2^{-1075}$, 분모는 1보다 크므로 $R<2^{-1075}$이어야 한다. 이는 1,000비트가 넘는 상대 정확도를 요구한다. 둘째, 오른쪽 꼬리 $m\in[8,16)$에서 $m^{+}-m=2^{-49}$이므로 $R<\varphi(8)2^{-49}=e^{-32}2^{-49}/\sqrt{2\pi}$여야 한다. 셋째, 이는 충분조건일 뿐이다. $\RN(\Phi(x))$는 상대오차가 $u$ 수준이어서 위 조건을 만족하지 못하지만 정리~\ref{thm:bg:crmono}에 의해 단조다. 그래서 이 연구는 단조성을 정확도가 아니라 순서를 보존하는 연산 구조(\ref{ch:base}장, \ref{ch:comp}장)나 정확한 반올림(\ref{ch:cr}장, \ref{ch:total}장)으로 증명한다.
+
+\section{Table Maker's Dilemma와 Ziv 전략}\label{sec:bg:tmd}
+
+정확한 반올림을 계산하려면 $F(x)$를 근사한 값 $y$와 오차 상한 $e$를 얻은 뒤 $[y-e,\,y+e]$가 하나의 반올림 칸 안에 있는지 확인해야 한다. 다음 보조정리가 그 판정의 근거다.
+
+\begin{lemma}[포함 구간에 의한 반올림 판정]\label{lem:bg:enclosure}
+$L\le F(x)\le U$이고 $\RN(L)=\RN(U)=v$이면 $\RN(F(x))=v$이다. \lvl{증명} \lvl{Lean}
+\end{lemma}
+\begin{proof}
+보조정리~\ref{lem:bg:roundmono}에서 $v=\RN(L)\le\RN(F(x))\le\RN(U)=v$이다.
+\end{proof}
+
+$F(x)$가 반올림 경계(인접 binary64 값의 중점) 하나에 매우 가까우면 포함 구간이 그 경계를 넘지 않도록 $e$를 그만큼 작게 만들어야 한다. 필요한 정밀도가 오차의 상대 크기가 아니라 \emph{참값과 가장 가까운 반올림 경계 사이의 거리}에 달려 있다는 이 문제를 Table Maker's Dilemma라 한다\cite{muller}. Ziv의 전략은 이를 정밀도 증가로 다룬다\cite{ziv}.
+\begin{enumerate}
+ \item 빠른 계산으로 근삿값과 인증된 오차 상한, 즉 포함 구간 $[L_p,U_p]$를 얻는다.
+ \item $\RN(L_p)=\RN(U_p)$이면 그 값을 반환한다(보조정리~\ref{lem:bg:enclosure}).
+ \item 아니면 더 높은 정밀도 $p'>p$로 다시 계산한다.
+ \item 정확히 표현되는 값이나 반올림 경계와 일치하는 값은 별도로 처리한다.
+\end{enumerate}
+반환한 값이 언제나 옳다는 성질(부분 정확성)은 보조정리~\ref{lem:bg:enclosure}로 바로 나온다. 어려운 것은 모든 입력에서 실제로 반환한다는 성질(수치적 완전성)이다. 반올림 경계의 집합을 $\mathcal M$, $\rho(x)=\min_{b\in\mathcal M}\abs{F(x)-b}$라 하자. $\rho(x)>0$이고 포함 구간의 폭이 0으로 수렴하면, 참값을 둘러싼 작은 구간 전체가 같은 값으로 반올림되므로 언젠가 판정에 성공한다. 반대로 $F(x)\in\mathcal M$이면 구간이 아무리 좁아도 양 끝이 서로 다른 값으로 반올림된다. 이 장난감 모형은 \repo{formal/CdfProof/Midpoint.lean}에서 Lean으로 검증했다.
+
+따라서 고정된 정밀도 예산으로 종료를 \emph{증명}하려면 (1) 어떤 입력에서도 $F(x)\notin\mathcal M$이라는 것과 (2) 모든 입력에서 $\rho(x)$가 국소 간격의 일정 비율 이상이라는 하한이 필요하다. 입력 집합이 유한하므로 (1) 아래에서 필요한 정밀도의 최댓값은 존재하지만, 그 값을 알려면 가장 반올림하기 어려운 입력, 즉 최악의 경우(worst case)를 알아야 한다. binary64 입력은 약 $2^{64}$개이므로 전수 계산이 아니라 격자 축소에 기반한 SLZ 검색이 필요하다\cite{slz}. 표준정규 CDF에서 이 문제를 닫은 과정은 \ref{ch:total}장, 초월수 정리로 (1)이 보장되는 분포의 분류는 \ref{ch:comp}장에서 다룬다.
+
+\section{관련 연구}\label{sec:bg:related}
+
+\textbf{단조성과 최종 반올림.} Muller의 교재 12장, 특히 \S12.2는 근사의 정확도와 단조성, 최종 반올림의 관계를 다룬다\cite{muller}. Ferguson--Brightman의 조건(\S\ref{sec:bg:fb})은 초등함수의 제한된 영역 예제에서 제시되었으며, 그 예제의 ``추가 2비트''를 정규 CDF 전체로 옮길 수는 없다.
+
+\textbf{정확한 반올림 라이브러리.} CORE-MATH는 Ziv 방식\cite{ziv}의 정확히 반올림된 수학 함수 구현을 제공한다\cite{coremath}. 이 연구는 고정 커밋의 binary64 \texttt{erfc}를 수정 없이 가져와 그 계약 $\texttt{cr\_erfc}(y)=\RN(\erfc(y))$를 외부 가정으로 쓴다\cite{coremathsrc}. RLIBM은 각 입력에서 올바른 반올림 결과를 내는 \emph{구간}을 제약으로 삼아 다항식 계수를 선형계획법으로 구하고, 반올림된 계수의 실제 부동소수점 평가까지 검사한다\cite{rlibmpopl,rlibmpldi}. 그 결과는 32비트 이하 형식이며 binary64 전체 입력으로 바로 확장되지 않는다.
+
+\textbf{최악의 경우 검색.} Stehl\'e, Lef\`evre, Zimmermann의 SLZ 방법은 함수를 작은 구간에서 다항식으로 근사하고 격자 축소로 반올림 경계에 가까운 입력을 모두 찾으며\cite{slz}, BaCSeL이 그 구현이다\cite{bacsel}. 이 연구는 BaCSeL을 바탕으로 표준정규 CDF 검색기를 구현했다(\ref{ch:total}장).
+
+\textbf{오차함수와 정규 CDF의 계산.} Chevillard는 임의 정밀도 erf/erfc를 절단오차·반올림오차·작업 정밀도의 명시적 상한과 함께 분석했고\cite{chevillard12}, Chevillard와 Revol은 erf의 정확한 반올림을 다루었다\cite{cr08}. MPFR은 각 연산의 정확한 반올림과 방향 반올림을 보장한다\cite{mpfr,mpfrproof}. Cody의 구간별 유리 Chebyshev 근사\cite{cody}와 Marsaglia의 표 기준점 주변 급수 전개\cite{marsaglia}는 정규 CDF 알고리즘의 비교 기준이며, 그 작은 실수 오차가 binary64 평가의 단조성을 보장하지는 않는다.
+
+\textbf{기존 구현의 비단조성.} Bagnara 등의 TOSEM 논문은 \texttt{math.h} 함수의 작은 단조성 결함(glitch)의 폭·깊이·위치 정보를 이용해 C/C++ 프로그램 검증의 구간을 안전하게 줄인다\cite{tosem}. 함수를 고치는 알고리즘은 아니다. van Mulbregt는 SciPy 0.19.1의 \texttt{stats.kstwobign}에서 급수 절단 항수가 바뀔 때 생존함수가 오르내리는 현상을 분석했고(\S3.5)\cite{vanmulbregt}, 관련 알고리즘은 PR \#8737(2018-10-30 병합)로 다시 작성되어 SciPy 1.2.0에 포함되었다. 2026-09-27과 10-02의 조사에서 binary64 정규 CDF의 단조성과 작은 오차를 함께 해결한 직접적인 논문은 확인하지 못했다(\repo{docs/LITERATURE.md}). 완전한 문헌 조사의 결론은 아니다.
+
+\section{작업 명세}\label{sec:bg:spec}
+
+\repo{docs/SPEC.md}의 연구 대상은 고정된 분포와 설정값의 단일 입력 CDF이며, 역 CDF, 두 인수 사이 확률, 임의의 설정값을 런타임 인수로 받는 구현은 제외한다.
+
+\textbf{함수 계약.} 구현은 호출 순서나 과거 입력에 의존하지 않는 함수 $A(x)$다(첫 구현의 API는 \texttt{CdfTable::operator()(double)}). (1) 유한 $x$에서 반환값은 $[0,1]$에 속하고 NaN이 아니다. (2) $x_1<x_2$이면 $A(x_1)\le A(x_2)$이며, 같은 값이 반복되는 평탄 구간은 정상이다. (3) $A(-\infty)=0$, $A(+\infty)=1$이고 $-0$과 $+0$은 같은 입력으로 처리한다. (4) NaN 입력은 NaN을 반환하고 순서 명제에서 제외한다.
+
+\textbf{실행 환경 가정} \lvl{가정}. IEEE 754 binary64, 최근접 짝수 반올림, 점진적 언더플로, 초과 정밀도 없음(\texttt{FLT\_EVAL\_METHOD == 0}), 평가 중 부동소수점 환경 불변이다. C++17 코드를 GCC 14.2.0에서 \cmd{-fno-fast-math -ffp-contract=off}로 컴파일하여 재배치와 FMA 합성을 금지하고, Windows/MinGW x86-64를 고정한다. CORE-MATH 빌드는 SSE4.1·AVX·FMA를 요구한다. 호출자는 \cmd{check_fp_environment()}로 반올림 모드와 FTZ/DAZ 영향을 먼저 검사한다. 오프라인 도구는 MPFR 4.2.1의 256비트 방향 반올림을 쓰며, 각 MPFR 연산이 매뉴얼의 반올림 계약대로 동작한다고 가정한다.
+
+\textbf{기준값.} 입력과 설정값을 정확히 변환한 뒤 복합식 전체를 MPFR 방향 반올림 구간 $[L,U]$로 감싼다. 256비트로 계산했다는 사실만으로 합성식이 정확히 반올림되었다고 주장하지 않는다.
+
+\textbf{평가 지표.} 주 지표는 인증 영역의 상대오차 $\abs{A-F}/F$이다. 보조 지표는 절대오차, 기준 출력 $\RN(F(x))$와의 단계 거리(0은 비트 수준의 일치를 뜻한다), 단조성 위반($A(\succf(x))<A(x)$인 인접 입력 쌍), 고정 환경에서의 호출당 시간과 코드·표 크기다. 표본에서 측정한 최대 오차는 관측치이며 상한의 증명이 아니다. 상측 꼬리 $Q=1-F$의 상대오차는 별도 지표다. 오른쪽 꼬리에서 $A(x)=1$은 CDF 상대오차가 작아도 $Q$에 대해서는 상대오차 1이다.
+
+\section{기존 라이브러리의 현황과 예비 재현}\label{sec:bg:libs}
+
+GSL은 표준정규 CDF의 하측·상측 API로 \path{gsl_cdf_ugaussian_P}와 \path{gsl_cdf_ugaussian_Q}를 제공한다\cite{gsl}. SciPy에는 핵심 함수 \path{scipy.special.ndtr}과 분포 API \path{scipy.stats.norm.cdf}, \path{scipy.stats.Normal(mu=0, sigma=1).cdf}가 있다\cite{scipy}. 이 연구는 두 라이브러리의 API 문서를 확인했으나 내부 호출 경로와 분기 경계의 소스 분석은 수행하지 않았고(\repo{docs/BASELINES.md}), GSL의 반례도 제시하지 않는다. 확인한 API 문서에는 모든 binary64 입력에 대한 단조성 보장이 명시되어 있지 않다.
+
+2026-10-02에 Windows 11 x86-64(\texttt{Windows-11-10.0.26200-SP0}), CPython 3.12.14, SciPy 1.18.1, NumPy 2.4.2 환경에서 정규·감마·베타분포 CDF의 단조성 위반을 재현했다 \lvl{측정}. 설정값을 고정하고 $x_1=\succf(x_0)$(\texttt{np.nextafter(x0, np.inf)})로 인접 입력을 만들었으며, 스칼라 호출과 길이 2 배열 호출에서 모두 $x_0<x_1$인데 $\mathrm{CDF}(x_0)>\mathrm{CDF}(x_1)$였다(표~\ref{tab:bg:scipy}). 감소폭은 $\mathrm{CDF}(x_0)$ 부근의 binary64 간격 단위이며, 정규분포의 두 API는 같은 출력을 냈다. 재현 스크립트 \repo{scripts/check_scipy_monotonicity.py}는 입력을 16진수로 지정한다.
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}L{0.2\linewidth}L{0.24\linewidth}YY@{\hspace{4pt}}r@{}}
+\toprule
+분포와 설정값 & 입력 $x_0$ & $\mathrm{CDF}(x_0)$ & $\mathrm{CDF}(x_1)$ & 감소\\
+\midrule
+표준정규 & \hex{-0x1.0db6c2454e090p+0} & 0.14603993135969873 & 0.14603993135969867 & 2 ULP\\
+감마 $a=0.1$ & \hex{0x1.5602f6b297665p-1} & 0.9575544652494925 & 0.9575544652494922 & 3 ULP\\
+베타 $a=0.5$, $b=2.5$ & \hex{0x1.6490ef1063e18p-3} & 0.6483411151776438 & 0.6483411151776437 & 1 ULP\\
+\bottomrule
+\end{tabularx}
+\caption{SciPy 1.18.1의 인접 입력 역전(2026-10-02, \protect\repo{docs/SCIPY_MONOTONICITY.md}). 정규는 \texttt{norm.cdf}와 \texttt{Normal.cdf}, 감마·베타는 loc 0, scale 1.}\label{tab:bg:scipy}
+\end{table}
+
+\scope{이 연구의 예비 실험으로, 한 환경에서 세 입력 쌍을 관측한 결과다. 모든 SciPy 분포나 모든 실행 환경에 대한 결론과 원인 분석은 포함하지 않는다. 48개 사례로 넓힌 2026-12-02의 스캔은 \ref{ch:comp}장에서 다룬다.}
