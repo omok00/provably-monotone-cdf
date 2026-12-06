@@ -1,0 +1,1 @@
+Exact sqrt2 division 24.7833 ns; hybrid 66195.5 ns; MPFR-only checked 83155.8 ns; CORE/shortcut accepted 857/2000

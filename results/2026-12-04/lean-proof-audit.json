@@ -1,0 +1,827 @@
+{
+  "recorded_at": "2026-12-04T17:46:21+09:00",
+  "lean_version": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "mathlib_revision": "c44e0c8ee63ca166450922a373c7409c5d26b00b",
+  "project_build_passed": true,
+  "kernel_axiom_audit_passed": true,
+  "theorem_count": 160,
+  "sorry_or_admit_in_project": false,
+  "new_global_axioms": false,
+  "native_decide_used": false,
+  "allowed_foundational_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "theorem_axioms": {
+    "CdfProof.next_precision_grows": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.precision_budget_measure_decreases": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.cpp_precision_update_matches": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rounded_probability_cdf_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.Grid.y_mono": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.Grid.mid_add_eps_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.Grid.le_mid_sub_eps": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.eps_of_R_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.count_mono": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.count_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.out_mono": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.counted_of_high": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.not_counted_of_low": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.classify_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.counted_below": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.not_counted_above": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.count_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.out_faithful": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.out_of_high": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.out_of_low": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.out_nearest": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.abs_out_sub_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.select_unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.count_top": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.bisect_spec": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.bisect_threshold": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.decideMid_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Consistent.decideMid_isSome": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.InBall.radius_nonneg": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.InBall.mono": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.InBall.bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_of_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_add": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_neg": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_sub": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_mul": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_const_mul": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_recentre": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_div_const": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_inv": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_inv_sqrt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.inBall_hull": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.up_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.up_sound_binary64": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.down_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.down_sound_binary64": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.abs_upper_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.abs_lower_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.sweep_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.sum_filter_ne_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.renorm_pass_sum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.abs_list_sum_le": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.truncate_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.divRem_invariant": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.sign_of_leading": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.tail_le_two": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.phiTerm_nonneg": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.phiTerm_geometric": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.phiTerm_summable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.series_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.millsNum_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.cfQ_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.cfTail_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.mediant_between": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.MillsTails.eq_cfTail": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.mills_bracket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.ratio_rescale": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.cf_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.hornerExp_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.hornerExp_taylor": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.exp_taylor_two": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.exp_range_reduction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.log_two_hasSum": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.log_two_tail": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.pi_machin": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.arctan_tail": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.decide_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.final_width": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.Cr64.final_phase_meets_no_midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.Enclosures.eventually_inside": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.ziv_decides": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.decision_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.no_decision_at_midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.exact_value_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.IsMidpoint.den_eq": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.not_midpoint_of_den": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.irrational_ne_midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.midpoint_not_coarser": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.pow_num_den": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.num_den_perfect_powers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.rational_of_coprime_powers": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.odd_over_two_pow_rational": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.two_pow_le_of_perfect_power": [
+      "propext"
+    ],
+    "CdfProof.CrFamilies.tail_le_ratio": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.ratio_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.odd_pow_add_pow_eq_two_pow": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.odd_pow_add_pow_two_pow_trivial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.CrFamilies.even_pow_add_pow_two_pow_trivial": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.boundary_half_interval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.boundary_half_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.half_even_error_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.even_subnormal_half_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.odd_lattice_double_rounding_witness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.small_divisible_integer_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.integer_combination_preserves_divisibility": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.checked_integer_combination_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bounded_congruent_projection_unique": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.hard_set_threshold_subset": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.split_cell_exact_cover": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.split_cell_count": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.constant_rounded_monotone_interval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.decoded_significand_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.decoded_exponent_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.fraction_field_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.finite_exponent_field_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.significand_square_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_same_exponent": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_binade_boundary": [
+      "propext"
+    ],
+    "CdfProof.midpoint_square_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.fits_unsigned_128": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_fits_unsigned_64": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.aligned_shift_length": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.aligned_shift_fits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.scaled_lt_of_top_lt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.scaled_alignment_identity": [
+      "propext"
+    ],
+    "CdfProof.exponent_int_safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_middle_interior": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_left_measure": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_right_measure": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_left_invariant": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_right_invariant": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.normalFromErfc_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.negated_bracket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.antitone_endpoint_rounding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.signed_product_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.directed_cdf_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.mpfr_acceptance_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.normal_mpfr_acceptance_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.local_normal_interval_rounding_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.successful_normal_values_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.toyRound_nearest": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.shrinking_midpoint_bracket_never_accepts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.nearest_rounding_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.interval_rounding_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.interior_cell_rounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rounded_monotone_function": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bracketSearch_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.slz_original_row_evaluation": [
+      "propext"
+    ],
+    "CdfProof.slz_original_row_divisible": [
+      "propext"
+    ],
+    "CdfProof.slz_unit_monomial_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.slz_evaluation_le_norm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.slz_short_polynomial_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.sqrt_two_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.divide_sqrt_two_lt_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.divide_sqrt_two_le_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_irrational": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_ne": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_ne_midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.positive_quotient_below_input": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "remaining_assumptions_and_work": [
+    "The abstract nearest-value selector is not linked to all binary64 bit patterns.",
+    "erfc antitonicity is a theorem parameter, not an analytic erfc construction here.",
+    "MPFR directed-rounding contracts are explicit DirectedOps fields.",
+    "The local interval theorem needs only the inequalities for concrete finite calls.",
+    "Binary64 neighbor spacing and tie parity remain hypotheses of halving lemmas.",
+    "The C++/BitVec/assembly refinement and library binaries are not verified.",
+    "Normal CDF successful numerical totality and the 4096-bit bound are not proved.",
+    "Cr64 (binary64-only evaluator): exactness of two_sum/two_prod, the standard rounding model, Phi = 1/2 + phi*S, Laplace's positive Mills-ratio tails, the 2^-180 certificate and the C++-to-model correspondence are theorem parameters.",
+    "CrFamilies (39-family evaluator): ball arithmetic and the C++ kernels are modelled by the Enclosures structure (a parameter); the transcendence theorems (Lindemann-Weierstrass, Gelfond-Schneider, Niven) and Schanuel's conjecture are cited, not formalized; the Open families (erf/incomplete gamma/beta) have no termination proof."
+  ],
+  "cpp_end_to_end_verified": false,
+  "normal_successful_totality_proved": false,
+  "source_sha256": {
+    "formal\\CdfProof\\Budget.lean": "ea3b9e23865b55c00c5b2a501bdb45a291022b6421b5bf9e343cb4d2a71aa715",
+    "formal\\CdfProof\\Cdf.lean": "7b643b5d664d261281fc9811151a79072042f9d35b4453bcc1324bc60901c6df",
+    "formal\\CdfProof\\ConsistentRounding.lean": "9e2931acc3d7d113465f207d9ff846792e259c280a6618c2f3bb87f6a318b0ac",
+    "formal\\CdfProof\\Cr64.lean": "8b3eb460b33c8d1fffe1b0df384b3bc3237593034a98289821b5a38ae110bd38",
+    "formal\\CdfProof\\CrFamilies.lean": "7f5b0b089fbbeb6c29a7c6add57adfd35240091e473b5f2f7593e0138405c6d2",
+    "formal\\CdfProof\\Halving.lean": "f1666f993e7bc9adcfb35d38d3e19d55d7cc37411693afc30d8e4e438e685538",
+    "formal\\CdfProof\\HardCases.lean": "8a87ece1715feb3b099f0aee4ed12db28167246cc2cb4ef6459061413e889637",
+    "formal\\CdfProof\\IntegerBounds.lean": "c420e328102a93047ec02692b52e3f676231de488f971c2e069c51767900eae4",
+    "formal\\CdfProof\\Intervals.lean": "d0a6d28788a34ece54df26c5c0b83a64a16915f26d6ceef406f0d40e72c4b676",
+    "formal\\CdfProof\\Midpoint.lean": "a21f31f48767ffde62591e8629b614b6a07154fbe5059b26bd55af35724ac982",
+    "formal\\CdfProof\\Rounding.lean": "723c132897b276171c7d54a38b89ccf718943d683ff35a37de84645a96093e45",
+    "formal\\CdfProof\\Search.lean": "4c1a6fe43588fa8d78c05cef74161fb927af7d4929d0d8a6caf9a5703c7aeb43",
+    "formal\\CdfProof\\Slz.lean": "24f1b0b0a14a4c6c340abf62b57d9670e9cc627af386aab240ba03be223fb1e2",
+    "formal\\CdfProof\\Sqrt2.lean": "fd3f81556748e58bfdd8b41660b1e693d1d2890d267e42f974a30f02679e9808",
+    "formal\\CdfProof.lean": "e0d32ecb0d44e505147c9ec024618ecb378cf74b9ae093f39ac1b90901891c30"
+  },
+  "lake_manifest_sha256": "6435b39182757f2e02b73c3b7bb75de18c05f5e2023bebb421405da7ff793b58",
+  "build_log_sha256": "e5b264747e8e030b95a0c2ca2f26811e6bcd9a2b122d5ad6e42463dd718460b2",
+  "axiom_log_sha256": "ce596cb7b303269013001e61e319ae99ce81fac2d3ea5980ac781dca8a96f6a3"
+}

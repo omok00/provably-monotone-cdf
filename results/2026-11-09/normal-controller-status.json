@@ -1,0 +1,48 @@
+{
+  "recorded_utc": "2026-11-09T01:00:36.427771+00:00",
+  "controllers": [
+    {
+      "lane": "main",
+      "controller_pid": 31708,
+      "identity_verified_alive": true,
+      "effective_stage": "searching",
+      "cached_stage": "searching",
+      "children": [
+        {
+          "pid": 25628,
+          "name": "python3.11.exe",
+          "stage": "batch"
+        }
+      ]
+    },
+    {
+      "lane": "tails",
+      "controller_pid": 39516,
+      "identity_verified_alive": true,
+      "effective_stage": "searching",
+      "cached_stage": "searching",
+      "children": [
+        {
+          "pid": 6364,
+          "name": "python3.11.exe",
+          "stage": "batch"
+        }
+      ]
+    },
+    {
+      "lane": "middle",
+      "controller_pid": 5616,
+      "identity_verified_alive": true,
+      "effective_stage": "searching",
+      "cached_stage": "searching",
+      "children": [
+        {
+          "pid": 23228,
+          "name": "python3.11.exe",
+          "stage": "batch"
+        }
+      ]
+    }
+  ],
+  "kind": "runtime_liveness_snapshot_not_a_numerical_certificate"
+}

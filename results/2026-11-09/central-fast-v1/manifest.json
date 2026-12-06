@@ -1,0 +1,16 @@
+{
+  "version": "central-fast-v1",
+  "source_sha256": {
+    "src/normal_central_fast.cpp": "7aaba8a5cb7a0f27f4a805e34cb413496d86f1b486c8f756aed3ad3006e76592",
+    "src/normal_central_fast.hpp": "03775b57ef8381db4c784633355c4d2edcc91ef9157b250def364afe3dd6cbbb",
+    "src/normal_central_constants.hpp": "c17e8dabaab8f03cf4307d6f0c5af3e97febeb61c5f2b4c3b6dd1146ba02fb51",
+    "src/normal_central_fast_tool.cpp": "1398521c454b1be27030bb92fdbf9508be74d45cfd15e1626a00adca2f564041",
+    "scripts/generate_normal_central_constants.py": "592d0417cc93e0a75adbe6487d3603cbf709a2b920b6dd182fd24c70d5993d4d",
+    "scripts/check_normal_central_fast.py": "3b6fdfd5588580851a4cc85f7b48dfbe6ec5410321198cb4be5d6e2ff4de5a88",
+    "docs/NORMAL_CENTRAL_FAST.tex": "93260b4d8b9e63bf2c77e8ca18bbeda9f6fd23f2596fae11a6e700614b72ec49",
+    "docs/NORMAL_CENTRAL_FAST.pdf": "e8b3c1fe25cad388eb7393b357ef71b2948037095d1b824430bb62496a7953de",
+    "results/2026-11-09/normal-central-fast.json": "80cd419479b108377a450dfe1ef6c5ce55814fc497a2177ad69d438753432e12",
+    "results/2026-11-09/normal-central-constants.json": "f55b6bf0f8a948d833ab574b868ce62838b20b593b4b94907bb23fa163d0ea74",
+    "results/2026-11-09/normal-central-proof-validation.json": "0dad532265ee0f8c7120fd2e99e49e3509d6ec122e1d118cfdba585aed9fab5a"
+  }
+}

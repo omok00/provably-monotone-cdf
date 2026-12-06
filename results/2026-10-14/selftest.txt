@@ -1,0 +1,10 @@
+Exact sqrt(2) quotient: 136326 checks passed
+normal checks: 1000
+normal checks: 2000
+normal checks: 3000
+normal checks: 4000
+normal checks: 5000
+normal checks: 6000
+Output-midpoint probes: 32 adjacent pairs passed
+Normal returned results: 7256 certified/reference matches; CORE bracket 2098, MPFR 4113, observed maximum precision 192
+Correct argument alone still fails: 3671 cases; first x=-0x1.204933f801d79p+4

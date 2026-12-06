@@ -1,0 +1,1661 @@
+{
+  "required_active_inputs": 533113605889982462,
+  "unique_searched_inputs": 526537302074195966,
+  "unique_certified_or_searched_inputs": 527909492585660414,
+  "additional_inputs_from_constant_certificates": 1372190511464448,
+  "complete_jobs": 117,
+  "required_jobs": 120,
+  "pending_jobs": [
+    "negative-e+4",
+    "negative-e+5",
+    "negative-e+6"
+  ],
+  "domain_coverage_complete": false,
+  "target_hardness_bits_on_searched_domain": 180,
+  "constant_certificate": {
+    "sha256": "981af437e1405b7901034725fe40db0fd689fdd3c0f5ab0de6d70a14c7844111",
+    "constant_blocks": 4498,
+    "retained_endpoints": 8996,
+    "certified_finite_input_patterns": 1372190511464448,
+    "attestation_hash_verified": true,
+    "endpoint_replay_performed": false
+  },
+  "baseline_coverage_sha256": "231aa8ebe4663d3a169dc6293f07e99f3e9e997df1230d526dc27cc3efe0422c",
+  "chunk_campaigns": [
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/6a64e7db05b2",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+        "build_manifest_sha256": "f4b421a3855daf3d5071fcb35d24946a6e64fc3ca9c935977842d579a1fdb8d1",
+        "executables": {
+          "bacsel-normal.exe": "6e6b50e9a4141681375e7c39647fdb4dfbb14dce0e52951bd00808e86107cb1e",
+          "bacsel-survival.exe": "b5499c6b00ae611195c529c0815b8882bacb41d72e428d049fd2dc28a7fabe1e"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 9561
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/93418653da54",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-selected-raw-0_999-safe-project2-middle",
+        "build_manifest_sha256": "f4b421a3855daf3d5071fcb35d24946a6e64fc3ca9c935977842d579a1fdb8d1",
+        "executables": {
+          "bacsel-normal.exe": "6e6b50e9a4141681375e7c39647fdb4dfbb14dce0e52951bd00808e86107cb1e",
+          "bacsel-survival.exe": "b5499c6b00ae611195c529c0815b8882bacb41d72e428d049fd2dc28a7fabe1e"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 10025
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/d39515f4eb5d",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-selected-raw-0_999-safe-project2",
+        "build_manifest_sha256": "f4b421a3855daf3d5071fcb35d24946a6e64fc3ca9c935977842d579a1fdb8d1",
+        "executables": {
+          "bacsel-normal.exe": "6e6b50e9a4141681375e7c39647fdb4dfbb14dce0e52951bd00808e86107cb1e",
+          "bacsel-survival.exe": "b5499c6b00ae611195c529c0815b8882bacb41d72e428d049fd2dc28a7fabe1e"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 43722
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/dbb85fadbac0",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-selected-raw-0_999-safe",
+        "build_manifest_sha256": "02b25191092b84a970c6c6330cf741e96a760b2540620c54aec5244080c1f40c",
+        "executables": {
+          "bacsel-normal.exe": "4a1b700ebb4843440cdec92faa74c6d40b0db9a3443d1dd47b336d87383cee8a",
+          "bacsel-survival.exe": "ffbca6093cf8c9321dd9ca8b5e412769877c807638c90334b14fa5145b6a3000"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 8460
+    }
+  ],
+  "candidate_inputs": [],
+  "search_algorithm_formally_verified": false,
+  "all_input_successful_totality_proved": false,
+  "certifying_source_builds_only": true,
+  "per_job": [
+    {
+      "job": "positive-e-54",
+      "required_inputs": 4503599627370495,
+      "searched_inputs": 4503599627370495,
+      "certified_or_searched_inputs": 4503599627370495,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370497,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-53",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-52",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-51",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-50",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-49",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-48",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-47",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-46",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-45",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-44",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-43",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-42",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-41",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-40",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-39",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-38",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-37",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-36",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-35",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-34",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-33",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-32",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-31",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-30",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-29",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-28",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-27",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-26",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-25",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-24",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-23",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-22",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-21",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-20",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-19",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-18",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-17",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-16",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-15",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-14",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-13",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-12",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-11",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-10",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-9",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-8",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-7",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-6",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-5",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-4",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-3",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-2",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-1",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+0",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+1",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+2",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+3",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 3940649673949184,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+4",
+      "required_inputs": 562949953421312,
+      "searched_inputs": 0,
+      "certified_or_searched_inputs": 562949953421312,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          5066549580791808
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-54",
+      "required_inputs": 4503599627370495,
+      "searched_inputs": 4503599627370495,
+      "certified_or_searched_inputs": 4503599627370495,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370497,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-53",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-52",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-51",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-50",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-49",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-48",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-47",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-46",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-45",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-44",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-43",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-42",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-41",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-40",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-39",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-38",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-37",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-36",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-35",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-34",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-33",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-32",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-31",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-30",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-29",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-28",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-27",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-26",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-25",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-24",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-23",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-22",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-21",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-20",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-19",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-18",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-17",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-16",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-15",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-14",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-13",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-12",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-11",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-10",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-9",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-8",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-7",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-6",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-5",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-4",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-3",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-2",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-1",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+0",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+1",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+2",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+3",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 4503599627370496,
+      "certified_or_searched_inputs": 4503599627370496,
+      "complete": true,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+4",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 3632511540264960,
+      "certified_or_searched_inputs": 3632511540264960,
+      "complete": false,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          8136111167635456
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+5",
+      "required_inputs": 4503599627370496,
+      "searched_inputs": 678192515907584,
+      "certified_or_searched_inputs": 678192515907584,
+      "complete": false,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          5181792143278080
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+6",
+      "required_inputs": 1125899906842624,
+      "searched_inputs": 371991196467200,
+      "certified_or_searched_inputs": 618281801089024,
+      "complete": false,
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          4516994556624896
+        ],
+        [
+          5024612662378496,
+          5629499534213120
+        ]
+      ]
+    }
+  ],
+  "auditor_sha256": "ba6cd79ed7636ce5edd2ace37cc0b77c3e395eb8fba58dcbe1bfc20e7d30b6c5"
+}

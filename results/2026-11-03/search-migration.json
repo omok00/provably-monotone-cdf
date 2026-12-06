@@ -1,0 +1,5 @@
+﻿{
+    "client_date":  "2026-11-03",
+    "controller_pid":  56432,
+    "reason":  "Restart the owned search under the 64-bit counter build; completed checkpoints are retained."
+}

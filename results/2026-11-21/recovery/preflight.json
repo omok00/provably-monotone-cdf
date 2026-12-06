@@ -1,0 +1,225 @@
+{
+  "source_pins_unchanged": true,
+  "changed_pins": [],
+  "cohorts": [
+    {
+      "cohort": "087aa9813b9a",
+      "config": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-middle",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "counts": {
+        "pending": 5,
+        "running": 1,
+        "search_completed": 8112,
+        "skipped": 250,
+        "split": 8248
+      },
+      "running": [
+        {
+          "cell": {
+            "id": 16616,
+            "job": "negative-e+5",
+            "a": 8081601238306765,
+            "b": 8081656551134970,
+            "parent": 16612,
+            "state": "running"
+          },
+          "attempt": {
+            "cell_a": 8081601238306765,
+            "cell_b": 8081656551134970,
+            "child_pid": 26184,
+            "command": [
+              "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-economized-cached-d9-middle\\bacsel-survival.exe",
+              "-rnd_mode",
+              "nearest",
+              "-prec",
+              "384",
+              "-n",
+              "53",
+              "-nn",
+              "53",
+              "-m",
+              "180",
+              "-e_in",
+              "5",
+              "-t0",
+              "8081601238306765",
+              "-t1",
+              "8081656551134970",
+              "-t",
+              "25",
+              "-d",
+              "9",
+              "-alpha",
+              "4",
+              "-nthreads",
+              "2",
+              "-v"
+            ],
+            "job": "negative-e+5",
+            "runner_sha256": "18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a",
+            "state": "running",
+            "stderr": "negative-e+5-8081601238306765-8081656551134970-1794769352762417000.err",
+            "stdout": "negative-e+5-8081601238306765-8081656551134970-1794769352762417000.out"
+          },
+          "pid_currently_alive": false
+        }
+      ]
+    },
+    {
+      "cohort": "857f7f38de0e",
+      "config": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-main",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "counts": {
+        "pending": 7,
+        "running": 1,
+        "search_completed": 14218,
+        "skipped": 152,
+        "split": 14258
+      },
+      "running": [
+        {
+          "cell": {
+            "id": 28635,
+            "job": "negative-e+5",
+            "a": 8088487904880588,
+            "b": 8088528433879611,
+            "parent": 28633,
+            "state": "running"
+          },
+          "attempt": {
+            "cell_a": 8088487904880588,
+            "cell_b": 8088528433879611,
+            "child_pid": 36980,
+            "command": [
+              "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-economized-cached-d9-main\\bacsel-survival.exe",
+              "-rnd_mode",
+              "nearest",
+              "-prec",
+              "384",
+              "-n",
+              "53",
+              "-nn",
+              "53",
+              "-m",
+              "180",
+              "-e_in",
+              "5",
+              "-t0",
+              "8088487904880588",
+              "-t1",
+              "8088528433879611",
+              "-t",
+              "25",
+              "-d",
+              "9",
+              "-alpha",
+              "4",
+              "-nthreads",
+              "4",
+              "-v"
+            ],
+            "job": "negative-e+5",
+            "runner_sha256": "18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a",
+            "state": "running",
+            "stderr": "negative-e+5-8088487904880588-8088528433879611-1794769356133829300.err",
+            "stdout": "negative-e+5-8088487904880588-8088528433879611-1794769356133829300.out"
+          },
+          "pid_currently_alive": false
+        }
+      ]
+    },
+    {
+      "cohort": "f60110e0962f",
+      "config": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-tails",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "counts": {
+        "pending": 9,
+        "running": 1,
+        "search_completed": 10682,
+        "skipped": 153,
+        "split": 10725
+      },
+      "running": [
+        {
+          "cell": {
+            "id": 21570,
+            "job": "negative-e+5",
+            "a": 8761255607904047,
+            "b": 8761293070759620,
+            "parent": 21568,
+            "state": "running"
+          },
+          "attempt": {
+            "cell_a": 8761255607904047,
+            "cell_b": 8761293070759620,
+            "child_pid": 44548,
+            "command": [
+              "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-economized-cached-d9-tails\\bacsel-survival.exe",
+              "-rnd_mode",
+              "nearest",
+              "-prec",
+              "384",
+              "-n",
+              "53",
+              "-nn",
+              "53",
+              "-m",
+              "180",
+              "-e_in",
+              "5",
+              "-t0",
+              "8761255607904047",
+              "-t1",
+              "8761293070759620",
+              "-t",
+              "25",
+              "-d",
+              "9",
+              "-alpha",
+              "4",
+              "-nthreads",
+              "4",
+              "-v"
+            ],
+            "job": "negative-e+5",
+            "runner_sha256": "18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a",
+            "state": "running",
+            "stderr": "negative-e+5-8761255607904047-8761293070759620-1794769355775027300.err",
+            "stdout": "negative-e+5-8761255607904047-8761293070759620-1794769355775027300.out"
+          },
+          "pid_currently_alive": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "base_build_manifest_sha256": "597d149e0a9ca5ddb2c826792f4044965b6df27adc9f485dd2a24154531eb9a1",
+  "current_executables": {
+    "bacsel-normal.exe": "fd39a91120806b970b083a3a56107bd4e714bce79adaea8626b84dabfe698527",
+    "bacsel-survival.exe": "2d760a431651f3453f0933cd89cba7bf36fc4aef4108e4a806fc256f1a0ca4f1"
+  },
+  "scope": "Hashes of current files recorded after the campaign, not historical per-job binary attestation."
+}

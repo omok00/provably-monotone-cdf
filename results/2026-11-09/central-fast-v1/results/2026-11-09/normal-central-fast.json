@@ -1,0 +1,51 @@
+{
+  "inputs": 60025,
+  "accepted": 60022,
+  "declined": 3,
+  "inside_domain_declined": 1,
+  "accepted_adjacent_pairs": 60019,
+  "wrong_results": 0,
+  "adjacent_reversals": 0,
+  "fast_path_ns": 1476,
+  "new_hybrid_ns": 1286.3333333333333,
+  "previous_checked_ns": 5701.2,
+  "runtime_fast_path_uses_mpfr": false,
+  "declined_inputs": [
+    "0x1.910f7e7f3b0c7p-51",
+    "0x1.0000000000001p+0",
+    "-0x1.0000000000001p+0"
+  ],
+  "global_all_input_totality_proved": false,
+  "source_sha256": {
+    "src/normal_central_fast.cpp": "7aaba8a5cb7a0f27f4a805e34cb413496d86f1b486c8f756aed3ad3006e76592",
+    "src/normal_central_fast_tool.cpp": "1398521c454b1be27030bb92fdbf9508be74d45cfd15e1626a00adca2f564041",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/normal_central_fast.hpp": "03775b57ef8381db4c784633355c4d2edcc91ef9157b250def364afe3dd6cbbb",
+    "src/normal_central_constants.hpp": "c17e8dabaab8f03cf4307d6f0c5af3e97febeb61c5f2b4c3b6dd1146ba02fb51",
+    "scripts/check_normal_central_fast.py": "3b6fdfd5588580851a4cc85f7b48dfbe6ec5410321198cb4be5d6e2ff4de5a88",
+    "scripts/generate_normal_central_constants.py": "592d0417cc93e0a75adbe6487d3603cbf709a2b920b6dd182fd24c70d5993d4d",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964"
+  },
+  "build_command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-msse4.1",
+    "-mavx",
+    "-mfma",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\normal_central_fast.cpp",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\normal_central_fast_tool.cpp",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\normal_checked.cpp",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\sqrt2_rounding.cpp",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-central-fast\\erfc.o",
+    "-lmpfr",
+    "-lgmp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-central-fast\\normal-central-fast.exe"
+  ],
+  "timing_domain": "uniform [-1,1), 3000 points, three repetitions, concurrent search workers",
+  "proof_scope": "Certified returned values on |x|<=1 under the documented binary64/EFT assumptions; samples are regression checks, not an exhaustive proof."
+}

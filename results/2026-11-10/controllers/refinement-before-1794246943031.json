@@ -1,0 +1,19 @@
+﻿{
+    "previous_state":  {
+                           "client_date":  "2026-11-03",
+                           "stage":  "searching",
+                           "elapsed_seconds":  1982.4529999999795,
+                           "controller_pid":  1760,
+                           "controller_started_unix_ns":  1794243808191204200,
+                           "completed_batches":  1,
+                           "all_input_successful_totality_proved":  false,
+                           "complete_jobs":  117,
+                           "current_e_in":  5,
+                           "unique_covered_inputs":  527971705152339966
+                       },
+    "purpose":  "Retain completed leaves; retry only the interrupted unfinished leaf in the independent new cohort",
+    "lane":  "middle",
+    "all_input_successful_totality_proved":  false,
+    "previous_created_milliseconds":  1794243807952,
+    "previous_command":  "\"C:\\Users\\이유담\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe\" scripts/run_normal_full_campaign.py --lane middle --build-dir build/bacsel-selected-raw-0_999-safe-project1 --threads 2 --batch-seconds 1800 --stop-file results/2026-11-10/controllers/middle.stop "
+}

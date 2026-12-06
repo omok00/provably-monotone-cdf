@@ -1,0 +1,2 @@
+C:\Users\이유담\cdf\build\bacsel-normal-fast\bacsel-normal.exe -rnd_mode nearest -prec 256 -n 53 -nn 53 -m 100 -e_in 0 -t0 4503599627370496 -t1 4503668346847232 -t 33 -d 5 -alpha 2 -nthreads 4 -v 
+Error: compilation option -DD3A2 can only be used with d=3 and alpha=2

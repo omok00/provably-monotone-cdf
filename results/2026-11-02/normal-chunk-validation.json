@@ -1,0 +1,23 @@
+{
+  "checks": [
+    "recovery_refuses_live_process",
+    "recovery_retries_finished_child",
+    "partial_cell_is_not_full_coverage",
+    "resume_skips_completed_leaf",
+    "partitioned_search_matches_direct_1024_inputs",
+    "gap_rejected",
+    "tampered_log_rejected",
+    "unresolved_attempt_rejected",
+    "wrong_binary_rejected",
+    "insufficient_search_threshold_rejected"
+  ],
+  "toy_complete_input_count": 1024,
+  "toy_candidate": "0x1.910f7e7f3b0c7p-51",
+  "checkpoint_path": "build/test-normal-chunks/1793617137395555200/checkpoint.sqlite",
+  "global_totality_proved": false,
+  "build_manifest_sha256": "ff45aa02a607e547b73e668718aed01f7f7f8c886530db6484b154e170a79721",
+  "source_sha256": {
+    "scripts/normal_chunk_search.py": "8a8acb0b134e5725d4b03cbd876822ac7dae3cc63f1cf91d97a4d3c033eb7118",
+    "scripts/check_normal_chunks.py": "42b20b0d1231a5a98d416da0a562b0004d21316717857277c5cb0589a9a0c0f9"
+  }
+}

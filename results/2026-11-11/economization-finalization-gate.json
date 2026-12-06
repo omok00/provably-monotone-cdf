@@ -1,0 +1,26 @@
+{
+  "checks": [
+    "valid evidence accepted",
+    "native_build_manifest_sha256 corruption rejected",
+    "uniform_error_model_checked_under_contracts corruption rejected",
+    "all_fonts_embedded corruption rejected"
+  ],
+  "evidence": {
+    "native_build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+    "proof_validation": "results/2026-11-11/economized-search-proof-validation.json",
+    "proof_validation_sha256": "b2599e267852900eb3574a0181deb759ccba1097b6ca81d5b6e8b998382447a2",
+    "numerical_validation": "results/2026-11-11/economized-cached-search-validation.json",
+    "numerical_validation_sha256": "4f8f25981267cb357939711e369eb1edfbaa2cd6416d4ba724505aaf2db40df8",
+    "lean_validation": "results/2026-11-11/economization-lean.json",
+    "lean_validation_sha256": "b6480b5a8efd90d78ea859f5bf226058d4d8fadd7f47c07db65a65409331820f",
+    "additional_lean_theorems": 3,
+    "pdf_sha256": "170c8d38b08cb554ca856f2274285e613424d63297584f82ea44829b972f9c90"
+  },
+  "source_sha256": {
+    "scripts/normal_economization_evidence.py": "bd0039f1341581ea6a3d3be49d52b11e1febb4f203527913e9c992cc523fc3de",
+    "scripts/finalize_normal_totality.py": "c49a97659f50d6b926b19abc466508ab018aec1b0ae3614f23d15da993105a5b",
+    "scripts/normal_completion_document.py": "69514ca67a690c90cc059e628e3cb7f7e936ee7607a4e10dc42b657738be4317",
+    "scripts/audit_normal_combined.py": "65ef0458cdb5b8bfc102c4363dd59e9c2f2409ea90cb77f2e1bd956bb6ef9266"
+  },
+  "completion_document_template_test": "results/2026-11-11/economized-completion-document-template.json"
+}

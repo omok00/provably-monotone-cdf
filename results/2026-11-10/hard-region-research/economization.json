@@ -1,0 +1,97 @@
+{
+  "kind": "rigorous_error_bound_pilot_not_search_coverage",
+  "working_precision": 384,
+  "rows": [
+    {
+      "absolute_x": 22,
+      "input_exponent": 5,
+      "old_radius_inputs": 33554432,
+      "new_radius_inputs": 58720256,
+      "error_bound_reduction_same_cell": 512.0013103404689,
+      "larger_cell_bound_over_old_bound": 0.5261498519537708,
+      "old_error_upper_hex": "0x1.b6a1bdf3e07b5c3fd24d062622e138b7a3b70470cd375ddf311ad2cbb31c0c1ec1d98bcf6832b3c24da645a31aaa4aa4p-156",
+      "economized_error_upper_hex": "0xd.b50ba3124ce8c4958f2c93a8a645d60aeb3a194495bf30ad8a6de5eb41949aa47b9269cfd8cfb1c255e6e8f6e3d7d4ep-168",
+      "enlarged_error_upper_hex": "0xe.6c93b2b5f2d117f310fd1781613a6e804f893bbc29957f94116db315a5f37ca78b3a9ededa3e5e19ad824ab04d85a6dp-160",
+      "original_degree": 9,
+      "final_degree": 9,
+      "exact_coefficient_identity_checked": true
+    },
+    {
+      "absolute_x": 28,
+      "input_exponent": 5,
+      "old_radius_inputs": 33554432,
+      "new_radius_inputs": 58720256,
+      "error_bound_reduction_same_cell": 512.0016529827493,
+      "larger_cell_bound_over_old_bound": 0.5261495128858601,
+      "old_error_upper_hex": "0x1.75c797e7c87daf2e6cbbb53e3327a9c45db3dda57bb7b6cc0624ad7a9b2411d9a011f36d4008f8281ce3187c5c19523ap-152",
+      "economized_error_upper_hex": "0xb.ae3a4690c4ba1f7bebe7cbaa540990772bbe75a94019168bcabc62f966a23331c50501fb8af619a6170acd79bdaf003p-164",
+      "enlarged_error_upper_hex": "0xc.4a9fb0ba3cd518cda60556c56d47e9964fb58c64d37f6e8a0026eeeaee1f2deddc30749a5d8cae54f3110def0f68771p-156",
+      "original_degree": 9,
+      "final_degree": 9,
+      "exact_coefficient_identity_checked": true
+    },
+    {
+      "absolute_x": 31.5,
+      "input_exponent": 5,
+      "old_radius_inputs": 33554432,
+      "new_radius_inputs": 58720256,
+      "error_bound_reduction_same_cell": 512.0018542511141,
+      "larger_cell_bound_over_old_bound": 0.5261493136308698,
+      "old_error_upper_hex": "0x7.4e1825cbce0b0ff297d717be59190f95eb6ddda10b0651977bc2a55b93b592d6109c3f5d80fb5713b7ddc286bcc2174p-152",
+      "economized_error_upper_hex": "0x3.a70b34f88c6e437f0910aadb7e15a9da18da5b5e0113948fcd9b98faaf8d67ea0a56b788b2407ec74e19237fa914ea9cp-160",
+      "enlarged_error_upper_hex": "0x3.d7f2e79982d24b5947bf76454e711a84bee137640f26553759196892a943f6b42f1cd630e89d8566a2e0a8da16f1b3f4p-152",
+      "original_degree": 9,
+      "final_degree": 9,
+      "exact_coefficient_identity_checked": true
+    },
+    {
+      "absolute_x": 32.5,
+      "input_exponent": 6,
+      "old_radius_inputs": 33554432,
+      "new_radius_inputs": 58720256,
+      "error_bound_reduction_same_cell": 512.0038236964343,
+      "larger_cell_bound_over_old_bound": 0.5261473610177458,
+      "old_error_upper_hex": "0x2.2934692d8e764ca5033ac00fd0e6ac4539964f0cc947fcc1080e5b483ed27db9b628bc79a3b8642bf34b133d842c2308p-140",
+      "economized_error_upper_hex": "0x1.1499ad362cf5e296f2bc684114504643e25a631fe73f5bf0cf4139449573279bcffd1a2a0a70feb9c6c4a4fa79276fb4p-148",
+      "enlarged_error_upper_hex": "0x1.231134976f37566c8d2ff027ce8375fa9603c2bc0fabb58dc374493273c260a6de69fe169e142ce8da400e16f7432b6p-140",
+      "original_degree": 9,
+      "final_degree": 9,
+      "exact_coefficient_identity_checked": true
+    },
+    {
+      "absolute_x": 33.5,
+      "input_exponent": 6,
+      "old_radius_inputs": 33554432,
+      "new_radius_inputs": 58720256,
+      "error_bound_reduction_same_cell": 512.0039390235104,
+      "larger_cell_bound_over_old_bound": 0.5261472468333267,
+      "old_error_upper_hex": "0x1.dd6f2d7569d3f01ae059decd498ae8ce1bd60ed0e2a2a50e4df13919c54260649591da8eee0394367082ceead6d7a868p-140",
+      "economized_error_upper_hex": "0xe.eb71e5ec9215bb63fcd44369a6de5258deb2a061a25dd070a092d7d95afce5ab9316b5f111f7e1c2f6896bfb0793cddp-152",
+      "enlarged_error_upper_hex": "0xf.b33636cd13351babec966aac942aeb3ff5e32e9a9d94d23a827602f17cfbcf331f8063eb1bb932f0351e090c6cb3707p-144",
+      "original_degree": 9,
+      "final_degree": 9,
+      "exact_coefficient_identity_checked": true
+    }
+  ],
+  "adds_global_search_coverage": false,
+  "slz_integration_tested": false,
+  "global_totality_proved": false,
+  "source_sha256": {
+    "research/bacsel_normal/economization_pilot.cpp": "60d214679c6ca046f3ef492060436f8d68664f33fd245a211c90176706f1a612",
+    "scripts/check_normal_economization_pilot.py": "aaf5e8bcdcace9837dbae89e4b8ec97ea9c32bc54f91761b874bfe9bc69b0aad",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "build_command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\research\\bacsel_normal\\economization_pilot.cpp",
+    "-lmpfr",
+    "-lgmp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-economization-pilot\\economization-pilot.exe"
+  ],
+  "executable_sha256": "72ed2de12aa0c616d9c5fa022653d49c485cd0d4fff8e4e83af29fe8f279d426"
+}

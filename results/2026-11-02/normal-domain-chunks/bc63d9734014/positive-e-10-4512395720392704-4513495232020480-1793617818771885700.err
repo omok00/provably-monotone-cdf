@@ -1,0 +1,24 @@
+C:\Users\이유담\cdf\build\bacsel-normal-fast-generic\bacsel-normal.exe -rnd_mode nearest -prec 384 -n 53 -nn 53 -m 180 -e_in -10 -t0 4512395720392704 -t1 4513495232020480 -t 43 -d 3 -alpha 2 -nthreads 2 -v 
+Welcome to BaCSeL version 4.0, using 2 thread(s)
+Compilation flags: -DBASIS=2 -DNORMALCDF (directed coefficients, fixed subnormal grid) -DAUTOMATIC -DMONOTONIC -DVBSE
+LLL parameters: delta=0.999 eta=0.501
+Parameters for AUTOMATIC: FAILURE_LOWERBOUND=2.0 FAILURE_UPPERBOUND=4.0
+You are looking for 1.800000e+02-bad cases for the 
+rounding of standard_normal_cdf, over [4.8923e-4,4.8935e-4] with:
+ -rounding mode: nearest
+ -input scale: 53 base-2 digits
+ -output scale: 53 base-2 digits
+ -working precision: 384 bits
+ -degree of approximating polynomials: 3
+ -parameter for Coppersmith's technique: 2
+ -size of subintervals: 9.765625e-04
+ -e_in=-10
+
+Dimensions of the lattices: 6x12
+Failure rate: 352%.
+Number of calls to LLL: 330 (73 successful).
+Final size of subintervals (log[2](T)): 3.381018E+01.
+Successful calls with d=3: 4/4
+Found 0 solution(s).
+Done
+Total time: 149ms

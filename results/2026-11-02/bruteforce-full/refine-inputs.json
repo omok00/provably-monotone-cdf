@@ -1,0 +1,6 @@
+{
+  "path": "results/raw/normal-bruteforce-full/refine-inputs.bin",
+  "sha256": "b356a27532fa268b664c268141d7ee73c3db5d6158009d93e97009d025a0d156",
+  "input_occurrences": 770082,
+  "distinct_bit_patterns": 770082
+}

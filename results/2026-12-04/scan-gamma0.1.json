@@ -1,0 +1,41 @@
+{
+  "name": "scan-gamma0.1",
+  "argv": [
+    "scan",
+    "gamma:0.1:1",
+    "30",
+    "0x1.5602f6b297665p-1",
+    "100000",
+    "100000",
+    "results/raw/consistent-rounding/scan-gamma0.1.bin"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 6.51,
+  "result": {
+    "mode": "scan",
+    "p0": 96,
+    "R": 30,
+    "x0": "0x1.5602f6b297665p-1",
+    "first": "0x1.5602f6b27efc5p-1",
+    "last": "0x1.5602f6b2afd05p-1",
+    "inputs": 200001,
+    "inversions": 0,
+    "value_changes": 15498,
+    "first_value": "0x1.ea449430c366ep-1",
+    "last_value": "0x1.ea449430c72f8p-1",
+    "mean_us_per_call": 32.3,
+    "naive_cap": 0,
+    "naive_inversions": 0,
+    "naive_value_changes": 0,
+    "stats": {
+      "calls": 200001,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "output": "unique_input_checks=9011 accepted=9002 rejected=9",
+  "command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "research/bacsel_normal/test_tail_runtime.cpp",
+    "-lmpfr",
+    "-lgmp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-tail-runtime.exe"
+  ],
+  "executable_sha256": "82477b509ccb101235ae861e800360880f418cd81dee4dfc27f01cd402ff6bdc",
+  "source_sha256": {
+    "src/normal_tail_table.hpp": "98e168be51ae34c2b72e904b0a4c7960a8ac4e7ce3bd3a23763ef2f99fcdec01",
+    "research/bacsel_normal/test_tail_runtime.cpp": "2c3752f7e3a186bfb6454e67b77b8a86f5f1e16e20dd87932de8136f6f71e484",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7",
+    "scripts/check_normal_tail_runtime.py": "8e476ace7261d6d0b509db5455a4a81e3b21790bcd53b74c785c2b49a46d1a77"
+  },
+  "all_input_successful_totality_proved": false,
+  "tail_domains": {
+    "right": "x>=7.5, including positive infinity",
+    "left": "x<=-38.25, including negative infinity"
+  },
+  "NaN_policy": "not accepted by the range lookup"
+}

@@ -1,0 +1,8 @@
+{
+  "mode": "benchmark",
+  "results": [
+    {"distribution": "normal", "table_bytes": 14797448, "baseline_kind": "MPFR256", "baseline_ns_per_call": 91278.949999999997, "table_ns_per_call": 44.427500000000002, "unverified_libm_ns_per_call": 52.737499999999997, "core_math_ns_per_call": 373.10950000000003},
+    {"distribution": "gamma2", "table_bytes": 2112248, "baseline_kind": "MPFR256", "baseline_ns_per_call": 99641.649999999994, "table_ns_per_call": 26.327500000000001, "unverified_libm_ns_per_call": 35.588500000000003},
+    {"distribution": "poisson4", "table_bytes": 680, "baseline_kind": "correctly-rounded static table", "baseline_ns_per_call": 7.5999999999999996, "table_ns_per_call": 2.9984999999999999, "positive_sum_ns_per_call": 44.5015}
+  ]
+}

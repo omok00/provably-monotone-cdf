@@ -1,0 +1,55 @@
+{
+  "pages": 2,
+  "all_fonts_embedded": true,
+  "fonts": [
+    {
+      "name": "IHAIZV+TimesNewRomanPSMT",
+      "embedded_bytes": 65383
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPS-BoldMT",
+      "embedded_bytes": 37136
+    },
+    {
+      "name": "YEUUOC+CMMI10",
+      "embedded_bytes": 2765
+    },
+    {
+      "name": "AKHCZK+CMR10",
+      "embedded_bytes": 2087
+    },
+    {
+      "name": "VDVGTR+CMMI8",
+      "embedded_bytes": 930
+    },
+    {
+      "name": "CAFSZL+CMSY10",
+      "embedded_bytes": 870
+    },
+    {
+      "name": "DDIEWW+CMSY8",
+      "embedded_bytes": 483
+    },
+    {
+      "name": "FKPJSN+CMR8",
+      "embedded_bytes": 1537
+    },
+    {
+      "name": "PVTTLK+CMEX10",
+      "embedded_bytes": 604
+    },
+    {
+      "name": "IXFAWU+TimesNewRomanPS-ItalicMT",
+      "embedded_bytes": 32903
+    },
+    {
+      "name": "TQTHRL+Consolas",
+      "embedded_bytes": 24523
+    }
+  ],
+  "source_sha256": "746bee2f1daee84a0ac37efc9c6d1f3e65a318389c0c1b6e4a904ec95e37c82a",
+  "pdf_sha256": "80d49186ca0bdefa86633242c56958fc610999e97706c99dfff78b1f7146d356",
+  "pilot_sha256": "5a459c39ebf8358b1b82803a0581c110615ccfacf36cc497dc050054f51118a5",
+  "slz_speedup_measured": false,
+  "global_totality_proved": false
+}

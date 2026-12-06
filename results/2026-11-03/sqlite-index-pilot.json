@@ -1,0 +1,10 @@
+{
+  "queries": 258,
+  "unindexed_seconds": 2.419117399957031,
+  "indexed_seconds": 0.0034455000422894955,
+  "speedup_in_this_sample": 702.1092353113295,
+  "records_identical": true,
+  "records_sha256": "ae0a0facfb19656d02459ca673bdfed2bde1e103b9996821de12e9221698da7b",
+  "index_changes_records": false,
+  "all_input_successful_totality_proved": false
+}

@@ -1,0 +1,44 @@
+{
+  "name": "tscan-beta0.5-2.5-R2-upper",
+  "argv": [
+    "tscan",
+    "beta:0.5:2.5",
+    "2",
+    "0.999",
+    "3000",
+    "3000",
+    "-"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 0.75,
+  "result": {
+    "mode": "tscan",
+    "guess": "0x1.ff7ced916872bp-1",
+    "midpoint_above": "0x1.ffffffa3bcdf8p-1",
+    "threshold": "0x1.ff7ced916e3b6p-1",
+    "p0": 96,
+    "R": 2,
+    "x0": "0x1.ff7ced916e3b6p-1",
+    "first": "0x1.ff7ced916d7fep-1",
+    "last": "0x1.ff7ced916ef6ep-1",
+    "inputs": 6001,
+    "inversions": 0,
+    "value_changes": 1,
+    "first_value": "0x1.ffffffa3bcdf8p-1",
+    "last_value": "0x1.ffffffa3bcdf9p-1",
+    "mean_us_per_call": 120.661,
+    "naive_cap": 0,
+    "naive_inversions": 0,
+    "naive_value_changes": 0,
+    "stats": {
+      "calls": 6002,
+      "refinements": 0,
+      "ambiguous": 6001,
+      "threshold_computed": 1,
+      "threshold_cache_hits": 6001,
+      "predicate_calls": 64,
+      "predicate_refinements": 0
+    }
+  }
+}

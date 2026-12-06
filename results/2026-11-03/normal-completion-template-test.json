@@ -1,0 +1,66 @@
+{
+  "source": "build/latex/normal-completion-template/NORMAL_TOTALITY_COMPLETE.tex",
+  "pdf": "build/latex/normal-completion-template/NORMAL_TOTALITY_COMPLETE.pdf",
+  "source_sha256": "3e10e9c35c77b655bd48b24fa635b1f2780f031447a2c35e0b2a04b69bc4750c",
+  "pdf_sha256": "82e068a5f9301cd266322a388f315ae8c660918f9e267948c8968005d0d41e42",
+  "pages": 3,
+  "fonts": [
+    {
+      "name": "IHAIZV+TimesNewRomanPSMT",
+      "bytes": 63235
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPS-BoldMT",
+      "bytes": 43208
+    },
+    {
+      "name": "AKHCZK+CMMI10",
+      "bytes": 3708
+    },
+    {
+      "name": "VDVGTR+CMR10",
+      "bytes": 2312
+    },
+    {
+      "name": "CAFSZL+CMSY8",
+      "bytes": 817
+    },
+    {
+      "name": "DDIEWW+CMMI8",
+      "bytes": 1510
+    },
+    {
+      "name": "FKPJSN+CMR6",
+      "bytes": 392
+    },
+    {
+      "name": "PVTTLK+CMR8",
+      "bytes": 1469
+    },
+    {
+      "name": "JAGKKY+CMSY10",
+      "bytes": 1600
+    },
+    {
+      "name": "IXFAWU+Consolas",
+      "bytes": 19887
+    },
+    {
+      "name": "NOMARO+MSBM10",
+      "bytes": 490
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-ItalicMT",
+      "bytes": 33551
+    },
+    {
+      "name": "YEUUOC+Consolas-Italic",
+      "bytes": 15932
+    }
+  ],
+  "all_fonts_embedded": true,
+  "missing_glyphs": false,
+  "overfull_boxes": false,
+  "all_input_successful_totality_claimed_under_contracts": false,
+  "renderer_sha256": "07c052e31bfd6ef7fff179c310504282b448f5c0e100e6c2df34df3504677f6a"
+}

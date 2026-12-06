@@ -1,0 +1,8 @@
+{
+  "mode": "selftest",
+  "results": [
+    {"distribution": "normal", "table_bytes": 14797448, "checked_pairs": 2055584, "sampled_relative_error_vs_mpfr": 7.8461485920924127e-10, "alternative_kind": "CORE-MATH composition", "alternative_sampled_relative_error_vs_mpfr": 1.8786092101206185e-13},
+    {"distribution": "gamma2", "table_bytes": 2112248, "checked_pairs": 365985, "sampled_relative_error_vs_mpfr": 7.9542848553971993e-10, "alternative_kind": null, "alternative_sampled_relative_error_vs_mpfr": null},
+    {"distribution": "poisson4", "table_bytes": 680, "checked_pairs": 204046, "sampled_relative_error_vs_mpfr": 0, "alternative_kind": "positive-prefix sum", "alternative_sampled_relative_error_vs_mpfr": 3.3306690750292093e-16}
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "state": "pending_recomputation",
+  "reason": "Native process initialization failed (0xC0000142); identical commands now exit zero with Done. No successful coverage is changed.",
+  "attempts": [
+    {
+      "cell": {
+        "id": 44204,
+        "job": "positive-e+2",
+        "a": 8879655905918976,
+        "b": 8884053952430080,
+        "parent": 44198,
+        "state": "failed"
+      },
+      "attempt_id": 22085,
+      "original_record": {
+        "candidate_count": 0,
+        "cell_a": 8879655905918976,
+        "cell_b": 8884053952430080,
+        "child_pid": 2196,
+        "command": [
+          "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-selected-raw-0_999-safe-project2\\bacsel-normal.exe",
+          "-rnd_mode",
+          "nearest",
+          "-prec",
+          "384",
+          "-n",
+          "53",
+          "-nn",
+          "53",
+          "-m",
+          "180",
+          "-e_in",
+          "2",
+          "-t0",
+          "8879655905918976",
+          "-t1",
+          "8884053952430080",
+          "-t",
+          "33",
+          "-d",
+          "9",
+          "-alpha",
+          "4",
+          "-nthreads",
+          "4",
+          "-v"
+        ],
+        "elapsed_seconds": 0.03099999999994907,
+        "executable_sha256": "6e6b50e9a4141681375e7c39647fdb4dfbb14dce0e52951bd00808e86107cb1e",
+        "exit_code": 3221225794,
+        "job": "positive-e+2",
+        "runner_sha256": "61686f9b70e8c8c2fe3af244ff12ecc6d49f2396c6c1c88f2adb39cad8ae5a82",
+        "state": "failed",
+        "stderr": "positive-e+2-8879655905918976-8884053952430080-1793720940772264400.err",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "positive-e+2-8879655905918976-8884053952430080-1793720940772264400.out",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "original_attempts_preserved": true,
+  "new_coverage_evidence": false
+}

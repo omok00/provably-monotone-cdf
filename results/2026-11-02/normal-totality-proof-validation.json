@@ -1,0 +1,144 @@
+{
+  "source_sha256": "2445009b94622c613af612546d4a8bf9eb41eec7862f9e6cc571e2b89af5127f",
+  "pdf_sha256": "6c1f7182ae77d65c32d18cdce12a14425e7ce705cb622ce5827cb5f88fb4dbdc",
+  "pages": 7,
+  "coverage_sha256": "bf3d349cd848ee460695284f6b2c9fb48e20f99e3d67261b123ab6a89f1a5342",
+  "adapter_validation_sha256": "2bce09361a1e2c4d966e8d89bfde8785b9c1f14caf1c18e5b4952501bc4e651d",
+  "coverage_snapshot": "results/2026-11-02/normal-totality-proof-inputs/coverage-bf3d349cd848ee46.json",
+  "combined_coverage_snapshot": "results/2026-11-02/normal-totality-proof-inputs/normal-combined-coverage-58a19fdc607af542.json",
+  "state_tex_sha256": "1c6660d7e69230dfa4ba96f6f9af259781fb64137342b263263969f3e33c9518",
+  "combined_coverage_sha256": "58a19fdc607af5421ed366e70d224218cd36a751919668320bcdad465d35d46e",
+  "lean_audit_sha256": "f3634d3c121148058b84f28f69cd82f58c26ab96519cc1e4b3099a25b2860c39",
+  "lean_auxiliary_theorems": 58,
+  "tail_validation_sha256": "f4491dd415baeb322e311e07d8812ff2014ef8aac2c12e0a112db410bc76b706",
+  "tail_runtime_validation_sha256": "9d0f0aea2eb6475a07f9981724041fcb74c9307f262b377b9a5a3160cc3c1d49",
+  "tail_integration_validation_sha256": "b2428012b1c7a735f918d3a6683511f55a553ff026350e6de5701e26f56021c9",
+  "chunk_validation_sha256": "76d292823e87abcb64ba4a4f8239778ef829dd671eda9211f4d2baf4296d2cd5",
+  "fonts": [
+    {
+      "name": "IHAIZV+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 123244
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPSMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 64535
+    },
+    {
+      "name": "IXFAWU+MalgunGothicBold",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 52613
+    },
+    {
+      "name": "DDIEWW+CMR10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2443
+    },
+    {
+      "name": "FKPJSN+CMR7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 684
+    },
+    {
+      "name": "PVTTLK+CMSY7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 325
+    },
+    {
+      "name": "JAGKKY+CMMI7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 474
+    },
+    {
+      "name": "NOMARO+CMMI10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 6916
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-BoldMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 29348
+    },
+    {
+      "name": "KPXLOM+CMSY10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2065
+    },
+    {
+      "name": "UTACNV+CMEX10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1050
+    },
+    {
+      "name": "FZDNHS+CMMI8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 3262
+    },
+    {
+      "name": "DZGKAF+CMSY8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1051
+    },
+    {
+      "name": "GJMHKB+CMR6",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 392
+    },
+    {
+      "name": "NITCSQ+CMR8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1681
+    },
+    {
+      "name": "YEUUOC+TimesNewRomanPS-ItalicMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 40463
+    },
+    {
+      "name": "AKHCZK+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 59640
+    },
+    {
+      "name": "UBBQTN+MSBM10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 670
+    },
+    {
+      "name": "VDVGTR+Consolas",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 25359
+    },
+    {
+      "name": "CAFSZL+TimesNewRomanPS-BoldItalicMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 20814
+    }
+  ],
+  "all_fonts_embedded": true,
+  "missing_glyphs": false,
+  "overfull_boxes": false,
+  "lean_verified": false,
+  "all_input_successful_totality_proved": false
+}

@@ -1,0 +1,40 @@
+{
+  "name": "beta-1_1-random-R30",
+  "argv": [
+    "random",
+    "beta:1:1",
+    "30",
+    "1000",
+    "403"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 0.03,
+  "result": {
+    "mode": "random",
+    "p0": 96,
+    "family": "beta",
+    "p1": 1,
+    "p2": 1,
+    "R": 30,
+    "inputs": 1000,
+    "seed": 403,
+    "rn_known": 1000,
+    "rn_from_certified_normal_cdf_rn": 0,
+    "agree_rn": 1000,
+    "disagree_rn": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "mean_us_per_call": 6.076,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 1000,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

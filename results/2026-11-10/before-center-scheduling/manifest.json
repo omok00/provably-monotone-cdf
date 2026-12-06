@@ -1,0 +1,7 @@
+{
+  "scripts/normal_chunk_search.py": "e0c2c7a56914e0204db16d0f6800eaebf58e1c87892df6a5c1afecc514c64bc0",
+  "scripts/run_normal_full_campaign.py": "c0d211b4fc1ad8e6a3bbfd96e6782c5ba899450a4c62f6f414a5a8acb7116748",
+  "scripts/check_normal_chunks.py": "644d17a094d2d0f5446084a3979a3dddda1809776102da7320c8890888a3ab8d",
+  "scripts/audit_normal_combined.py": "8eb28aa684a83a7e8408fbe41f529861ebff1db7fbb1f30c6f8a77216925d08a",
+  "results/2026-11-03/normal-chunk-validation.json": "977d6afcc7af903a8d34e31324e1dbb8331eeb81543a7263c0459553482dd3f1"
+}

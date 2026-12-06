@@ -1,0 +1,228 @@
+{
+  "seed": 2026110207,
+  "parameters": {
+    "threads": 4,
+    "radius": 8,
+    "random_count": 64,
+    "deep_count": 128,
+    "refine_radius": 8,
+    "refine_seeds": 8,
+    "wc_limit": 64,
+    "tag": "smoke",
+    "skip_build": false
+  },
+  "groups": [
+    {
+      "id": 0,
+      "name": "consecutive_-0x1.4000000000000p+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbbfffffffffff7",
+      "ordered_last": "0x3fbc000000000006",
+      "first_input": "-0x1.4000000000008p+5",
+      "last_input": "-0x1.3fffffffffff9p+5"
+    },
+    {
+      "id": 1,
+      "name": "consecutive_-0x1.3f33333333333p+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbc0cccccccccc4",
+      "ordered_last": "0x3fbc0cccccccccd3",
+      "first_input": "-0x1.3f3333333333bp+5",
+      "last_input": "-0x1.3f3333333332cp+5"
+    },
+    {
+      "id": 2,
+      "name": "consecutive_-0x1.3400000000000p+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbcbffffffffff7",
+      "ordered_last": "0x3fbcc00000000006",
+      "first_input": "-0x1.3400000000008p+5",
+      "last_input": "-0x1.33ffffffffff9p+5"
+    },
+    {
+      "id": 3,
+      "name": "consecutive_-0x1.2c27b05beca9ap+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbd3d84fa41355d",
+      "ordered_last": "0x3fbd3d84fa41356c",
+      "first_input": "-0x1.2c27b05becaa2p+5",
+      "last_input": "-0x1.2c27b05beca93p+5"
+    },
+    {
+      "id": 4,
+      "name": "consecutive_-0x1.2c00000000000p+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbd3ffffffffff7",
+      "ordered_last": "0x3fbd400000000006",
+      "first_input": "-0x1.2c00000000008p+5",
+      "last_input": "-0x1.2bffffffffff9p+5"
+    },
+    {
+      "id": 5,
+      "name": "consecutive_-0x1.2c01def39fb1cp+5",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fbd3fe210c604db",
+      "ordered_last": "0x3fbd3fe210c604ea",
+      "first_input": "-0x1.2c01def39fb24p+5",
+      "last_input": "-0x1.2c01def39fb15p+5"
+    },
+    {
+      "id": 6,
+      "name": "consecutive_-0x1.204933f801d79p+4",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fcdfb6cc07fe27e",
+      "ordered_last": "0x3fcdfb6cc07fe28d",
+      "first_input": "-0x1.204933f801d81p+4",
+      "last_input": "-0x1.204933f801d72p+4"
+    },
+    {
+      "id": 7,
+      "name": "consecutive_-0x1.4000000000000p+3",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fdbfffffffffff7",
+      "ordered_last": "0x3fdc000000000006",
+      "first_input": "-0x1.4000000000008p+3",
+      "last_input": "-0x1.3fffffffffff9p+3"
+    },
+    {
+      "id": 8,
+      "name": "consecutive_-0x1.0000000000000p+3",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x3fdffffffffffff7",
+      "ordered_last": "0x3fe0000000000006",
+      "first_input": "-0x1.0000000000008p+3",
+      "last_input": "-0x1.ffffffffffff9p+2"
+    },
+    {
+      "id": 9,
+      "name": "consecutive_-0x1.0000000000000p+0",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x400ffffffffffff7",
+      "ordered_last": "0x4010000000000006",
+      "first_input": "-0x1.0000000000008p+0",
+      "last_input": "-0x1.ffffffffffff9p-1"
+    },
+    {
+      "id": 10,
+      "name": "consecutive_-0x1.0000000000000p-55",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x437ffffffffffff7",
+      "ordered_last": "0x4380000000000006",
+      "first_input": "-0x1.0000000000008p-55",
+      "last_input": "-0x1.ffffffffffff9p-56"
+    },
+    {
+      "id": 11,
+      "name": "consecutive_0x0.0p+0",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0x7ffffffffffffff8",
+      "ordered_last": "0x8000000000000007",
+      "first_input": "-0x0.0000000000007p-1022",
+      "last_input": "0x0.0000000000007p-1022"
+    },
+    {
+      "id": 12,
+      "name": "consecutive_0x1.0000000000000p-55",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0xbc7ffffffffffff8",
+      "ordered_last": "0xbc80000000000007",
+      "first_input": "0x1.ffffffffffff8p-56",
+      "last_input": "0x1.0000000000007p-55"
+    },
+    {
+      "id": 13,
+      "name": "consecutive_0x1.0000000000000p+0",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0xbfeffffffffffff8",
+      "ordered_last": "0xbff0000000000007",
+      "first_input": "0x1.ffffffffffff8p-1",
+      "last_input": "0x1.0000000000007p+0"
+    },
+    {
+      "id": 14,
+      "name": "consecutive_0x1.0000000000000p+3",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0xc01ffffffffffff8",
+      "ordered_last": "0xc020000000000007",
+      "first_input": "0x1.ffffffffffff8p+2",
+      "last_input": "0x1.0000000000007p+3"
+    },
+    {
+      "id": 15,
+      "name": "consecutive_0x1.095b059d67c4cp+3",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0xc02095b059d67c44",
+      "ordered_last": "0xc02095b059d67c53",
+      "first_input": "0x1.095b059d67c44p+3",
+      "last_input": "0x1.095b059d67c53p+3"
+    },
+    {
+      "id": 16,
+      "name": "consecutive_0x1.2000000000000p+3",
+      "count": 16,
+      "exhaustive_consecutive": true,
+      "ordered_first": "0xc021fffffffffff8",
+      "ordered_last": "0xc022000000000007",
+      "first_input": "0x1.1fffffffffff8p+3",
+      "last_input": "0x1.2000000000007p+3"
+    },
+    {
+      "id": 17,
+      "name": "uniform_central",
+      "count": 64,
+      "exhaustive_consecutive": false
+    },
+    {
+      "id": 18,
+      "name": "uniform_left_tail",
+      "count": 64,
+      "exhaustive_consecutive": false
+    },
+    {
+      "id": 19,
+      "name": "uniform_right_tail",
+      "count": 64,
+      "exhaustive_consecutive": false
+    },
+    {
+      "id": 20,
+      "name": "stratified_sign_exponent_mantissa",
+      "count": 64,
+      "exhaustive_consecutive": false
+    },
+    {
+      "id": 21,
+      "name": "uniform_finite_raw_bits",
+      "count": 64,
+      "exhaustive_consecutive": false
+    },
+    {
+      "id": 22,
+      "name": "mapped_core_erfc_hardcases",
+      "count": 47,
+      "exhaustive_consecutive": false,
+      "source_erfc_arguments_read": 64,
+      "pinned_commit": "91d2102cefc484aacfccc9acd737c4f4410813af",
+      "source_sha256": "051141da9606d411b057915b6a0cb0ec155f698d35bf941cb5baaaccc95b488a",
+      "mapping_precision_decimal_digits": 100
+    }
+  ],
+  "record_format": "little-endian <BQ: corpus id and raw binary64 bits",
+  "mapped_erfc_hardcases_are_not_a_complete_normal_hardcase_set": true
+}

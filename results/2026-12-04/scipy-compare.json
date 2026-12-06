@@ -1,0 +1,84 @@
+{
+  "scipy": "1.18.1",
+  "numpy": "2.4.2",
+  "mpmath": "1.3.0",
+  "mpmath_digits": 60,
+  "R": 30,
+  "scans": [
+    {
+      "spec": "normal",
+      "file": "results/raw/consistent-rounding/scan-normal.bin",
+      "inputs": 200001,
+      "first": "-0x1.0db6c24566730p+0",
+      "last": "-0x1.0db6c245359f0p+0",
+      "scipy_inversions": 5377,
+      "scipy_value_changes": 145283,
+      "scipy_first_inversion": {
+        "x0": "-0x1.0db6c2456672ep+0",
+        "x1": "-0x1.0db6c2456672dp+0",
+        "scipy0": "0x1.2b16fbc8a00d4p-3",
+        "scipy1": "0x1.2b16fbc8a00d2p-3"
+      },
+      "consistent_inversions": 0,
+      "consistent_value_changes": 200000,
+      "equal_to_scipy": 66053,
+      "max_abs_ulp_difference_scipy_vs_consistent": 4.0,
+      "mpmath_threshold_checks": 366433,
+      "mpmath_threshold_failures": 0,
+      "max_threshold_distance_in_spacings": 1.8321616157426766,
+      "mpmath_sampled": 400,
+      "mpmath_sampled_unfaithful": 0,
+      "mpmath_sampled_equal_rn": 400
+    },
+    {
+      "spec": "gamma:0.1:1",
+      "file": "results/raw/consistent-rounding/scan-gamma0.1.bin",
+      "inputs": 200001,
+      "first": "0x1.5602f6b27efc5p-1",
+      "last": "0x1.5602f6b2afd05p-1",
+      "scipy_inversions": 42177,
+      "scipy_value_changes": 131943,
+      "scipy_first_inversion": {
+        "x0": "0x1.5602f6b27efc8p-1",
+        "x1": "0x1.5602f6b27efc9p-1",
+        "scipy0": "0x1.ea449430c366cp-1",
+        "scipy1": "0x1.ea449430c366bp-1"
+      },
+      "consistent_inversions": 0,
+      "consistent_value_changes": 15498,
+      "equal_to_scipy": 22724,
+      "max_abs_ulp_difference_scipy_vs_consistent": 8.0,
+      "mpmath_threshold_checks": 15498,
+      "mpmath_threshold_failures": 0,
+      "max_threshold_distance_in_spacings": 0.0774904465837866,
+      "mpmath_sampled": 400,
+      "mpmath_sampled_unfaithful": 0,
+      "mpmath_sampled_equal_rn": 400
+    },
+    {
+      "spec": "beta:0.5:2.5",
+      "file": "results/raw/consistent-rounding/scan-beta0.5-2.5.bin",
+      "inputs": 200001,
+      "first": "0x1.6490ef104b778p-3",
+      "last": "0x1.6490ef107c4b8p-3",
+      "scipy_inversions": 36206,
+      "scipy_value_changes": 86634,
+      "scipy_first_inversion": {
+        "x0": "0x1.6490ef104b77fp-3",
+        "x1": "0x1.6490ef104b780p-3",
+        "scipy0": "0x1.4bf35ddca4d6bp-1",
+        "scipy1": "0x1.4bf35ddca4d6ap-1"
+      },
+      "consistent_inversions": 0,
+      "consistent_value_changes": 76343,
+      "equal_to_scipy": 63121,
+      "max_abs_ulp_difference_scipy_vs_consistent": 5.0,
+      "mpmath_threshold_checks": 76343,
+      "mpmath_threshold_failures": 0,
+      "max_threshold_distance_in_spacings": 0.381715752480897,
+      "mpmath_sampled": 400,
+      "mpmath_sampled_unfaithful": 0,
+      "mpmath_sampled_equal_rn": 400
+    }
+  ]
+}

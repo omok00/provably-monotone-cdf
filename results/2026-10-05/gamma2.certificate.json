@@ -1,0 +1,8 @@
+{
+  "distribution": "gamma2",
+  "mpfr_version": "4.2.1",
+  "precision_bits": 256,
+  "intervals": 132013,
+  "interior_relative_error_upper": 7.9999692897896382e-10,
+  "right_saturation_relative_error_upper": 2.9008631203488692e-12
+}

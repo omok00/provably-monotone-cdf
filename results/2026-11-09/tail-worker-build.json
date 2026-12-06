@@ -1,0 +1,7 @@
+{
+  "source": "build/bacsel-selected-raw-0_999-safe-project2",
+  "copy": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+  "same_manifest_sha256": "f4b421a3855daf3d5071fcb35d24946a6e64fc3ca9c935977842d579a1fdb8d1",
+  "rebuilt": false,
+  "purpose": "Separate locked checkpoint with the same reviewed projected-search executable."
+}

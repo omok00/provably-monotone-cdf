@@ -1,0 +1,140 @@
+{
+  "recorded_at": "2026-10-05T06:46:22.195486+09:00",
+  "cpu": "AMD Ryzen 5 7500F 6-Core Processor",
+  "os": "Windows-10-10.0.26200-SP0",
+  "compiler": "g++ (Rev1, Built by MSYS2 project) 14.2.0",
+  "mpfr_runtime_version": "4.2.1",
+  "offline_precision_bits": 256,
+  "cpp_flags": [
+    "-std=c++17",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-pedantic",
+    "-fno-fast-math",
+    "-ffp-contract=off"
+  ],
+  "vendor_c_flags": [
+    "-std=c11",
+    "-O2",
+    "-msse4.1",
+    "-mavx",
+    "-mfma",
+    "-fno-fast-math",
+    "-ffp-contract=off"
+  ],
+  "fp_assumptions": [
+    "IEEE binary64",
+    "nearest ties-to-even",
+    "gradual underflow",
+    "no excess precision",
+    "unchanged FP environment during evaluation"
+  ],
+  "runtime_dll_dependencies": [
+    "libgcc_s_seh-1.dll",
+    "KERNEL32.dll",
+    "msvcrt.dll",
+    "libstdc++-6.dll"
+  ],
+  "certificate_kind": "mathematical structural proof plus MPFR directed interval checker; no proof assistant",
+  "kernel_dependency": "pinned CORE-MATH correctly-rounded erfc contract",
+  "accuracy_domains": {
+    "normal_table": "x >= -10",
+    "gamma_shape2_scale1_table": "x >= binary64(0.01)",
+    "poisson_lambda4_table_and_sum": "x >= 0",
+    "normal_core": "x >= -37.5"
+  },
+  "rng": "std::mt19937_64",
+  "seed": 20261005,
+  "benchmark": {
+    "inputs_per_distribution": 2000,
+    "distribution": "uniform over table interior domain",
+    "warmup_inputs": 100,
+    "baseline_rounds": 1,
+    "native_rounds": 100,
+    "scope": "one local warm repeated-input timing; excludes table load/generation"
+  },
+  "table_pass": "verify",
+  "negative_case": "first normal endpoint increased by one binary64 step; ordered but rejected",
+  "artifacts": {
+    "build/tables/normal.mcdf": {
+      "bytes": 14797448,
+      "sha256": "ebc814eb08dfa21884b02632a1baea85c28d6df9634f2ee1ee72437220af7c4d"
+    },
+    "build/tables/gamma2.mcdf": {
+      "bytes": 2112248,
+      "sha256": "acbad3f05932bb854c9a1085cd0182f6f7cd0d921acd17e442219aedb79d37cc"
+    },
+    "build/tables/poisson4.mcdf": {
+      "bytes": 680,
+      "sha256": "1ebb34136a43f7a2345f805fdb682a6a616676920aa893cc538207b57c441a0a"
+    },
+    "src/cdf.cpp": {
+      "sha256": "930f238d2dd34bf8707556de8a756045a54469b28e80bdb5bc79544f16c6b70e"
+    },
+    "src/cdf.hpp": {
+      "sha256": "24e15dda7e8d52996f5db3652032d09624402a83f1682bc8db4f2b93a4d2d88a"
+    },
+    "src/core_cdf.cpp": {
+      "sha256": "27e75cff30b4a0df1bae21aca0fa10748c0184e47aa0e80a9c0485b502f20f46"
+    },
+    "src/fast_main.cpp": {
+      "sha256": "1253fdc45d6d314bb72c8a0b1f7f7d46dadb24cad399eb144397f2e99941f866"
+    },
+    "src/kernel_certificate.cpp": {
+      "sha256": "b6c4e5509ba2f138c23e4824235f462b8ff34cec19e46bba627e8be6f749bb56"
+    },
+    "src/main.cpp": {
+      "sha256": "01cea1e50ad98cb3f13cde491291923bce24f78f05c08946930bd8a310f9921a"
+    },
+    "src/research.cpp": {
+      "sha256": "90a5002b2f4043f29c5d0c2c0f9213b40b79b4c85f0bf35bef6eebc4594a8691"
+    },
+    "src/table.cpp": {
+      "sha256": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191"
+    },
+    "src/table.hpp": {
+      "sha256": "7299c22ad0764c624f510127252d5f5d0dedb8ad81bec7d3c0afc00b1ced9c99"
+    },
+    "src/table_tool.cpp": {
+      "sha256": "1a142d8f5783212f65d33efd47c66dc73fc6cfeb938402434ece692ceb1537cc"
+    },
+    "vendor/core-math/erfc.c": {
+      "sha256": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964"
+    },
+    "vendor/core-math/LICENSE": {
+      "sha256": "81830875362f4d477637de58eecd6d458db108cc90c40904fca3694807b86de3"
+    },
+    "vendor/core-math/PROVENANCE.md": {
+      "sha256": "a1e049bf2c21b1d3ecbc2cf85765ff22e39ff2ef2c3c46af67cf08759c64b72e"
+    },
+    "scripts/build.py": {
+      "sha256": "0485c8fa950cddcfe84816a074940a97795ea92ac13894e0f38ff8c071bc9720"
+    },
+    "scripts/run_research.py": {
+      "sha256": "548ba9db21616ff2f9e6c2017c88f820b8c28b6922517d53c8439819a6650bd0"
+    },
+    "results/2026-10-05/benchmark.json": {
+      "sha256": "e354117ed6319f9f17ac6888b639b31bcc762adc6ab757f02180479d1b1a6d06"
+    },
+    "results/2026-10-05/gamma2.certificate.json": {
+      "sha256": "a8bd2c8556e8a00e69bd848cf33259a9fb532eb2f42a68b5dff9a313666925b6"
+    },
+    "results/2026-10-05/kernel-certificate.json": {
+      "sha256": "b4e7de06421c23b2dfe213a23ca54986e3dc8e6956a6afed0fabbd0020f20aca"
+    },
+    "results/2026-10-05/normal.certificate.json": {
+      "sha256": "6b235d0d8e6478a20635a3c256abb20badc4717ad92e430379f2697e787e49cd"
+    },
+    "results/2026-10-05/poisson4.certificate.json": {
+      "sha256": "241e3742a70943a6f9aeece0055e772ebf5f09551f79e6705d6478da1cc9f8b0"
+    },
+    "results/2026-10-05/runtime-smoke.json": {
+      "sha256": "f6a55aea2606c0694c2e94593862b52276647964c1a8cf53a23c587c69ece69c"
+    },
+    "results/2026-10-05/selftest.json": {
+      "sha256": "c7e08878517bf9b396cff767d2ad49fd916f5b19daba341144b8855b15702105"
+    }
+  }
+}

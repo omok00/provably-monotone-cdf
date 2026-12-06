@@ -1,0 +1,52 @@
+[
+  {
+    "x": "-inf",
+    "output": "0 (0x0p+0), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "-40",
+    "output": "0 (0x0p+0), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "-38.5",
+    "output": "0 (0x0p+0), path=MPFR-interval, precision=96, attempts=1"
+  },
+  {
+    "x": "-37.5",
+    "output": "4.6053530095819552e-308 (0x1.08eda98086fd1p-1021), path=MPFR-interval, precision=96, attempts=1"
+  },
+  {
+    "x": "-10",
+    "output": "7.6198530241605255e-24 (0x1.26c75e84fb10dp-77), path=MPFR-interval, precision=96, attempts=1"
+  },
+  {
+    "x": "0",
+    "output": "0.5 (0x1p-1), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "8",
+    "output": "0.99999999999999933 (0x1.ffffffffffffap-1), path=CORE-MATH-bracket, precision=0, attempts=0"
+  },
+  {
+    "x": "9",
+    "output": "1 (0x1p+0), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "inf",
+    "output": "1 (0x1p+0), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "nan",
+    "output": "nan (nan), path=proved-shortcut, precision=0, attempts=0"
+  },
+  {
+    "x": "-0x1.204933f801d79p+4",
+    "mode": "divide",
+    "output": "-12.740559351360892 (-0x1.97b2a9865af1bp+3), enclosure=[-0x1.97b2a9865af1cp+3,-0x1.97b2a9865af1bp+3], corrections=1"
+  },
+  {
+    "x": "-0x1.204933f801d79p+4",
+    "mode": "eval",
+    "output": "7.0533282182452894e-73 (0x1.3f07f607284e2p-240), path=MPFR-interval, precision=96, attempts=1"
+  }
+]

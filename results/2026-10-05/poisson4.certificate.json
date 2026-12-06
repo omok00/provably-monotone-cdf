@@ -1,0 +1,8 @@
+{
+  "distribution": "poisson4",
+  "mpfr_version": "4.2.1",
+  "precision_bits": 256,
+  "intervals": 40,
+  "interior_relative_error_upper": 1.1102230246251565e-16,
+  "right_saturation_relative_error_upper": 2.9255511651945942e-27
+}

@@ -1,0 +1,75 @@
+﻿{
+    "hidden":  true,
+    "started_utc":  "2026-11-09T18:02:36.9839340+00:00",
+    "controllers":  [
+                        {
+                            "stop":  "results/2026-11-10/controllers/main-long-batch.stop",
+                            "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\main-long-1794247355360.out",
+                            "build":  "build/bacsel-selected-raw-0_999-safe-project2",
+                            "cohort":  "d39515f4eb5d",
+                            "command":  "\"C:\\Users\\이유담\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\\python.exe\" scripts/run_normal_full_campaign.py --threads 4 ",
+                            "state":  {
+                                          "client_date":  "2026-11-03",
+                                          "stage":  "searching",
+                                          "elapsed_seconds":  61334.25,
+                                          "controller_pid":  31708,
+                                          "controller_started_unix_ns":  1794185770615249400,
+                                          "completed_batches":  141,
+                                          "all_input_successful_totality_proved":  false,
+                                          "complete_jobs":  117,
+                                          "current_e_in":  4,
+                                          "unique_covered_inputs":  528012804896849918
+                                      },
+                            "launcher_pid":  6316,
+                            "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\main-long-1794247355360.err",
+                            "arguments":  [
+                                              "scripts/run_normal_full_campaign.py",
+                                              "--lane",
+                                              "main",
+                                              "--build-dir",
+                                              "build/bacsel-selected-raw-0_999-safe-project2",
+                                              "--threads",
+                                              "4",
+                                              "--batch-seconds",
+                                              "1800",
+                                              "--stop-file",
+                                              "results/2026-11-10/controllers/main-long-batch.stop"
+                                          ],
+                            "stem":  "full",
+                            "lane":  "main"
+                        },
+                        {
+                            "stop":  "results/2026-11-10/controllers/tails-long-batch.stop",
+                            "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\tails-long-1794247355360.out",
+                            "build":  "build/bacsel-selected-raw-0_999-safe-project2-tails",
+                            "cohort":  "6a64e7db05b2",
+                            "command":  "\"C:\\Users\\이유담\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\\python.exe\" scripts/run_normal_full_campaign.py --lane tails --build-dir build/bacsel-selected-raw-0_999-safe-project2-tails --threads 4 ",
+                            "state":  {
+                                          "client_date":  "2026-11-03",
+                                          "stage":  "auditing",
+                                          "elapsed_seconds":  61520.95400000003,
+                                          "controller_pid":  39516,
+                                          "controller_started_unix_ns":  1794185770653769400,
+                                          "completed_batches":  166,
+                                          "all_input_successful_totality_proved":  false
+                                      },
+                            "launcher_pid":  50648,
+                            "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\tails-long-1794247355360.err",
+                            "arguments":  [
+                                              "scripts/run_normal_full_campaign.py",
+                                              "--lane",
+                                              "tails",
+                                              "--build-dir",
+                                              "build/bacsel-selected-raw-0_999-safe-project2-tails",
+                                              "--threads",
+                                              "4",
+                                              "--batch-seconds",
+                                              "1800",
+                                              "--stop-file",
+                                              "results/2026-11-10/controllers/tails-long-batch.stop"
+                                          ],
+                            "stem":  "tails",
+                            "lane":  "tails"
+                        }
+                    ]
+}

@@ -1,0 +1,29 @@
+{
+  "constant_blocks": 4498,
+  "retained_endpoints": 8996,
+  "certified_finite_input_patterns": 1372190511464448,
+  "independent_512_bit_division_enclosures_verified": true,
+  "rounding_cells_checked_with_exact_rationals": true,
+  "constant_interval_proof_uses_monotonicity": true,
+  "all_input_successful_totality_proved": false,
+  "command": [
+    "g++",
+    "-std=c++17",
+    "-O3",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "research/bacsel_normal/tail_certificate.cpp",
+    "-lmpfr",
+    "-lgmp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-tail-certificate.exe"
+  ],
+  "tool_sha256": "0f07592412590a3f97dad0182ead072a0f32a4ca9c35d3ef590a2b6dbc4ecd77",
+  "source_sha256": {
+    "scripts/certify_normal_tails.py": "f4324118aec916ac581318478bb88c72a63f2f1c7849f0510b3b286830783de0",
+    "research/bacsel_normal/tail_certificate.cpp": "1c1067132624dc2f28104a63bff07e4d02feba59ef07a053fa0f0a500a3ecdd1",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "certificate_sha256": "981af437e1405b7901034725fe40db0fd689fdd3c0f5ab0de6d70a14c7844111",
+  "runtime_header_sha256": "98e168be51ae34c2b72e904b0a4c7960a8ac4e7ce3bd3a23763ef2f99fcdec01"
+}

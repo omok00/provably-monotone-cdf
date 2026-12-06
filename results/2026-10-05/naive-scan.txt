@@ -1,0 +1,2 @@
+normal-libm: 0 reversals in 1000000 pairs
+gamma2-product: 5192 reversals in 1000000 pairs; example 0x1.884b992dfcbf4p-3 0x1.884b992dfcbf5p-3 -> 0x1.08d0b816487ap-6 0x1.08d0b8164876p-6

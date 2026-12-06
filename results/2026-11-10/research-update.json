@@ -1,0 +1,46 @@
+{
+  "client_date": "2026-11-10",
+  "phase": "full-domain-search-optimization",
+  "complete_regions": 117,
+  "required_regions": 120,
+  "active_inputs_covered": 527929215900057598,
+  "active_inputs_required": 533113605889982462,
+  "active_input_coverage_percent": 99.02752622843492,
+  "coverage_snapshot": "results/2026-11-10/normal-certifying-tuned.json",
+  "coverage_snapshot_sha256": "3d2af46fbc9d6cb37761978cfac2d8ba865b327fce7ae1db6f38f68ea749db25",
+  "new_native_cohort": {
+    "directory": "results/2026-11-03/normal-domain-chunks/c97a6e344275",
+    "configuration": {
+      "baseline_policy": "disabled",
+      "build_directory": "build/bacsel-selected-raw-0_999-safe-project1",
+      "build_manifest_sha256": "2c06efe5efba8e35bf12849f9771264181dc6a8ec2636641fd354c1766b7371d",
+      "executables": {
+        "bacsel-normal.exe": "a7919bb00bfb328d65a79d819fce996489eaef8d3dab250b429bb8aa776eb13a",
+        "bacsel-survival.exe": "52b21e9303bebd7482e310cff1f9c1a5225d1a2676e0ff13fc9ca0d42adf2a80"
+      },
+      "precision": 384,
+      "schema": 1,
+      "target_m": 180
+    },
+    "completed_chunk_leaves": 5
+  },
+  "native_validation_checks_passed": 14,
+  "scheduler_checks_passed": 15,
+  "finalization_prerequisite_source_pins_matched": 38,
+  "controller_status": "results/2026-11-10/normal-controller-status.json",
+  "controller_status_sha256": "67c11c5fbf778a06767540aefaca0d064be45d1a1120eaf6d89977cbf140f756",
+  "timing_report": "results/2026-11-10/search-tuning.json",
+  "timing_report_sha256": "5f34a3edb38b54452484ed2ba45998717bec97bc51f389ad52709e354d361840",
+  "require_complete_audit_rejected_incomplete_domain": true,
+  "production_totality_header_emitted": false,
+  "all_input_successful_totality_proved": false,
+  "runtime_normal_checked_cpp_changed": false,
+  "source_sha256": {
+    "scripts/normal_chunk_search.py": "18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a",
+    "scripts/run_normal_full_campaign.py": "c543c6e2dc5c2d13ce652567914a9a9f88fcfd21648393bda486dee150bff3e6",
+    "scripts/check_normal_chunks.py": "6ed85e260f399b35d6cc91c2976120fa7557c64d68d4e5376aefe724dd083f1d",
+    "scripts/audit_normal_combined.py": "ba6cd79ed7636ce5edd2ace37cc0b77c3e395eb8fba58dcbe1bfc20e7d30b6c5",
+    "scripts/benchmark_normal_search_schedule.py": "c847e0deae9d31e96717c59e9a79a872e8fc1b71e7f3546648214e041966cfd3",
+    "scripts/start_normal_middle_tuned.ps1": "5bba6b16eca414e301bcaac30a01f34fa23fd9313843f8390467da3cdadefb66"
+  }
+}

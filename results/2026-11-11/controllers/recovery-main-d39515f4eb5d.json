@@ -1,0 +1,19 @@
+{
+  "cells_before_recovery": [
+    {
+      "id": 151632,
+      "job": "negative-e+5",
+      "a": 6541085977346048,
+      "b": 6541133932920832,
+      "parent": 151628,
+      "state": "running"
+    }
+  ],
+  "attempts_before_recovery": [
+    {
+      "id": 75596,
+      "cell": 151632,
+      "record": "{\"cell_a\":6541085977346048,\"cell_b\":6541133932920832,\"child_pid\":29220,\"command\":[\"C:\\\\Users\\\\\\uc774\\uc720\\ub2f4\\\\cdf\\\\build\\\\bacsel-selected-raw-0_999-safe-project2\\\\bacsel-survival.exe\",\"-rnd_mode\",\"nearest\",\"-prec\",\"384\",\"-n\",\"53\",\"-nn\",\"53\",\"-m\",\"180\",\"-e_in\",\"5\",\"-t0\",\"6541085977346048\",\"-t1\",\"6541133932920832\",\"-t\",\"25\",\"-d\",\"9\",\"-alpha\",\"4\",\"-nthreads\",\"4\",\"-v\"],\"job\":\"negative-e+5\",\"runner_sha256\":\"18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a\",\"state\":\"running\",\"stderr\":\"negative-e+5-6541085977346048-6541133932920832-1794365595043410100.err\",\"stdout\":\"negative-e+5-6541085977346048-6541133932920832-1794365595043410100.out\"}"
+    }
+  ]
+}

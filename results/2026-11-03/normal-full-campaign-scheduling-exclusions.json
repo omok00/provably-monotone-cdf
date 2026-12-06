@@ -1,0 +1,1094 @@
+{
+  "kind": "scheduling_exclusions_not_a_coverage_certificate",
+  "target_hardness_bits_on_searched_domain": 180,
+  "per_job": [
+    {
+      "job": "positive-e-54",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370497,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-53",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-52",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-51",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-50",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-49",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-48",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-47",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-46",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-45",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-44",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-43",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-42",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-41",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-40",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-39",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-38",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-37",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-36",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-35",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-34",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-33",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-32",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-31",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-30",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-29",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-28",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-27",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-26",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-25",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-24",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-23",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-22",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-21",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-20",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-19",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-18",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-17",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-16",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-15",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-14",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-13",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-12",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-11",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-10",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-9",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-8",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-7",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-6",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-5",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-4",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-3",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-2",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e-1",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+0",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+1",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+2",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+3",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "positive-e+4",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          5066549580791808
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-54",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370497,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-53",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-52",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-51",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-50",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-49",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-48",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-47",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-46",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-45",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-44",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-43",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-42",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-41",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-40",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-39",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-38",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-37",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-36",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-35",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-34",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-33",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-32",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-31",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-30",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-29",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-28",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-27",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-26",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-25",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-24",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-23",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-22",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-21",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-20",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-19",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-18",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-17",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-16",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-15",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-14",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-13",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-12",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-11",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-10",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-9",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-8",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-7",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-6",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-5",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-4",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-3",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-2",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e-1",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+0",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+1",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+2",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+3",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+4",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+5",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          8338491671864346
+        ],
+        [
+          8354052072299020,
+          9007199254740992
+        ]
+      ]
+    },
+    {
+      "job": "negative-e+6",
+      "covered_mantissa_intervals": [
+        [
+          4503599627370496,
+          5629499534213120
+        ]
+      ]
+    }
+  ],
+  "assigned_pending_jobs": [
+    "negative-e+5"
+  ],
+  "all_input_successful_totality_proved": false
+}

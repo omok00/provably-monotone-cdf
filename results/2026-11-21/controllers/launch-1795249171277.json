@@ -1,0 +1,71 @@
+﻿[
+    {
+        "lane":  "main",
+        "launcher_pid":  44960,
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "main",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-partition-20261121-main",
+                          "--threads",
+                          "4",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-21/controllers/main.stop",
+                          "--partition-file",
+                          "results/2026-11-21/scheduling-partition.json"
+                      ],
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\main-1795249171277.out",
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\main-1795249171277.err",
+        "hidden":  true,
+        "started_utc":  "2026-11-21T08:19:31.3367909+00:00"
+    },
+    {
+        "lane":  "middle",
+        "launcher_pid":  31876,
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "middle",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-partition-20261121-middle",
+                          "--threads",
+                          "2",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-21/controllers/middle.stop",
+                          "--partition-file",
+                          "results/2026-11-21/scheduling-partition.json"
+                      ],
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\middle-1795249171277.out",
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\middle-1795249171277.err",
+        "hidden":  true,
+        "started_utc":  "2026-11-21T08:19:31.3853888+00:00"
+    },
+    {
+        "lane":  "tails",
+        "launcher_pid":  43248,
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "tails",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-partition-20261121-tails",
+                          "--threads",
+                          "4",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-21/controllers/tails.stop",
+                          "--partition-file",
+                          "results/2026-11-21/scheduling-partition.json"
+                      ],
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\tails-1795249171277.out",
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-21\\controllers\\tails-1795249171277.err",
+        "hidden":  true,
+        "started_utc":  "2026-11-21T08:19:31.4294441+00:00"
+    }
+]

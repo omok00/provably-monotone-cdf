@@ -1,0 +1,65 @@
+﻿[
+    {
+        "started_utc":  "2026-11-15T07:31:53.4009339+00:00",
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "main",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-main",
+                          "--threads",
+                          "4",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-15/controllers/main.stop"
+                      ],
+        "launcher_pid":  17776,
+        "lane":  "main",
+        "hidden":  true,
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\main-1794727913312.err",
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\main-1794727913312.out"
+    },
+    {
+        "started_utc":  "2026-11-15T07:31:53.5431413+00:00",
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "tails",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-tails",
+                          "--threads",
+                          "4",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-15/controllers/tails.stop"
+                      ],
+        "launcher_pid":  38168,
+        "lane":  "tails",
+        "hidden":  true,
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\tails-1794727913312.err",
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\tails-1794727913312.out"
+    },
+    {
+        "started_utc":  "2026-11-15T07:31:53.5830631+00:00",
+        "arguments":  [
+                          "scripts/run_normal_full_campaign.py",
+                          "--lane",
+                          "middle",
+                          "--build-dir",
+                          "build/bacsel-economized-cached-d9-middle",
+                          "--threads",
+                          "2",
+                          "--batch-seconds",
+                          "1800",
+                          "--stop-file",
+                          "results/2026-11-15/controllers/middle.stop"
+                      ],
+        "launcher_pid":  9744,
+        "lane":  "middle",
+        "hidden":  true,
+        "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\middle-1794727913312.err",
+        "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-15\\controllers\\middle-1794727913312.out"
+    }
+]

@@ -1,0 +1,91 @@
+{
+  "client_date": "2026-11-21",
+  "kind": "research_progress_snapshot_not_a_completion_certificate",
+  "recorded_kst": "2026-11-21T17:30:10.213590+09:00",
+  "last_completed_union_audit": {
+    "file": "results/2026-11-03/normal-certifying-coverage.json",
+    "mtime_kst": "2026-11-16T03:50:31.985300+09:00",
+    "covered_active_inputs": 532423756912061462,
+    "required_active_inputs": 533113605889982462,
+    "coverage_percent": 99.87060000527104,
+    "completed_jobs": 119,
+    "required_jobs": 120,
+    "pending_jobs": [
+      "negative-e+5"
+    ],
+    "candidate_count": 0
+  },
+  "recovery": {
+    "previous_controllers_stopped_at_kst": "2026-11-16T04:02:36+09:00",
+    "shared_exit_code_hex": "0x40010004",
+    "underlying_cause_confirmed": false,
+    "old_completed_leaves_preserved": 33012,
+    "only_dead_unfinished_attempts_reset": 3,
+    "prior_mathematical_and_native_source_pins_unchanged": 50
+  },
+  "new_work": {
+    "disjoint_scheduling_plan": "results/2026-11-21/scheduling-partition.json",
+    "dedicated_native_builds_retain_accepted_manifest": true,
+    "weighted_assignment_ratio": "main:middle:tails = 2:1:2",
+    "partition_checks": "results/2026-11-21/partition-validation.json",
+    "initial_coverage_subsets": 256,
+    "lane_mask_checks": 3840,
+    "shared_significand_checks": 768,
+    "numerical_algorithm_changed": false,
+    "certificate_acceptance_rules_changed": false
+  },
+  "controllers": [
+    {
+      "lane": "main",
+      "controller_pid": 44960,
+      "identity_verified_alive": true,
+      "effective_stage": "auditing",
+      "cached_stage": "auditing",
+      "children": [
+        {
+          "pid": 31928,
+          "name": "python3.11.exe",
+          "stage": "audit"
+        }
+      ]
+    },
+    {
+      "lane": "tails",
+      "controller_pid": 43248,
+      "identity_verified_alive": true,
+      "effective_stage": "auditing",
+      "cached_stage": "auditing",
+      "children": [
+        {
+          "pid": 43836,
+          "name": "python3.11.exe",
+          "stage": "audit"
+        }
+      ]
+    },
+    {
+      "lane": "middle",
+      "controller_pid": 31876,
+      "identity_verified_alive": true,
+      "effective_stage": "auditing",
+      "cached_stage": "auditing",
+      "children": [
+        {
+          "pid": 9060,
+          "name": "python3.11.exe",
+          "stage": "audit"
+        }
+      ]
+    }
+  ],
+  "new_full_audit_with_tail_endpoint_replay": {
+    "path": "results/2026-11-21/normal-certifying-coverage.json",
+    "complete": false
+  },
+  "remaining_obligations": [
+    "Finish source-pinned coverage of negative-e+5",
+    "Individually certify all H180 candidates if any",
+    "Pass finalizer gates, fixed-256-bit runtime checks and completion-document checks"
+  ],
+  "all_input_successful_totality_proved": false
+}

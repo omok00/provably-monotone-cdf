@@ -1,0 +1,24 @@
+{
+  "exhaustive_initial_coverage_subsets": 256,
+  "lane_mask_and_incremental_coverage_checks": 3840,
+  "boundary_checks": [
+    "tampered assignment rejected",
+    "changed frozen snapshot rejected",
+    "persistent skipped cells receive zero audited coverage",
+    "invalid weights rejected: (0, 1, 2)",
+    "invalid weights rejected: (1, 2)",
+    "invalid weights rejected: (1, -1, 2)"
+  ],
+  "controller_simulation_checks": [
+    "owned_complete: no premature finalization; stop honored",
+    "owned_pending: no premature finalization; stop honored"
+  ],
+  "shared_53_bit_significand_lane_checks": 768,
+  "passed": true,
+  "scope": "Scheduling checks; no new numerical certificate",
+  "source_sha256": {
+    "scripts/normal_campaign_partition.py": "fc1424af654db499708a17196c6bfe5fa85992151f755f75288e15a31ed850c4",
+    "scripts/run_normal_full_campaign.py": "f1a569e15ba9dc10665d0a2974609e7b533e0ef00278108000081f06e5e0df56",
+    "scripts/check_normal_campaign_partition.py": "bf7f37685ad7a473ae6021ab75f5e1c77ff981eb214b8d7f25ac8a76abad4ac2"
+  }
+}

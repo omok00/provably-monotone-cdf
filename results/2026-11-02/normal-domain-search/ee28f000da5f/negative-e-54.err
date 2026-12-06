@@ -1,0 +1,10 @@
+C:\Users\이유담\cdf\build\bacsel-normal\bacsel-normal.exe -rnd_mode nearest -prec 256 -n 53 -nn 53 -m 60 -t 48 -t0 -9007199254740992 -t1 -4503599627370496 -d 1 -alpha 2 -e_in -54 -nthreads 4 -v 
+Error, |t0| should be < 2^53
+Usage: ./bacsel -rnd_mode r -prec p -n n -nn nn -m m -t t -t0 t0 -t1 t1 -d d -alpha alpha [-e_in e] [-nbr n] [-y y]
+   optional parameters:
+   -e_in e      - input exponent (default 0)
+   -nbr n       - number of loops (for -DSINBIG, default 1)
+   -nthreads n  - use n threads (requires OpenMP)
+   -q           - quiet option
+   -v           - verbose option
+   -y           - 2nd argument for bivariate functions (in hexadecimal)

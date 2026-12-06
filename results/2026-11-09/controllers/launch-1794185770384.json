@@ -1,0 +1,15 @@
+﻿{
+    "all_input_successful_totality_proved":  false,
+    "stderr":  [
+                   "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\main-1794185770384.err",
+                   "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\tails-1794185770384.err"
+               ],
+    "hidden":  true,
+    "tail_launcher_pid":  39516,
+    "started_utc":  "2026-11-09T00:56:10.4785799+00:00",
+    "main_launcher_pid":  31708,
+    "stdout":  [
+                   "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\main-1794185770384.out",
+                   "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\tails-1794185770384.out"
+               ]
+}

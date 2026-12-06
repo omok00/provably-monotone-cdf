@@ -1,0 +1,108 @@
+{
+  "audit_date": "2026-11-02",
+  "seed": 2026110207,
+  "parameters": {
+    "threads": 4,
+    "radius": 16384,
+    "random_count": 131072,
+    "deep_count": 32768,
+    "refine_radius": 4096,
+    "refine_seeds": 128,
+    "wc_limit": 0,
+    "tag": "full",
+    "skip_build": false
+  },
+  "phases": {
+    "screen": {
+      "input_evaluations": 1526759,
+      "elapsed_seconds": 294.3911468,
+      "max_oracle_precision": 128
+    },
+    "refine": {
+      "input_evaluations": 770082,
+      "elapsed_seconds": 4.2613018,
+      "max_oracle_precision": 128
+    },
+    "deep": {
+      "input_evaluations": 39178,
+      "elapsed_seconds": 49.2312561,
+      "max_oracle_precision": 128
+    }
+  },
+  "distinct_input_bit_patterns_all_phases": 2290858,
+  "source_sha256": {
+    "src/normal_bruteforce.cpp": "9a578df61092e6525af3beb2520c74726da16a22c0f0aeff9e8a510983384798",
+    "src/core_cdf.cpp": "27e75cff30b4a0df1bae21aca0fa10748c0184e47aa0e80a9c0485b502f20f46",
+    "src/table.cpp": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191",
+    "src/table.hpp": "7299c22ad0764c624f510127252d5f5d0dedb8ad81bec7d3c0afc00b1ced9c99",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/sqrt2_rounding.hpp": "d170adc9909b03651e568a0d8284aab4e9de0954c42d77c6b5c0e50970d82638",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "src/normal_series.cpp": "2d7518b696a089f11210e13f4d214d3642689a94376f3cb022f54b99fcdd8cdc",
+    "src/normal_series.hpp": "9ecf41bd3405a10d3667c9734bc6f8d5f3e1e046e95e9de615e151c3e59ebbb3",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964",
+    "scripts/bruteforce_normal.py": "1be2fb477b03ce94ef0a8f753457291b5d3f03aaaa8745d5397d9bde6e9a06b8"
+  },
+  "build_commands": [
+    [
+      "C:\\msys64\\mingw64\\bin\\gcc.EXE",
+      "-std=c11",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-msse4.1",
+      "-mavx",
+      "-mfma",
+      "-c",
+      "vendor/core-math/erfc.c",
+      "-o",
+      "C:\\Users\\이유담\\cdf\\build\\normal-bruteforce\\core-erfc.o"
+    ],
+    [
+      "C:\\msys64\\mingw64\\bin\\g++.EXE",
+      "-std=c++17",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-fopenmp",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-pedantic",
+      "src/normal_bruteforce.cpp",
+      "src/normal_checked.cpp",
+      "src/normal_series.cpp",
+      "src/sqrt2_rounding.cpp",
+      "src/core_cdf.cpp",
+      "src/table.cpp",
+      "C:\\Users\\이유담\\cdf\\build\\normal-bruteforce\\core-erfc.o",
+      "-lmpfr",
+      "-lgmp",
+      "-o",
+      "C:\\Users\\이유담\\cdf\\build\\normal-bruteforce\\normal-bruteforce.exe"
+    ]
+  ],
+  "os": "Windows-10-10.0.26200-SP0",
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "compiler": "g++ (Rev1, Built by MSYS2 project) 14.2.0",
+  "mpfr": "4.2.1",
+  "fp_contract": "nearest/ties-to-even, gradual underflow; no fast-math",
+  "reference": "directed MPFR erfc enclosure, starts at 128 bits; endpoint agreement required",
+  "independent_reference": "deep hard cases also compared with directed 2048-bit centered-erf/sqrt/division formula",
+  "distance_unit": "number of positive binary64 rank steps from the correctly rounded reference; not real-valued ulp error",
+  "hardness_unit": "distance to closest RN midpoint divided by min(reference-predecessor,successor-reference)",
+  "complete_binary64_exhaustion": false,
+  "all_input_successful_totality_proved": false,
+  "series_tested_on": "deep corpus only; other six methods tested in all phases",
+  "histogram_buckets": [
+    "0",
+    "1",
+    "2-4",
+    "5-16",
+    "17-64",
+    "65-256",
+    "257-1024",
+    "1025+"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "directory": "results/2026-11-02/normal-domain-chunks/bc63d9734014",
+  "configuration": {
+    "schema": 1,
+    "target_m": 180,
+    "build_manifest_sha256": "ff45aa02a607e547b73e668718aed01f7f7f8c886530db6484b154e170a79721",
+    "build_directory": "build/bacsel-normal-fast-generic",
+    "precision": 384,
+    "executables": {
+      "bacsel-normal.exe": "a5af90c36b95cbf292af2902ce14d00b0ad4e194a65713a7c1a282910337fcdb",
+      "bacsel-survival.exe": "0e127e004767ab977cc4024428fb808e986f030d165f20c214e8682c35a7bbda"
+    }
+  }
+}

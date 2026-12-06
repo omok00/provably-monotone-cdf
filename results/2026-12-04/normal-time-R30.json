@@ -1,0 +1,31 @@
+{
+  "name": "normal-time-R30",
+  "argv": [
+    "time",
+    "normal",
+    "30",
+    "20000"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 34.07,
+  "result": {
+    "mode": "time",
+    "family": "normal",
+    "p1": 0,
+    "p2": 0,
+    "R": 30,
+    "inputs": 20000,
+    "consistent_us_per_call": 305.436,
+    "normal_cdf_rn_us_per_call": 1394.479,
+    "stats": {
+      "calls": 20000,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "build_command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-mfma",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\normal_central_fast.cpp",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\src\\normal_central_standalone.cpp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-central-fast\\normal-central-only.exe"
+  ],
+  "dll_imports": [
+    "KERNEL32.dll",
+    "msvcrt.dll",
+    "libstdc++-6.dll"
+  ],
+  "links_mpfr_or_gmp": false,
+  "links_core_math": false,
+  "checks": [
+    {
+      "input": "0.5",
+      "exit_code": 0,
+      "stdout": "0x1.62075e232ac77p-1",
+      "stderr": ""
+    },
+    {
+      "input": "-2",
+      "exit_code": 0,
+      "stdout": "0x1.74bcf82c9d86p-6",
+      "stderr": ""
+    },
+    {
+      "input": "0",
+      "exit_code": 0,
+      "stdout": "0x1p-1",
+      "stderr": ""
+    },
+    {
+      "input": "0x1.910f7e7f3b0c7p-51",
+      "exit_code": 2,
+      "stdout": "UNRESOLVED: no value returned",
+      "stderr": ""
+    },
+    {
+      "input": "3",
+      "exit_code": 2,
+      "stdout": "UNRESOLVED: no value returned",
+      "stderr": ""
+    },
+    {
+      "input": "nan",
+      "exit_code": 2,
+      "stdout": "UNRESOLVED: no value returned",
+      "stderr": ""
+    },
+    {
+      "input": "garbage",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "invalid input"
+    }
+  ],
+  "executable_sha256": "aaec90efdc80cc13cd471430f25132a4415cd3bbf9fab41fa0a626e7ea2c7e45",
+  "source_sha256": {
+    "src/normal_central_fast.cpp": "020f8d7f222c4cfb52d8a126170ddc4a07da72f4e1a8b289841a7fd7e3109929",
+    "src/normal_central_standalone.cpp": "4cb1f181f1ba79ad956a93b26b24085db6e35ee85ad70e3dfd4c13f38d66bc2c",
+    "src/normal_central_fast.hpp": "b585d9b91de602d03c857e50af8a4fa7f93011c4866c06938f99337230cc8ab3",
+    "src/normal_central_constants.hpp": "45b508bec0ff889c737cb50bc118d90ce0524ec45d76762cde3c5283b52e1a24",
+    "scripts/check_normal_central_standalone.py": "a8b193c0d0e32eaf474c53e96dccc173801cf58a8aed5dbf293d3514f88481b2"
+  },
+  "global_all_input_successful_totality_proved": false
+}

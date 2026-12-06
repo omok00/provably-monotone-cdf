@@ -1,0 +1,31 @@
+﻿{
+    "previous_state":  {
+                           "client_date":  "2026-11-03",
+                           "stage":  "stopped_at_batch_boundary",
+                           "elapsed_seconds":  57907.015000000014,
+                           "controller_pid":  5616,
+                           "controller_started_unix_ns":  1794185835567192900,
+                           "completed_batches":  157,
+                           "all_input_successful_totality_proved":  false
+                       },
+    "launcher_pid":  1760,
+    "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\middle-1794243807926.out",
+    "all_input_successful_totality_proved":  false,
+    "started_utc":  "2026-11-09T17:03:27.9780251+00:00",
+    "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-10\\controllers\\middle-1794243807926.err",
+    "arguments":  [
+                      "scripts/run_normal_full_campaign.py",
+                      "--lane",
+                      "middle",
+                      "--build-dir",
+                      "build/bacsel-selected-raw-0_999-safe-project1",
+                      "--threads",
+                      "2",
+                      "--batch-seconds",
+                      "1800",
+                      "--stop-file",
+                      "results/2026-11-10/controllers/middle.stop"
+                  ],
+    "hidden":  true,
+    "lane":  "middle"
+}

@@ -1,0 +1,17 @@
+{
+  "client_date": "2026-11-03",
+  "stage": "check_failed",
+  "elapsed_seconds": 7621.015999999945,
+  "controller_pid": 48952,
+  "controller_started_unix_ns": 1794365597704421500,
+  "completed_batches": 3,
+  "all_input_successful_totality_proved": false,
+  "exit_code": 1,
+  "command": [
+    "C:\\Users\\\uc774\uc720\ub2f4\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\\python.exe",
+    "scripts/audit_normal_combined.py",
+    "--run-date",
+    "2026-11-03",
+    "--certifying"
+  ]
+}

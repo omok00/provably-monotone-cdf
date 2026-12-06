@@ -1,0 +1,11 @@
+{
+  "seed": 20261014,
+  "inputs": 2000,
+  "input_domain": "uniform [-10,8)",
+  "rounds": 3,
+  "exact_sqrt2_division_ns": 24.783333333333335,
+  "uncertified_exact_argument_composition_ns": 424.31666666666666,
+  "checked_hybrid_ns": 66195.5,
+  "checked_mpfr_only_ns": 83155.800000000003,
+  "core_or_shortcut_accepted_inputs": 857
+}

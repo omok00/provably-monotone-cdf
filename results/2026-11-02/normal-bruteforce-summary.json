@@ -1,0 +1,186 @@
+{
+  "date": "2026-11-02",
+  "distinct_primary_input_bit_patterns": 2343211,
+  "primary_input_occurrences": 2388678,
+  "method_reference_comparisons": 14397061,
+  "method_adjacent_pair_checks": 14397061,
+  "transform_patterns_prescreened": 134217728,
+  "prescreen_is_not_full_cdf_evaluation": true,
+  "independent_2048_bit_erf_comparisons": 306,
+  "maximum_oracle_precision_observed": 128,
+  "reference_shortcuts": "Analytically proved x<=-40 -> +0; x>=9 -> 1; abs(x)<=2^-55 -> 0.5; other inputs require directed MPFR endpoint agreement.",
+  "closest_stored_midpoint_clearance": {
+    "x": "0x1.910f7e7f3b0c7p-51",
+    "reference": "0x1.0000000000003p-1",
+    "clearance_ulp_lower": 5.63515137940525e-18,
+    "clearance_ulp_upper": 5.635177849184852e-18,
+    "reference_precision": 128
+  },
+  "methods": [
+    {
+      "calls": 2388678,
+      "wrong": 568308,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "core_original_cutoff8",
+      "label": "기존 CORE-MATH 조합, x≥8 포화",
+      "max_precision": 0,
+      "max_terms": 0,
+      "worst": {
+        "x": "-0x1.2c01def3a241dp+5",
+        "got": "0x1.ffffffdfe2b0bp-1022",
+        "reference": "0x1.ffffffdfe31bfp-1022",
+        "rank_distance": 1716
+      }
+    },
+    {
+      "calls": 2388678,
+      "wrong": 487067,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "core_cutoff9",
+      "label": "CORE-MATH 조합, x≥9 포화",
+      "max_precision": 0,
+      "max_terms": 0,
+      "worst": {
+        "x": "-0x1.2c01def3a241dp+5",
+        "got": "0x1.ffffffdfe2b0bp-1022",
+        "reference": "0x1.ffffffdfe31bfp-1022",
+        "rank_distance": 1716
+      }
+    },
+    {
+      "calls": 2388678,
+      "wrong": 467435,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "rounded_argument_erfc",
+      "label": "정확히 반올림한 x/√2 + erfc",
+      "max_precision": 0,
+      "max_terms": 0,
+      "worst": {
+        "x": "-0x1.2c01def3bdd2fp+5",
+        "got": "0x1.fffffedd41c3cp-1022",
+        "reference": "0x1.fffffedd41f8ep-1022",
+        "rank_distance": 850
+      }
+    },
+    {
+      "calls": 2388678,
+      "wrong": 154169,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "fma_linear_correction_experimental",
+      "label": "FMA 입력 보정 + 1차 Taylor 보정",
+      "max_precision": 0,
+      "max_terms": 0,
+      "worst": {
+        "x": "-0x1.1e7a0bfd9e67dp-4",
+        "got": "0x1.e3738c0986ce6p-2",
+        "reference": "0x1.e3738c0986ce7p-2",
+        "rank_distance": 1
+      }
+    },
+    {
+      "calls": 2388678,
+      "wrong": 0,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "core_bracket_checked",
+      "label": "CORE-MATH 끝점 판정 + MPFR 인증",
+      "max_precision": 192,
+      "max_terms": 0,
+      "worst": {
+        "x": "0x0p+0",
+        "got": "0x0p+0",
+        "reference": "0x0p+0",
+        "rank_distance": 0
+      }
+    },
+    {
+      "calls": 2388678,
+      "wrong": 0,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 2388678,
+      "adjacent_reversals": 0,
+      "name": "mpfr_interval_checked",
+      "label": "MPFR erfc 구간 인증",
+      "max_precision": 192,
+      "max_terms": 0,
+      "worst": {
+        "x": "0x0p+0",
+        "got": "0x0p+0",
+        "reference": "0x0p+0",
+        "rank_distance": 0
+      }
+    },
+    {
+      "calls": 64993,
+      "wrong": 0,
+      "unresolved": 0,
+      "unexpected_errors": 0,
+      "invalid_results": 0,
+      "adjacent_pairs": 64993,
+      "adjacent_reversals": 0,
+      "name": "positive_series_checked",
+      "label": "독립 양수 항 급수 인증",
+      "max_precision": 2048,
+      "max_terms": 3665,
+      "worst": {
+        "x": "0x0p+0",
+        "got": "0x0p+0",
+        "reference": "0x0p+0",
+        "rank_distance": 0
+      }
+    }
+  ],
+  "source_sha256": {
+    "scripts/bruteforce_midpoints.py": "f13aed45ca7d3f1ba3cf7855732f35d5afdf83a9a941832edca3fb8048eb2075",
+    "scripts/bruteforce_normal.py": "1be2fb477b03ce94ef0a8f753457291b5d3f03aaaa8745d5397d9bde6e9a06b8",
+    "scripts/bruteforce_transform.py": "a55868ce7fb33f50d48a8c317140204532aee8e1896b695bbe3a1b9870c3d44b",
+    "scripts/summarize_normal_bruteforce.py": "e9001df7be53ed7c6c5daefa2a1aa02e3f7750c3b10427cf942b9df03876dc58",
+    "src/core_cdf.cpp": "27e75cff30b4a0df1bae21aca0fa10748c0184e47aa0e80a9c0485b502f20f46",
+    "src/normal_bruteforce.cpp": "9a578df61092e6525af3beb2520c74726da16a22c0f0aeff9e8a510983384798",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "src/normal_series.cpp": "2d7518b696a089f11210e13f4d214d3642689a94376f3cb022f54b99fcdd8cdc",
+    "src/normal_series.hpp": "9ecf41bd3405a10d3667c9734bc6f8d5f3e1e046e95e9de615e151c3e59ebbb3",
+    "src/normal_transform_scan.cpp": "990bd2cdfceb8841ccb674c1e7199dd1d5f3700c418464415807ea371d3dee06",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/sqrt2_rounding.hpp": "d170adc9909b03651e568a0d8284aab4e9de0954c42d77c6b5c0e50970d82638",
+    "src/table.cpp": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191",
+    "src/table.hpp": "7299c22ad0764c624f510127252d5f5d0dedb8ad81bec7d3c0afc00b1ced9c99",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964"
+  },
+  "reports_sha256": {
+    "results/2026-11-02/bruteforce-full/screen.json": "18d1cc9c8b8a453b9bc9b038b938a8142ad05f6c44d05316ae80575de6772a22",
+    "results/2026-11-02/bruteforce-full/refine.json": "a07d2cb90ee772ca2dd65e1533b5a8816104346fb80d874c39c2dc3a3309d079",
+    "results/2026-11-02/bruteforce-full/deep.json": "a7bfcdfddaffd7e41f47476b2824654479c24a5de9ad5e353cc3aaf7c38cd197",
+    "results/2026-11-02/bruteforce-midpoints/deep.json": "0887550df8b65fabee0e94fb4a1fdd59211769e22a34828420f74516fb16d9bd",
+    "results/2026-11-02/bruteforce-transform/screen.json": "14cc918f54152cd2f3902123c23daecf2dc2941806daf48b78b611186d89b3b7",
+    "results/2026-11-02/bruteforce-transform/deep.json": "5daf2964189360a5bb087ccc890e33ec015707709a5a44340a814ade02acd16c"
+  },
+  "comparison_executable_sha256": "7db01a8e5dc44005111898eec72980b651d8a60103ed3227738d6ee93cb5b650",
+  "all_binary64_inputs_tested": false,
+  "global_precision_bound_proved": false,
+  "observed_max_distance_is_not_a_proved_bound": true,
+  "series_only_on_deep_corpora": true,
+  "distance": "positive binary64 rank steps from correctly rounded reference; not a real-valued ulp error"
+}

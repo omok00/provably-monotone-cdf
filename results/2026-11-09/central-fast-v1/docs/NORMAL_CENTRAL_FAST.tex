@@ -1,0 +1,247 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec,amsmath,amssymb,amsthm,mathtools,booktabs,xurl,xcolor}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}[Scale=MatchLowercase]
+\usepackage[colorlinks=true,urlcolor=blue!40!black,linkcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\RN}{\operatorname{RN}_{64}}
+\newcommand{\F}{\mathbb F_{64}}
+\newcommand{\fl}{\operatorname{fl}}
+\title{A binary64-only checked fast path for the normal CDF}
+\author{Yudam Lee}
+\date{9 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a returned-value correctness proof for a central normal-CDF fast path.
+The runtime uses binary64 arithmetic, fused multiply-add, and adjacent-number
+operations; it does not call MPFR or an error-function kernel. Compensated
+Horner evaluation isolates small errors from a leading approximation. A
+rounding-cell test either certifies the correctly rounded binary64 result or
+declines, leaving the existing checked evaluator as a fallback. This is not a
+proof of successful numerical return on every binary64 input. The new path
+is separate from the ongoing all-input search and does not alter its certificate.
+\end{abstract}
+
+\section{Target, contracts, and representation}
+Let $\Phi$ be the standard normal CDF and $u=2^{-53}$.
+Every ordinary arithmetic operation is defined by rounding its exact real
+result to binary64, nearest/ties-to-even. The relative-error inequality is
+a consequence of this definition, not a definition of the rounding map.
+FMA rounds the exact $ab+c$ once. We require gradual underflow, no overflow
+in the analyzed expressions, and compilation without reassociation or
+implicit contraction. The caller must check and preserve the floating-point
+environment. These are explicit primitive-operation contracts, not a formal
+verification of a compiler or processor.
+
+The routine accepts only finite $|x|\le1$. If $|x|\le2^{-55}$, the density
+bound $\Phi'(x)<1/2$ gives $|\Phi(x)-1/2|<2^{-56}$, strictly inside the
+rounding cell of $1/2$. Otherwise $2^{-55}<|x|\le1$. Put
+\[
+ r=x^2/2,\quad C=(2\pi)^{-1/2},\quad
+ c_k=\frac{(-1)^k}{k!(2k+1)},\quad P(r)=\sum_{k=0}^{24}c_kr^k.
+\]
+Termwise integration of the everywhere-convergent exponential power series gives
+\begin{equation}\label{eq:series}
+ \Phi(x)=\tfrac12+xC\,[P(r)+R(r)].
+\end{equation}
+For $0\le r\le1/2$, successive absolute terms decrease, and the alternating
+series remainder satisfies
+\begin{equation}\label{eq:tail}
+ |R(r)|\le\frac{(1/2)^{25}}{25!\,51}<2^{-114}.
+\end{equation}
+The last strict inequality is checked with integers in the constants generator.
+
+\section{Exact certification of the constants}
+For every coefficient the generated header stores binary64 $q_k,l_k,R_k$ with
+\begin{equation}\label{eq:coeff}
+ |c_k-q_k-l_k|\le R_k,\qquad |c_k-q_k|\le u|c_k|.
+\end{equation}
+These inequalities are checked using rational arithmetic. The generator also
+checks $|q_k|\ge2^{-90}$ and $|q_{k+1}|\le|q_k|/2$.
+Conversion to a float proposes a coefficient; exact rational midpoint
+comparisons verify the proposed rounding. No approximation made by Python's
+conversion is assumed to be a proof.
+
+For $C$, the stored triple $C_h,C_l,R_C$ satisfies
+\[
+ C_h+C_l-R_C<C<C_h+C_l+R_C,\qquad R_C=2^{-110}.
+\]
+This is established without MPFR. Alternating rational series bound the two
+arctangents in Machin's identity
+\[
+ \pi=16\arctan(1/5)-4\arctan(1/239).
+\]
+To verify the identity, if $a=\arctan(1/5)$ and $b=\arctan(1/239)$,
+$\tan(2a)=5/12$, $\tan(4a)=120/119$, and $\tan(4a-b)=1$.
+The angle $4a-b$ is in $(0,\pi/2)$, so it equals $\pi/4$.
+Let the resulting exact rational bounds be $\pi_L<\pi<\pi_U$ and put
+$C_-=C_h+C_l-R_C$, $C_+=C_h+C_l+R_C$. The generator verifies
+\[
+ 0<C_-<C_+,\qquad 2\pi_U C_-^2<1<2\pi_L C_+^2.
+\]
+These inequalities imply $C_-<C<C_+$. Decimal arithmetic only proposes
+$C_h,C_l$; it is not used to justify the enclosure.
+
+\section{Floating-point enclosure primitives}
+For a binary64 value $v$, let $v^-$ and $v^+$ denote its predecessor and successor.
+For any finite exact sum or product $w$, its rounded value $\RN(w)$ obeys
+\[
+ (\RN(w))^-\le w\le(\RN(w))^+.
+\]
+Consequently the implementation's interval addition and multiplication,
+which expand rounded endpoints by one adjacent value, enclose the exact
+real operations. This remains valid for subnormal results and rounded zero.
+The formulas for multiplication take the minimum and maximum of all four
+endpoint products. Widening an interval uses the same outward expansion.
+
+\begin{lemma}[Error-free operations used here]\label{lem:eft}
+The \texttt{two\_sum} and \texttt{two\_product} calls in the main approximation
+return $(h,l)$ with $h+l=a+b$ and $h+l=ab$, respectively, as exact real identities.
+\end{lemma}
+\begin{proof}
+TwoSum and FMA-based TwoProduct are standard error-free transformations
+under their no-overflow/no-residual-underflow conditions\cite{eft}.
+We check those conditions for this domain. Input $x$ has dyadic denominator
+at most $2^{107}$, and $x/2$ is exact. Their exact product has denominator
+at most $2^{215}$, so the residual in $r=t+\eta$ cannot underflow.
+Moreover $2^{-111}\le t\le1/2$.
+
+The Horner coefficients alternate in sign and obey the checked ratio
+$|q_{k+1}|\le|q_k|/2$. Induction through the rounded recurrence gives
+$|q_k|/4\le|h_k|\le2|q_k|$: the next product has opposite sign and
+magnitude at most $|q_k|/2$ before rounding, with ample margin for rounding.
+Thus each nonzero main Horner value has magnitude between $2^{-92}$ and $2$.
+Its binary64 denominator is at most $2^{144}$, and multiplying by $t$
+gives an exact dyadic denominator at most $2^{307}$. The products and
+nonzero residuals are far above the subnormal range. The final products
+$xC_h$ and $a_hp$ likewise have denominator exponent below 400 and no
+overflow. The final sum $1/2+\RN(a_hp)$ is bounded away from zero.
+Thus all the error-free transformations used in the leading approximation
+satisfy the required conditions. Small interval calculations may underflow;
+their outward-expansion argument already covers that case.
+\end{proof}
+
+\section{Compensated polynomial evaluation}
+Let $t=\RN(x^2/2)$ and $\eta=x^2/2-t$, obtained exactly by
+Lemma~\ref{lem:eft}. Horner evaluation of the high coefficients begins with
+$h_{24}=q_{24}$. At step $k$, error-free multiplication and addition give
+\[
+ h_{k+1}t=m_k+\pi_k,\qquad m_k+q_k=h_k+\sigma_k.
+\]
+Writing $p=h_0$ and unrolling yields the exact identity
+\begin{equation}\label{eq:horner}
+ P(t)-p=(c_{24}-q_{24})t^{24}
+ +\sum_{k=0}^{23}(c_k-q_k+\pi_k+\sigma_k)t^k.
+\end{equation}
+The implementation encloses the coefficients on the right by
+\eqref{eq:coeff}, and evaluates this small correction polynomial using
+outward interval operations. Therefore its interval encloses $P(t)-p$.
+This is the compensated-Horner principle\cite{horner}; the additional
+coefficient enclosures connect it to the exact Taylor coefficients.
+
+\begin{lemma}[Correction for the squared argument]\label{lem:argument}
+Let $d$ be the derivative approximation in the implementation, and
+$v=\RN(d\eta)$. Then
+\[
+ |P(r)-P(t)-v|\le2^{-39}|\eta|+\eta^2.
+\]
+\end{lemma}
+\begin{proof}
+On $[0,1/2]$, direct absolute summation gives
+$|P'|<2$ and $|P''|<2$, since the corresponding factorial sums are at most
+$e^{1/2}<2$. The derivative's coefficients are computed as
+$\RN((k+1)q_{k+1})$, whose relative error against $(k+1)c_{k+1}$ is less
+than $3u$. Its degree-23 FMA Horner evaluation has absolute error bounded by
+\[
+ 2\bigl[\gamma_{23}(1+3u)+3u\bigr]<56u<2^{-40},
+ \qquad \gamma_{23}=\frac{23u}{1-23u}<24u.
+\]
+The exact derivative coefficients have successive absolute ratios at most
+$3/5$, and their rounded counterparts have ratios less than $2/3$.
+All derivative operations are therefore normal, by the same dominance
+and exponent arguments as in Lemma~\ref{lem:eft}. Hence $|d|<3$ and
+$|v-d\eta|\le3u|\eta|$. Taylor's theorem on the segment between $t$ and $r$
+then bounds the second-order remainder by $\eta^2$. Finally
+$2^{-40}+3u<2^{-39}$. The code computes an upward bound on this expression.
+\end{proof}
+
+The code adds $v$, widens by Lemma~\ref{lem:argument}, and includes the
+tail bound \eqref{eq:tail}. The resulting interval $E_P$ satisfies
+\begin{equation}\label{eq:ep}
+ P(r)+R(r)\in p+E_P.
+\end{equation}
+
+\section{Final multiplication and rounding certificate}
+An error-free product gives $xC_h=a_h+a_l$. The interval
+\[
+ E_A\supseteq a_l+xC_l+[-|x|R_C,|x|R_C]
+\]
+therefore encloses $xC-a_h$. Next obtain the error-free decompositions
+\[
+ a_hp=b_h+b_l,\qquad \tfrac12+b_h=h+s_l.
+\]
+Equations~\eqref{eq:series} and \eqref{eq:ep} imply
+\begin{equation}\label{eq:final}
+ \Phi(x)\in h+E,\qquad
+ E=s_l+b_l+a_hE_P+pE_A+E_AE_P,
+\end{equation}
+where every interval operation is outward enclosed.
+
+\begin{theorem}[Sound returned values]
+Under the stated primitive-operation contracts and the rational constant
+certificate, whenever \texttt{normal\_central\_fast(x,answer)} returns true,
+its answer equals $\RN(\Phi(x))$.
+\end{theorem}
+\begin{proof}
+Outside the finite domain the routine declines. The tiny-input branch was
+proved in Section~1. In the remaining domain, let $[e_L,e_U]$ be the
+computed $E$ in \eqref{eq:final}. The routine computes
+\[
+ q_L=\RN(h+e_L),\qquad q_U=\RN(h+e_U).
+\]
+Monotonicity of nearest/ties-even rounding gives
+$q_L\le\RN(\Phi(x))\le q_U$. The routine returns true only when
+$q_L=q_U$, proving the claim. These two additions round endpoints of an
+expansion enclosure; they are not outward binary64 bounds for the entire CDF.
+\end{proof}
+
+\section{Scope and reproducible evidence}
+The runtime fast path uses only binary64 values and FMA; its use of
+multiple components is still compensated arithmetic, rather than a claim
+that all intermediate information fits in one scalar. It may decline near a
+rounding boundary. The existing MPFR checked evaluator remains the fallback.
+The all-input normal-CDF certificate remains incomplete, and no search
+coverage is obtained from these sampled checks. The new source has not been
+verified end to end in Lean.
+
+The constants generator checks exact rational inequalities, and the regression
+driver compares accepted values with a separate directed 256-bit MPFR
+central-erf formula. The recorded corpus has 60,025 inputs: 60,022 accepted,
+one in-domain decline, and two neighbors outside the domain. The accepted
+adjacent-input checks number 60,019, with no reversal or oracle disagreement.
+The in-domain decline at \texttt{0x1.910f7e7f3b0c7p-51} is retained explicitly;
+all three declines are also checked through the original numerical fallback.
+These counts are finite regression evidence, not the proof of the theorem.
+
+The files are \texttt{src/normal\_central\_fast.cpp}, the generated constants
+header, and the JSON certificate and regression report in
+\texttt{results/2026-11-09/}. Reproduce the numerical checks with
+\texttt{python scripts/check\_normal\_central\_fast.py}.
+The local timing compares a central-input hybrid with the previous checked
+evaluator while two search workers run; it is neither a whole-domain benchmark
+nor a stable cross-platform performance guarantee.
+
+\begin{thebibliography}{9}
+\bibitem{eft} T. Ogita, S. M. Rump, and S. Oishi.
+Accurate Sum and Dot Product. \emph{SIAM Journal on Scientific Computing}
+26(6):1955--1988, 2005. \url{https://doi.org/10.1137/030601818}.
+\bibitem{horner} P. Langlois, S. Graillat, and N. Louvet.
+Compensated Horner Scheme. \emph{Dagstuhl Seminar Proceedings}, 2006.
+\url{https://doi.org/10.4230/DagSemProc.05391.3}.
+\end{thebibliography}
+\end{document}

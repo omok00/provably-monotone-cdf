@@ -1,0 +1,53 @@
+{
+  "kernel_check_passed": true,
+  "theorem_count": 7,
+  "theorem_axioms": {
+    "CdfLazyRows.lazy_read_eq_target": [
+      "propext"
+    ],
+    "CdfLazyRows.prepare_preserves_invariant": [
+      "propext"
+    ],
+    "CdfLazyRows.reset_preserves_invariant": [],
+    "CdfLazyRows.full_row_evaluation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfLazyRows.full_row_divisible": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfLazyRows.full_row_real_evaluation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfLazyRows.lazy_checked_row_zero": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "no_new_global_axioms": true,
+  "no_sorry_or_admit": true,
+  "source_sha256": {
+    "formal/LazyRows.lean": "4b0a79db745f53e7212fcd1b9cbc3a253d6a0e3439e71ac10400cf6f406c1f23",
+    "scripts/check_lazy_row_proof.py": "eebaaf8637bf9f81187f00a9a18c09eb0f5badeca2bda95a8aa28bc761131eb2",
+    "formal/CdfProof/Budget.lean": "ea3b9e23865b55c00c5b2a501bdb45a291022b6421b5bf9e343cb4d2a71aa715",
+    "formal/CdfProof/Cdf.lean": "7b643b5d664d261281fc9811151a79072042f9d35b4453bcc1324bc60901c6df",
+    "formal/CdfProof/Halving.lean": "f1666f993e7bc9adcfb35d38d3e19d55d7cc37411693afc30d8e4e438e685538",
+    "formal/CdfProof/HardCases.lean": "8a87ece1715feb3b099f0aee4ed12db28167246cc2cb4ef6459061413e889637",
+    "formal/CdfProof/IntegerBounds.lean": "c420e328102a93047ec02692b52e3f676231de488f971c2e069c51767900eae4",
+    "formal/CdfProof/Intervals.lean": "d0a6d28788a34ece54df26c5c0b83a64a16915f26d6ceef406f0d40e72c4b676",
+    "formal/CdfProof/Midpoint.lean": "a21f31f48767ffde62591e8629b614b6a07154fbe5059b26bd55af35724ac982",
+    "formal/CdfProof/Rounding.lean": "723c132897b276171c7d54a38b89ccf718943d683ff35a37de84645a96093e45",
+    "formal/CdfProof/Search.lean": "4c1a6fe43588fa8d78c05cef74161fb927af7d4929d0d8a6caf9a5703c7aeb43",
+    "formal/CdfProof/Slz.lean": "24f1b0b0a14a4c6c340abf62b57d9670e9cc627af386aab240ba03be223fb1e2",
+    "formal/CdfProof/Sqrt2.lean": "fd3f81556748e58bfdd8b41660b1e693d1d2890d267e42f974a30f02679e9808"
+  },
+  "log_sha256": "7705201a8d2a00d0352680ef27d1f0053c6801de61ecd3849f16aed294f2efb5",
+  "cpp_source_refinement_verified": false,
+  "all_input_successful_totality_proved": false
+}

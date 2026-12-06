@@ -1,0 +1,33 @@
+{
+  "name": "normal-file-p60-R2",
+  "argv": [
+    "file",
+    "2",
+    "results/raw/normal-midpoints/inputs.bin"
+  ],
+  "env": {
+    "CR_P0": "60"
+  },
+  "exit_code": 0,
+  "seconds": 63.77,
+  "result": {
+    "mode": "file",
+    "p0": 60,
+    "R": 2,
+    "inputs": 25765,
+    "agree_certified_rn": 25765,
+    "disagree": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 25765,
+      "refinements": 0,
+      "ambiguous": 23548,
+      "threshold_computed": 5887,
+      "threshold_cache_hits": 17661,
+      "predicate_calls": 376764,
+      "predicate_refinements": 0
+    }
+  }
+}

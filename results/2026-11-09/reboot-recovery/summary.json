@@ -1,0 +1,30 @@
+{
+  "cohorts": [
+    {
+      "cohort": "d14b5daa8346",
+      "checked_leaves": 179,
+      "damaged_leaves": 0,
+      "revoked_leaves": 0,
+      "startup_failures_requeued": 0,
+      "ledger": "results/2026-11-09/reboot-recovery/d14b5daa8346-1794152896917773500.json"
+    },
+    {
+      "cohort": "d39515f4eb5d",
+      "checked_leaves": 32238,
+      "damaged_leaves": 0,
+      "revoked_leaves": 0,
+      "startup_failures_requeued": 1,
+      "ledger": "results/2026-11-09/reboot-recovery/d39515f4eb5d-1794152914607047200.json"
+    },
+    {
+      "cohort": "dbb85fadbac0",
+      "checked_leaves": 8460,
+      "damaged_leaves": 0,
+      "revoked_leaves": 0,
+      "startup_failures_requeued": 1,
+      "ledger": "results/2026-11-09/reboot-recovery/dbb85fadbac0-1794152937726801600.json"
+    }
+  ],
+  "original_attempts_preserved": true,
+  "all_input_successful_totality_proved": false
+}

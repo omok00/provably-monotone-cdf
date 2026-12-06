@@ -1,0 +1,27 @@
+{
+  "cohorts": [
+    {
+      "cohort": "d14b5daa8346",
+      "checked_leaves": 179,
+      "damaged_leaves": 0,
+      "revoked_leaves": 0,
+      "ledger": "results/2026-11-04/reboot-recovery/d14b5daa8346-1793719963211976800.json"
+    },
+    {
+      "cohort": "d39515f4eb5d",
+      "checked_leaves": 21875,
+      "damaged_leaves": 0,
+      "revoked_leaves": 0,
+      "ledger": "results/2026-11-04/reboot-recovery/d39515f4eb5d-1793719975959329800.json"
+    },
+    {
+      "cohort": "dbb85fadbac0",
+      "checked_leaves": 4913,
+      "damaged_leaves": 1,
+      "revoked_leaves": 1,
+      "ledger": "results/2026-11-04/reboot-recovery/dbb85fadbac0-1793719989525613200.json"
+    }
+  ],
+  "original_attempts_preserved": true,
+  "all_input_successful_totality_proved": false
+}

@@ -1,0 +1,43 @@
+{
+  "client_date": "2026-11-10",
+  "task": "Research the cost of the remaining hard regions",
+  "searches_left_unchanged": true,
+  "primary_candidate": "certified Taylor-series economization from degree 11 to degree 9",
+  "tested_cells": 5,
+  "same_cell_certified_bound_reduction_range": [
+    512.0013103404689,
+    512.0039390235104
+  ],
+  "tested_radius_factor": 1.75,
+  "enlarged_bound_below_old_bound": true,
+  "slz_speedup_measured": false,
+  "gpu_observed": "NVIDIA GeForce RTX 4060 Ti, 8188 MiB",
+  "gpu_algorithm_implemented": false,
+  "proof_fonts_embedded": true,
+  "proof_pages_visually_reviewed": [
+    1,
+    2
+  ],
+  "source_sha256": {
+    "docs/HARD_REGION_RESEARCH.md": "4bb7e534b3ad7b598e007044b694de4fcd35707976852ffbc0205489906bfa6e",
+    "docs/NORMAL_ECONOMIZATION.tex": "746bee2f1daee84a0ac37efc9c6d1f3e65a318389c0c1b6e4a904ec95e37c82a",
+    "docs/NORMAL_ECONOMIZATION.pdf": "80d49186ca0bdefa86633242c56958fc610999e97706c99dfff78b1f7146d356",
+    "research/bacsel_normal/economization_pilot.cpp": "60d214679c6ca046f3ef492060436f8d68664f33fd245a211c90176706f1a612",
+    "scripts/check_normal_economization_pilot.py": "aaf5e8bcdcace9837dbae89e4b8ec97ea9c32bc54f91761b874bfe9bc69b0aad",
+    "scripts/build_normal_economization_note.py": "48ff586d11c882d2991b7feebbf0634e78e34fabbf0a75b750607f4982765137"
+  },
+  "data_sha256": {
+    "throughput.json": "fde533362fadb6a1e903e95d0c40dd751e658b112aabc83d1711cdc154f17763",
+    "economization.json": "5a459c39ebf8358b1b82803a0581c110615ccfacf36cc497dc050054f51118a5",
+    "proof-validation.json": "96c13f534a94825b9ce4ff9223ed7ce903e36056c4a8c6aab5914761369d3e41"
+  },
+  "global_totality_proved": false,
+  "primary_sources": [
+    "https://www.vinc17.net/research/papers/ieeetc2005-wclr.pdf",
+    "https://arxiv.org/abs/1211.3056",
+    "https://dlmf.nist.gov/18.38#i",
+    "https://dlmf.nist.gov/7.9",
+    "https://dlmf.nist.gov/7.12#i",
+    "https://people.cs.rutgers.edu/~santosh.nagarakatte/papers/rlibm-multiround-pldi-2025.pdf"
+  ]
+}

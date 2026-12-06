@@ -1,0 +1,35 @@
+﻿{
+    "previous_state":  {
+                           "client_date":  "2026-11-03",
+                           "stage":  "searching",
+                           "elapsed_seconds":  118197.35899999994,
+                           "controller_pid":  46288,
+                           "controller_started_unix_ns":  1794246944173915800,
+                           "completed_batches":  55,
+                           "all_input_successful_totality_proved":  false,
+                           "complete_jobs":  118,
+                           "current_e_in":  5,
+                           "unique_covered_inputs":  531300195949477886
+                       },
+    "new_build":  "build/bacsel-economized-cached-d9-middle",
+    "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-11\\controllers\\middle-1794365590923.out",
+    "previous_command":  "\"C:\\Users\\이유담\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe\" scripts/run_normal_full_campaign.py --lane middle --build-dir build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete --threads 2 --batch-seconds 1800 --stop-file results/2026-11-10/controllers/middle-refined.stop ",
+    "started_utc":  "2026-11-11T02:53:11.6463727+00:00",
+    "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-11\\controllers\\middle-1794365590923.err",
+    "launcher_pid":  50552,
+    "arguments":  [
+                      "scripts/run_normal_full_campaign.py",
+                      "--lane",
+                      "middle",
+                      "--build-dir",
+                      "build/bacsel-economized-cached-d9-middle",
+                      "--threads",
+                      "2",
+                      "--batch-seconds",
+                      "1800",
+                      "--stop-file",
+                      "results/2026-11-11/controllers/middle-economized.stop"
+                  ],
+    "hidden":  true,
+    "lane":  "middle"
+}

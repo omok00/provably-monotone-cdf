@@ -1,0 +1,31 @@
+{
+  "name": "normal-file-R4",
+  "argv": [
+    "file",
+    "4",
+    "results/raw/normal-midpoints/inputs.bin"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 48.77,
+  "result": {
+    "mode": "file",
+    "p0": 96,
+    "R": 4,
+    "inputs": 25765,
+    "agree_certified_rn": 25765,
+    "disagree": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 25765,
+      "refinements": 0,
+      "ambiguous": 21518,
+      "threshold_computed": 4789,
+      "threshold_cache_hits": 16729,
+      "predicate_calls": 306492,
+      "predicate_refinements": 0
+    }
+  }
+}

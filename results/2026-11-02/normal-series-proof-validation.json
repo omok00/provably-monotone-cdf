@@ -1,0 +1,109 @@
+{
+  "source_sha256": "794c18adfcabd1f7bbf4edb24b6dec2e91fdaa7fec2afecb547844da1b31fe71",
+  "pdf_sha256": "d1348fe6ace62c6e3f218ed53ac08963f1b66b3fc5356a65c4c615491cc7693b",
+  "report_sha256": "21f45b0d5e0ed34284a7ee81d1b0cb262a8f78e6b739b398e54bd4b679650467",
+  "pages": 7,
+  "fonts": [
+    {
+      "name": "IHAIZV+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 118252
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPSMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 62187
+    },
+    {
+      "name": "IXFAWU+MalgunGothicBold",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 65537
+    },
+    {
+      "name": "CAFSZL+CMR7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 509
+    },
+    {
+      "name": "DDIEWW+CMR10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2391
+    },
+    {
+      "name": "FKPJSN+CMMI10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 6343
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-BoldMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 36620
+    },
+    {
+      "name": "YEUUOC+Consolas",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 27079
+    },
+    {
+      "name": "AKHCZK+TimesNewRomanPS-ItalicMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 33779
+    },
+    {
+      "name": "PVTTLK+CMSY10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1313
+    },
+    {
+      "name": "JAGKKY+CMSY8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 693
+    },
+    {
+      "name": "NOMARO+CMMI8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2030
+    },
+    {
+      "name": "KPXLOM+CMR6",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 392
+    },
+    {
+      "name": "UTACNV+CMR8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1811
+    },
+    {
+      "name": "FZDNHS+CMEX10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 917
+    },
+    {
+      "name": "VDVGTR+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 47424
+    }
+  ],
+  "all_fonts_embedded": true,
+  "missing_glyphs": false,
+  "overfull_boxes": false,
+  "lean_verified": false,
+  "all_binary64_inputs_successful_totality_proved": false
+}

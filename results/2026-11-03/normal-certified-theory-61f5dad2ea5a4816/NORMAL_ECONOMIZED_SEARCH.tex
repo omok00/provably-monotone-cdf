@@ -1,0 +1,151 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec,amsmath,amssymb,amsthm,booktabs,xurl,xcolor}
+\setmainfont{Times New Roman}\setmonofont{Consolas}[Scale=MatchLowercase]
+\usepackage[colorlinks=true,urlcolor=blue!40!black,linkcolor=blue!40!black]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\title{Certified Economization in the Native Normal-CDF Search}
+\author{Yudam Lee}\date{11 November 2026}
+\begin{document}\maketitle
+\begin{abstract}
+We connect the degree-nine economization pilot to the actual SLZ search and
+reuse deterministic recurrence prefixes when computing Taylor coefficients.
+The new polynomial carries a complete uniform-error budget. The full-row
+integer checks, norm gate, candidate classification and hardness threshold
+are unchanged. Search regressions, independent residual checks and three
+Lean lemmas support the source model below. This is an offline-search
+refinement; global input coverage remains a separate unfinished obligation.
+\end{abstract}
+
+\section{The error budget consumed by SLZ}
+On a cell, write $f(v)=Q(x_c+hv)/g$, $|v|\le1$, where $g$ is the output
+spacing fixed by the existing binade partitioner. Let the computed polynomial
+$P_{11}(v)=\sum_{j=0}^{11}a_jv^j$ have a certified error
+\[
+ \|f-P_{11}\|_\infty\le R_{12}+E_{\rm coef}.
+\]
+Here $R_{12}$ bounds the Taylor remainder using a directed enclosure of
+the twelfth derivative, and $E_{\rm coef}$ bounds the errors in the stored
+dyadic coefficients. The existing directed Hermite/density construction
+supplies these quantities under the documented MPFR contracts.
+
+Define the exact rational polynomial
+\[
+ P_9=P_{11}-2^{-9}a_{10}T_{10}-2^{-10}a_{11}T_{11}.
+\]
+The leading coefficients and parity of the Chebyshev polynomials cancel the
+tenth and eleventh powers. The two integer coefficient arrays used by the
+implementation are independently checked by their three-term recurrence.
+On $[-1,1]$, $|T_n|\le1$. If $\widehat P_9$ denotes conversion back to the
+working precision, put $E_c=\sum_{j=0}^9|a_j^{(9)}-\widehat a_j|$. Then
+\begin{equation}\label{eq:budget}
+ \|f-\widehat P_9\|_\infty\le
+ R_{12}+E_{\rm coef}+2^{-9}|a_{10}|+2^{-10}|a_{11}|+E_c.
+\end{equation}
+This follows by the triangle inequality and $|v^j|\le1$. The Chebyshev
+bound, economization bound and coefficient-conversion bound are checked in
+\path{formal/Economization.lean}, without admitted proofs or new global axioms.
+
+\paragraph{Connection to the compiled caller.}
+For an SLZ degree of nine, the compiled \texttt{bnddiff} first maps its
+analytic degree to eleven; its exponent, factorial and derivative bound thus
+all use a twelfth-order remainder. The coefficient callback computes twelve
+coefficients in local storage, transforms them using exact GMP rationals,
+and returns only ten coefficients. It adds the two discarded-term bounds
+and the exact conversion-error sum to the existing coefficient-error field.
+The host then adds this field and its conservative midpoint-shift allowance
+to the analytic remainder. Thus its actual $\epsilon$ bounds the entire
+right-hand side of \eqref{eq:budget}, including that allowance. Other initial
+degrees and lower-degree fallbacks retain their original analytic degree.
+
+\begin{theorem}[Preserved candidate inclusion]
+Under the existing primitive-operation and source-model contracts, replacing
+the degree-nine Taylor polynomial by the native economized polynomial does
+not discard a true $H_{180}$ input from a completed cell.
+\end{theorem}
+\begin{proof}
+The generic SLZ argument requires a degree-nine polynomial whose uniform
+error is bounded by $\epsilon$. The construction above supplies exactly
+that hypothesis. For a true hard input and a suitable integer $k$,
+$|\widehat P_9(v)-k|\le2^{-180}+\epsilon$. The existing choice
+\[
+ C=\left\lfloor\frac1{2(2^{-180}+\epsilon)}\right\rfloor
+\]
+and exact integer coefficient rounding therefore give the same bounded
+modular relation as in the original proof. Every complete row used in the
+norm test remains an exactly verified integer combination of the original
+rows. Its polynomial must vanish at a true candidate when its full norm is
+smaller than $C^\alpha$. The existing Hensel/root and final point tests
+therefore retain the candidate. Failure to obtain useful rows remains a
+failure or subdivision, never evidence that the cell has no candidates.
+\end{proof}
+
+\section{Reusing recurrence prefixes}
+The previous coefficient generator recomputed $H_0(x),\ldots,H_{i-1}(x)$
+and the scaled-factor prefix separately for each coefficient $i$. The new
+generator retains the directed interval states
+\[
+ (H_{j-1},H_j)\longmapsto(H_j,xH_j-jH_{j-1}),\qquad
+ F_{j-1}\longmapsto\operatorname{outward}(F_{j-1}h/j).
+\]
+It copies the Hermite interval before applying the derivative's sign, so
+that sign changes cannot modify the retained recurrence state.
+
+\begin{lemma}[Prefix equivalence]
+At fixed precision and with unchanged inputs, each retained Hermite or
+scaled-factor interval equals the interval obtained by recomputing the same
+prefix from its original initial state.
+\end{lemma}
+\begin{proof}
+Both computations start with the same states. Each next state applies the
+same deterministic directed operations in the same order to the same prior
+state. Induction on the prefix length proves equality, including endpoint
+rounding and signed zeros. Coefficient construction and error accumulation
+then receive the same values in the same order.
+\end{proof}
+The source correspondence here is reviewed and tested; the lemma is not an
+end-to-end machine verification of C++ or MPFR. Across 324 positive-CDF and
+survival-function cases, degrees 1, 2, 3, 9, 11 and 15, all 2,538 coefficient
+comparisons, zero signs and accumulated coefficient-error budgets agreed
+with the original generator.
+
+\section{Validation and local timing}
+The selected build passes 14 original search comparisons/rejections and 21
+additional row-cache, thread and final-point checks. Its actual compiled
+remainder and coefficient callback were also exercised in 27 full or
+truncated cells at 459 points. An independent 1024-bit oracle uses directed
+$\sqrt2$ and division, rather than reciprocal-square-root multiplication;
+polynomial point values are evaluated with exact rationals. All resulting
+residual enclosures fit the actual host's error budget. These point checks
+complement the analytic uniform bound; they do not prove it by sampling.
+
+The table compares the former project2 executable with the selected cached,
+economized build. Each entry is the median of five rotating-order runs using
+one native thread while the existing search workers continued to run.
+\begin{center}\begin{tabular}{ccrrr}\toprule
+$x$ & Inputs & Old (s) & New (s) & Time reduction\\\midrule
+23.5 & $2^{33}$ & 3.359 & 2.265 & 32.6\%\\
+31.25 & $2^{33}$ & 4.234 & 3.516 & 17.0\%\\
+32.5 & $2^{32}$ & 3.172 & 2.609 & 17.7\%\\\bottomrule
+\end{tabular}\end{center}
+These are local measurements, not a global performance guarantee. The
+approximately 512-fold improvement of an approximation-error upper bound
+does not imply that search execution is 512 times faster: lattice success
+criteria, coefficient generation and other work still limit the cell size.
+
+\section{How the final certificate uses this refinement}
+Every accepted native build remains bound to its own source and executable
+hashes. Its completed cells can be united with the old completed cells;
+no previous completed range needs to be searched again. The finalizer must
+also verify the selected validation report, the Lean proof bindings and this
+typeset source model when it consumes economized cells. Only a complete
+120-region cover, individual hard-point certificates and the fixed-precision
+runtime checks can authorize the production all-input header.
+
+This document does not assert that those global obligations are complete.
+The existing 256-bit runtime width theorem and returned-value correctness
+proof are unchanged. Library, integer-operation and reviewed C++ source-model
+contracts remain explicit; the compiler and whole program are not formally
+verified by these additional lemmas.
+\end{document}

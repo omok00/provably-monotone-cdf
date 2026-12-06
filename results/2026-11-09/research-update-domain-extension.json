@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-09",
+  "phase": "central-domain-extension-and-third-search-lane",
+  "complete_regions": 117,
+  "required_regions": 120,
+  "active_input_coverage_percent": 98.34504650387944,
+  "coverage_snapshot": "results/2026-11-09/normal-certifying-detached.json",
+  "coverage_snapshot_sha256": "29ce3e748d11dcd9a4f19d3094c9232f4116db686edbd14a2d750ba6e2920ab6",
+  "central_domain": "|x|<=2",
+  "central_degree_by_domain": {
+    "|x|<=1": 24,
+    "1<|x|<=2": 40
+  },
+  "central_regression_sha256": "d316b970b0b12f59ac52c6ea04464cce14a7d31e44afebd42a2ce02c335a94a8",
+  "local_wide_hybrid_speedup": 5.861649373928744,
+  "all_input_successful_totality_proved": false,
+  "source_sha256": {
+    "scripts/run_normal_full_campaign.py": "c0d211b4fc1ad8e6a3bbfd96e6782c5ba899450a4c62f6f414a5a8acb7116748",
+    "src/normal_central_fast.cpp": "020f8d7f222c4cfb52d8a126170ddc4a07da72f4e1a8b289841a7fd7e3109929",
+    "src/normal_central_fast.hpp": "b585d9b91de602d03c857e50af8a4fa7f93011c4866c06938f99337230cc8ab3",
+    "src/normal_central_constants.hpp": "45b508bec0ff889c737cb50bc118d90ce0524ec45d76762cde3c5283b52e1a24",
+    "src/normal_central_fast_tool.cpp": "f54a7afb3b3e4e1372fbe19520291306726adf89fc1d8f285831655083676a3b",
+    "scripts/generate_normal_central_constants.py": "d6ba32a3845ec184ffd7ca0b9d9d6b277a1a9ef2c7cf98e485d8b1821d9bd327",
+    "scripts/check_normal_central_fast.py": "2ee69f6b239242e710db680abeb90baccf48c3f0672a3dc510e375944bf1f2cb",
+    "docs/NORMAL_CENTRAL_FAST.tex": "6cbfc55c28489e20335740ec9a847e706f763a59dd05d95adc92ce2a86ffb085",
+    "docs/NORMAL_CENTRAL_FAST.pdf": "19d9294fa06cf4eff7476d9eb5e23c03b058377ea5526739b3502435d1577661",
+    "scripts/normal_campaign_status.py": "4aa3a372f8060bff1b1be4e59fd24fd7d7a8b13d5dfc764dde9ba59082fa51f2",
+    "src/normal_central_standalone.cpp": "4cb1f181f1ba79ad956a93b26b24085db6e35ee85ad70e3dfd4c13f38d66bc2c",
+    "scripts/check_normal_central_standalone.py": "a8b193c0d0e32eaf474c53e96dccc173801cf58a8aed5dbf293d3514f88481b2"
+  },
+  "controller_status": "results/2026-11-09/normal-controller-status.json",
+  "controller_status_sha256": "80dabf4cab221762c2d029f0be3d068fe9c6180daefb7a60751f322d1111eb71",
+  "standalone_validation": "results/2026-11-09/normal-central-standalone.json",
+  "standalone_validation_sha256": "e26543996df926e786312958c76e81f814bf8cfbcdbdbaa1b12e360ae219e268"
+}

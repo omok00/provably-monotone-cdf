@@ -1,0 +1,31 @@
+{
+  "name": "normal-file-R30",
+  "argv": [
+    "file",
+    "30",
+    "results/raw/normal-midpoints/inputs.bin"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 48.11,
+  "result": {
+    "mode": "file",
+    "p0": 96,
+    "R": 30,
+    "inputs": 25765,
+    "agree_certified_rn": 25765,
+    "disagree": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 25765,
+      "refinements": 0,
+      "ambiguous": 20640,
+      "threshold_computed": 4128,
+      "threshold_cache_hits": 16512,
+      "predicate_calls": 264188,
+      "predicate_refinements": 0
+    }
+  }
+}

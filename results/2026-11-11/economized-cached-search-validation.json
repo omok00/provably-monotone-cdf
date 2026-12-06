@@ -1,0 +1,283 @@
+{
+  "checks": [
+    {
+      "test": "good",
+      "passed": true
+    },
+    {
+      "test": "corrupt",
+      "passed": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "additional_safety_checks": [
+    {
+      "test": "unprepared",
+      "passed": true
+    },
+    {
+      "test": "dimension",
+      "passed": true
+    },
+    {
+      "test": "index",
+      "passed": true
+    },
+    {
+      "test": "cache-corrupt",
+      "passed": true
+    },
+    {
+      "test": "epoch",
+      "passed": true
+    },
+    {
+      "test": "unprojected",
+      "passed": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "independent_residual_regressions": {
+    "cells": 27,
+    "point_checks": 459,
+    "max_residual_upper_over_host_bound": 1,
+    "independent_oracle_precision": 1024,
+    "full_and_truncated_cells": true
+  },
+  "cached_recurrence_equivalence": [
+    {
+      "mode": "normal",
+      "cases": 162,
+      "coefficient_checks": 1269,
+      "coefficient_values_and_zero_signs_identical": true,
+      "error_budgets_identical": true
+    },
+    {
+      "mode": "survival",
+      "cases": 162,
+      "coefficient_checks": 1269,
+      "coefficient_values_and_zero_signs_identical": true,
+      "error_budgets_identical": true
+    }
+  ],
+  "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+  "source_sha256": {
+    "scripts/check_economized_search.py": "c42e52b0c2500fbd63b61970471d8258d56f1929fac6c0176df7e23cbb598b8d",
+    "research/bacsel_normal/test_economized_enclosure.cpp": "cfcc5c37372d18a18e9b765b0b06e7594ca0a5c8e2ca80f1574ce121cf48c1b5",
+    "research/bacsel_normal/test_lazy_lll.cpp": "d057a51bff9e1ca77a14a1f48e46bb3207a0e8b50e566578739bc39428477252",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7",
+    "scripts/build_bacsel_search_complete.py": "17e32fa0ad25eced4a92d0667ad803c7e60fd16994efc4f3fdf8aa11293495d6",
+    "research/bacsel_normal/selected_lll_lazy_window.cpp": "ba4d10d4f2759a23728d2ffa880fa1cbb1bf1824eebf74582a39405c91f9cdee",
+    "scripts/build_bacsel_cached.py": "8aecbb701dbe120a7c5c006cb8d5559c3d0caf2fd9031b126eb8ea578b53a327",
+    "research/bacsel_normal/normal_cached_taylor.hpp": "8b7c9ae2c5bd425f608e0022103270773b9ee2153c4d3b9b25e89e68782c69d4",
+    "research/bacsel_normal/normal_economized.hpp": "0e5273f5173eecbef828eabdc96c361ccf61f279553d0ed1eb9c4938ed1e9233",
+    "research/bacsel_normal/test_cached_coefficients.cpp": "740db5103e8112c1420a6b1026ac6a1d3bea41286b038ff9f9cc8d7026a9d84b"
+  },
+  "all_input_successful_totality_proved": false,
+  "cpp_source_refinement_formally_verified": false
+}

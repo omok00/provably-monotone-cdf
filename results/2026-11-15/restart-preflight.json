@@ -1,0 +1,26 @@
+{
+  "prior_certificate_source_pins_unchanged": true,
+  "native_builds_and_evidence_verified": true,
+  "cohorts": [
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/087aa9813b9a",
+      "build_directory": "build/bacsel-economized-cached-d9-middle",
+      "completed_leaves": 1360,
+      "unfinished_live_attempts": 0
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/857f7f38de0e",
+      "build_directory": "build/bacsel-economized-cached-d9-main",
+      "completed_leaves": 1571,
+      "unfinished_live_attempts": 0
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/f60110e0962f",
+      "build_directory": "build/bacsel-economized-cached-d9-tails",
+      "completed_leaves": 1096,
+      "unfinished_live_attempts": 0
+    }
+  ],
+  "completed_leaves_preserved": 4027,
+  "new_controller_source_sha256": "e1ca059f57d5aa3ae507645bda76152178e9cf4f95b4101bdf82fde2f6a00e96"
+}

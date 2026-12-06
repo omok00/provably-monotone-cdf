@@ -1,0 +1,77 @@
+{
+  "targets": 5184,
+  "families": {
+    "upper_count": 4096,
+    "central_count": 1024,
+    "radius": 2,
+    "threads": 2
+  },
+  "unique_input_bit_patterns": 25765,
+  "path": "results/raw/normal-midpoints/inputs.bin",
+  "sha256": "85b5a48500c00ca0fccd8d4189a3ed83b0f79ace5e329d402d389fd4345e8a50",
+  "mpmath_seed_precision_decimal_digits": 110,
+  "extreme_left_tail_seed_precision_decimal_digits": 450,
+  "seed_generation_is_not_a_certified_inverse_or_complete_midpoint_search": true,
+  "examples": [
+    {
+      "family": "upper",
+      "center": "0x1.095b059d67c4cp+3",
+      "target": "0.999999999999999944488848768742172978818416595458984375"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.052484c516593p+3",
+      "target": "0.999999999999999833466546306226518936455249786376953125"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.03293d7de204fp+3",
+      "target": "0.999999999999999722444243843710864894092082977294921875"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.01d9091ccfd71p+3",
+      "target": "0.999999999999999611421941381195210851728916168212890625"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.00dcd4f6db4ddp+3",
+      "target": "0.999999999999999500399638918679556809365749359130859375"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.0012c64c7cfdep+3",
+      "target": "0.999999999999999389377336456163902767002582550048828125"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fed4352736d94p+2",
+      "target": "0.999999999999999278355033993648248724639415740966796875"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fdb2901ae1689p+2",
+      "target": "0.999999999999999167332731531132594682276248931884765625"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fcb4b66908013p+2",
+      "target": "0.999999999999999056310429068616940639913082122802734375"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fbd2b9d4ab49cp+2",
+      "target": "0.999999999999998945288126606101286597549915313720703125"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fb070d28f9421p+2",
+      "target": "0.999999999999998834265824143585632555186748504638671875"
+    },
+    {
+      "family": "upper",
+      "center": "0x1.fa4da670d643bp+2",
+      "target": "0.999999999999998723243521681069978512823581695556640625"
+    }
+  ]
+}

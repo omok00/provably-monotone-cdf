@@ -1,0 +1,263 @@
+{
+  "checks": [
+    {
+      "test": "good",
+      "passed": true
+    },
+    {
+      "test": "corrupt",
+      "passed": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "additional_safety_checks": [
+    {
+      "test": "unprepared",
+      "passed": true
+    },
+    {
+      "test": "dimension",
+      "passed": true
+    },
+    {
+      "test": "index",
+      "passed": true
+    },
+    {
+      "test": "cache-corrupt",
+      "passed": true
+    },
+    {
+      "test": "epoch",
+      "passed": true
+    },
+    {
+      "test": "unprojected",
+      "passed": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_coefficients",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "independent_residual_regressions": {
+    "cells": 27,
+    "point_checks": 459,
+    "max_residual_upper_over_host_bound": 1,
+    "independent_oracle_precision": 1024,
+    "full_and_truncated_cells": true
+  },
+  "build_manifest_sha256": "f449ece9c964a695a3b956204ed6e03d24d7f30abb1d414aaf8043a5ea32875c",
+  "source_sha256": {
+    "scripts/build_bacsel_economized.py": "68f809a4fbc21e26d2d62f9baa506314e13cdf0278342488919011b34440682d",
+    "scripts/check_economized_search.py": "1c064359cad98ff6e4ef6f1fb1ff43fb71d9dc0b8768d080fd4609d9417fde47",
+    "research/bacsel_normal/normal_economized.hpp": "0e5273f5173eecbef828eabdc96c361ccf61f279553d0ed1eb9c4938ed1e9233",
+    "research/bacsel_normal/test_economized_enclosure.cpp": "7b76c518b08a3a651ecf23ae68ebc319f533a8949d0b6ab03bd9e507b40883dc",
+    "research/bacsel_normal/test_lazy_lll.cpp": "d057a51bff9e1ca77a14a1f48e46bb3207a0e8b50e566578739bc39428477252",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "all_input_successful_totality_proved": false,
+  "cpp_source_refinement_formally_verified": false
+}

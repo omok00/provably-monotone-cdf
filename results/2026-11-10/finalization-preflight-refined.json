@@ -1,0 +1,15 @@
+{
+  "kind": "source_pin_preflight_not_a_totality_certificate",
+  "matched_source_pins": 43,
+  "validation_report_sha256": {
+    "results/2026-11-03/lean-proof-audit.json": "723ecdce21df30047ee2fc2deb146f9f1c9b5894c3e81357c47481bbacd76adb",
+    "results/2026-11-02/normal-tail-integration.json": "b2428012b1c7a735f918d3a6683511f55a553ff026350e6de5701e26f56021c9",
+    "results/2026-11-03/selected-search-validation.json": "dee5156c55f2d60f18c57b0cdbd2618b7eb547ad16a374bbed7b54c8a261a690",
+    "results/2026-11-03/projection-search-validation.json": "dbb459cc39da811c398af2df2178ed63cb9c5df797006c201ce9e26e09c94ccf",
+    "results/2026-11-03/normal-chunk-validation.json": "c14d24b522e4be8216c9edca4236ac92deca185845c0c58791b2960a4801e8fc",
+    "results/2026-11-03/normal-point-regression.json": "34c646edf517788fb5874a7f47064e432938daec86baefcfb5dbae311a314848",
+    "results/2026-11-10/projection1-search-validation.json": "40d6d6ab7cea410cc258af4a9af892be983f4e1920afe397350c358b110cf496",
+    "results/2026-11-10/lazy-search-validation.json": "fec20dd511ac081cad800e75119d06abf0c83e78659b88a466dafd6429bf8450"
+  },
+  "all_input_successful_totality_proved": false
+}

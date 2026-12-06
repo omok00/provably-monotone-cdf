@@ -1,0 +1,41 @@
+{
+  "name": "scan-normal",
+  "argv": [
+    "scan",
+    "normal",
+    "30",
+    "-0x1.0db6c2454e090p+0",
+    "100000",
+    "100000",
+    "results/raw/consistent-rounding/scan-normal.bin"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 4.15,
+  "result": {
+    "mode": "scan",
+    "p0": 96,
+    "R": 30,
+    "x0": "-0x1.0db6c2454e09p+0",
+    "first": "-0x1.0db6c2456673p+0",
+    "last": "-0x1.0db6c245359fp+0",
+    "inputs": 200001,
+    "inversions": 0,
+    "value_changes": 200000,
+    "first_value": "0x1.2b16fbc8a00cdp-3",
+    "last_value": "0x1.2b16fbc8f982ep-3",
+    "mean_us_per_call": 20.528,
+    "naive_cap": 0,
+    "naive_inversions": 0,
+    "naive_value_changes": 0,
+    "stats": {
+      "calls": 200001,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "scan-beta0.5-2.5",
+  "argv": [
+    "scan",
+    "beta:0.5:2.5",
+    "30",
+    "0x1.6490ef1063e18p-3",
+    "100000",
+    "100000",
+    "results/raw/consistent-rounding/scan-beta0.5-2.5.bin"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 91.58,
+  "result": {
+    "mode": "scan",
+    "p0": 96,
+    "R": 30,
+    "x0": "0x1.6490ef1063e18p-3",
+    "first": "0x1.6490ef104b778p-3",
+    "last": "0x1.6490ef107c4b8p-3",
+    "inputs": 200001,
+    "inversions": 0,
+    "value_changes": 76343,
+    "first_value": "0x1.4bf35ddca4d67p-1",
+    "last_value": "0x1.4bf35ddcb779ep-1",
+    "mean_us_per_call": 457.673,
+    "naive_cap": 0,
+    "naive_inversions": 0,
+    "naive_value_changes": 0,
+    "stats": {
+      "calls": 200001,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-09",
+  "coverage_audit": "results/2026-11-09/normal-certifying-after-resume.json",
+  "coverage_audit_sha256": "4913629e004e0f9783ca93d94ffebc98f0c4737b06566216031f3ecb9b108943",
+  "complete_regions": 117,
+  "required_regions": 120,
+  "active_input_coverage_percent": 98.28715088790521,
+  "all_input_successful_totality_proved": false,
+  "source_sha256": {
+    "scripts/recover_normal_evidence.py": "1209fe742e5ba2c56ca810a7f5b202e267b38f447b8d6389d814172c40ae9cf9",
+    "scripts/normal_chunk_search.py": "e0c2c7a56914e0204db16d0f6800eaebf58e1c87892df6a5c1afecc514c64bc0",
+    "scripts/benchmark_normal_tail_schedule.py": "c917202e6ece9aa4d4711d88526a40dc69c540a454f88a282508a144d48a8897",
+    "src/normal_central_fast.cpp": "7aaba8a5cb7a0f27f4a805e34cb413496d86f1b486c8f756aed3ad3006e76592",
+    "src/normal_central_fast.hpp": "03775b57ef8381db4c784633355c4d2edcc91ef9157b250def364afe3dd6cbbb",
+    "src/normal_central_constants.hpp": "c17e8dabaab8f03cf4307d6f0c5af3e97febeb61c5f2b4c3b6dd1146ba02fb51",
+    "scripts/generate_normal_central_constants.py": "592d0417cc93e0a75adbe6487d3603cbf709a2b920b6dd182fd24c70d5993d4d",
+    "docs/NORMAL_CENTRAL_FAST.tex": "93260b4d8b9e63bf2c77e8ca18bbeda9f6fd23f2596fae11a6e700614b72ec49"
+  }
+}

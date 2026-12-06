@@ -1,0 +1,62 @@
+[
+  {
+    "method": "normal-core",
+    "input": "-37.5",
+    "output": "4.6053530095817151e-308 (0x1.08eda98086edep-1021)"
+  },
+  {
+    "method": "normal-core",
+    "input": "-inf",
+    "output": "0 (0x0p+0)"
+  },
+  {
+    "method": "normal-core",
+    "input": "inf",
+    "output": "1 (0x1p+0)"
+  },
+  {
+    "method": "normal-core",
+    "input": "nan",
+    "output": "nan (nan)"
+  },
+  {
+    "method": "normal-core",
+    "input": "0x0.0000000000001p-1022",
+    "output": "0.5 (0x1p-1)"
+  },
+  {
+    "method": "normal-table",
+    "input": "-11",
+    "output": "0 (0x0p+0)"
+  },
+  {
+    "method": "normal-table",
+    "input": "8",
+    "output": "1 (0x1p+0)"
+  },
+  {
+    "method": "gamma2-table",
+    "input": "-1",
+    "output": "0 (0x0p+0)"
+  },
+  {
+    "method": "gamma2-table",
+    "input": "30",
+    "output": "1 (0x1p+0)"
+  },
+  {
+    "method": "poisson4-table",
+    "input": "40",
+    "output": "1 (0x1p+0)"
+  },
+  {
+    "method": "poisson4-sum",
+    "input": "-1",
+    "output": "0 (0x0p+0)"
+  },
+  {
+    "method": "poisson4-sum",
+    "input": "40",
+    "output": "1 (0x1p+0)"
+  }
+]

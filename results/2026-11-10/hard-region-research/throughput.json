@@ -1,0 +1,150 @@
+{
+  "kind": "observed_timing_not_a_coverage_certificate",
+  "groups": [
+    {
+      "cohort": "6a64e7db05b2",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+      "job": "negative-e+6",
+      "threads": 4,
+      "absolute_x_bin": [
+        32,
+        34
+      ],
+      "completed_cells": 519,
+      "median_seconds_per_2p40_inputs": 301.41773607260075,
+      "absolute_x_observed": [
+        33.92027719458565,
+        33.99989437824115
+      ]
+    },
+    {
+      "cohort": "6a64e7db05b2",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+      "job": "negative-e+6",
+      "threads": 4,
+      "absolute_x_bin": [
+        34,
+        36
+      ],
+      "completed_cells": 13035,
+      "median_seconds_per_2p40_inputs": 272.9114055839275,
+      "absolute_x_observed": [
+        34.0000486751087,
+        35.999890375416726
+      ]
+    },
+    {
+      "cohort": "6a64e7db05b2",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+      "job": "negative-e+6",
+      "threads": 4,
+      "absolute_x_bin": [
+        36,
+        38
+      ],
+      "completed_cells": 7598,
+      "median_seconds_per_2p40_inputs": 273.7215322025426,
+      "absolute_x_observed": [
+        36.000044672284275,
+        37.151099304202944
+      ]
+    },
+    {
+      "cohort": "93418653da54",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2-middle",
+      "job": "negative-e+5",
+      "threads": 2,
+      "absolute_x_bin": [
+        16,
+        18
+      ],
+      "completed_cells": 8320,
+      "median_seconds_per_2p40_inputs": 75.24799999967217,
+      "absolute_x_observed": [
+        16.0001220703125,
+        17.9998779296875
+      ]
+    },
+    {
+      "cohort": "93418653da54",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2-middle",
+      "job": "negative-e+5",
+      "threads": 2,
+      "absolute_x_bin": [
+        18,
+        20
+      ],
+      "completed_cells": 1737,
+      "median_seconds_per_2p40_inputs": 79.24799999967217,
+      "absolute_x_observed": [
+        18.0001220703125,
+        18.4171142578125
+      ]
+    },
+    {
+      "cohort": "c2473d8bcabb",
+      "build": "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete",
+      "job": "negative-e+5",
+      "threads": 2,
+      "absolute_x_bin": [
+        24,
+        26
+      ],
+      "completed_cells": 5670,
+      "median_seconds_per_2p40_inputs": 178.40725120672798,
+      "absolute_x_observed": [
+        24.062865253537893,
+        25.427565556019545
+      ]
+    },
+    {
+      "cohort": "c97a6e344275",
+      "build": "build/bacsel-selected-raw-0_999-safe-project1",
+      "job": "negative-e+5",
+      "threads": 2,
+      "absolute_x_bin": [
+        24,
+        26
+      ],
+      "completed_cells": 258,
+      "median_seconds_per_2p40_inputs": 180.25599999912083,
+      "absolute_x_observed": [
+        24.0001220703125,
+        24.0626220703125
+      ]
+    },
+    {
+      "cohort": "d39515f4eb5d",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2",
+      "job": "negative-e+5",
+      "threads": 4,
+      "absolute_x_bin": [
+        18,
+        20
+      ],
+      "completed_cells": 9300,
+      "median_seconds_per_2p40_inputs": 48.72138890103643,
+      "absolute_x_observed": [
+        18.417321514338255,
+        19.99991098418832
+      ]
+    },
+    {
+      "cohort": "d39515f4eb5d",
+      "build": "build/bacsel-selected-raw-0_999-safe-project2",
+      "job": "negative-e+5",
+      "threads": 4,
+      "absolute_x_bin": [
+        20,
+        22
+      ],
+      "completed_cells": 8615,
+      "median_seconds_per_2p40_inputs": 59.81840171285142,
+      "absolute_x_observed": [
+        20.000081356614828,
+        21.46545459702611
+      ]
+    }
+  ],
+  "caution": "Different dates and concurrent loads; no exponential complexity model is inferred."
+}

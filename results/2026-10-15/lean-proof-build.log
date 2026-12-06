@@ -1,0 +1,20 @@
+✔ [2271/2273] Built CdfProof.Search
+ℹ [2272/2273] Built CdfProof
+info: .\.\.\.\CdfProof.lean:14:0: 'CdfProof.nearest_rounding_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:15:0: 'CdfProof.interval_rounding_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:16:0: 'CdfProof.interior_cell_rounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:17:0: 'CdfProof.divide_sqrt_two_lt_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:18:0: 'CdfProof.rational_divide_sqrt_two_ne_midpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:19:0: 'CdfProof.aligned_shift_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:20:0: 'CdfProof.scaled_lt_of_top_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:21:0: 'CdfProof.mpfr_acceptance_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:22:0: 'CdfProof.normal_mpfr_acceptance_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:23:0: 'CdfProof.local_normal_interval_rounding_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:24:0: 'CdfProof.successful_normal_values_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:25:0: 'CdfProof.boundary_half_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:26:0: 'CdfProof.even_subnormal_half_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:27:0: 'CdfProof.cpp_precision_update_matches' depends on axioms: [propext, Quot.sound]
+info: .\.\.\.\CdfProof.lean:28:0: 'CdfProof.shrinking_midpoint_bracket_never_accepts' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:29:0: 'CdfProof.rounded_probability_cdf_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\CdfProof.lean:30:0: 'CdfProof.bracketSearch_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully.

@@ -1,0 +1,23 @@
+{
+  "source_build": "build/bacsel-economized-cached-d9",
+  "copies": [
+    {
+      "lane": "main",
+      "directory": "build/bacsel-economized-cached-d9-main",
+      "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "identical_native_files": true
+    },
+    {
+      "lane": "middle",
+      "directory": "build/bacsel-economized-cached-d9-middle",
+      "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "identical_native_files": true
+    },
+    {
+      "lane": "tails",
+      "directory": "build/bacsel-economized-cached-d9-tails",
+      "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "identical_native_files": true
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "normal-random-R30",
+  "argv": [
+    "random",
+    "normal",
+    "30",
+    "20000",
+    "11"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 138.06,
+  "result": {
+    "mode": "random",
+    "p0": 96,
+    "family": "normal",
+    "p1": 0,
+    "p2": 0,
+    "R": 30,
+    "inputs": 20000,
+    "seed": 11,
+    "rn_known": 20000,
+    "rn_from_certified_normal_cdf_rn": 20000,
+    "agree_rn": 20000,
+    "disagree_rn": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "mean_us_per_call": 217.021,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 20000,
+      "refinements": 0,
+      "ambiguous": 0,
+      "threshold_computed": 0,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 0,
+      "predicate_refinements": 0
+    }
+  }
+}

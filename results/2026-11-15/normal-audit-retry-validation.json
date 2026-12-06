@@ -1,0 +1,24 @@
+{
+  "checks": [
+    "observed EINVAL log",
+    "hash mismatch",
+    "missing evidence",
+    "native search failure",
+    "invalid exception literal",
+    "later failure is authoritative",
+    "native Done alone",
+    "out-of-workspace path",
+    "missing EINVAL path",
+    "checkpoint EINVAL",
+    "transient read reruns full audit and requires success",
+    "persistent read stops after three retries",
+    "hash mismatch fails immediately"
+  ],
+  "passed": true,
+  "all_input_successful_totality_proved": false,
+  "source_sha256": {
+    "scripts/normal_audit_retry.py": "1d8373a0532db3e6e25ef110a503407c05952ee44451136dd2bce6f87d3ca461",
+    "scripts/run_normal_full_campaign.py": "f1a569e15ba9dc10665d0a2974609e7b533e0ef00278108000081f06e5e0df56",
+    "scripts/check_normal_audit_retry.py": "fe5d2b58f1bb6cf78f8cc29efcc98926897a008a4335c5180ce68197844a670f"
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "audit_date": "2026-11-02",
+  "time_zone": "Asia/Seoul",
+  "all_binary64_normal_inputs_successful_totality_proved": false,
+  "core_math": {
+    "official_page": "https://core-math.gitlabpages.inria.fr/",
+    "mirror_head": "74fcd1094a316164c94481f40f5c9658439bee63",
+    "vendor_commit": "91d2102cefc484aacfccc9acd737c4f4410813af",
+    "source_matches_vendor": true,
+    "erfc_sage_in_inspected_tree": false,
+    "dedicated_full_erfc_proof_obtained": false,
+    "absence_of_proof_elsewhere_claimed": false
+  },
+  "artifacts": [
+    {
+      "local_path": "build/normal-cr-study/erfc-current.c",
+      "url": "https://raw.githubusercontent.com/Cactus-proj/core-math/74fcd1094a316164c94481f40f5c9658439bee63/src/binary64/erfc/erfc.c",
+      "bytes": 114258,
+      "sha256": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964",
+      "inspection": "Compared byte-for-byte with pinned source; reviewed with existing function-level walkthrough."
+    },
+    {
+      "local_path": "build/normal-cr-study/mirror-tree.json",
+      "url": "https://api.github.com/repos/Cactus-proj/core-math/git/trees/74fcd1094a316164c94481f40f5c9658439bee63?recursive=1",
+      "bytes": 635950,
+      "sha256": "af90ae97d8a2510c809eff250c38e77875bcc3ed3db1f94bec152342dd10ff91",
+      "inspection": "Complete untruncated file tree; searched for erfc generation and proof artifacts."
+    },
+    {
+      "local_path": "build/normal-cr-study/ChevillardRevolRNC8.pdf",
+      "url": "https://www-sop.inria.fr/members/Sylvain.Chevillard/download/papers/ChevillardRevolRNC8.pdf",
+      "bytes": 261174,
+      "sha256": "894516113b9bb6b8eccd396e2fbdd8b827f37226691466deb22533f736a9e949",
+      "inspection": "Corrected author version; studied approximation/error/rounding sections and explicit termination limitation in section 3.6 and conclusion."
+    },
+    {
+      "local_path": "build/normal-cr-study/mpfr-algorithms.pdf",
+      "url": "https://www.mpfr.org/algorithms.pdf",
+      "bytes": 1076208,
+      "sha256": "8e74bad00b680c5fcf99849f4e475df2cb7da300acea7dae51f2e742b31cedfc",
+      "inspection": "69-page official proof document; studied error calculus and section 4.6 (pages 19-20). No claim that every chapter was audited."
+    },
+    {
+      "local_path": "build/normal-cr-study/mpfr-4.2.1.tar.xz",
+      "url": "https://www.mpfr.org/mpfr-4.2.1/mpfr-4.2.1.tar.xz",
+      "bytes": 1493608,
+      "sha256": "277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2",
+      "inspection": "Official release archive; extracted src/erf.c and src/erfc.c. Downloaded over HTTPS; not built or substituted for installed library."
+    },
+    {
+      "local_path": "build/normal-cr-study/erf.c",
+      "url": "https://www.mpfr.org/mpfr-4.2.1/mpfr-4.2.1.tar.xz",
+      "bytes": 8935,
+      "sha256": "0a0d7f61aa9ef76782bf56f1cf111a4a1d6f7c0433913d441b4141686bb582a8",
+      "inspection": "MPFR 4.2.1 src/erf.c; read small-input interval path, alternating-series error accumulation, and MPFR_CAN_ROUND loop."
+    },
+    {
+      "local_path": "build/normal-cr-study/erfc.c",
+      "url": "https://www.mpfr.org/mpfr-4.2.1/mpfr-4.2.1.tar.xz",
+      "bytes": 10548,
+      "sha256": "3aa06bce4f0a2042a4e7f7e66cd5f8e3444cf7aa45325e67ad016e7e1a09c163",
+      "inspection": "MPFR 4.2.1 src/erfc.c; read asymptotic error control, cancellation-aware 1-erf path, range branches and Ziv loop."
+    },
+    {
+      "local_path": "build/normal-cr-study/crdist-README.md",
+      "url": "https://raw.githubusercontent.com/anun333/crnumerics/038a7181cdddb3212d93e7dc88ffa26bbf1caa8b/dist/README.md",
+      "bytes": 14019,
+      "sha256": "d0cf3cd00d740fae63ee4e01358f144ab70eead8634e300ab78508a37c43a024",
+      "inspection": "Normal-CDF APIs and exhaustive validation cover binary32, binary16, and bfloat16; not a binary64 CDF solution."
+    },
+    {
+      "local_path": "build/normal-cr-study/crdist.h",
+      "url": "https://raw.githubusercontent.com/anun333/crnumerics/038a7181cdddb3212d93e7dc88ffa26bbf1caa8b/dist/crdist.h",
+      "bytes": 11305,
+      "sha256": "537d1070c61eb75df97c69d4257a94149030f6ceb7a0025d56e19ee9bc12418b",
+      "inspection": "Checked the distribution header for float and 16-bit ndtr interfaces; no binary64 normal CDF interface found."
+    }
+  ],
+  "2012_followup": {
+    "doi": "10.1016/j.ic.2011.09.001",
+    "publisher": "https://www.sciencedirect.com/science/article/pii/S0890540112000697",
+    "author_publications": "https://www-sop.inria.fr/members/Sylvain.Chevillard/recherche_publi_en.php",
+    "full_proof_version": "https://ens-lyon.hal.science/ensl-00356709v3",
+    "full_proof_pdf": "https://ens-lyon.hal.science/ensl-00356709/file/RR2009-04.pdf",
+    "inspection": "Metadata, abstract, author listing, and HAL API metadata only; full PDF not obtained.",
+    "full_text_read": false
+  },
+  "new_implementation": {
+    "file": "src/normal_series.cpp",
+    "proof": "docs/NORMAL_SERIES_CERTIFICATE.tex",
+    "evaluation_calls_erf_or_erfc": false,
+    "assumes_core_math_correctness": false,
+    "external_contract": "MPFR directed arithmetic, pi, exp, reciprocal sqrt and binary64 conversions; checked IEEE environment and exponent ranges.",
+    "proved": "Every successful non-NaN numerical return equals binary64 round-to-nearest-ties-to-even of the exact standard normal CDF.",
+    "not_proved": "Successful numerical termination within precision budget for every binary64 input.",
+    "lean_verified": false
+  },
+  "copyright_note": "Downloaded articles and third-party source audit copies stay in ignored build/; this manifest preserves URLs and hashes."
+}

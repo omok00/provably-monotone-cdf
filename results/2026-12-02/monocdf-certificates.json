@@ -1,0 +1,5121 @@
+[
+ {
+  "name": "uniform(0.0, 1.0)",
+  "function": "uniform_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? ((x - 0x0.0p+0) / 0x1.0000000000000p+0) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.fffffffffffffp-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 159,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "-(0x0.0p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "-0x0.0p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(x - 0x0.0p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "((x - 0x0.0p+0) / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? ((x - 0x0.0p+0) / 0x1.0000000000000p+0) : 0x1.0000000000000p+0]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "3 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "uniform(-2.5, 7.3)",
+  "function": "uniform_1",
+  "expression": "[x < -0x1.4000000000000p+1 ? 0x0.0p+0 : x < 0x1.d333333333333p+2 ? ((x - -0x1.4000000000000p+1) / 0x1.399999999999ap+3) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.4000000000001p+1",
+    "right_x": "-0x1.4000000000000p+1",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.d333333333332p+2",
+    "right_x": "0x1.d333333333333p+2",
+    "left_value": "0x1.ffffffffffffep-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 160
+ },
+ {
+  "name": "uniform(0.1, 0.30000000000000004)",
+  "function": "uniform_2",
+  "expression": "[x < 0x1.999999999999ap-4 ? 0x0.0p+0 : x < 0x1.3333333333334p-2 ? ((x - 0x1.999999999999ap-4) / 0x1.999999999999bp-3) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.9999999999999p-4",
+    "right_x": "0x1.999999999999ap-4",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.3333333333333p-2",
+    "right_x": "0x1.3333333333334p-2",
+    "left_value": "0x1.ffffffffffffep-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 158
+ },
+ {
+  "name": "exponential(1.0)",
+  "function": "exponential_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p+0 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 * x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.0000000000000p+0 * x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.0000000000000p+0 * x)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.0000000000000p+0 * x))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p+0 * x))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "exponential(0.5)",
+  "function": "exponential_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p-1 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "exponential(0.1)",
+  "function": "exponential_2",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.999999999999ap-4 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "exponential(3.7)",
+  "function": "exponential_3",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.d99999999999ap+1 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "exponential(0.001)",
+  "function": "exponential_4",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0624dd2f1a9fcp-10 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "exponential(1000.0)",
+  "function": "exponential_5",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.f400000000000p+9 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "logistic(0.0, 1.0)",
+  "function": "logistic_0",
+  "expression": "[x < -0x1.5e00000000000p+9 ? exp(x) : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.5e00000000001p+9",
+    "right_x": "-0x1.5e00000000000p+9",
+    "left_value": "0x1.14f2b0fb92e55p-1010",
+    "right_value": "0x1.14f2b0fb9307fp-1010",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 94,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x1.5e00000000001p+9",
+    "rule": "input"
+   },
+   {
+    "expr": "exp(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.14f2b0fb92e55p-1010",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.5e00000000000p+9",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.5e00000000000p+9",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "exp(-(x))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.d945df4f8ec8ep+1009",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 + exp(-(x)))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.d945df4f8ec8ep+1009",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x))))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.14f2b0fb9307fp-1010",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "[x < -0x1.5e00000000000p+9 ? exp(x) : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "logistic(1.5, 0.3)",
+  "function": "logistic_1",
+  "expression": "[((x - 0x1.8000000000000p+0) / 0x1.3333333333333p-2) < -0x1.5e00000000000p+9 ? exp(((x - 0x1.8000000000000p+0) / 0x1.3333333333333p-2)) : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(((x - 0x1.8000000000000p+0) / 0x1.3333333333333p-2)))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.a100000000001p+7",
+    "right_x": "-0x1.a100000000000p+7",
+    "left_value": "0x1.14f2b0fb92e55p-1010",
+    "right_value": "0x1.14f2b0fb9307fp-1010",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 26,
+  "concrete_evaluations": 124
+ },
+ {
+  "name": "logistic(-4.0, 2.75)",
+  "function": "logistic_2",
+  "expression": "[((x - -0x1.0000000000000p+2) / 0x1.6000000000000p+1) < -0x1.5e00000000000p+9 ? exp(((x - -0x1.0000000000000p+2) / 0x1.6000000000000p+1)) : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(((x - -0x1.0000000000000p+2) / 0x1.6000000000000p+1)))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.e240000000001p+10",
+    "right_x": "-0x1.e240000000000p+10",
+    "left_value": "0x1.14f2b0fb92e55p-1010",
+    "right_value": "0x1.14f2b0fb9307fp-1010",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 26,
+  "concrete_evaluations": 124
+ },
+ {
+  "name": "logistic(100.0, 0.01)",
+  "function": "logistic_3",
+  "expression": "[((x - 0x1.9000000000000p+6) / 0x1.47ae147ae147bp-7) < -0x1.5e00000000000p+9 ? exp(((x - 0x1.9000000000000p+6) / 0x1.47ae147ae147bp-7)) : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(((x - 0x1.9000000000000p+6) / 0x1.47ae147ae147bp-7)))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.73fffffffffffp+6",
+    "right_x": "0x1.7400000000000p+6",
+    "left_value": "0x1.14f2b0fb91688p-1010",
+    "right_value": "0x1.14f2b0fb9307fp-1010",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 26,
+  "concrete_evaluations": 124
+ },
+ {
+  "name": "laplace(0.0, 1.0)",
+  "function": "laplace_0",
+  "expression": "[x < 0x0.0p+0 ? (0x1.0000000000000p-1 * exp(x)) : (0x1.0000000000000p-1 + (0x1.0000000000000p-1 * -(expm1(-(x)))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x1.0000000000000p-1",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 14,
+  "concrete_evaluations": 100,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x0.0000000000001p-1022",
+    "rule": "input"
+   },
+   {
+    "expr": "exp(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 * exp(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-(x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-(x)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 * -(expm1(-(x))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 + (0x1.0000000000000p-1 * -(expm1(-(x)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? (0x1.0000000000000p-1 * exp(x)) : (0x1.0000000000000p-1 + (0x1.0000000000000p-1 * -(expm1(-(x)))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "laplace(2.0, 0.7)",
+  "function": "laplace_1",
+  "expression": "[((x - 0x1.0000000000000p+1) / 0x1.6666666666666p-1) < 0x0.0p+0 ? (0x1.0000000000000p-1 * exp(((x - 0x1.0000000000000p+1) / 0x1.6666666666666p-1))) : (0x1.0000000000000p-1 + (0x1.0000000000000p-1 * -(expm1(-(((x - 0x1.0000000000000p+1) / 0x1.6666666666666p-1))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp+0",
+    "right_x": "0x1.0000000000000p+1",
+    "left_value": "0x1.ffffffffffffdp-2",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 29,
+  "concrete_evaluations": 130
+ },
+ {
+  "name": "laplace(-1.25, 3.3)",
+  "function": "laplace_2",
+  "expression": "[((x - -0x1.4000000000000p+0) / 0x1.a666666666666p+1) < 0x0.0p+0 ? (0x1.0000000000000p-1 * exp(((x - -0x1.4000000000000p+0) / 0x1.a666666666666p+1))) : (0x1.0000000000000p-1 + (0x1.0000000000000p-1 * -(expm1(-(((x - -0x1.4000000000000p+0) / 0x1.a666666666666p+1))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.4000000000001p+0",
+    "right_x": "-0x1.4000000000000p+0",
+    "left_value": "0x1.fffffffffffffp-2",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 29,
+  "concrete_evaluations": 130
+ },
+ {
+  "name": "gumbel(0.0, 1.0)",
+  "function": "gumbel_0",
+  "expression": "exp(-(exp(-(x))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 5,
+  "concrete_evaluations": 14,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "exp(-(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "-(exp(-(x)))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "exp(-(exp(-(x))))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded exp is nondecreasing"
+   }
+  ]
+ },
+ {
+  "name": "gumbel(0.5, 2.0)",
+  "function": "gumbel_1",
+  "expression": "exp(-(exp(-(((x - 0x1.0000000000000p-1) / 0x1.0000000000000p+1)))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 24
+ },
+ {
+  "name": "gumbel(-3.0, 0.4)",
+  "function": "gumbel_2",
+  "expression": "exp(-(exp(-(((x - -0x1.8000000000000p+1) / 0x1.999999999999ap-2)))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 24
+ },
+ {
+  "name": "gumbel_min(0.0, 1.0)",
+  "function": "gumbel_min_0",
+  "expression": "-(expm1(-(exp(x))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 5,
+  "concrete_evaluations": 14,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "exp(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "-(exp(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-(exp(x)))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-(exp(x))))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   }
+  ]
+ },
+ {
+  "name": "gumbel_min(1.0, 0.6)",
+  "function": "gumbel_min_1",
+  "expression": "-(expm1(-(exp(((x - 0x1.0000000000000p+0) / 0x1.3333333333333p-1)))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 24
+ },
+ {
+  "name": "cauchy(0.0, 1.0)",
+  "function": "cauchy_0",
+  "expression": "[x < 0x0.0p+0 ? atanpi((0x1.0000000000000p+0 / -(x))) : (0x1.0000000000000p-1 + atanpi(x))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x1.0000000000000p-1",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.145f306dc9c88p-1022",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 94,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x0.0000000000001p-1022",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / -(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "0x0.4000000000000p-1022",
+    "range_hi": "inf",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "atanpi((0x1.0000000000000p+0 / -(x)))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "0x0.145f306dc9c88p-1022",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "correctly rounded atanpi is nondecreasing"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "atanpi(x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "correctly rounded atanpi is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 + atanpi(x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? atanpi((0x1.0000000000000p+0 / -(x))) : (0x1.0000000000000p-1 + atanpi(x))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.145f306dc9c88p-1022",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "cauchy(-2.0, 0.5)",
+  "function": "cauchy_1",
+  "expression": "[((x - -0x1.0000000000000p+1) / 0x1.0000000000000p-1) < 0x0.0p+0 ? atanpi((0x1.0000000000000p+0 / -(((x - -0x1.0000000000000p+1) / 0x1.0000000000000p-1)))) : (0x1.0000000000000p-1 + atanpi(((x - -0x1.0000000000000p+1) / 0x1.0000000000000p-1)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.0000000000001p+1",
+    "right_x": "-0x1.0000000000000p+1",
+    "left_value": "0x1.ffffffffffffbp-2",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 26,
+  "concrete_evaluations": 124
+ },
+ {
+  "name": "cauchy(3.25, 4.0)",
+  "function": "cauchy_2",
+  "expression": "[((x - 0x1.a000000000000p+1) / 0x1.0000000000000p+2) < 0x0.0p+0 ? atanpi((0x1.0000000000000p+0 / -(((x - 0x1.a000000000000p+1) / 0x1.0000000000000p+2)))) : (0x1.0000000000000p-1 + atanpi(((x - 0x1.a000000000000p+1) / 0x1.0000000000000p+2)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.9ffffffffffffp+1",
+    "right_x": "0x1.a000000000000p+1",
+    "left_value": "0x1.fffffffffffffp-2",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.517cc1b727221p-1022",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 26,
+  "concrete_evaluations": 124
+ },
+ {
+  "name": "half_cauchy(1.0)",
+  "function": "half_cauchy_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : (0x1.0000000000000p+1 * atanpi((x / 0x1.0000000000000p+0)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "atanpi((x / 0x1.0000000000000p+0))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "correctly rounded atanpi is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * atanpi((x / 0x1.0000000000000p+0)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : (0x1.0000000000000p+1 * atanpi((x / 0x1.0000000000000p+0)))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "half_cauchy(0.3)",
+  "function": "half_cauchy_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : (0x1.0000000000000p+1 * atanpi((x / 0x1.3333333333333p-2)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "hyperbolic_secant()",
+  "function": "hyperbolic_secant_0",
+  "expression": "(0x1.0000000000000p+1 * atanpi(exp((0x1.921fb54442d18p+0 * x))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 7,
+  "concrete_evaluations": 18,
+  "steps": [
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.921fb54442d18p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.921fb54442d18p+0",
+    "range_hi": "0x1.921fb54442d18p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.921fb54442d18p+0 * x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-inf",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "exp((0x1.921fb54442d18p+0 * x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "atanpi(exp((0x1.921fb54442d18p+0 * x)))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "correctly rounded atanpi is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * atanpi(exp((0x1.921fb54442d18p+0 * x))))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   }
+  ]
+ },
+ {
+  "name": "normal(0.0, 1.0)",
+  "function": "normal_0",
+  "expression": "(0x1.0000000000000p-1 * erfc(-((x * 0x1.6a09e667f3bcdp-1))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 7,
+  "concrete_evaluations": 18,
+  "steps": [
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.6a09e667f3bcdp-1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.6a09e667f3bcdp-1",
+    "range_hi": "0x1.6a09e667f3bcdp-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x * 0x1.6a09e667f3bcdp-1)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.6a09e667f3bccp+1023",
+    "range_hi": "0x1.6a09e667f3bccp+1023",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((x * 0x1.6a09e667f3bcdp-1))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.6a09e667f3bccp+1023",
+    "range_hi": "0x1.6a09e667f3bccp+1023",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "erfc(-((x * 0x1.6a09e667f3bcdp-1)))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "correctly rounded erfc is nonincreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 * erfc(-((x * 0x1.6a09e667f3bcdp-1))))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   }
+  ]
+ },
+ {
+  "name": "normal(1.0, 2.0)",
+  "function": "normal_1",
+  "expression": "(0x1.0000000000000p-1 * erfc(-((((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+1) * 0x1.6a09e667f3bcdp-1))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 28
+ },
+ {
+  "name": "normal(-3.5, 0.25)",
+  "function": "normal_2",
+  "expression": "(0x1.0000000000000p-1 * erfc(-((((x - -0x1.c000000000000p+1) / 0x1.0000000000000p-2) * 0x1.6a09e667f3bcdp-1))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 28
+ },
+ {
+  "name": "normal(100.0, 15.0)",
+  "function": "normal_3",
+  "expression": "(0x1.0000000000000p-1 * erfc(-((((x - 0x1.9000000000000p+6) / 0x1.e000000000000p+3) * 0x1.6a09e667f3bcdp-1))))",
+  "variance": "up",
+  "junctions": [],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 28
+ },
+ {
+  "name": "lognormal(0.0, 1.0)",
+  "function": "lognormal_0",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p-1 * erfc(-((((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 16,
+  "concrete_evaluations": 103,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x0.0p+0",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "log(x)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.74385446d71c3p+9",
+    "range_hi": "0x1.62e42fefa39efp+9",
+    "rule": "correctly rounded log is nondecreasing"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "-(0x0.0p+0)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "-0x0.0p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(log(x) - 0x0.0p+0)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.74385446d71c3p+9",
+    "range_hi": "0x1.62e42fefa39efp+9",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.74385446d71c3p+9",
+    "range_hi": "0x1.62e42fefa39efp+9",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.6a09e667f3bcdp-1",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.6a09e667f3bcdp-1",
+    "range_hi": "0x1.6a09e667f3bcdp-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "(((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.0733061471b88p+9",
+    "range_hi": "0x1.f5e46537ab907p+8",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.f5e46537ab907p+8",
+    "range_hi": "0x1.0733061471b88p+9",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "erfc(-((((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1)))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "correctly rounded erfc is nonincreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 * erfc(-((((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p-1 * erfc(-((((log(x) - 0x0.0p+0) / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "lognormal(0.5, 0.25)",
+  "function": "lognormal_1",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p-1 * erfc(-((((log(x) - 0x1.0000000000000p-1) / 0x1.0000000000000p-2) * 0x1.6a09e667f3bcdp-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 16,
+  "concrete_evaluations": 103
+ },
+ {
+  "name": "lognormal(-1.0, 2.0)",
+  "function": "lognormal_2",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p-1 * erfc(-((((log(x) - -0x1.0000000000000p+0) / 0x1.0000000000000p+1) * 0x1.6a09e667f3bcdp-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 16,
+  "concrete_evaluations": 103
+ },
+ {
+  "name": "half_normal(1.0)",
+  "function": "half_normal_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : erf(((x / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.6a09e667f3bcdp-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.6a09e667f3bcdp-1",
+    "range_hi": "0x1.6a09e667f3bcdp-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "((x / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.6a09e667f3bccp+1023",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "erf(((x / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded erf is nondecreasing"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : erf(((x / 0x1.0000000000000p+0) * 0x1.6a09e667f3bcdp-1))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "half_normal(2.5)",
+  "function": "half_normal_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : erf(((x / 0x1.4000000000000p+1) * 0x1.6a09e667f3bcdp-1))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 90
+ },
+ {
+  "name": "rayleigh(1.0)",
+  "function": "rayleigh_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(t*t) of a sign-fixed value t"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0))))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p-1 * ((x / 0x1.0000000000000p+0) * (x / 0x1.0000000000000p+0))))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "rayleigh(0.37)",
+  "function": "rayleigh_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p-1 * ((x / 0x1.7ae147ae147aep-2) * (x / 0x1.7ae147ae147aep-2))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96
+ },
+ {
+  "name": "rayleigh(12.5)",
+  "function": "rayleigh_2",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p-1 * ((x / 0x1.9000000000000p+3) * (x / 0x1.9000000000000p+3))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96
+ },
+ {
+  "name": "weibull(0.5, 1.0)",
+  "function": "weibull_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-(pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+511",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "-(pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+511",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-(pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-(pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-(pow((x / 0x1.0000000000000p+0), 0x1.0000000000000p-1))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "weibull(1.5, 1.0)",
+  "function": "weibull_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-(pow((x / 0x1.0000000000000p+0), 0x1.8000000000000p+0))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92
+ },
+ {
+  "name": "weibull(3.0, 2.0)",
+  "function": "weibull_2",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-(pow((x / 0x1.0000000000000p+1), 0x1.8000000000000p+1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92
+ },
+ {
+  "name": "weibull(0.8, 0.1)",
+  "function": "weibull_3",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-(pow((x / 0x1.999999999999ap-4), 0x1.999999999999ap-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92
+ },
+ {
+  "name": "frechet(1.0, 1.0)",
+  "function": "frechet_0",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : exp(-(pow((0x1.0000000000000p+0 / x), 0x1.0000000000000p+0)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 89,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x0.0p+0",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / x)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.4000000000000p-1022",
+    "range_hi": "inf",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((0x1.0000000000000p+0 / x), 0x1.0000000000000p+0)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.4000000000000p-1022",
+    "range_hi": "inf",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "-(pow((0x1.0000000000000p+0 / x), 0x1.0000000000000p+0))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.4000000000000p-1022",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "exp(-(pow((0x1.0000000000000p+0 / x), 0x1.0000000000000p+0)))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : exp(-(pow((0x1.0000000000000p+0 / x), 0x1.0000000000000p+0)))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "frechet(2.5, 1.0)",
+  "function": "frechet_1",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : exp(-(pow((0x1.0000000000000p+0 / x), 0x1.4000000000000p+1)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 89
+ },
+ {
+  "name": "frechet(0.7, 3.0)",
+  "function": "frechet_2",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : exp(-(pow((0x1.8000000000000p+1 / x), 0x1.6666666666666p-1)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 9,
+  "concrete_evaluations": 89
+ },
+ {
+  "name": "pareto(1.0, 2.5)",
+  "function": "pareto_0",
+  "expression": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1(-((0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 15,
+  "concrete_evaluations": 102,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.4000000000000p+1",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.4000000000000p+1",
+    "range_hi": "0x1.4000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "-(0x1.0000000000000p+0)",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(x - 0x1.0000000000000p+0)",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0)",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.62e42fefa39efp+9",
+    "rule": "correctly rounded log1p is nondecreasing"
+   },
+   {
+    "expr": "(0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0)))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.bb9d3beb8c86bp+10",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0))))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.bb9d3beb8c86bp+10",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0)))))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0))))))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1(-((0x1.4000000000000p+1 * log1p(((x - 0x1.0000000000000p+0) / 0x1.0000000000000p+0))))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "pareto(0.3, 1.0)",
+  "function": "pareto_1",
+  "expression": "[x < 0x1.3333333333333p-2 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p+0 * log1p(((x - 0x1.3333333333333p-2) / 0x1.3333333333333p-2))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.3333333333332p-2",
+    "right_x": "0x1.3333333333333p-2",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 15,
+  "concrete_evaluations": 102
+ },
+ {
+  "name": "pareto(10.0, 4.2)",
+  "function": "pareto_2",
+  "expression": "[x < 0x1.4000000000000p+3 ? 0x0.0p+0 : -(expm1(-((0x1.0cccccccccccdp+2 * log1p(((x - 0x1.4000000000000p+3) / 0x1.4000000000000p+3))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.3ffffffffffffp+3",
+    "right_x": "0x1.4000000000000p+3",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 15,
+  "concrete_evaluations": 102
+ },
+ {
+  "name": "lomax(2.5, 1.0)",
+  "function": "lomax_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.4000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.4000000000000p+1",
+    "range_hi": "0x1.4000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "(x / 0x1.0000000000000p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "log1p((x / 0x1.0000000000000p+0))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.62e42fefa39efp+9",
+    "rule": "correctly rounded log1p is nondecreasing"
+   },
+   {
+    "expr": "(0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.bb9d3beb8c86bp+10",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.bb9d3beb8c86bp+10",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0))))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.4000000000000p+1 * log1p((x / 0x1.0000000000000p+0))))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "lomax(0.9, 3.0)",
+  "function": "lomax_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.ccccccccccccdp-1 * log1p((x / 0x1.8000000000000p+1))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96
+ },
+ {
+  "name": "log_logistic(1.0, 3.0)",
+  "function": "log_logistic_0",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 93,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x0.0p+0",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / x)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.4000000000000p-1022",
+    "range_hi": "inf",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "inf",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "log_logistic(2.0, 0.8)",
+  "function": "log_logistic_1",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+1 / x), 0x1.999999999999ap-1)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 93
+ },
+ {
+  "name": "log_logistic(0.5, 8.0)",
+  "function": "log_logistic_2",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : (0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p-1 / x), 0x1.0000000000000p+3)))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 93
+ },
+ {
+  "name": "dagum(2.0, 3.0, 1.0)",
+  "function": "dagum_0",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1))), 0x1.0000000000000p+1)]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 95,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x0.0p+0",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / x)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.4000000000000p-1022",
+    "range_hi": "inf",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "inf",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1)))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1))), 0x1.0000000000000p+1)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+0 / x), 0x1.8000000000000p+1))), 0x1.0000000000000p+1)]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "dagum(0.5, 1.5, 2.0)",
+  "function": "dagum_1",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + pow((0x1.0000000000000p+1 / x), 0x1.8000000000000p+0))), 0x1.0000000000000p-1)]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 95
+ },
+ {
+  "name": "burr12(2.0, 3.0)",
+  "function": "burr12_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 94,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.8000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.8000000000000p+1",
+    "range_hi": "0x1.8000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "pow(x, 0x1.0000000000000p+1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "log1p(pow(x, 0x1.0000000000000p+1))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded log1p is nondecreasing"
+   },
+   {
+    "expr": "(0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1))))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.8000000000000p+1 * log1p(pow(x, 0x1.0000000000000p+1))))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "burr12(0.7, 1.5)",
+  "function": "burr12_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.8000000000000p+0 * log1p(pow(x, 0x1.6666666666666p-1))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 11,
+  "concrete_evaluations": 94
+ },
+ {
+  "name": "gompertz(1.0, 1.0)",
+  "function": "gompertz_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 * x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "expm1((0x1.0000000000000p+0 * x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-inf",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "expm1(-((0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1(-((0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x))))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.0000000000000p+0 * expm1((0x1.0000000000000p+0 * x))))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "gompertz(0.1, 2.5)",
+  "function": "gompertz_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : -(expm1(-((0x1.999999999999ap-4 * expm1((0x1.4000000000000p+1 * x))))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 12,
+  "concrete_evaluations": 96
+ },
+ {
+  "name": "kumaraswamy(2.0, 3.0)",
+  "function": "kumaraswamy_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? [pow(x, 0x1.0000000000000p+1) < 0x1.0000000000000p-1 ? -(expm1((0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1)))))) : max(-(expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x)))))))), 0x1.bffffffffffffp-1)] : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.6a09e667f3bccp-1",
+    "right_x": "0x1.6a09e667f3bcdp-1",
+    "left_value": "0x1.bffffffffffffp-1",
+    "right_value": "0x1.c000000000000p-1",
+    "ok": true
+   },
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.0000000000000p+0",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 28,
+  "concrete_evaluations": 261,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "pow(x, 0x1.0000000000000p+1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.ffffffffffffep-1",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "0x1.8000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "const",
+    "range_lo": "0x1.8000000000000p+1",
+    "range_hi": "0x1.8000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.6a09e667f3bccp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "pow(x, 0x1.0000000000000p+1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.ffffffffffffep-2",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "-(pow(x, 0x1.0000000000000p+1))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "down",
+    "range_lo": "-0x1.ffffffffffffep-2",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "log1p(-(pow(x, 0x1.0000000000000p+1)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "down",
+    "range_lo": "-0x1.62e42fefa39edp-1",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded log1p is nondecreasing"
+   },
+   {
+    "expr": "(0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "down",
+    "range_lo": "-0x1.0a2b23f3bab72p+1",
+    "range_hi": "-0x0.0p+0",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "expm1((0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1)))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "down",
+    "range_lo": "-0x1.bffffffffffffp-1",
+    "range_hi": "-0x0.0p+0",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1((0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1))))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.6a09e667f3bccp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.bffffffffffffp-1",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "0x1.8000000000000p+1",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.8000000000000p+1",
+    "range_hi": "0x1.8000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.6a09e667f3bcdp-1",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "log(x)",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "-0x1.62e42fefa39eep-2",
+    "range_hi": "-0x1.0000000000000p-53",
+    "rule": "correctly rounded log is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * log(x))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "-0x1.62e42fefa39eep-1",
+    "range_hi": "-0x1.0000000000000p-52",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "expm1((0x1.0000000000000p+1 * log(x)))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp-2",
+    "range_hi": "-0x1.fffffffffffffp-53",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1((0x1.0000000000000p+1 * log(x))))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.fffffffffffffp-53",
+    "range_hi": "0x1.fffffffffffffp-2",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "log(-(expm1((0x1.0000000000000p+1 * log(x)))))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "-0x1.205966f2b4f12p+5",
+    "range_hi": "-0x1.62e42fefa39f0p-1",
+    "rule": "correctly rounded log is nondecreasing"
+   },
+   {
+    "expr": "(0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x))))))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "-0x1.b0861a6c0f69bp+6",
+    "range_hi": "-0x1.0a2b23f3bab74p+1",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x)))))))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x1.c000000000000p-1",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x))))))))",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.c000000000000p-1",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "0x1.bffffffffffffp-1",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.bffffffffffffp-1",
+    "range_hi": "0x1.bffffffffffffp-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "max(-(expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x)))))))), 0x1.bffffffffffffp-1)",
+    "lo": "0x1.6a09e667f3bcdp-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.c000000000000p-1",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "min/max are nondecreasing in both arguments"
+   },
+   {
+    "expr": "[pow(x, 0x1.0000000000000p+1) < 0x1.0000000000000p-1 ? -(expm1((0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1)))))) : max(-(expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x)))))))), 0x1.bffffffffffffp-1)]",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? [pow(x, 0x1.0000000000000p+1) < 0x1.0000000000000p-1 ? -(expm1((0x1.8000000000000p+1 * log1p(-(pow(x, 0x1.0000000000000p+1)))))) : max(-(expm1((0x1.8000000000000p+1 * log(-(expm1((0x1.0000000000000p+1 * log(x)))))))), 0x1.bffffffffffffp-1)] : 0x1.0000000000000p+0]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "3 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "kumaraswamy(0.5, 0.5)",
+  "function": "kumaraswamy_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? [pow(x, 0x1.0000000000000p-1) < 0x1.0000000000000p-1 ? -(expm1((0x1.0000000000000p-1 * log1p(-(pow(x, 0x1.0000000000000p-1)))))) : max(-(expm1((0x1.0000000000000p-1 * log(-(expm1((0x1.0000000000000p-1 * log(x)))))))), 0x1.2bec333018866p-2)] : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp-3",
+    "right_x": "0x1.0000000000000p-2",
+    "left_value": "0x1.2bec333018866p-2",
+    "right_value": "0x1.2bec333018867p-2",
+    "ok": true
+   },
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.ffffffc000000p-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 28,
+  "concrete_evaluations": 261
+ },
+ {
+  "name": "kumaraswamy(5.0, 1.3)",
+  "function": "kumaraswamy_2",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? [pow(x, 0x1.4000000000000p+2) < 0x1.0000000000000p-1 ? -(expm1((0x1.4cccccccccccdp+0 * log1p(-(pow(x, 0x1.4000000000000p+2)))))) : max(-(expm1((0x1.4cccccccccccdp+0 * log(-(expm1((0x1.4000000000000p+2 * log(x)))))))), 0x1.30103a198d661p-1)] : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.bdb8cdadbe120p-1",
+    "right_x": "0x1.bdb8cdadbe121p-1",
+    "left_value": "0x1.30103a198d661p-1",
+    "right_value": "0x1.30103a198d664p-1",
+    "ok": true
+   },
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.0000000000000p+0",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 28,
+  "concrete_evaluations": 261
+ },
+ {
+  "name": "power_function(2.5)",
+  "function": "power_function_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? pow(x, 0x1.4000000000000p+1) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.ffffffffffffep-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 6,
+  "concrete_evaluations": 151,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "pow(x, 0x1.4000000000000p+1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.ffffffffffffep-1",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? pow(x, 0x1.4000000000000p+1) : 0x1.0000000000000p+0]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "3 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "power_function(0.3)",
+  "function": "power_function_1",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+0 ? pow(x, 0x1.3333333333333p-2) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.0000000000000p+0",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 6,
+  "concrete_evaluations": 151
+ },
+ {
+  "name": "arcsine()",
+  "function": "arcsine_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p-1 ? min((0x1.0000000000000p+1 * asinpi(sqrt(x))), 0x1.0000000000000p-1) : x < 0x1.0000000000000p+0 ? max((0x1.0000000000000p+0 - (0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x))))), 0x1.0000000000000p-1) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-2",
+    "right_x": "0x1.0000000000000p-1",
+    "left_value": "0x1.fffffffffffffp-2",
+    "right_value": "0x1.0000000000000p-1",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.ffffffc66137bp-1",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 24,
+  "concrete_evaluations": 253,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-2",
+    "rule": "input"
+   },
+   {
+    "expr": "sqrt(x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.6a09e667f3bccp-1",
+    "rule": "correctly rounded sqrt is nondecreasing"
+   },
+   {
+    "expr": "asinpi(sqrt(x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-3",
+    "rule": "correctly rounded asinpi is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * asinpi(sqrt(x)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-2",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "min((0x1.0000000000000p+1 * asinpi(sqrt(x))), 0x1.0000000000000p-1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp-2",
+    "rule": "min/max are nondecreasing in both arguments"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp-1",
+    "range_hi": "-0x1.0000000000000p-1",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 - x)",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p-53",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "sqrt((0x1.0000000000000p+0 - x))",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.6a09e667f3bcdp-27",
+    "range_hi": "0x1.6a09e667f3bcdp-1",
+    "rule": "correctly rounded sqrt is nondecreasing"
+   },
+   {
+    "expr": "asinpi(sqrt((0x1.0000000000000p+0 - x)))",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.ccf6429be6622p-29",
+    "range_hi": "0x1.0000000000000p-2",
+    "rule": "correctly rounded asinpi is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x))))",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.ccf6429be6622p-28",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "-((0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x)))))",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "-0x1.0000000000000p-1",
+    "range_hi": "-0x1.ccf6429be6622p-28",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 - (0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x)))))",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.ffffffc66137bp-1",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "max((0x1.0000000000000p+0 - (0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x))))), 0x1.0000000000000p-1)",
+    "lo": "0x1.0000000000000p-1",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.ffffffc66137bp-1",
+    "rule": "min/max are nondecreasing in both arguments"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p-1 ? min((0x1.0000000000000p+1 * asinpi(sqrt(x))), 0x1.0000000000000p-1) : x < 0x1.0000000000000p+0 ? max((0x1.0000000000000p+0 - (0x1.0000000000000p+1 * asinpi(sqrt((0x1.0000000000000p+0 - x))))), 0x1.0000000000000p-1) : 0x1.0000000000000p+0]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "4 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "levy(1.0)",
+  "function": "levy_0",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : erfc(sqrt((0x1.0000000000000p+0 / (0x1.0000000000000p+1 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 91,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x0.0p+0",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.0000000000000p+1 * x)",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0000000000002p-1022",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (0x1.0000000000000p+1 * x))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "sqrt((0x1.0000000000000p+0 / (0x1.0000000000000p+1 * x)))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded sqrt is nondecreasing"
+   },
+   {
+    "expr": "erfc(sqrt((0x1.0000000000000p+0 / (0x1.0000000000000p+1 * x))))",
+    "lo": "0x0.0000000000001p-1022",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded erfc is nonincreasing"
+   },
+   {
+    "expr": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : erfc(sqrt((0x1.0000000000000p+0 / (0x1.0000000000000p+1 * x))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "levy(0.4)",
+  "function": "levy_1",
+  "expression": "[x < 0x0.0000000000001p-1022 ? 0x0.0p+0 : erfc(sqrt((0x1.999999999999ap-2 / (0x1.0000000000000p+1 * x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x0.0p+0",
+    "right_x": "0x0.0000000000001p-1022",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 91
+ },
+ {
+  "name": "student_t2()",
+  "function": "student_t2_0",
+  "expression": "[x < -0x1.0000000000000p+500 ? ((0x1.0000000000000p-1 / -(x)) / -(x)) : x < 0x0.0p+0 ? (0x1.0000000000000p+0 / (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) * (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) + -(x)))) : (0x1.0000000000000p+0 - (0x1.0000000000000p+0 / (sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.0000000000001p+500",
+    "right_x": "-0x1.0000000000000p+500",
+    "left_value": "0x1.ffffffffffffcp-1002",
+    "right_value": "0x1.0000000000000p-1001",
+    "ok": true
+   },
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x1.ffffffffffffep-2",
+    "right_value": "0x1.0000000000001p-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 29,
+  "concrete_evaluations": 197,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.0000000000000p-1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.0000000000001p+500",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p-1",
+    "range_hi": "0x1.0000000000000p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.0000000000001p+500",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x1.0000000000001p+500",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.0000000000001p+500",
+    "variance": "down",
+    "range_lo": "0x1.0000000000001p+500",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p-1 / -(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.0000000000001p+500",
+    "variance": "up",
+    "range_lo": "0x0.2000000000000p-1022",
+    "range_hi": "0x1.ffffffffffffep-502",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "((0x1.0000000000000p-1 / -(x)) / -(x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.0000000000001p+500",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.ffffffffffffcp-1002",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "-0x1.0000000000000p+500",
+    "range_hi": "-0x0.0000000000001p-1022",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x0.0000000000001p-1022",
+    "range_hi": "0x1.0000000000000p+500",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(-(x) * -(x))",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+1000",
+    "rule": "RN(t*t) of a sign-fixed value t"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "((-(x) * -(x)) + 0x1.0000000000000p+1)",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1000",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1))",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x1.6a09e667f3bcdp+0",
+    "range_hi": "0x1.0000000000000p+500",
+    "rule": "correctly rounded sqrt is nondecreasing"
+   },
+   {
+    "expr": "(sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) + -(x))",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x1.6a09e667f3bcdp+0",
+    "range_hi": "0x1.0000000000000p+501",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) * (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) + -(x)))",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "down",
+    "range_lo": "0x1.0000000000001p+1",
+    "range_hi": "0x1.0000000000000p+1001",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) * (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) + -(x))))",
+    "lo": "-0x1.0000000000000p+500",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p-1001",
+    "range_hi": "0x1.ffffffffffffep-2",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "(x * x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "inf",
+    "rule": "RN(t*t) of a sign-fixed value t"
+   },
+   {
+    "expr": "0x1.0000000000000p+1",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "0x1.0000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "((x * x) + 0x1.0000000000000p+1)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p+1",
+    "range_hi": "inf",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "sqrt(((x * x) + 0x1.0000000000000p+1))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.6a09e667f3bcdp+0",
+    "range_hi": "inf",
+    "rule": "correctly rounded sqrt is nondecreasing"
+   },
+   {
+    "expr": "(sqrt(((x * x) + 0x1.0000000000000p+1)) + x)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.6a09e667f3bcdp+0",
+    "range_hi": "inf",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000001p+1",
+    "range_hi": "inf",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x)))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.ffffffffffffep-2",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "-((0x1.0000000000000p+0 / (sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.ffffffffffffep-2",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 - (0x1.0000000000000p+0 / (sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x))))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000001p-1",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "[x < -0x1.0000000000000p+500 ? ((0x1.0000000000000p-1 / -(x)) / -(x)) : x < 0x0.0p+0 ? (0x1.0000000000000p+0 / (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) * (sqrt(((-(x) * -(x)) + 0x1.0000000000000p+1)) + -(x)))) : (0x1.0000000000000p+0 - (0x1.0000000000000p+0 / (sqrt(((x * x) + 0x1.0000000000000p+1)) * (sqrt(((x * x) + 0x1.0000000000000p+1)) + x))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "3 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "triangular(0.0, 0.3, 1.0)",
+  "function": "triangular_0",
+  "expression": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.3333333333333p-2 ? min((((x - 0x0.0p+0) * (x - 0x0.0p+0)) / 0x1.3333333333333p-2), 0x1.3333333333333p-2) : x < 0x1.0000000000000p+0 ? max((0x1.0000000000000p+0 - (((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1)), 0x1.3333333333333p-2) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x0.0000000000001p-1022",
+    "right_x": "0x0.0p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.3333333333332p-2",
+    "right_x": "0x1.3333333333333p-2",
+    "left_value": "0x1.3333333333331p-2",
+    "right_value": "0x1.3333333333334p-2",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x1.0000000000000p+0",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 25,
+  "concrete_evaluations": 255,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x0.0000000000001p-1022",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.3333333333332p-2",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "-(0x0.0p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "const",
+    "range_lo": "-0x0.0p+0",
+    "range_hi": "-0x0.0p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(x - 0x0.0p+0)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.3333333333332p-2",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "((x - 0x0.0p+0) * (x - 0x0.0p+0))",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.70a3d70a3d707p-4",
+    "rule": "RN(t*t) of a sign-fixed value t"
+   },
+   {
+    "expr": "0x1.3333333333333p-2",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "const",
+    "range_lo": "0x1.3333333333333p-2",
+    "range_hi": "0x1.3333333333333p-2",
+    "rule": "constant"
+   },
+   {
+    "expr": "(((x - 0x0.0p+0) * (x - 0x0.0p+0)) / 0x1.3333333333333p-2)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.3333333333331p-2",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "0x1.3333333333333p-2",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "const",
+    "range_lo": "0x1.3333333333333p-2",
+    "range_hi": "0x1.3333333333333p-2",
+    "rule": "constant"
+   },
+   {
+    "expr": "min((((x - 0x0.0p+0) * (x - 0x0.0p+0)) / 0x1.3333333333333p-2), 0x1.3333333333333p-2)",
+    "lo": "0x0.0p+0",
+    "hi": "0x1.3333333333332p-2",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.3333333333331p-2",
+    "rule": "min/max are nondecreasing in both arguments"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.3333333333333p-2",
+    "range_hi": "0x1.fffffffffffffp-1",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp-1",
+    "range_hi": "-0x1.3333333333333p-2",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 - x)",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p-53",
+    "range_hi": "0x1.6666666666666p-1",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x))",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p-106",
+    "range_hi": "0x1.f5c28f5c28f5bp-2",
+    "rule": "RN(t*t) of a sign-fixed value t"
+   },
+   {
+    "expr": "0x1.6666666666666p-1",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.6666666666666p-1",
+    "range_hi": "0x1.6666666666666p-1",
+    "rule": "constant"
+   },
+   {
+    "expr": "(((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1)",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "down",
+    "range_lo": "0x1.6db6db6db6db7p-106",
+    "range_hi": "0x1.6666666666666p-1",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "-((((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1))",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "-0x1.6666666666666p-1",
+    "range_hi": "-0x1.6db6db6db6db7p-106",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 - (((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1))",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.3333333333334p-2",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "0x1.3333333333333p-2",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x1.3333333333333p-2",
+    "range_hi": "0x1.3333333333333p-2",
+    "rule": "constant"
+   },
+   {
+    "expr": "max((0x1.0000000000000p+0 - (((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1)), 0x1.3333333333333p-2)",
+    "lo": "0x1.3333333333333p-2",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "up",
+    "range_lo": "0x1.3333333333334p-2",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "min/max are nondecreasing in both arguments"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "[x < 0x0.0p+0 ? 0x0.0p+0 : x < 0x1.3333333333333p-2 ? min((((x - 0x0.0p+0) * (x - 0x0.0p+0)) / 0x1.3333333333333p-2), 0x1.3333333333333p-2) : x < 0x1.0000000000000p+0 ? max((0x1.0000000000000p+0 - (((0x1.0000000000000p+0 - x) * (0x1.0000000000000p+0 - x)) / 0x1.6666666666666p-1)), 0x1.3333333333333p-2) : 0x1.0000000000000p+0]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "4 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "triangular(-1.0, 2.0, 4.5)",
+  "function": "triangular_1",
+  "expression": "[x < -0x1.0000000000000p+0 ? 0x0.0p+0 : x < 0x1.0000000000000p+1 ? min((((x - -0x1.0000000000000p+0) * (x - -0x1.0000000000000p+0)) / 0x1.0800000000000p+4), 0x1.1745d1745d174p-1) : x < 0x1.2000000000000p+2 ? max((0x1.0000000000000p+0 - (((0x1.2000000000000p+2 - x) * (0x1.2000000000000p+2 - x)) / 0x1.b800000000000p+3)), 0x1.1745d1745d174p-1) : 0x1.0000000000000p+0]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.0000000000001p+0",
+    "right_x": "-0x1.0000000000000p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.fffffffffffffp+0",
+    "right_x": "0x1.0000000000000p+1",
+    "left_value": "0x1.1745d1745d174p-1",
+    "right_value": "0x1.1745d1745d174p-1",
+    "ok": true
+   },
+   {
+    "left_x": "0x1.1ffffffffffffp+2",
+    "right_x": "0x1.2000000000000p+2",
+    "left_value": "0x1.0000000000000p+0",
+    "right_value": "0x1.0000000000000p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 25,
+  "concrete_evaluations": 256
+ },
+ {
+  "name": "generalized_logistic(2.5)",
+  "function": "generalized_logistic_0",
+  "expression": "[x < -0x1.5e00000000000p+9 ? exp((0x1.4000000000000p+1 * x)) : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x)))), 0x1.4000000000000p+1)]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.5e00000000001p+9",
+    "right_x": "-0x1.5e00000000000p+9",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x0.0p+0",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 14,
+  "concrete_evaluations": 100,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x1.4000000000000p+1",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "const",
+    "range_lo": "0x1.4000000000000p+1",
+    "range_hi": "0x1.4000000000000p+1",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "-0x1.5e00000000001p+9",
+    "rule": "input"
+   },
+   {
+    "expr": "(0x1.4000000000000p+1 * x)",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "up",
+    "range_lo": "-inf",
+    "range_hi": "-0x1.b580000000001p+10",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "exp((0x1.4000000000000p+1 * x))",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "-0x1.5e00000000001p+9",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "0x1.0000000000000p+0",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.5e00000000000p+9",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "-(x)",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.5e00000000000p+9",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "exp(-(x))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.d945df4f8ec8ep+1009",
+    "rule": "correctly rounded exp is nondecreasing"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 + exp(-(x)))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.d945df4f8ec8ep+1009",
+    "rule": "RN(a+b) is nondecreasing in a and in b"
+   },
+   {
+    "expr": "(0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x))))",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.14f2b0fb9307fp-1010",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "RN(a/b): sign-fixed denominator, sign-fixed numerator"
+   },
+   {
+    "expr": "pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x)))), 0x1.4000000000000p+1)",
+    "lo": "-0x1.5e00000000000p+9",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "correctly rounded pow(t, k), k>0, is nondecreasing on t>=0"
+   },
+   {
+    "expr": "[x < -0x1.5e00000000000p+9 ? exp((0x1.4000000000000p+1 * x)) : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x)))), 0x1.4000000000000p+1)]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "generalized_logistic(0.4)",
+  "function": "generalized_logistic_1",
+  "expression": "[x < -0x1.5e00000000000p+9 ? exp((0x1.999999999999ap-2 * x)) : pow((0x1.0000000000000p+0 / (0x1.0000000000000p+0 + exp(-(x)))), 0x1.999999999999ap-2)]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "-0x1.5e00000000001p+9",
+    "right_x": "-0x1.5e00000000000p+9",
+    "left_value": "0x1.082e99d28817ap-404",
+    "right_value": "0x1.082e99d28823ap-404",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 14,
+  "concrete_evaluations": 100
+ },
+ {
+  "name": "geometric(0.2)",
+  "function": "geometric_0",
+  "expression": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1((floor(x) * log1p(-0x1.999999999999ap-3))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x1.999999999999ap-3",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92,
+  "steps": [
+   {
+    "expr": "x",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "-0x1.fffffffffffffp+1023",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "0x0.0p+0",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp-1",
+    "variance": "const",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x0.0p+0",
+    "rule": "constant"
+   },
+   {
+    "expr": "x",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "input"
+   },
+   {
+    "expr": "floor(x)",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.0000000000000p+0",
+    "range_hi": "0x1.fffffffffffffp+1023",
+    "rule": "correctly rounded floor is nondecreasing"
+   },
+   {
+    "expr": "-0x1.999999999999ap-3",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "-0x1.999999999999ap-3",
+    "range_hi": "-0x1.999999999999ap-3",
+    "rule": "constant"
+   },
+   {
+    "expr": "log1p(-0x1.999999999999ap-3)",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "const",
+    "range_lo": "-0x1.c8ff7c79a9a22p-3",
+    "range_hi": "-0x1.c8ff7c79a9a22p-3",
+    "rule": "correctly rounded log1p is nondecreasing"
+   },
+   {
+    "expr": "(floor(x) * log1p(-0x1.999999999999ap-3))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.c8ff7c79a9a21p+1021",
+    "range_hi": "-0x1.c8ff7c79a9a22p-3",
+    "rule": "RN(a*b): direction in each factor fixed by the other's sign"
+   },
+   {
+    "expr": "expm1((floor(x) * log1p(-0x1.999999999999ap-3)))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "down",
+    "range_lo": "-0x1.0000000000000p+0",
+    "range_hi": "-0x1.999999999999ap-3",
+    "rule": "correctly rounded expm1 is nondecreasing"
+   },
+   {
+    "expr": "-(expm1((floor(x) * log1p(-0x1.999999999999ap-3))))",
+    "lo": "0x1.0000000000000p+0",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x1.999999999999ap-3",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "exact negation flips"
+   },
+   {
+    "expr": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1((floor(x) * log1p(-0x1.999999999999ap-3))))]",
+    "lo": "-0x1.fffffffffffffp+1023",
+    "hi": "0x1.fffffffffffffp+1023",
+    "variance": "up",
+    "range_lo": "0x0.0p+0",
+    "range_hi": "0x1.0000000000000p+0",
+    "rule": "2 monotone piece(s) with checked junction(s)"
+   }
+  ]
+ },
+ {
+  "name": "geometric(0.03)",
+  "function": "geometric_1",
+  "expression": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1((floor(x) * log1p(-0x1.eb851eb851eb8p-6))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x1.eb851eb851eb8p-6",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92
+ },
+ {
+  "name": "geometric(0.9)",
+  "function": "geometric_2",
+  "expression": "[x < 0x1.0000000000000p+0 ? 0x0.0p+0 : -(expm1((floor(x) * log1p(-0x1.ccccccccccccdp-1))))]",
+  "variance": "up",
+  "junctions": [
+   {
+    "left_x": "0x1.fffffffffffffp-1",
+    "right_x": "0x1.0000000000000p+0",
+    "left_value": "0x0.0p+0",
+    "right_value": "0x1.ccccccccccccdp-1",
+    "ok": true
+   }
+  ],
+  "endpoints": {
+   "-inf": "0x0.0p+0",
+   "-max": "0x0.0p+0",
+   "+max": "0x1.0000000000000p+0",
+   "+inf": "0x1.0000000000000p+0"
+  },
+  "rule_applications": 10,
+  "concrete_evaluations": 92
+ }
+]

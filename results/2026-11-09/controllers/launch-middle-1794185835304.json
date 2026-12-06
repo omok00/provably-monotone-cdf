@@ -1,0 +1,10 @@
+﻿{
+    "hidden":  true,
+    "replaced_owned_controller_pid":  35524,
+    "lane":  "middle",
+    "purpose":  "Detached continuation with checkpoint recovery",
+    "stdout":  "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\middle-1794185835304.out",
+    "launcher_pid":  5616,
+    "stderr":  "C:\\Users\\이유담\\cdf\\results\\2026-11-09\\controllers\\middle-1794185835304.err",
+    "started_utc":  "2026-11-09T00:57:15.3537285+00:00"
+}

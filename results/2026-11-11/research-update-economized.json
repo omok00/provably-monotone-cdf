@@ -1,0 +1,162 @@
+{
+  "client_date": "2026-11-11",
+  "recorded_utc": "2026-11-11T03:03:31.128928+00:00",
+  "implementation": "Degree-nine Chebyshev economization plus identical directed-recurrence prefix caching",
+  "complete_regions": 118,
+  "required_regions": 120,
+  "unique_certified_or_searched_inputs": 531315289230525374,
+  "required_active_inputs": 533113605889982462,
+  "coverage_percent": 99.66267665285808,
+  "pending_regions": [
+    "negative-e+5",
+    "negative-e+6"
+  ],
+  "new_build_accepted_completed_leaves": 133,
+  "new_build_cohorts": [
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/087aa9813b9a",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-middle",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 28
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/857f7f38de0e",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-main",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 43
+    },
+    {
+      "directory": "results/2026-11-03/normal-domain-chunks/f60110e0962f",
+      "configuration": {
+        "baseline_policy": "disabled",
+        "build_directory": "build/bacsel-economized-cached-d9-tails",
+        "build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+        "executables": {
+          "bacsel-normal.exe": "6382ca47ad205ce2264fb1581a8a1e0315a8cf04b1d022999e1601ff180d8ae1",
+          "bacsel-survival.exe": "045ea5e4ea3631ebe4cc8b02f5b6fe2af9214e277e2fb0b67dfcca2ddfb7b5bb"
+        },
+        "precision": 384,
+        "schema": 1,
+        "target_m": 180
+      },
+      "completed_chunk_leaves": 62
+    }
+  ],
+  "controllers_snapshot": {
+    "recorded_utc": "2026-11-11T03:02:07.609611+00:00",
+    "controllers": [
+      {
+        "lane": "main",
+        "controller_pid": 48952,
+        "identity_verified_alive": true,
+        "effective_stage": "searching",
+        "cached_stage": "searching",
+        "children": [
+          {
+            "pid": 44880,
+            "name": "python3.11.exe",
+            "stage": "batch"
+          }
+        ]
+      },
+      {
+        "lane": "tails",
+        "controller_pid": 51012,
+        "identity_verified_alive": true,
+        "effective_stage": "searching",
+        "cached_stage": "searching",
+        "children": [
+          {
+            "pid": 44368,
+            "name": "python3.11.exe",
+            "stage": "batch"
+          }
+        ]
+      },
+      {
+        "lane": "middle",
+        "controller_pid": 50552,
+        "identity_verified_alive": true,
+        "effective_stage": "searching",
+        "cached_stage": "searching",
+        "children": [
+          {
+            "pid": 31688,
+            "name": "python3.11.exe",
+            "stage": "batch"
+          }
+        ]
+      }
+    ],
+    "kind": "runtime_liveness_snapshot_not_a_numerical_certificate"
+  },
+  "native_search_checks": 35,
+  "independent_residual_checks": 459,
+  "cached_recurrence_cases": 324,
+  "cached_coefficient_comparisons": 2538,
+  "additional_lean_theorems": 3,
+  "existing_65_lean_sources_unchanged": true,
+  "proof_pdf_pages": 3,
+  "proof_pdf_all_fonts_embedded": true,
+  "all_3_proof_pages_visually_reviewed": true,
+  "completion_template_pages_visually_reviewed": 3,
+  "local_median_time_reductions_percent_vs_project2": [
+    32.6,
+    17.0,
+    17.7
+  ],
+  "timing_trials_count_primary": 40,
+  "timing_trials_add_coverage": false,
+  "rejected_alternative": {
+    "hardness": 96,
+    "trials": 8,
+    "completed_trials": 0,
+    "timeout_seconds": 15,
+    "adds_coverage": false
+  },
+  "runtime_normal_checked_cpp_modified": false,
+  "production_totality_header_absent": true,
+  "all_input_successful_totality_proved": false,
+  "cpp_end_to_end_formally_verified": false,
+  "evidence_sha256": {
+    "results/2026-11-11/normal-certifying-economized.json": "274ab840ab242a275f6bc41396add903c35ed5f9b43a6455119c920f62b3d462",
+    "results/2026-11-11/normal-controller-status.json": "cd4e66f8eef27616c44eccffe6303a0417fcaccf682d6f76ef9d8fd60b72ac0e",
+    "results/2026-11-11/economized-cached-search-validation.json": "4f8f25981267cb357939711e369eb1edfbaa2cd6416d4ba724505aaf2db40df8",
+    "results/2026-11-11/economization-lean.json": "b6480b5a8efd90d78ea859f5bf226058d4d8fadd7f47c07db65a65409331820f",
+    "results/2026-11-11/economized-search-proof-validation.json": "b2599e267852900eb3574a0181deb759ccba1097b6ca81d5b6e8b998382447a2",
+    "results/2026-11-11/economized-build-deployment.json": "2d3f7f4354f135f6acaffae8d5d90f7192bdb52dfbf96609b010fd621fd2965f",
+    "results/2026-11-11/economization-finalization-gate.json": "a5498f556d7ab141cd8a44a4188c7fcd0263d2695f61fe8af284bdd5e15e727f",
+    "results/2026-11-11/economized-incomplete-finalization-test.json": "984576c733c41ccdf8737ab94876c43e6ccff4e708706841cbcc3eb520e33562",
+    "results/2026-11-11/normal-total-template-test.json": "d212bf3ed2f742cad72374019d069fbbfa2ad8574b29330edc5a57374dc3a0df",
+    "results/2026-11-11/economized-completion-document-template.json": "afc125e0b890833fa56002799e7a80d20ff67e70388825f0ff6ef72ac22e33a3",
+    "results/2026-11-11/economized-timing-summary.json": "b68356a3a9dbe50123e678b062e1c982a32b1ba50bcafe59c0592ab25267ab67",
+    "results/2026-11-11/finalization-preflight.json": "6b06ca01f4dda452f314cb9d5c01a88474ce272ade03e3dcf952bb31705b16e5",
+    "results/2026-11-11/search-schedule-pilots/1794365962301056700/results.json": "d5d2b559431d25dcc5d58e93362ed19eb7bf57c71372542acf5c0d3e6e801672",
+    "docs/NORMAL_ECONOMIZED_SEARCH.tex": "b1f8cfd7b30f9d1edc0b5ba85b0a3c37b0ad402c0a142b535dc1f188a3705c1d",
+    "docs/NORMAL_ECONOMIZED_SEARCH.pdf": "170c8d38b08cb554ca856f2274285e613424d63297584f82ea44829b972f9c90",
+    "docs/HARD_REGION_RESEARCH.md": "addf22546917514af4ac562b718d767d8991e81d9f0fbf297824d044c438c30c",
+    "research/bacsel_normal/README.md": "0aad6b211d708db26715477fadbfd121eae41e26465acfa2a8561484f13af497",
+    "README.md": "7271c4d8909fb3689005cbf8604c331f1358d0fd865c6eeada43573a65d93e62",
+    "scripts/switch_normal_campaign.ps1": "5b4f3dfe10b4715438a0e3ee539128cce1ab990d612fc0d78c22b6a43267dd3f"
+  }
+}

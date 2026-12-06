@@ -1,0 +1,14 @@
+{
+  "old_state": {
+    "client_date": "2026-11-03",
+    "stage": "auditing",
+    "elapsed_seconds": 57507.234000000055,
+    "controller_pid": 5616,
+    "controller_started_unix_ns": 1794185835567192900,
+    "completed_batches": 156,
+    "all_input_successful_totality_proved": false
+  },
+  "stop_file": "results/2026-11-09/controllers/middle.stop",
+  "requested_unix_ns": 1794243364649686900,
+  "purpose": "Change the audit batch interval and the benchmarked native settings; numerical proof obligations unchanged."
+}

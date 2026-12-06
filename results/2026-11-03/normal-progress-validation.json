@@ -1,0 +1,19 @@
+{
+  "progress_matches_independent_full_tree_and_log_audit": true,
+  "new_completed_chunks_in_observed_batch": 45,
+  "snapshots": {
+    "progress": {
+      "path": "results/2026-11-03/normal-progress-validation-inputs/progress-9e257dbd13b2c3c2.json",
+      "sha256": "9e257dbd13b2c3c24818df4c903f10c973a551a15f784829aa873b0203a1a874"
+    },
+    "independent-audit": {
+      "path": "results/2026-11-03/normal-progress-validation-inputs/independent-audit-b9d882f99ddc0eda.json",
+      "sha256": "b9d882f99ddc0edacfda01deaf8285d8f9d22c48fd6416b0c4943d17e1b7648f"
+    }
+  },
+  "source_sha256": {
+    "scripts/normal_chunk_search.py": "ffcbbbadd06694c7f845da4dfb03e913ba64558561fe12f54f3737e9e78be4c3",
+    "scripts/check_normal_progress.py": "bfcf6d525c13aad924566ead34015138d4066a41cc9b44ba9797bff0c968b829"
+  },
+  "global_totality_proved": false
+}

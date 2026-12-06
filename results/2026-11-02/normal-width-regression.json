@@ -1,0 +1,22 @@
+{
+  "output": "inputs=1004 width_checks=3012 max_width_over_proved_bound=0.143799",
+  "command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "research/bacsel_normal/test_width.cpp",
+    "-lmpfr",
+    "-lgmp",
+    "-o",
+    "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-width.exe"
+  ],
+  "source_sha256": {
+    "scripts/check_normal_width.py": "9b11e9d31a501f85d57a5b8672235c308b229bb4a217ef73be6280c584499ff3",
+    "research/bacsel_normal/test_width.cpp": "f43b5b8dc7fdf708ada10f676570cc5bd8bc081d6361576d269bad03e55be60d",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "executable_sha256": "bd22bc00121dc7072bef31e2ad8f1fca0c61c5317c7146eec792954098ecd3e9",
+  "all_input_successful_totality_proved": false
+}

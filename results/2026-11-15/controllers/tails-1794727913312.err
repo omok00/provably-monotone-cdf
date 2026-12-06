@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\Users\이유담\cdf\scripts\run_normal_full_campaign.py", line 98, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "C:\Users\이유담\cdf\scripts\run_normal_full_campaign.py", line 89, in main
+    run([sys.executable,'scripts/normal_chunk_search.py','--build-dir',args.build_dir,
+  File "C:\Users\이유담\cdf\scripts\run_normal_full_campaign.py", line 57, in run
+    if code:state('check_failed',exit_code=code,command=cmd);raise RuntimeError('Campaign check failed; see '+str(logfile))
+                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Campaign check failed; see C:\Users\이유담\cdf\results\2026-11-03\normal-tails-campaign.log

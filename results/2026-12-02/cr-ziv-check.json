@@ -1,0 +1,360 @@
+{
+ "date": "2026-12-02",
+ "kind": "diagnostic comparison of Ziv evaluators; not the correctness or termination argument",
+ "independent_comparison": {
+  "exponential": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "logistic": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "laplace": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "weibull": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "cauchy": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "erlang": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  },
+  "poisson": {
+   "compared": 20000,
+   "mismatches": 0,
+   "reference_precisions_disagree": 0,
+   "max_precision": 128,
+   "examples": []
+  }
+ },
+ "independent_comparison_passed": true,
+ "study": [
+  {
+   "family": "exponential",
+   "params": [
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.4p+5"
+   ],
+   "composition_differs_from_cr": 0,
+   "composition_max_distance_steps": 0,
+   "composition_max_distance_at": "0x0p+0",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3347,
+   "composition_ns_per_call": 6.5,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "exponential",
+   "params": [
+    "0x1.999999999999ap-4"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.9p+8"
+   ],
+   "composition_differs_from_cr": 17700,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "0x1.4c4405383da0bp-13",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3400,
+   "composition_ns_per_call": 7.3,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "exponential",
+   "params": [
+    "0x1.d99999999999ap+1"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.59f22983759f2p+3"
+   ],
+   "composition_differs_from_cr": 17344,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "0x1.deb3827f5f618p-14",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3343,
+   "composition_ns_per_call": 6.9,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "logistic",
+   "params": [
+    "0x0p+0",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.748p+9",
+    "0x1.4p+5"
+   ],
+   "composition_differs_from_cr": 34693,
+   "composition_max_distance_steps": 2,
+   "composition_max_distance_at": "-0x1.2714d74c84b7p+5",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3524,
+   "composition_ns_per_call": 7.3,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "logistic",
+   "params": [
+    "0x1.8p+0",
+    "0x1.3333333333333p-2"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.bcp+7",
+    "0x1.bp+3"
+   ],
+   "composition_differs_from_cr": 124877,
+   "composition_max_distance_steps": 607,
+   "composition_max_distance_at": "-0x1.fdbc626a62f27p+6",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3569,
+   "composition_ns_per_call": 9.9,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "laplace",
+   "params": [
+    "0x0p+0",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.748p+9",
+    "0x1.4p+5"
+   ],
+   "composition_differs_from_cr": 11473,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "-0x1.6d9154bd70721p+9",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3279,
+   "composition_ns_per_call": 13.7,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "laplace",
+   "params": [
+    "0x1p+1",
+    "0x1.6666666666666p-1"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.03cp+9",
+    "0x1.ep+4"
+   ],
+   "composition_differs_from_cr": 132833,
+   "composition_max_distance_steps": 507,
+   "composition_max_distance_at": "-0x1.bb6b6e0e2c2d2p+8",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 3324,
+   "composition_ns_per_call": 17.4,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "weibull",
+   "params": [
+    "0x1.8p+0",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.8p+3"
+   ],
+   "composition_differs_from_cr": 20947,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "0x1.7c4fa936fda0ep-6",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 12657,
+   "composition_ns_per_call": 32.8,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "weibull",
+   "params": [
+    "0x1.999999999999ap-1",
+    "0x1.999999999999ap-4"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.4p+3"
+   ],
+   "composition_differs_from_cr": 18700,
+   "composition_max_distance_steps": 2,
+   "composition_max_distance_at": "0x1.016f302838574p-7",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 12962,
+   "composition_ns_per_call": 29.2,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "cauchy",
+   "params": [
+    "0x0p+0",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.e848p+19",
+    "0x1.e848p+19"
+   ],
+   "composition_differs_from_cr": 56026,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "-0x1.e847ffc8fbbf1p+19",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 7855,
+   "composition_ns_per_call": 5.8,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "cauchy",
+   "params": [
+    "-0x1p+1",
+    "0x1p-1"
+   ],
+   "samples": 200000,
+   "range": [
+    "-0x1.f4p+9",
+    "0x1.f4p+9"
+   ],
+   "composition_differs_from_cr": 56435,
+   "composition_max_distance_steps": 1,
+   "composition_max_distance_at": "-0x1.b4edc777e5638p+6",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 9248,
+   "composition_ns_per_call": 8.9,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "erlang",
+   "params": [
+    "0x1p+1",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.4p+5"
+   ],
+   "composition_differs_from_cr": 70637,
+   "composition_max_distance_steps": 4371845564703136927,
+   "composition_max_distance_at": "0x1.52251fa528f38p-26",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 5028,
+   "composition_ns_per_call": 5.2,
+   "precision_histogram": {
+    "128": 200000
+   }
+  },
+  {
+   "family": "erlang",
+   "params": [
+    "0x1.8p+1",
+    "0x1p+0"
+   ],
+   "samples": 200000,
+   "range": [
+    "0x0p+0",
+    "0x1.68p+5"
+   ],
+   "composition_differs_from_cr": 76657,
+   "composition_max_distance_steps": 8737626203644899212,
+   "composition_max_distance_at": "0x1.e657cca4ec10ep-18",
+   "cr_adjacent_pairs": 200000,
+   "cr_reversals": 0,
+   "mean_attempts": 1.0,
+   "cr_ns_per_call": 5342,
+   "composition_ns_per_call": 4.2,
+   "precision_histogram": {
+    "128": 200000
+   }
+  }
+ ],
+ "source_sha256": {
+  "src/compositional/cr_ziv.hpp": "72ca8b127346227b1c990fedef62b319e77a8b22d30adf1af1b18f39810f7c25",
+  "src/compositional/cr_ziv.cpp": "e2e7d71001f45a211f67c23399341a2d0b013122439033f9dfd764d15a62c35b",
+  "src/compositional/cr_ziv_tool.cpp": "7670f6413fc6cde77c9e7d7cedb43e21f9b3c012e8ceea104c14950d556db6d1",
+  "scripts/check_cr_ziv.py": "4f5904319fb6f82b4777c9c7668a03de8bfc6dc5a5de79b1dd4265a1ce3aff26"
+ }
+}

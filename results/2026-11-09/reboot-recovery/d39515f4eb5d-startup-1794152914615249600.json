@@ -1,0 +1,63 @@
+{
+  "state": "startup_retry_pending_recomputation",
+  "startup_failures": [
+    {
+      "cell": {
+        "id": 64795,
+        "job": "negative-e+4",
+        "a": 5018720824983552,
+        "b": 5018995702890496,
+        "parent": 64792,
+        "state": "failed"
+      },
+      "attempt_id": 32378,
+      "original_record": {
+        "candidate_count": 0,
+        "cell_a": 5018720824983552,
+        "cell_b": 5018995702890496,
+        "child_pid": 36944,
+        "command": [
+          "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-selected-raw-0_999-safe-project2\\bacsel-survival.exe",
+          "-rnd_mode",
+          "nearest",
+          "-prec",
+          "384",
+          "-n",
+          "53",
+          "-nn",
+          "53",
+          "-m",
+          "180",
+          "-e_in",
+          "4",
+          "-t0",
+          "5018720824983552",
+          "-t1",
+          "5018995702890496",
+          "-t",
+          "25",
+          "-d",
+          "9",
+          "-alpha",
+          "4",
+          "-nthreads",
+          "4",
+          "-v"
+        ],
+        "elapsed_seconds": 0.01600000000325963,
+        "executable_sha256": "b5499c6b00ae611195c529c0815b8882bacb41d72e428d049fd2dc28a7fabe1e",
+        "exit_code": 3221225794,
+        "job": "negative-e+4",
+        "runner_sha256": "61686f9b70e8c8c2fe3af244ff12ecc6d49f2396c6c1c88f2adb39cad8ae5a82",
+        "state": "failed",
+        "stderr": "negative-e+4-5018720824983552-5018995702890496-1793793523875650100.err",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "negative-e+4-5018720824983552-5018995702890496-1793793523875650100.out",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "reason": "Native Windows DLL initialization failed (0xC0000142) before producing output.",
+  "new_coverage_evidence": false,
+  "original_attempts_preserved": true
+}

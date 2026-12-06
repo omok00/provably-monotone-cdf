@@ -1,0 +1,141 @@
+{
+ "date": "2026-12-02",
+ "kind": "diagnostic; equality for all inputs follows from the enclosure argument",
+ "contain": {
+  "mode": "contain",
+  "tested": 200000,
+  "containment_failures": 0,
+  "not_converged": 0,
+  "max_log2_relative_width": -89.94
+ },
+ "compare": {
+  "inputs": 500000,
+  "mismatches": 0,
+  "continued_fraction": 236898,
+  "mpfr_erfc_96": 257009,
+  "fallback_to_certified": 0,
+  "certified_ns_per_call_median_worker": 636896,
+  "workers": [
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 55943,
+    "certified_ns_per_call": 641114,
+    "continued_fraction": 23715,
+    "mpfr_erfc_96": 25664,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56806,
+    "certified_ns_per_call": 633926,
+    "continued_fraction": 23923,
+    "mpfr_erfc_96": 25516,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56029,
+    "certified_ns_per_call": 642051,
+    "continued_fraction": 23700,
+    "mpfr_erfc_96": 25721,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 55887,
+    "certified_ns_per_call": 642265,
+    "continued_fraction": 23642,
+    "mpfr_erfc_96": 25713,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56417,
+    "certified_ns_per_call": 649170,
+    "continued_fraction": 23756,
+    "mpfr_erfc_96": 25627,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56024,
+    "certified_ns_per_call": 636890,
+    "continued_fraction": 23743,
+    "mpfr_erfc_96": 25660,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 57270,
+    "certified_ns_per_call": 636896,
+    "continued_fraction": 23671,
+    "mpfr_erfc_96": 25708,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56421,
+    "certified_ns_per_call": 631470,
+    "continued_fraction": 23645,
+    "mpfr_erfc_96": 25734,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 56512,
+    "certified_ns_per_call": 636031,
+    "continued_fraction": 23668,
+    "mpfr_erfc_96": 25695,
+    "fallback_to_certified": 0
+   },
+   {
+    "mode": "compare",
+    "inputs": 50000,
+    "mismatches": 0,
+    "fast_ns_per_call": 55486,
+    "certified_ns_per_call": 635762,
+    "continued_fraction": 23435,
+    "mpfr_erfc_96": 25971,
+    "fallback_to_certified": 0
+   }
+  ]
+ },
+ "timing_uniform_active_range": {
+  "mode": "time",
+  "inputs": 50000,
+  "mismatches": 0,
+  "fast_ns_per_call": 32432,
+  "certified_ns_per_call": 0,
+  "continued_fraction": 42081,
+  "mpfr_erfc_96": 7919,
+  "fallback_to_certified": 0
+ },
+ "elapsed_seconds": 436.7,
+ "source_sha256": {
+  "src/normal_rn_fast.hpp": "88daa428b72e17946a155a97fa567d0231f54d0c158417100954512b9f536e52",
+  "src/normal_rn_fast.cpp": "752c47b3c65ebdc7f67921d73b34e863b776bc79c7eb7f7797814574b2a2d55f",
+  "src/normal_rn_fast_tool.cpp": "95cfd9f5f6230a3097ab7fc5ed2e26de9e1e9e63054de567a66791171d0261d8",
+  "src/normal_total_certificate.hpp": "9f412712e6f2815c85da2af7a7448460727d81209c924ab56ed821f4efdc6a13",
+  "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+  "src/normal_tail_table.hpp": "98e168be51ae34c2b72e904b0a4c7960a8ac4e7ce3bd3a23763ef2f99fcdec01",
+  "scripts/check_normal_rn_fast.py": "fbba4f4f857d8c2251e900e8580c1d11b829ac515e747ced52e497258427bcfe"
+ }
+}

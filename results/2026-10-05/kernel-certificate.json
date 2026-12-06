@@ -1,0 +1,7 @@
+{
+  "mpfr_version": "4.2.1",
+  "normal_core_accuracy_lower": -37.5,
+  "normal_core_interior_relative_error_upper": 2.1650459203238616e-12,
+  "normal_core_kernel_assumption": "CORE-MATH erfc correctly-rounded contract",
+  "poisson_positive_sum_interior_relative_error_upper": 8.8817841970012918e-15
+}

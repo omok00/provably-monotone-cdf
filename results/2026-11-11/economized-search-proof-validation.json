@@ -1,0 +1,64 @@
+{
+  "pages": 3,
+  "all_fonts_embedded": true,
+  "fonts": [
+    {
+      "name": "IHAIZV+TimesNewRomanPSMT",
+      "embedded_bytes": 64383
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPS-BoldMT",
+      "embedded_bytes": 39052
+    },
+    {
+      "name": "YEUUOC+CMMI10",
+      "embedded_bytes": 3727
+    },
+    {
+      "name": "AKHCZK+CMR10",
+      "embedded_bytes": 960
+    },
+    {
+      "name": "VDVGTR+CMMI8",
+      "embedded_bytes": 1055
+    },
+    {
+      "name": "CAFSZL+CMSY10",
+      "embedded_bytes": 879
+    },
+    {
+      "name": "DDIEWW+CMR8",
+      "embedded_bytes": 1288
+    },
+    {
+      "name": "FKPJSN+CMEX10",
+      "embedded_bytes": 544
+    },
+    {
+      "name": "PVTTLK+CMSY8",
+      "embedded_bytes": 483
+    },
+    {
+      "name": "IXFAWU+Consolas",
+      "embedded_bytes": 18967
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-ItalicMT",
+      "embedded_bytes": 34879
+    }
+  ],
+  "source_sha256": {
+    "docs/NORMAL_ECONOMIZED_SEARCH.tex": "b1f8cfd7b30f9d1edc0b5ba85b0a3c37b0ad402c0a142b535dc1f188a3705c1d",
+    "docs/NORMAL_ECONOMIZED_SEARCH.pdf": "170c8d38b08cb554ca856f2274285e613424d63297584f82ea44829b972f9c90",
+    "scripts/build_economized_search_proof.py": "79e76fffc7ea5a4f3b40c7be677bada9b52410397b1de1a5e3452965d2f769f1"
+  },
+  "evidence_sha256": {
+    "results/2026-11-11/economized-cached-search-validation.json": "4f8f25981267cb357939711e369eb1edfbaa2cd6416d4ba724505aaf2db40df8",
+    "results/2026-11-11/economization-lean.json": "b6480b5a8efd90d78ea859f5bf226058d4d8fadd7f47c07db65a65409331820f"
+  },
+  "native_build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+  "chebyshev_constants_exactly_verified": true,
+  "uniform_error_model_checked_under_contracts": true,
+  "cpp_end_to_end_formally_verified": false,
+  "global_totality_proved": false
+}

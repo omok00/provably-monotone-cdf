@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-05",
+  "words": 6,
+  "source_sha256": {
+    "src/multiword_ball.hpp": "310ccb192f461ce03776d50a4fefa8b5b3ec1d29b386a374f1a60afe71b563f1",
+    "src/normal_cr64.cpp": "d9d25b021ec824e49e0bfbdfcca78b7571ade0eade670764fc844f6e03e55eb8",
+    "src/mw_renorm_test.cpp": "df22a99695bae7d7c3632729db8c8f441071060241dcd6cd57b8e63c86bf463a",
+    "scripts/check_cr64_termination.py": "a84fd30e5918ccc2159fff05c65d9610a6cdfa0a9dfb9e8c1652cdab2d85dbf2"
+  },
+  "renorm_tests": {
+    "vectors": 20000,
+    "failures": 0,
+    "examples": [],
+    "renorm_fast_path_failed_and_fallback_used": 160,
+    "max_output_length": 32
+  },
+  "loop_bounds": {
+    "taylor_M_star": 25,
+    "series_n_star": 176,
+    "cf_by_binade": {
+      "3": {
+        "t_lo": 6,
+        "i_star": 435
+      },
+      "4": {
+        "t_lo": 8,
+        "i_star": 271
+      },
+      "5": {
+        "t_lo": 16,
+        "i_star": 108
+      },
+      "6": {
+        "t_lo": 32,
+        "i_star": 61
+      }
+    },
+    "cf_i_star": 435
+  },
+  "constants": {
+    "fast_path_build": {
+      "ln2": {
+        "radius_log2": -321.54946473678126,
+        "mpfr_check_ok": true
+      },
+      "1/sqrt(2pi)": {
+        "radius_log2": -321.9354096221115,
+        "mpfr_check_ok": true
+      }
+    },
+    "forced_exact_build": {
+      "ln2": {
+        "radius_log2": -317.28431168321947,
+        "mpfr_check_ok": true
+      },
+      "1/sqrt(2pi)": {
+        "radius_log2": -316.83475280339877,
+        "mpfr_check_ok": true
+      }
+    },
+    "used_in_bounds": {
+      "radius_ln2_log2": -317.28431168321947,
+      "rho_inv_sqrt_2pi_log2": -315.5090047386626
+    }
+  },
+  "bounds": {
+    "theta_log2": -311.9999999999961,
+    "theta_div_log2": -308.4902249956717,
+    "rho_const_inv_sqrt_2pi_log2": -315.5090047386626,
+    "radius_ln2_log2": -317.28431168321947,
+    "rho_exp_series_log2": -302.9321234470117,
+    "rho_exp_cf_log2": -301.6787256145617,
+    "rho_series_sum_log2": -300.7968049621795,
+    "rho_series_p_log2": -300.4999039028189,
+    "cancellation_kappa": 506797345.897125,
+    "rho_cf_ratio_log2": -302.2268607927108,
+    "rho_mills_log2": -301.22603662937763,
+    "final_log2": {
+      "series_x_negative": -271.5830701746163,
+      "series_x_positive": -300.49940590694314,
+      "cf_x_negative": -300.4337042722036,
+      "cf_x_positive": -311.9999918509857
+    },
+    "required_log2": -235,
+    "margin_bits": {
+      "series_x_negative": 36.583070174616296,
+      "series_x_positive": 65.49940590694314,
+      "cf_x_negative": 65.43370427220361,
+      "cf_x_positive": 76.99999185098568
+    },
+    "all_below_required": true
+  },
+  "profile_check": {
+    "max_series_terms_observed": 169,
+    "max_cf_steps_observed": 433,
+    "undecided": 0,
+    "within_bounds": true
+  },
+  "ok": true
+}

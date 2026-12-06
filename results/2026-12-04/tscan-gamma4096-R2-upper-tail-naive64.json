@@ -1,0 +1,45 @@
+{
+  "name": "tscan-gamma4096-R2-upper-tail-naive64",
+  "argv": [
+    "tscan",
+    "gamma:4096:1",
+    "2",
+    "4544",
+    "3000",
+    "3000",
+    "-",
+    "64"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 29.38,
+  "result": {
+    "mode": "tscan",
+    "guess": "0x1.1cp+12",
+    "midpoint_above": "0x1.fffffffff15a2p-1",
+    "threshold": "0x1.1c0000a032e34p+12",
+    "p0": 96,
+    "R": 2,
+    "x0": "0x1.1c0000a032e34p+12",
+    "first": "0x1.1c0000a03227cp+12",
+    "last": "0x1.1c0000a0339ecp+12",
+    "inputs": 6001,
+    "inversions": 0,
+    "value_changes": 1,
+    "first_value": "0x1.fffffffff15a2p-1",
+    "last_value": "0x1.fffffffff15a3p-1",
+    "mean_us_per_call": 2678.184,
+    "naive_cap": 64,
+    "naive_inversions": 0,
+    "naive_value_changes": 0,
+    "stats": {
+      "calls": 6002,
+      "refinements": 0,
+      "ambiguous": 6002,
+      "threshold_computed": 2,
+      "threshold_cache_hits": 6001,
+      "predicate_calls": 128,
+      "predicate_refinements": 0
+    }
+  }
+}

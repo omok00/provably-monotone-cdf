@@ -1,0 +1,6 @@
+{
+  "path": "results/raw/normal-bruteforce-smoke/screen-inputs.bin",
+  "sha256": "d00994bd8ec1c9b184cd08e5160a74181599fff8d6db6f420978d63fd4c69cad",
+  "input_occurrences": 639,
+  "distinct_bit_patterns": 639
+}

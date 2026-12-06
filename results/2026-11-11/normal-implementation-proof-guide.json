@@ -1,0 +1,441 @@
+{
+  "client_date": "2026-11-11",
+  "built_utc": "2026-11-11T04:30:37.521888+00:00",
+  "pages": 19,
+  "all_fonts_embedded": true,
+  "missing_glyphs": false,
+  "overfull_boxes": false,
+  "fonts": [
+    {
+      "name": "IHAIZV+MalgunGothic",
+      "embedded_bytes": 161140
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPSMT",
+      "embedded_bytes": 64695
+    },
+    {
+      "name": "IXFAWU+MalgunGothicBold",
+      "embedded_bytes": 83673
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-BoldMT",
+      "embedded_bytes": 43656
+    },
+    {
+      "name": "YEUUOC+MalgunGothic",
+      "embedded_bytes": 60816
+    },
+    {
+      "name": "AKHCZK+Consolas",
+      "embedded_bytes": 32519
+    },
+    {
+      "name": "FKPJSN+CMMI10",
+      "embedded_bytes": 10410
+    },
+    {
+      "name": "PVTTLK+CMR7",
+      "embedded_bytes": 741
+    },
+    {
+      "name": "JAGKKY+CMR10",
+      "embedded_bytes": 2672
+    },
+    {
+      "name": "NOMARO+CMMI7",
+      "embedded_bytes": 426
+    },
+    {
+      "name": "KPXLOM+CMSY10",
+      "embedded_bytes": 2432
+    },
+    {
+      "name": "UTACNV+CMEX10",
+      "embedded_bytes": 1022
+    },
+    {
+      "name": "FZDNHS+CMMI8",
+      "embedded_bytes": 3839
+    },
+    {
+      "name": "DZGKAF+CMSY8",
+      "embedded_bytes": 1051
+    },
+    {
+      "name": "GJMHKB+CMR6",
+      "embedded_bytes": 497
+    },
+    {
+      "name": "NITCSQ+CMR8",
+      "embedded_bytes": 1951
+    },
+    {
+      "name": "VDVGTR+TimesNewRomanPS-ItalicMT",
+      "embedded_bytes": 33691
+    },
+    {
+      "name": "UBBQTN+MSBM10",
+      "embedded_bytes": 670
+    },
+    {
+      "name": "LPOGEQ+CMMI12",
+      "embedded_bytes": 423
+    },
+    {
+      "name": "GQYLQL+CMMIB10",
+      "embedded_bytes": 442
+    },
+    {
+      "name": "CAFSZL+Consolas-Bold",
+      "embedded_bytes": 18779
+    },
+    {
+      "name": "WXMALW+CMSY7",
+      "embedded_bytes": 325
+    },
+    {
+      "name": "DDIEWW+Consolas-Italic",
+      "embedded_bytes": 24000
+    }
+  ],
+  "source_sha256": {
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "research/bacsel_normal/normal_economized.hpp": "0e5273f5173eecbef828eabdc96c361ccf61f279553d0ed1eb9c4938ed1e9233",
+    "research/bacsel_normal/normal_cached_taylor.hpp": "8b7c9ae2c5bd425f608e0022103270773b9ee2153c4d3b9b25e89e68782c69d4",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7",
+    "build/bacsel-economized-cached-d9/taylor.c": "1f67ee81466c93ae3fd75863ea238682a550d041b16a088aaa02004e70dbfee8",
+    "build/bacsel-economized-cached-d9/bacsel.c": "a39dbc8505b02a88137a592bfcd18cd04400b009f2b3d809c036a8906fd117a6",
+    "build/bacsel-economized-cached-d9/slz.c": "3fec48ef5fe2e8ad823e90ef5276fed060ccf7fb38d8909b0485bc134fe35292",
+    "build/bacsel-economized-cached-d9/hensel.c": "dd6f1829e8cf5a4e8ed77f2229052a2792971a417bedb1f35a5f06660cd78f20",
+    "research/bacsel_normal/selected_lll_lazy_window.cpp": "ba4d10d4f2759a23728d2ffa880fa1cbb1bf1824eebf74582a39405c91f9cdee",
+    "formal/Economization.lean": "78d340326a77304ebc24174edad027954074f91d24e5a7a9ccb0900209444ae6",
+    "scripts/check_economized_search.py": "c42e52b0c2500fbd63b61970471d8258d56f1929fac6c0176df7e23cbb598b8d",
+    "research/bacsel_normal/test_economized_enclosure.cpp": "cfcc5c37372d18a18e9b765b0b06e7594ca0a5c8e2ca80f1574ce121cf48c1b5",
+    "research/bacsel_normal/test_cached_coefficients.cpp": "740db5103e8112c1420a6b1026ac6a1d3bea41286b038ff9f9cc8d7026a9d84b",
+    "scripts/audit_normal_combined.py": "65ef0458cdb5b8bfc102c4363dd59e9c2f2409ea90cb77f2e1bd956bb6ef9266",
+    "scripts/normal_economization_evidence.py": "bd0039f1341581ea6a3d3be49d52b11e1febb4f203527913e9c992cc523fc3de",
+    "scripts/finalize_normal_totality.py": "c49a97659f50d6b926b19abc466508ab018aec1b0ae3614f23d15da993105a5b",
+    "docs/NORMAL_IMPLEMENTATION_PROOF_KO.tex": "857af6608117f48cd1d5d09b6a8a5675ae398ba7e18d85af68a809a1c1336c48",
+    "docs/NORMAL_IMPLEMENTATION_PROOF_KO.pdf": "789be8ae2e2a57bbfa16354373feeac3f044c27a1dc10834fe80d851ad0ae1d7",
+    "build/latex/normal-implementation-proof-ko/NORMAL_IMPLEMENTATION_PROOF_BINDINGS.tex": "bace4461356aa75d367037503cb1e532b3bedbf26b61cecdb0a12a11e2e52960",
+    "scripts/build_normal_implementation_guide.py": "81249eb8f4ffc64888f0b6cb61b4e51439744902a5171116bab531d303bf622a"
+  },
+  "evidence_sha256": {
+    "results/2026-11-11/normal-certifying-economized.json": "274ab840ab242a275f6bc41396add903c35ed5f9b43a6455119c920f62b3d462",
+    "results/2026-11-11/economized-cached-search-validation.json": "4f8f25981267cb357939711e369eb1edfbaa2cd6416d4ba724505aaf2db40df8",
+    "results/2026-11-11/economization-lean.json": "b6480b5a8efd90d78ea859f5bf226058d4d8fadd7f47c07db65a65409331820f",
+    "results/2026-11-11/economized-search-proof-validation.json": "b2599e267852900eb3574a0181deb759ccba1097b6ca81d5b6e8b998382447a2",
+    "results/2026-11-11/economized-timing-summary.json": "b68356a3a9dbe50123e678b062e1c982a32b1ba50bcafe59c0592ab25267ab67",
+    "results/2026-11-11/research-update-economized.json": "2708e32ae3293848a0765fadf5c3f4ffb2e17df98851070d8c4cc9fddd0325e9"
+  },
+  "native_build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+  "verified_economization_evidence": {
+    "native_build_manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+    "proof_validation": "results/2026-11-11/economized-search-proof-validation.json",
+    "proof_validation_sha256": "b2599e267852900eb3574a0181deb759ccba1097b6ca81d5b6e8b998382447a2",
+    "numerical_validation": "results/2026-11-11/economized-cached-search-validation.json",
+    "numerical_validation_sha256": "4f8f25981267cb357939711e369eb1edfbaa2cd6416d4ba724505aaf2db40df8",
+    "lean_validation": "results/2026-11-11/economization-lean.json",
+    "lean_validation_sha256": "b6480b5a8efd90d78ea859f5bf226058d4d8fadd7f47c07db65a65409331820f",
+    "additional_lean_theorems": 3,
+    "pdf_sha256": "170c8d38b08cb554ca856f2274285e613424d63297584f82ea44829b972f9c90"
+  },
+  "code_index": [
+    {
+      "path": "src/normal_checked.cpp",
+      "locations": [
+        {
+          "marker": "bool interval_once(",
+          "line": 55
+        },
+        {
+          "marker": "NormalRoundResult normal_round_checked(",
+          "line": 82
+        }
+      ]
+    },
+    {
+      "path": "src/normal_checked.hpp",
+      "locations": [
+        {
+          "marker": "struct NormalRoundOptions",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/normal_economized.hpp",
+      "locations": [
+        {
+          "marker": "inline unsigned long approximation_degree",
+          "line": 8
+        },
+        {
+          "marker": "inline void taylor(",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/normal_cached_taylor.hpp",
+      "locations": [
+        {
+          "marker": "inline void taylor_original(",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/normal.h",
+      "locations": [
+        {
+          "marker": "inline void derivative_bound(",
+          "line": 130
+        },
+        {
+          "marker": "inline void add_error(",
+          "line": 143
+        },
+        {
+          "marker": "inline void integer_coefficient(",
+          "line": 148
+        }
+      ]
+    },
+    {
+      "path": "build/bacsel-economized-cached-d9/taylor.c",
+      "locations": [
+        {
+          "marker": "  d = normal_search::approximation_degree(d);",
+          "line": 40
+        }
+      ]
+    },
+    {
+      "path": "build/bacsel-economized-cached-d9/bacsel.c",
+      "locations": [
+        {
+          "marker": "if (near == 1) mpfr_sub (P[0]",
+          "line": 490
+        },
+        {
+          "marker": "normal_search::add_error(eps",
+          "line": 503
+        },
+        {
+          "marker": "mpfr_ui_div(Mprime, 1, Mprime",
+          "line": 507
+        },
+        {
+          "marker": "mpfr_set_ui_2exp(y2, 1, 64-",
+          "line": 167
+        }
+      ]
+    },
+    {
+      "path": "build/bacsel-economized-cached-d9/slz.c",
+      "locations": [
+        {
+          "marker": "int dd = (d+3)/2;",
+          "line": 120
+        },
+        {
+          "marker": "Norm1 (ztmp, B_lll[i-1]",
+          "line": 504
+        },
+        {
+          "marker": "res = hensel (",
+          "line": 633
+        }
+      ]
+    },
+    {
+      "path": "build/bacsel-economized-cached-d9/hensel.c",
+      "locations": [
+        {
+          "marker": "roots_mod_p (",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/selected_lll_lazy_window.cpp",
+      "locations": [
+        {
+          "marker": "const int keep=",
+          "line": 42
+        }
+      ]
+    },
+    {
+      "path": "formal/Economization.lean",
+      "locations": [
+        {
+          "marker": "theorem chebyshev_abs_le_one",
+          "line": 9
+        },
+        {
+          "marker": "theorem economized_point_error",
+          "line": 16
+        },
+        {
+          "marker": "theorem polynomial_conversion_error",
+          "line": 41
+        }
+      ]
+    },
+    {
+      "path": "scripts/check_economized_search.py",
+      "locations": [
+        {
+          "marker": "def main():",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/test_economized_enclosure.cpp",
+      "locations": [
+        {
+          "marker": "#define NORMAL_SURVIVAL",
+          "line": 2
+        },
+        {
+          "marker": "void oracle(",
+          "line": 13
+        },
+        {
+          "marker": "bnddiff(eps.v",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "path": "research/bacsel_normal/test_cached_coefficients.cpp",
+      "locations": [
+        {
+          "marker": "int main(",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_normal_combined.py",
+      "locations": [
+        {
+          "marker": "def main():",
+          "line": 43
+        }
+      ]
+    },
+    {
+      "path": "scripts/normal_economization_evidence.py",
+      "locations": [
+        {
+          "marker": "def validate(",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "path": "scripts/finalize_normal_totality.py",
+      "locations": [
+        {
+          "marker": "def finalize(",
+          "line": 65
+        }
+      ]
+    }
+  ],
+  "coefficient_changes_exactly_checked": {
+    "10": [
+      "1/512",
+      "0",
+      "-25/256",
+      "0",
+      "25/32",
+      "0",
+      "-35/16",
+      "0",
+      "5/2",
+      "0",
+      "-1",
+      "0"
+    ],
+    "11": [
+      "0",
+      "11/1024",
+      "0",
+      "-55/256",
+      "0",
+      "77/64",
+      "0",
+      "-11/4",
+      "0",
+      "11/4",
+      "0",
+      "-1"
+    ]
+  },
+  "source_header_listing_copies_identical": true,
+  "clarifies_midpoint_shift_and_directed_choice_of_C": true,
+  "new_numerical_implementation_or_theorem_claimed": false,
+  "new_lean_proofs_added": 0,
+  "cpp_end_to_end_formally_verified": false,
+  "all_input_successful_totality_proved": false,
+  "visual_page_review_completed": true,
+  "visually_reviewed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "visual_review_recorded_utc": "2026-11-11T04:32:43.543804+00:00",
+  "rendered_page_sha256": {
+    "page-01.png": "7533e012647113e7255e39955816713d03eb1b27c32c8d0842db654e8bb0d3f8",
+    "page-02.png": "cce08a03afb9f9249dc3ab4faf18f84cd4b6babbbc813c9227ab9714f331fccf",
+    "page-03.png": "f6b10b25ec63c212a8a8efa872f13945079010eaebe33e7eb7381a559851af29",
+    "page-04.png": "a46b480a284564f9b47092d387395c30d5d67245491bc7889f2b4265361615b0",
+    "page-05.png": "aa8f7957b84499d258b729f31446dcc2fd5ffa6d40839eff79df4812f8ae1253",
+    "page-06.png": "fc1a613b9f0703a06a717796923d5b33f4805300f10bf1679ed6eb4779b5c520",
+    "page-07.png": "7e9ef9021526ac1306e947c6c9ab13d6a123e70d09db81684db05991c3da9b68",
+    "page-08.png": "ce18aeab884d7b8693ac42fc04c2c8059f42af0897430ac459776a54f8fd5fdc",
+    "page-09.png": "55a668d53c9eaef13025d9b0b86b819d6532dbba6d404d90478d0cd7ee99537a",
+    "page-10.png": "df745dd38ac224313f4d51b5b37c0b491a8ae5981ba54361149594479532a15d",
+    "page-11.png": "2f0f0cd44c3035b9b44c13151645df3e651c1d07b4b69934f78896ce5cc9e9d5",
+    "page-12.png": "e116d53a8b654fb26fd7e743974351345880d3d6efa6f961765ea9e201592037",
+    "page-13.png": "b256cd9313457301f50be4ba709738517b5bd4f4adf4de7b248d4d9c1bb17ad5",
+    "page-14.png": "eb2b63590cbdb73dd78c4f313485e6e5f0cb26f70840ba2f3b212fd393940b70",
+    "page-15.png": "1da78f79af455d3605224a5632eebeb15767ba59050d7f34c43cf61cc7b3b2db",
+    "page-16.png": "d4a01b0de7fec7b69eb8625a03f28dcc515499fe875e8a45dd249bf868688eaa",
+    "page-17.png": "34f5d4e4be26c019d1611754ab6f51e58dfc4cea0f03ae6512d8dc6b90c155cf",
+    "page-18.png": "b5ead49869cd5ab3cf5e54a9a097fde96eef5c3b23f78f25315f4589f7b55601",
+    "page-19.png": "bece9656373ace266dfb163a209dd2690379fcee22b91add31a6c67369dfc54d"
+  },
+  "reviewed_content": [
+    "Korean word spacing and embedded fonts",
+    "Every formula and table remains within the page",
+    "Complete source listings with line numbers",
+    "Explicit midpoint shift by one half",
+    "Directed choice C*Delta <= one half",
+    "Final point-screen error derivation",
+    "Conditional success and Lean verification boundaries"
+  ]
+}

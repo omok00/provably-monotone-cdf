@@ -1,0 +1,263 @@
+{
+  "checks": [
+    {
+      "test": "good",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "test": "corrupt",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "additional_safety_checks": [
+    {
+      "test": "unprepared",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "test": "dimension",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "test": "index",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "test": "cache-corrupt",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "test": "epoch",
+      "passed": true,
+      "exit_code": 3
+    },
+    {
+      "test": "unprojected",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "normal",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "toy",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "hard",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "thread_local_lazy_rows",
+      "mode": "survival",
+      "case": "subnormal",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 2,
+      "matches_direct_enumeration": true
+    },
+    {
+      "test": "completed_final_point",
+      "threads": 4,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "build_manifest_sha256": "1bfefdc9d55724884c637907f804716cd74958cfe939dd2e71e818487b1d7dc5",
+  "source_sha256": {
+    "scripts/check_lazy_selected_search.py": "5c46062c4dce843387c01cbcf3746ca5517aeaf9a1d9521f1a266d6af864681d",
+    "scripts/build_bacsel_search_complete.py": "17e32fa0ad25eced4a92d0667ad803c7e60fd16994efc4f3fdf8aa11293495d6",
+    "research/bacsel_normal/selected_lll_lazy_window.cpp": "ba4d10d4f2759a23728d2ffa880fa1cbb1bf1824eebf74582a39405c91f9cdee",
+    "research/bacsel_normal/test_lazy_lll.cpp": "d057a51bff9e1ca77a14a1f48e46bb3207a0e8b50e566578739bc39428477252",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "all_input_successful_totality_proved": false,
+  "source_refinement_formally_verified": false
+}

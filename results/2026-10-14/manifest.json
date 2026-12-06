@@ -1,0 +1,45 @@
+{
+  "recorded_at": "2026-10-15T00:03:17.255389+09:00",
+  "cpu": "AMD Ryzen 5 7500F 6-Core Processor",
+  "os": "Windows-10-10.0.26200-SP0",
+  "compiler": "g++ (Rev1, Built by MSYS2 project) 14.2.0",
+  "mpfr_runtime": "4.2.1",
+  "proof_scope": {
+    "sqrt2_division": "all finite binary64 inputs: exact integer comparisons and finite search",
+    "normal_returned_values": "RN64(Phi(x)) conditional on CORE-MATH/MPFR contracts and specified FP environment",
+    "normal_global_totality": "not established; unresolved inputs at budget throw without returning a number"
+  },
+  "default_precision_bits": 96,
+  "maximum_precision_bits": 4096,
+  "rounding": "nearest ties-to-even",
+  "subnormal_mode": "gradual underflow",
+  "flags": [
+    "-O2",
+    "-fno-fast-math",
+    "-ffp-contract=off"
+  ],
+  "vendor_flags": [
+    "-msse4.1",
+    "-mavx",
+    "-mfma"
+  ],
+  "files": {
+    "src/sqrt2_rounding.hpp": "d170adc9909b03651e568a0d8284aab4e9de0954c42d77c6b5c0e50970d82638",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/normal_checked_tool.cpp": "b786f4821e6532ec74101f45e70ff146c273dba029c657e83ec78dc5ab07e94c",
+    "src/table.cpp": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191",
+    "src/table.hpp": "7299c22ad0764c624f510127252d5f5d0dedb8ad81bec7d3c0afc00b1ced9c99",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964",
+    "vendor/core-math/PROVENANCE.md": "a1e049bf2c21b1d3ecbc2cf85765ff22e39ff2ef2c3c46af67cf08759c64b72e",
+    "scripts/build.py": "368deda5a223b3eeebf2db5fb92e1666a6b14d361e5879e5e6ded8c85849b92b",
+    "scripts/run_rounding.py": "22988f90cd54b1e6901ccd92bd5a9c6c047c435546337d51dfb5b17c62f9a5a0",
+    "results/2026-10-14/benchmark.json": "e5bb92dc046c8ac57a9aa50cd3460ba22bf9b98d1e627fc08f0d8b65323b927a",
+    "results/2026-10-14/benchmark.txt": "492bcbd02e3f3ae18d5cdd3ae26df5f4bcda01c782aeade390994754686f2735",
+    "results/2026-10-14/cli-examples.json": "f618ff2f269d3ae10997cc2f26a29eefc328b0a601886f7fc03ca342273a0bed",
+    "results/2026-10-14/selftest.json": "fc91f0bb076756deefdc1067329068319d151d0e9c4ba69cb2d1e97e7755c8b3",
+    "results/2026-10-14/selftest.txt": "5c70a2c05395dde851d2152c123a0d04245d114f2ca74e65a05f418b20e23b1f",
+    "results/2026-10-14/shortcut-certificate.txt": "5f415694eea953a2657e9538e7aae31204b619c201b46c15393c3c2029ecffab"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "mpfr_version": "4.2.1",
+  "seed": 20261014,
+  "division_checks": 136326,
+  "naive_sqrt_constant_division_wrong": 51653,
+  "naive_inverse_constant_multiplication_wrong": 47582,
+  "exact_division_max_corrections": 1,
+  "exact_division_binary_searches": 0,
+  "normal_checks": 7256,
+  "normal_adjacent_pairs": 7256,
+  "normal_reference": "2048-bit directed sqrt/div/centered-erf interval",
+  "special_path": 1045,
+  "core_bracket_path": 2098,
+  "mpfr_interval_path": 4113,
+  "observed_max_mpfr_precision": 192,
+  "observed_max_interval_attempts": 2,
+  "precision_escalation_example_x": "0x1.095b059d67c4cp+3",
+  "output_midpoint_probe_pairs": 32,
+  "exact_argument_only_normal_wrong": 3671,
+  "insufficient_precision_rejected": true,
+  "normal_all_input_totality_proved": false,
+  "counterexample": {"x": "-0x1.204933f801d79p+4", "correctly_rounded_x_over_sqrt2": "-0x1.97b2a9865af1bp+3", "argument_only_output": "0x1.3f07f607284f3p-240", "correct_normal_output": "0x1.3f07f607284e2p-240", "erfc_at_rounded_argument_verified_correct": true, "output_ulp_distance": 17}
+}

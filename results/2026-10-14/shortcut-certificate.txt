@@ -1,0 +1,1 @@
+CERTIFIED: Q(9)<2^-54, Q(40)<2^-1075, density<1/2; central |x|<=2^-55 -> 0.5

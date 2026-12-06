@@ -1,0 +1,352 @@
+{
+ "kernel_check_passed": true,
+ "theorem_count": 64,
+ "main_theorems": [
+  "soundness",
+  "HasVar.sem",
+  "endpoint_range_of_monotoneOn",
+  "endpoint_range_of_antitoneOn",
+  "piecewise_monotoneOn",
+  "junction_of_single_comparison",
+  "piecewise_monotoneOn_of_single_comparison",
+  "exponential_cdf_monotone",
+  "logistic_cdf_monotone",
+  "gumbel_cdf_monotone",
+  "rayleigh_cdf_monotoneOn",
+  "studentT2_cdf_monotoneOn_Ici_one"
+ ],
+ "theorem_axioms": {
+  "CdfVariance.Var.Rel.refl": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.trans": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.of_const": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.neg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.add": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.emin": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.emax": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.map_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.map_antitoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.round": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.mul_nonneg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.mul_nonpos": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.inv_of_pos": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.Rel.inv_of_neg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.sem_up_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.sem_down_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.sem_const_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Contrib.scale": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Contrib.inv": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.id": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.const": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.of_const": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.neg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.add": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.emin": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.emax": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.round": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.comp_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.comp_antitoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.mul": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.inv": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Sem.div": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.app_mono": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.app_anti": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.const_mul_nonneg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.mul_const_nonneg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.const_div_pos": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.sem": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.soundness": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.antitoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.eqOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.endpoint_range_of_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.endpoint_range_of_antitoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.endpoint_bounds": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.nonneg_of_endpoints": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.pos_of_endpoints": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.nonpos_of_endpoints": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.HasVar.neg_of_endpoints": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.piecewise_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.junction_of_single_comparison": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.piecewise_monotoneOn_of_single_comparison": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.expm1_monotone": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.sqrt_monotone": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.rnd_nonneg": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.one_le_rnd": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.exponential_cdf_monotone": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.logistic_cdf_monotone": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.gumbel_cdf_monotone": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.rayleigh_cdf_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.studentT2_cdf_monotoneOn": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.studentT2_cdf_monotoneOn_Ioi": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.studentT2_cdf_monotoneOn_Ici_one": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "CdfVariance.Var.flip_flip": []
+ },
+ "no_admitted_proofs": true,
+ "no_new_global_axioms": true,
+ "model": "real numbers with an abstract monotone rounding; kernels modelled as rnd(f(t))",
+ "outside_model": [
+  "binary64 format",
+  "infinities, NaN, signed zeros",
+  "overflow and underflow",
+  "the Python checker and the generated C++"
+ ],
+ "source_sha256": {
+  "formal/Variance.lean": "c352dfb239aa6388565527f36059bc0f178e470f88f37356c12bc2cbe4642be0",
+  "scripts/check_variance_lean.py": "4ceace17068da968c0f4c5ae41ae9484bf69df16d5b630ccfa4c1a2f6bc9429f",
+  "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+  "formal/lake-manifest.json": "6435b39182757f2e02b73c3b7bb75de18c05f5e2023bebb421405da7ff793b58"
+ },
+ "log_sha256": "66da4c71bdbbfb0fedd9169bb1aaed2989f0dab5519788a968fdcad007bb052f"
+}

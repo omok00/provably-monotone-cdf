@@ -1,0 +1,87 @@
+{
+  "client_date": "2026-11-10",
+  "phase": "lazy-full-row-proof-and-completed-point-return-fix",
+  "complete_regions": 117,
+  "required_regions": 120,
+  "active_input_coverage_percent": 99.04350026804705,
+  "coverage_snapshot": "results/2026-11-10/normal-certifying-refined.json",
+  "coverage_snapshot_sha256": "3785190f5f3fe7648385001a9acd7e174ff031b9bbd5f62cc1a072ac7bc1d443",
+  "new_native_cohort": {
+    "directory": "results/2026-11-03/normal-domain-chunks/c2473d8bcabb",
+    "configuration": {
+      "baseline_policy": "disabled",
+      "build_directory": "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete",
+      "build_manifest_sha256": "1bfefdc9d55724884c637907f804716cd74958cfe939dd2e71e818487b1d7dc5",
+      "executables": {
+        "bacsel-normal.exe": "5a837cb82f9eb6c4a7fb3037942b1378b7d87567dc88578c16f1041c5b53caf4",
+        "bacsel-survival.exe": "f5929812f02a2fb37f6a09305f5b1de496fab527a7441d97bf73df38b67f6966"
+      },
+      "precision": 384,
+      "schema": 1,
+      "target_m": 180
+    },
+    "completed_chunk_leaves": 12
+  },
+  "native_validation_checks": 14,
+  "additional_lazy_thread_final_point_checks": 21,
+  "additional_lean_theorems": 7,
+  "existing_65_theorem_sources_unchanged": true,
+  "cpp_source_refinement_verified": false,
+  "all_input_successful_totality_proved": false,
+  "selected_pilot": "results/2026-11-10/search-schedule-pilots/1794246535425011100/results.json",
+  "selected_pilot_sha256": "dc098dad033db6b8b0b94e29fb544e43b44625e7b3ff983791fe82fd1701c5ba",
+  "pilot_medians": [
+    {
+      "mantissa_start": 5176000000000000,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project1-complete": 3.656000000075437,
+        "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete": 3.375
+      },
+      "time_reduction_percent": 7.685995625537172
+    },
+    {
+      "mantissa_start": 6755399441055744,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project1-complete": 5.781000000075437,
+        "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete": 5.342999999993481
+      },
+      "time_reduction_percent": 7.576543851863707
+    },
+    {
+      "mantissa_start": 8796093022208000,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project1-complete": 7.719000000040978,
+        "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete": 7.344000000040978
+      },
+      "time_reduction_percent": 4.858142246379184
+    }
+  ],
+  "all_three_controller_batch_seconds": 1800,
+  "finalization_source_pins_matched": 43,
+  "proof_validation_sha256": "1233d1680fa9b522abd8246948844930c53eac8194039344ffedb8c8faa53d9b",
+  "proof_pages_visually_reviewed": [
+    1,
+    2,
+    3
+  ],
+  "all_proof_fonts_embedded": true,
+  "source_sha256": {
+    "research/bacsel_normal/selected_lll_lazy_window.cpp": "ba4d10d4f2759a23728d2ffa880fa1cbb1bf1824eebf74582a39405c91f9cdee",
+    "research/bacsel_normal/test_lazy_lll.cpp": "d057a51bff9e1ca77a14a1f48e46bb3207a0e8b50e566578739bc39428477252",
+    "scripts/build_bacsel_search_complete.py": "17e32fa0ad25eced4a92d0667ad803c7e60fd16994efc4f3fdf8aa11293495d6",
+    "scripts/check_lazy_selected_search.py": "5c46062c4dce843387c01cbcf3746ca5517aeaf9a1d9521f1a266d6af864681d",
+    "formal/LazyRows.lean": "4b0a79db745f53e7212fcd1b9cbc3a253d6a0e3439e71ac10400cf6f406c1f23",
+    "scripts/check_lazy_row_proof.py": "eebaaf8637bf9f81187f00a9a18c09eb0f5badeca2bda95a8aa28bc761131eb2",
+    "scripts/check_completed_point_return.py": "13dd34de22cd6c0d0d49fc82cae6540279990d370255703c59d3b369246a6d47",
+    "scripts/build_search_refinement_proof.py": "7300f78f8315435bc17d85b9d8f11bff8670ae0bfa4755b2cc11fc727c7f7fcd",
+    "scripts/restart_normal_middle_refined.ps1": "fca43efd60e337f25f63039def56e7c9a836b2900f67044f2969e4fbf2220ef8",
+    "scripts/retune_normal_outer_campaigns.ps1": "14a5b7d54badc4b6f24c0225a0f06b921fa6402a9301fa374b0dd534fe936e49",
+    "scripts/audit_normal_combined.py": "fd3ae597ebec94e62cddc2f16ddae2c5206e9cc4dae212f713a167603d339954",
+    "docs/NORMAL_SEARCH_REFINEMENTS.tex": "09063990a055178e6610b1e3a1ad5b998c4c4cbf0664a65ba9fa99ab93b38a7d",
+    "docs/NORMAL_SEARCH_REFINEMENTS.pdf": "dd0a714ce4fc6deb5aa36c58157a808ad2a9d57fea04b113017d4c78159028ea"
+  },
+  "controller_status": "results/2026-11-10/normal-refined-controller-status.json",
+  "controller_status_sha256": "68e5f55d48a91f0fd5dc884acf1c0d3a16468cf52b1e429b9c50001831583de7",
+  "finalization_preflight": "results/2026-11-10/finalization-preflight-refined.json",
+  "finalization_preflight_sha256": "c81b7b31e75312578a37b70dd840923b40e1632d30fee0f2240ec56d407097d2"
+}

@@ -1,0 +1,40 @@
+{
+  "source_sha256": {
+    "src/normal_bruteforce.cpp": "9a578df61092e6525af3beb2520c74726da16a22c0f0aeff9e8a510983384798",
+    "src/core_cdf.cpp": "27e75cff30b4a0df1bae21aca0fa10748c0184e47aa0e80a9c0485b502f20f46",
+    "src/table.cpp": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191",
+    "src/table.hpp": "7299c22ad0764c624f510127252d5f5d0dedb8ad81bec7d3c0afc00b1ced9c99",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/sqrt2_rounding.hpp": "d170adc9909b03651e568a0d8284aab4e9de0954c42d77c6b5c0e50970d82638",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "src/normal_series.cpp": "2d7518b696a089f11210e13f4d214d3642689a94376f3cb022f54b99fcdd8cdc",
+    "src/normal_series.hpp": "9ecf41bd3405a10d3667c9734bc6f8d5f3e1e046e95e9de615e151c3e59ebbb3",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964",
+    "scripts/bruteforce_normal.py": "1be2fb477b03ce94ef0a8f753457291b5d3f03aaaa8745d5397d9bde6e9a06b8",
+    "src/normal_transform_scan.cpp": "990bd2cdfceb8841ccb674c1e7199dd1d5f3700c418464415807ea371d3dee06",
+    "scripts/bruteforce_transform.py": "a55868ce7fb33f50d48a8c317140204532aee8e1896b695bbe3a1b9870c3d44b"
+  },
+  "filter_build_command": [
+    "g++",
+    "-std=c++17",
+    "-O2",
+    "-fopenmp",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-pedantic",
+    "src/normal_transform_scan.cpp",
+    "src/sqrt2_rounding.cpp",
+    "-o",
+    "C:\\Users\\이유담\\cdf\\build\\normal-bruteforce\\normal-transform-scan.exe"
+  ],
+  "input_sha256": "73bebeaacdd0bf6ff4063f7bf65c259bcb85088e45eef46a6f53d176bf1f9030",
+  "input_path": "results/raw/normal-transform/inputs.bin",
+  "deep_input_sha256": "55b785a99e802bbfc8b39a006c632bc09b4a1690aad767b0f6f0fd471588722b",
+  "deep_input_path": "results/raw/normal-transform/deep-inputs.bin",
+  "filter_is_not_a_proved_complete_hardcase_search": true,
+  "all_input_bound_proved": false
+}

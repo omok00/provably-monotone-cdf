@@ -1,0 +1,32 @@
+{
+  "kernel_check_passed": true,
+  "theorem_count": 3,
+  "theorem_axioms": {
+    "CdfEconomization.chebyshev_abs_le_one": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfEconomization.economized_point_error": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfEconomization.polynomial_conversion_error": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "no_admitted_proofs": true,
+  "no_new_global_axioms": true,
+  "source_sha256": {
+    "formal/Economization.lean": "78d340326a77304ebc24174edad027954074f91d24e5a7a9ccb0900209444ae6",
+    "scripts/check_economization_lean.py": "5f46afc99b35578f88c7936984820b81d72261e1043e13d566091ea15eda675c",
+    "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "formal/lake-manifest.json": "6435b39182757f2e02b73c3b7bb75de18c05f5e2023bebb421405da7ff793b58"
+  },
+  "log_sha256": "632c7753d0b3245fb0fc29394cf8ad727e66f8a1e7dfa282c5c758607f7cd6f0",
+  "cpp_source_refinement_verified": false,
+  "global_totality_proved": false
+}

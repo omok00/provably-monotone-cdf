@@ -1,0 +1,290 @@
+{
+  "recorded_at": "2026-10-15T01:19:00+09:00",
+  "lean_version": "Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)",
+  "mathlib_revision": "c44e0c8ee63ca166450922a373c7409c5d26b00b",
+  "project_build_passed": true,
+  "kernel_axiom_audit_passed": true,
+  "theorem_count": 52,
+  "sorry_or_admit_in_project": false,
+  "new_global_axioms": false,
+  "native_decide_used": false,
+  "allowed_foundational_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "theorem_axioms": {
+    "CdfProof.next_precision_grows": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.precision_budget_measure_decreases": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.cpp_precision_update_matches": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rounded_probability_cdf_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.boundary_half_interval": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.boundary_half_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.half_even_error_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.even_subnormal_half_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.odd_lattice_double_rounding_witness": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.decoded_significand_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.decoded_exponent_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.fraction_field_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.finite_exponent_field_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.significand_square_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_same_exponent": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_binade_boundary": [
+      "propext"
+    ],
+    "CdfProof.midpoint_square_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.fits_unsigned_128": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.midpoint_sum_fits_unsigned_64": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.aligned_shift_length": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.aligned_shift_fits": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.scaled_lt_of_top_lt": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.scaled_alignment_identity": [
+      "propext"
+    ],
+    "CdfProof.exponent_int_safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_middle_interior": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_left_measure": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_right_measure": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_left_invariant": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bisect_right_invariant": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.normalFromErfc_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.negated_bracket": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.antitone_endpoint_rounding": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.signed_product_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.directed_cdf_enclosure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.mpfr_acceptance_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.normal_mpfr_acceptance_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.local_normal_interval_rounding_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.successful_normal_values_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.toyRound_nearest": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.shrinking_midpoint_bracket_never_accepts": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.nearest_rounding_monotone": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.interval_rounding_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.interior_cell_rounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rounded_monotone_function": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.bracketSearch_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.sqrt_two_pos": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.divide_sqrt_two_lt_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.divide_sqrt_two_le_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_irrational": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_ne": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.rational_divide_sqrt_two_ne_midpoint": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CdfProof.positive_quotient_below_input": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "remaining_assumptions_and_work": [
+    "The abstract nearest-value selector is not linked to all binary64 bit patterns.",
+    "erfc antitonicity is a theorem parameter, not an analytic erfc construction here.",
+    "MPFR directed-rounding contracts are explicit DirectedOps fields.",
+    "The local interval theorem needs only the inequalities for concrete finite calls.",
+    "Binary64 neighbor spacing and tie parity remain hypotheses of halving lemmas.",
+    "The C++/BitVec/assembly refinement and library binaries are not verified.",
+    "Normal CDF successful numerical totality and the 4096-bit bound are not proved."
+  ],
+  "cpp_end_to_end_verified": false,
+  "normal_successful_totality_proved": false,
+  "source_sha256": {
+    "formal\\CdfProof\\Budget.lean": "ea3b9e23865b55c00c5b2a501bdb45a291022b6421b5bf9e343cb4d2a71aa715",
+    "formal\\CdfProof\\Cdf.lean": "7b643b5d664d261281fc9811151a79072042f9d35b4453bcc1324bc60901c6df",
+    "formal\\CdfProof\\Halving.lean": "f1666f993e7bc9adcfb35d38d3e19d55d7cc37411693afc30d8e4e438e685538",
+    "formal\\CdfProof\\IntegerBounds.lean": "c420e328102a93047ec02692b52e3f676231de488f971c2e069c51767900eae4",
+    "formal\\CdfProof\\Intervals.lean": "d0a6d28788a34ece54df26c5c0b83a64a16915f26d6ceef406f0d40e72c4b676",
+    "formal\\CdfProof\\Midpoint.lean": "a21f31f48767ffde62591e8629b614b6a07154fbe5059b26bd55af35724ac982",
+    "formal\\CdfProof\\Rounding.lean": "723c132897b276171c7d54a38b89ccf718943d683ff35a37de84645a96093e45",
+    "formal\\CdfProof\\Search.lean": "4c1a6fe43588fa8d78c05cef74161fb927af7d4929d0d8a6caf9a5703c7aeb43",
+    "formal\\CdfProof\\Sqrt2.lean": "fd3f81556748e58bfdd8b41660b1e693d1d2890d267e42f974a30f02679e9808",
+    "formal\\CdfProof.lean": "e372971ff6a27e3f51466b98f8655be34aed60967ef80c9e6052e5bcafa608f5"
+  },
+  "lake_manifest_sha256": "6435b39182757f2e02b73c3b7bb75de18c05f5e2023bebb421405da7ff793b58",
+  "build_log_sha256": "5a28e36e0b4c1405e4c1f2c08a80e5c318ee91c416ffbcbfadedb0e816e33229",
+  "axiom_log_sha256": "23e67ab60c950798430ec3003a4d4accc2d51d80c9dea1595e0f6a8ab748657e"
+}

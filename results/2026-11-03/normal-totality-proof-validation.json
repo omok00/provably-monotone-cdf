@@ -1,0 +1,147 @@
+{
+  "source_sha256": "5209b8071c6136a8d7a52a63c53a7f2e0f1c5b40af947a191ca8a1247845b770",
+  "pdf_sha256": "61f5dad2ea5a481694bd0554143e594a11292119eb0a2930d1e45e49144f1278",
+  "pages": 8,
+  "coverage_sha256": "231aa8ebe4663d3a169dc6293f07e99f3e9e997df1230d526dc27cc3efe0422c",
+  "adapter_validation_sha256": "2bce09361a1e2c4d966e8d89bfde8785b9c1f14caf1c18e5b4952501bc4e651d",
+  "coverage_snapshot": "results/2026-11-03/normal-totality-proof-inputs/coverage-231aa8ebe4663d3a.json",
+  "combined_coverage_snapshot": "results/2026-11-03/normal-totality-proof-inputs/normal-combined-coverage-e37a1131fed65cfe.json",
+  "certifying_coverage_snapshot": "results/2026-11-03/normal-totality-proof-inputs/normal-certifying-coverage-b2a6cabf6d5dcb7c.json",
+  "certifying_coverage_sha256": "b2a6cabf6d5dcb7c6bfee06865e13c80aea2ff391bf466c14c505bbad52e97a0",
+  "state_tex_sha256": "c14e5d0b2f7fcd047bf8dce1f5b2419aef5f138c9cf88ee070e849326479e0b9",
+  "combined_coverage_sha256": "e37a1131fed65cfe172bbf57b88bc467ab6d7cddd890fb86c247beeff5c733b1",
+  "lean_audit_sha256": "723ecdce21df30047ee2fc2deb146f9f1c9b5894c3e81357c47481bbacd76adb",
+  "lean_auxiliary_theorems": 65,
+  "tail_validation_sha256": "f4491dd415baeb322e311e07d8812ff2014ef8aac2c12e0a112db410bc76b706",
+  "tail_runtime_validation_sha256": "9d0f0aea2eb6475a07f9981724041fcb74c9307f262b377b9a5a3160cc3c1d49",
+  "tail_integration_validation_sha256": "b2428012b1c7a735f918d3a6683511f55a553ff026350e6de5701e26f56021c9",
+  "chunk_validation_sha256": "839ac6b26e9db7eed1ede85e029649a607280bd2dd046b67b15e8a69070383f8",
+  "selected_search_validation_sha256": "dee5156c55f2d60f18c57b0cdbd2618b7eb547ad16a374bbed7b54c8a261a690",
+  "fonts": [
+    {
+      "name": "IHAIZV+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 134852
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPSMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 64535
+    },
+    {
+      "name": "IXFAWU+MalgunGothicBold",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 56149
+    },
+    {
+      "name": "DDIEWW+CMR10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2443
+    },
+    {
+      "name": "FKPJSN+CMR7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 684
+    },
+    {
+      "name": "PVTTLK+CMSY7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 325
+    },
+    {
+      "name": "JAGKKY+CMMI7",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 474
+    },
+    {
+      "name": "NOMARO+CMMI10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 7297
+    },
+    {
+      "name": "TQTHRL+TimesNewRomanPS-BoldMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 31928
+    },
+    {
+      "name": "KPXLOM+CMSY10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 2065
+    },
+    {
+      "name": "UTACNV+CMEX10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1167
+    },
+    {
+      "name": "FZDNHS+CMMI8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 3544
+    },
+    {
+      "name": "DZGKAF+CMSY8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1051
+    },
+    {
+      "name": "GJMHKB+CMR6",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 392
+    },
+    {
+      "name": "NITCSQ+CMR8",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 1681
+    },
+    {
+      "name": "YEUUOC+TimesNewRomanPS-ItalicMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 40463
+    },
+    {
+      "name": "AKHCZK+MalgunGothic",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 68044
+    },
+    {
+      "name": "UBBQTN+MSBM10",
+      "extension": "cff",
+      "type": "Type1",
+      "embedded_bytes": 670
+    },
+    {
+      "name": "VDVGTR+Consolas",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 26079
+    },
+    {
+      "name": "CAFSZL+TimesNewRomanPS-BoldItalicMT",
+      "extension": "ttf",
+      "type": "Type0",
+      "embedded_bytes": 20814
+    }
+  ],
+  "all_fonts_embedded": true,
+  "missing_glyphs": false,
+  "overfull_boxes": false,
+  "lean_verified": false,
+  "all_input_successful_totality_proved": false
+}

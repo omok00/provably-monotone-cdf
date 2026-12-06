@@ -1,0 +1,80 @@
+{
+  "prior_mathematical_source_pins_unchanged": true,
+  "native_manifest_and_evidence_validated": true,
+  "scheduling_plan_sha256": "db3b27c8f397a6035a6236b61f8d703eda1285695ac7aba6da08d3c2b1fbeab2",
+  "dedicated_cohorts_required": true,
+  "builds": [
+    {
+      "lane": "main",
+      "build_directory": "build/bacsel-economized-cached-d9-partition-20261121-main",
+      "manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "assigned_inputs": 275939591168400,
+      "ranges": [
+        {
+          "job": "negative-e+5",
+          "mantissa_intervals": [
+            [
+              8078112481130620,
+              8354052072299020
+            ]
+          ],
+          "negative_x_intervals": [
+            [
+              -29.6795550706684,
+              -28.699220710601807
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "lane": "middle",
+      "build_directory": "build/bacsel-economized-cached-d9-partition-20261121-middle",
+      "manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "assigned_inputs": 137969795584200,
+      "ranges": [
+        {
+          "job": "negative-e+5",
+          "mantissa_intervals": [
+            [
+              8354052072299020,
+              8492021867883220
+            ]
+          ],
+          "negative_x_intervals": [
+            [
+              -30.169722250701696,
+              -29.6795550706684
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "lane": "tails",
+      "build_directory": "build/bacsel-economized-cached-d9-partition-20261121-tails",
+      "manifest_sha256": "653786497cbae98a32c301e78dcccb85dc49130023dfca06bfaf6421d10df6d0",
+      "assigned_inputs": 275939591168400,
+      "ranges": [
+        {
+          "job": "negative-e+5",
+          "mantissa_intervals": [
+            [
+              8492021867883220,
+              8767961459051620
+            ]
+          ],
+          "negative_x_intervals": [
+            [
+              -31.15005661076829,
+              -30.169722250701696
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "all_input_successful_totality_proved": false,
+  "exact_input_mapping": "For a negative-e+5 interval [a,b), x = -t * 2^(5-53), a <= t < b. Printed real-valued endpoints are descriptive only.",
+  "partition_validation": "results/2026-11-21/partition-validation.json"
+}

@@ -1,0 +1,54 @@
+{
+  "points": [
+    {
+      "input_bits": "3cc910f7e7f3b0c7",
+      "rounded_bits": "3fe0000000000003",
+      "precision": 128,
+      "lo": "0x8.0000000000014000000000000033f9ap-4",
+      "hi": "0x8.0000000000014000000000000033f9bp-4"
+    },
+    {
+      "input_bits": "3ff0000000000000",
+      "rounded_bits": "3feaec4bd120d37d",
+      "precision": 128,
+      "lo": "0xd.7625e89069be9a4bf22e9ef2dd1d649p-4",
+      "hi": "0xd.7625e89069be9a4bf22e9ef2dd1d64ap-4"
+    },
+    {
+      "input_bits": "bff0000000000000",
+      "rounded_bits": "3fc44ed0bb7cb20b",
+      "precision": 128,
+      "lo": "0x2.89da176f964165b40dd1610d22e29b6p-4",
+      "hi": "0x2.89da176f964165b40dd1610d22e29b68p-4"
+    },
+    {
+      "input_bits": "c042c01def3bdd2f",
+      "rounded_bits": "001fffffedd41f8e",
+      "precision": 128,
+      "lo": "0x7.fffffb7507e36649ec1dfb6a9c185fdp-1024",
+      "hi": "0x7.fffffb7507e36649ec1dfb6a9c18cap-1024"
+    }
+  ],
+  "all_individual_values_certified": true,
+  "independent_enclosures_checked": true,
+  "global_coverage_claim": false,
+  "commands": [
+    [
+      "g++",
+      "-std=c++17",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "research/bacsel_normal/point_certificate.cpp",
+      "-lmpfr",
+      "-lgmp",
+      "-o",
+      "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-point-certificate.exe"
+    ]
+  ],
+  "source_sha256": {
+    "scripts/certify_normal_points.py": "4ab44be39a9c0e87a0234e1ac2ef9c49d4a7f7eb16051b8689b3d9c5579fef16",
+    "research/bacsel_normal/point_certificate.cpp": "3202638f67242c157682bf0f8fb629f8e97717565bbc9e39e4b1f0a32c70d474",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  }
+}

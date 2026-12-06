@@ -1,0 +1,11 @@
+{
+  "snapshot_replay_test": true,
+  "live_audit_recomputed": false,
+  "coverage_snapshot_sha256": "41a85b914cf984223e33cc436208ca9d23840b7a4a6c5a87bb48aeabfc7ec724",
+  "incomplete_snapshot_rejected": true,
+  "exit_code": 2,
+  "production_header_absent": true,
+  "source_sha256": {
+    "scripts/finalize_normal_totality.py": "c49a97659f50d6b926b19abc466508ab018aec1b0ae3614f23d15da993105a5b"
+  }
+}

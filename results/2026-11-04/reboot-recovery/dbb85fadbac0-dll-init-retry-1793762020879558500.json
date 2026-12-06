@@ -1,0 +1,63 @@
+{
+  "state": "pending_recomputation",
+  "reason": "Native process initialization failed (0xC0000142); identical commands now exit zero with Done. No successful coverage is changed.",
+  "attempts": [
+    {
+      "cell": {
+        "id": 10365,
+        "job": "negative-e+6",
+        "a": 5314274704490496,
+        "b": 5314301548036096,
+        "parent": 10361,
+        "state": "failed"
+      },
+      "attempt_id": 5210,
+      "original_record": {
+        "candidate_count": 0,
+        "cell_a": 5314274704490496,
+        "cell_b": 5314301548036096,
+        "child_pid": 23652,
+        "command": [
+          "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-selected-raw-0_999-safe\\bacsel-survival.exe",
+          "-rnd_mode",
+          "nearest",
+          "-prec",
+          "384",
+          "-n",
+          "53",
+          "-nn",
+          "53",
+          "-m",
+          "180",
+          "-e_in",
+          "6",
+          "-t0",
+          "5314274704490496",
+          "-t1",
+          "5314301548036096",
+          "-t",
+          "29",
+          "-d",
+          "9",
+          "-alpha",
+          "4",
+          "-nthreads",
+          "4",
+          "-v"
+        ],
+        "elapsed_seconds": 0.01499999999987267,
+        "executable_sha256": "ffbca6093cf8c9321dd9ca8b5e412769877c807638c90334b14fa5145b6a3000",
+        "exit_code": 3221225794,
+        "job": "negative-e+6",
+        "runner_sha256": "61686f9b70e8c8c2fe3af244ff12ecc6d49f2396c6c1c88f2adb39cad8ae5a82",
+        "state": "failed",
+        "stderr": "negative-e+6-5314274704490496-5314301548036096-1793720940429325200.err",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "negative-e+6-5314274704490496-5314301548036096-1793720940429325200.out",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "original_attempts_preserved": true,
+  "new_coverage_evidence": false
+}

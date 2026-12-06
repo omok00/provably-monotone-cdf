@@ -1,0 +1,83 @@
+{
+  "client_date": "2026-11-15",
+  "recorded_utc": "2026-11-15T07:35:49.929503+00:00",
+  "last_audited_complete_regions": 118,
+  "required_regions": 120,
+  "last_audited_coverage_percent": 99.68341713740953,
+  "covered_inputs": 531425859575596670,
+  "required_active_inputs": 533113605889982462,
+  "pending_regions": [
+    "negative-e+5",
+    "negative-e+6"
+  ],
+  "last_audit_snapshot_mtime_kst": "2026-11-11T13:23:32.533982+09:00",
+  "prior_stop_time_kst": "2026-11-11T14:00:18+09:00",
+  "prior_failure": "OSError errno 22 while opening historical completed-cell log files",
+  "underlying_io_cause_confirmed": false,
+  "previously_failing_logs_now_readable": true,
+  "completed_new_build_leaves_preserved": 4027,
+  "controller_restarts": {
+    "recorded_utc": "2026-11-15T07:34:56.641512+00:00",
+    "controllers": [
+      {
+        "lane": "main",
+        "controller_pid": 17776,
+        "identity_verified_alive": true,
+        "effective_stage": "auditing",
+        "cached_stage": "auditing",
+        "children": [
+          {
+            "pid": 40232,
+            "name": "python3.11.exe",
+            "stage": "audit"
+          }
+        ]
+      },
+      {
+        "lane": "tails",
+        "controller_pid": 38168,
+        "identity_verified_alive": true,
+        "effective_stage": "auditing",
+        "cached_stage": "auditing",
+        "children": [
+          {
+            "pid": 24456,
+            "name": "python3.11.exe",
+            "stage": "audit"
+          }
+        ]
+      },
+      {
+        "lane": "middle",
+        "controller_pid": 9744,
+        "identity_verified_alive": true,
+        "effective_stage": "auditing",
+        "cached_stage": "auditing",
+        "children": [
+          {
+            "pid": 36852,
+            "name": "python3.11.exe",
+            "stage": "audit"
+          }
+        ]
+      }
+    ],
+    "kind": "runtime_liveness_snapshot_not_a_numerical_certificate"
+  },
+  "initial_reaudit_complete": false,
+  "native_implementation_changed": false,
+  "prior_certificate_source_pins_changed": false,
+  "audit_failure_is_never_coverage": true,
+  "all_input_successful_totality_proved": false,
+  "source_sha256": {
+    "scripts/normal_audit_retry.py": "1d8373a0532db3e6e25ef110a503407c05952ee44451136dd2bce6f87d3ca461",
+    "scripts/run_normal_full_campaign.py": "e1ca059f57d5aa3ae507645bda76152178e9cf4f95b4101bdf82fde2f6a00e96",
+    "scripts/check_normal_audit_retry.py": "fe5d2b58f1bb6cf78f8cc29efcc98926897a008a4335c5180ce68197844a670f"
+  },
+  "evidence_sha256": {
+    "results/2026-11-15/normal-audit-retry-validation.json": "ac7e6b6a74622f5120fdbd3f0f326292140693048ed713d88a9cadc321a7dc86",
+    "results/2026-11-15/restart-preflight.json": "79f9a370a5651ea13ebe69aae2ada274b700fe2221594018780095211e01a8e6",
+    "results/2026-11-15/normal-controller-status.json": "350ea798a54fd694b12be46e75410f246313445c0694ba9f068867421ff8686a",
+    "results/2026-11-15/controller-recovery/before/snapshot-sha256.json": "7d8e9382d59589e08c4946c74981f486204824270662e915d6090bd92e6ae324"
+  }
+}

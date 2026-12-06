@@ -1,0 +1,117 @@
+{
+  "timing_only": true,
+  "adds_global_coverage": false,
+  "concurrent_searches_running": true,
+  "experiments": [
+    {
+      "raw_report": "results/2026-11-11/search-schedule-pilots/1794364886149508000/results.json",
+      "raw_report_sha256": "7e9c9f812f53b0e6828aa79062787d6251447b0eef3317c7f281ee0ed2b0163d",
+      "trials": 30,
+      "medians": [
+        {
+          "input_magnitude_start": 23.5,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 3.155999999959022,
+          "lll_calls": [
+            167
+          ]
+        },
+        {
+          "input_magnitude_start": 23.5,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-selected-raw-0_999-safe-project2",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 3.359000000054948,
+          "lll_calls": [
+            167
+          ]
+        },
+        {
+          "input_magnitude_start": 23.5,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-economized-cached-d9",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 2.26500000001397,
+          "lll_calls": [
+            133
+          ]
+        },
+        {
+          "input_magnitude_start": 31.25,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-selected-raw-0_999-safe-project1-lazy-window-complete",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 4.186999999918044,
+          "lll_calls": [
+            203
+          ]
+        },
+        {
+          "input_magnitude_start": 31.25,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-selected-raw-0_999-safe-project2",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 4.234000000054948,
+          "lll_calls": [
+            186
+          ]
+        },
+        {
+          "input_magnitude_start": 31.25,
+          "job": "negative-e+5",
+          "build_directory": "build/bacsel-economized-cached-d9",
+          "repetitions": 5,
+          "inputs_per_trial": 8589934592,
+          "native_threads": 1,
+          "median_seconds": 3.515999999945052,
+          "lll_calls": [
+            167
+          ]
+        }
+      ]
+    },
+    {
+      "raw_report": "results/2026-11-11/search-schedule-pilots/1794365086582862900/results.json",
+      "raw_report_sha256": "747791f124fb5659c7ac82d9e15b5f68262076210cd096bdfff5b3f31354bcfa",
+      "trials": 10,
+      "medians": [
+        {
+          "input_magnitude_start": 32.5,
+          "job": "negative-e+6",
+          "build_directory": "build/bacsel-selected-raw-0_999-safe-project2-tails",
+          "repetitions": 5,
+          "inputs_per_trial": 4294967296,
+          "native_threads": 1,
+          "median_seconds": 3.172000000020489,
+          "lll_calls": [
+            187
+          ]
+        },
+        {
+          "input_magnitude_start": 32.5,
+          "job": "negative-e+6",
+          "build_directory": "build/bacsel-economized-cached-d9",
+          "repetitions": 5,
+          "inputs_per_trial": 4294967296,
+          "native_threads": 1,
+          "median_seconds": 2.6089999999385327,
+          "lll_calls": [
+            169
+          ]
+        }
+      ]
+    }
+  ]
+}

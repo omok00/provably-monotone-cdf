@@ -1,0 +1,70 @@
+{
+  "state": "revoked_pending_recomputation",
+  "damaged_leaves": [
+    {
+      "cell": {
+        "id": 9830,
+        "job": "negative-e+6",
+        "a": 5321334556983296,
+        "b": 5321361400528896,
+        "parent": 9828,
+        "state": "search_completed"
+      },
+      "attempt_id": 4941,
+      "original_record": {
+        "candidate_count": 0,
+        "cell_a": 5321334556983296,
+        "cell_b": 5321361400528896,
+        "child_pid": 58636,
+        "command": [
+          "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\bacsel-selected-raw-0_999-safe\\bacsel-survival.exe",
+          "-rnd_mode",
+          "nearest",
+          "-prec",
+          "384",
+          "-n",
+          "53",
+          "-nn",
+          "53",
+          "-m",
+          "180",
+          "-e_in",
+          "6",
+          "-t0",
+          "5321334556983296",
+          "-t1",
+          "5321361400528896",
+          "-t",
+          "29",
+          "-d",
+          "9",
+          "-alpha",
+          "4",
+          "-nthreads",
+          "4",
+          "-v"
+        ],
+        "elapsed_seconds": 2.75,
+        "executable_sha256": "ffbca6093cf8c9321dd9ca8b5e412769877c807638c90334b14fa5145b6a3000",
+        "exit_code": 0,
+        "job": "negative-e+6",
+        "runner_sha256": "ffcbbbadd06694c7f845da4dfb03e913ba64558561fe12f54f3737e9e78be4c3",
+        "state": "search_completed",
+        "stderr": "negative-e+6-5321334556983296-5321361400528896-1793670948677770700.err",
+        "stderr_sha256": "99def86dcd1a991b8c322fefcaaefbc932a919d90814f14a5996f399535828cd",
+        "stdout": "negative-e+6-5321334556983296-5321361400528896-1793670948677770700.out",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "changed_artifacts": [
+        {
+          "kind": "stderr",
+          "path": "negative-e+6-5321334556983296-5321361400528896-1793670948677770700.err",
+          "expected_sha256": "99def86dcd1a991b8c322fefcaaefbc932a919d90814f14a5996f399535828cd",
+          "actual_sha256": "7995e8a6a0273e1bbaed360ca86dd63096be9f891541db0b7a0c7e4b7d36034a"
+        }
+      ]
+    }
+  ],
+  "new_coverage_evidence": false,
+  "original_attempts_preserved": true
+}

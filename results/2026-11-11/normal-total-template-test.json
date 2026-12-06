@@ -1,0 +1,49 @@
+{
+  "templates": [
+    {
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O2",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-Isrc",
+        "-Ibuild",
+        "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-total-template-points.cpp",
+        "src/table.cpp",
+        "src/sqrt2_rounding.cpp",
+        "src/normal_checked.cpp",
+        "build/core-erfc-for-tails.o",
+        "-lmpfr",
+        "-lgmp",
+        "-o",
+        "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-total-template-points.exe"
+      ],
+      "output": "certificate template passed",
+      "executable_sha256": "ade40358e19a88dbdf3f6ec10cbbaf3b0c2fb8543f2e91b7c8083da17a87621b"
+    },
+    {
+      "command": [
+        "g++",
+        "-std=c++17",
+        "-O2",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-Isrc",
+        "-Ibuild",
+        "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-total-template-empty.cpp",
+        "src/table.cpp",
+        "src/sqrt2_rounding.cpp",
+        "src/normal_checked.cpp",
+        "build/core-erfc-for-tails.o",
+        "-lmpfr",
+        "-lgmp",
+        "-o",
+        "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\test-normal-total-template-empty.exe"
+      ],
+      "output": "certificate template passed",
+      "executable_sha256": "0e6265639eeced28ade8cfa3bd7aa36e71096ecd1d039c45fdb06bf5820acef7"
+    }
+  ],
+  "all_input_successful_totality_proved": false
+}

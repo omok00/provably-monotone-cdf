@@ -1,0 +1,61 @@
+{
+  "pages": 5,
+  "all_fonts_embedded": true,
+  "fonts": [
+    {
+      "name": "IHAIZV+TimesNewRomanPSMT",
+      "embedded_bytes": 64323
+    },
+    {
+      "name": "BZIVMZ+TimesNewRomanPS-BoldMT",
+      "embedded_bytes": 39392
+    },
+    {
+      "name": "AKHCZK+CMR10",
+      "embedded_bytes": 2333
+    },
+    {
+      "name": "VDVGTR+CMMI10",
+      "embedded_bytes": 5686
+    },
+    {
+      "name": "CAFSZL+CMSY8",
+      "embedded_bytes": 401
+    },
+    {
+      "name": "DDIEWW+CMR8",
+      "embedded_bytes": 1762
+    },
+    {
+      "name": "FKPJSN+CMSY10",
+      "embedded_bytes": 870
+    },
+    {
+      "name": "PVTTLK+CMMI8",
+      "embedded_bytes": 2111
+    },
+    {
+      "name": "JAGKKY+CMEX10",
+      "embedded_bytes": 534
+    },
+    {
+      "name": "IXFAWU+TimesNewRomanPS-ItalicMT",
+      "embedded_bytes": 37819
+    },
+    {
+      "name": "TQTHRL+Consolas-Italic",
+      "embedded_bytes": 18524
+    },
+    {
+      "name": "YEUUOC+Consolas",
+      "embedded_bytes": 25307
+    }
+  ],
+  "source_sha256": "6cbfc55c28489e20335740ec9a847e706f763a59dd05d95adc92ce2a86ffb085",
+  "pdf_sha256": "19d9294fa06cf4eff7476d9eb5e23c03b058377ea5526739b3502435d1577661",
+  "constants_certificate_sha256": "f73b0a48450cf66d21a84c8117d383b4f328f151a8c87549815f4bfd347c71ba",
+  "numerical_regression_sha256": "d316b970b0b12f59ac52c6ea04464cce14a7d31e44afebd42a2ce02c335a94a8",
+  "lean_verified": false,
+  "global_totality_proved": false,
+  "standalone_validation_sha256": "e26543996df926e786312958c76e81f814bf8cfbcdbdbaa1b12e360ae219e268"
+}

@@ -1,0 +1,8 @@
+{
+  "distribution": "normal",
+  "mpfr_version": "4.2.1",
+  "precision_bits": 256,
+  "intervals": 924838,
+  "interior_relative_error_upper": 7.9999878461616234e-10,
+  "right_saturation_relative_error_upper": 6.2209605742717888e-16
+}

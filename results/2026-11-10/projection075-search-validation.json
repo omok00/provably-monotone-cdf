@@ -1,0 +1,128 @@
+{
+  "checks": [
+    {
+      "test": "valid_row_witness",
+      "passed": true
+    },
+    {
+      "test": "corrupted_row_rejected",
+      "passed": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 52,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 1,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "normal",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "toy",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 2048,
+      "candidates": 58,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "hard",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 1024,
+      "candidates": 0,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 3,
+      "alpha": 2,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    },
+    {
+      "mode": "survival",
+      "case": "subnormal",
+      "degree": 9,
+      "alpha": 4,
+      "inputs": 256,
+      "candidates": 7,
+      "matches_direct_enumeration": true
+    }
+  ],
+  "build_manifest_sha256": "7296b630cef8b6a5da7518ffc4b0dd1f04d1fe322373afa74306573969d134c3",
+  "source_sha256": {
+    "scripts/check_selected_search.py": "48979a893331c7979fb584ce52e3b805f4ed70932e4bdb998600411dbcd6d7b4",
+    "research/bacsel_normal/selected_lll.cpp": "a215c3f8bc79806e09bf30a503c09c6dea75912ece30d20737d129f4f12f456a",
+    "research/bacsel_normal/test_selected_lll.cpp": "c432d3cfbfc0a1b1874816f731a9b71c43709f9e9c4c83005f9bdcdc4b10c377",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  },
+  "all_input_successful_totality_proved": false
+}

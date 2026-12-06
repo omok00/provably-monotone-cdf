@@ -1,0 +1,46 @@
+{
+  "output": "integration_checks=17 tail_fast_paths=8",
+  "commands": [
+    [
+      "gcc",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-msse4.1",
+      "-mavx",
+      "-mfma",
+      "-c",
+      "vendor/core-math/erfc.c",
+      "-o",
+      "build/core-erfc-for-tails.o"
+    ],
+    [
+      "g++",
+      "-std=c++17",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "research/bacsel_normal/test_checked_tails.cpp",
+      "src/table.cpp",
+      "src/sqrt2_rounding.cpp",
+      "src/normal_checked.cpp",
+      "build/core-erfc-for-tails.o",
+      "-lmpfr",
+      "-lgmp",
+      "-o",
+      "build/test-checked-tails.exe"
+    ]
+  ],
+  "source_sha256": {
+    "src/normal_checked_with_tails.hpp": "8fce6c5b8a7ea59b83b733678ec9968bb684e6a783a78fbfda30b60d34f736ef",
+    "src/normal_tail_table.hpp": "98e168be51ae34c2b72e904b0a4c7960a8ac4e7ce3bd3a23763ef2f99fcdec01",
+    "src/normal_checked.hpp": "7d9737cf9e720691160291f2172b64904d9f7611d61d52cfcc474927275a3c51",
+    "src/normal_checked.cpp": "ce0f0a42cc4280bc4763045802180cee791ed4b7ef754597ec94b3d24d469fa9",
+    "src/sqrt2_rounding.cpp": "b58d8efa6ad24c0ceef1cd73e542396d3d1248bbd783a17b2f2b0376644c42ba",
+    "src/table.cpp": "379e7b82f9518bb00492baa12c26c2e8eb8bf805e05bb50df21e855a00637191",
+    "vendor/core-math/erfc.c": "53b96001983317d267b3d9867995a74fe21fffe44931d53cc51d0fd688fe9964",
+    "research/bacsel_normal/test_checked_tails.cpp": "ada8d53ee442f82c2b3cfe97456b5d492f5f6017ee12b0cee4f4944dfa1fec27",
+    "scripts/check_normal_tail_integration.py": "1f645ad3f082b6df9291aff54ac42d3ddcb1c28060940d848773b08f30dd1bd6"
+  },
+  "all_input_successful_totality_proved": false
+}

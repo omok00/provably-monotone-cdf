@@ -1,0 +1,237 @@
+{
+  "checks": [
+    {
+      "mode": "normal",
+      "interval_checks": "15 independent point intervals, 675 Taylor/remainder inclusions passed"
+    },
+    {
+      "mode": "survival",
+      "interval_checks": "15 independent point intervals, 675 Taylor/remainder inclusions passed"
+    },
+    {
+      "mode": "normal",
+      "family": "toy",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 52
+    },
+    {
+      "mode": "normal",
+      "family": "toy",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 52
+    },
+    {
+      "mode": "normal",
+      "family": "toy",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 52
+    },
+    {
+      "mode": "normal",
+      "family": "toy",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 52
+    },
+    {
+      "mode": "normal",
+      "family": "tiny-hard",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 1
+    },
+    {
+      "mode": "normal",
+      "family": "tiny-hard",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 1
+    },
+    {
+      "mode": "normal",
+      "family": "tiny-hard",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 1
+    },
+    {
+      "mode": "normal",
+      "family": "tiny-hard",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 1
+    },
+    {
+      "mode": "normal",
+      "family": "subnormal",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "normal",
+      "family": "subnormal",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "normal",
+      "family": "subnormal",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "normal",
+      "family": "subnormal",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "survival",
+      "family": "toy",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 58
+    },
+    {
+      "mode": "survival",
+      "family": "toy",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 58
+    },
+    {
+      "mode": "survival",
+      "family": "toy",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 58
+    },
+    {
+      "mode": "survival",
+      "family": "toy",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 2048,
+      "matches_exhaustive": true,
+      "hard_inputs": 58
+    },
+    {
+      "mode": "survival",
+      "family": "tiny-hard",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "survival",
+      "family": "tiny-hard",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "survival",
+      "family": "tiny-hard",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "survival",
+      "family": "tiny-hard",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 1024,
+      "matches_exhaustive": true,
+      "hard_inputs": 0
+    },
+    {
+      "mode": "survival",
+      "family": "subnormal",
+      "degree": 1,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 7
+    },
+    {
+      "mode": "survival",
+      "family": "subnormal",
+      "degree": 2,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 7
+    },
+    {
+      "mode": "survival",
+      "family": "subnormal",
+      "degree": 3,
+      "D3A2": false,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 7
+    },
+    {
+      "mode": "survival",
+      "family": "subnormal",
+      "degree": 3,
+      "D3A2": true,
+      "complete_input_count": 256,
+      "matches_exhaustive": true,
+      "hard_inputs": 7
+    }
+  ],
+  "all_binary64_totality_proved": false,
+  "source_sha256": {
+    "scripts/check_bacsel_normal.py": "90507bef30a95e08ee80415a666014db6b376b853231e77041e4e19e21ddd808",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7",
+    "research/bacsel_normal/flint_wrapper.cpp": "a233e3bb9549f7f7744cacc304c97067df2a384e4d133a36ab7f1274cea47024",
+    "research/bacsel_normal/test_adapter.cpp": "92520e492ec33520843f8106d8ee0b70e755a937092c07502f889e429d96e527"
+  },
+  "base_build_manifest_sha256": "597d149e0a9ca5ddb2c826792f4044965b6df27adc9f485dd2a24154531eb9a1",
+  "d3_build_manifest_sha256": "fcdf256189360b376ef3768dcb158f092231273bb2c95a2a1f92f8375d369f1e"
+}

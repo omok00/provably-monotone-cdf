@@ -1,0 +1,7 @@
+{
+  "scripts/run_normal_full_campaign.py": "c543c6e2dc5c2d13ce652567914a9a9f88fcfd21648393bda486dee150bff3e6",
+  "results/2026-11-03/normal-full-campaign.json": "1dc03d2c83ac37fbe5f53f6aabbdb14f1e615161c93ffb5086173f997fd95b4a",
+  "results/2026-11-03/normal-tails-campaign.json": "51502ef8dd37d2feb121c75e512af421c2c333471971e37e32e27049e126b186",
+  "results/2026-11-03/normal-middle-campaign.json": "fa429cb8836eaee6dbf6d444f9e512ac443a141c030eb2b491a9f47be6f97c39",
+  "results/2026-11-03/normal-certifying-coverage.json": "8be1b186b8bd6a0f4b481c7b41ccb4c4a0c2e76e1229aa0357a27367fb7b1743"
+}

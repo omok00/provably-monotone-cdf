@@ -1,0 +1,18 @@
+﻿{
+    "hidden":  true,
+    "new_build":  "build/bacsel-economized-cached-d9-tails",
+    "previous_state":  {
+                           "client_date":  "2026-11-03",
+                           "stage":  "searching",
+                           "elapsed_seconds":  117857.31299999997,
+                           "controller_pid":  50648,
+                           "controller_started_unix_ns":  1794247357262744900,
+                           "completed_batches":  55,
+                           "all_input_successful_totality_proved":  false,
+                           "complete_jobs":  118,
+                           "current_e_in":  6,
+                           "unique_covered_inputs":  531301559511941118
+                       },
+    "previous_command":  "\"C:\\Users\\이유담\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe\" scripts/run_normal_full_campaign.py --lane tails --build-dir build/bacsel-selected-raw-0_999-safe-project2-tails --threads 4 --batch-seconds 1800 --stop-file results/2026-11-10/controllers/tails-long-batch.stop ",
+    "lane":  "tails"
+}

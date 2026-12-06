@@ -1,0 +1,55 @@
+{
+  "name": "gamma-1000_0x1p-20-random-p64-R2",
+  "argv": [
+    "random",
+    "gamma:1000:0x1p-20",
+    "2",
+    "400",
+    "307"
+  ],
+  "env": {
+    "CR_P0": "64"
+  },
+  "exit_code": 0,
+  "seconds": 2.72,
+  "result": {
+    "mode": "random",
+    "p0": 64,
+    "family": "gamma",
+    "p1": 1000,
+    "p2": 9.5367431640625e-07,
+    "R": 2,
+    "inputs": 400,
+    "seed": 307,
+    "rn_known": 400,
+    "rn_from_certified_normal_cdf_rn": 0,
+    "agree_rn": 398,
+    "disagree_rn": 2,
+    "max_scaled_midpoint_distance_of_disagreements": 0.202828,
+    "unfaithful": 0,
+    "mean_us_per_call": 5507.475,
+    "disagreement_examples": [
+      {
+        "x": "0x1.6d2105a0d713fp-11",
+        "value": "0x1.264ab80e56e2ap-69",
+        "rn": "0x1.264ab80e56e29p-69",
+        "scaled_distance": 0.2028
+      },
+      {
+        "x": "0x1.732080473247p-12",
+        "value": "0x1.8849f2bae6024p-529",
+        "rn": "0x1.8849f2bae6023p-529",
+        "scaled_distance": 0.001211
+      }
+    ],
+    "stats": {
+      "calls": 400,
+      "refinements": 190,
+      "ambiguous": 87,
+      "threshold_computed": 87,
+      "threshold_cache_hits": 0,
+      "predicate_calls": 5567,
+      "predicate_refinements": 539
+    }
+  }
+}

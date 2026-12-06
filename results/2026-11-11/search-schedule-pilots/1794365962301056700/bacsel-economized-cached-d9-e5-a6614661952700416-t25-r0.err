@@ -1,0 +1,17 @@
+C:\Users\이유담\cdf\build\bacsel-economized-cached-d9\bacsel-survival.exe -rnd_mode nearest -prec 384 -n 53 -nn 53 -m 96 -e_in 5 -t0 6614661952700416 -t1 6614670542635008 -t 25 -d 9 -alpha 4 -nthreads 1 -v 
+Welcome to BaCSeL version 4.0, using 1 thread(s)
+Compilation flags: -DBASIS=2 -DNORMALCDF (directed coefficients, fixed subnormal grid) -DAUTOMATIC -DMONOTONIC -DVBSE
+LLL parameters: delta=0.999 eta=0.501
+Parameters for AUTOMATIC: FAILURE_LOWERBOUND=2.0 FAILURE_UPPERBOUND=4.0
+You are looking for 9.600000e+01-bad cases for the 
+rounding of standard_normal_survival, over [2.3500e1,2.3500e1] with:
+ -rounding mode: nearest
+ -input scale: 53 base-2 digits
+ -output scale: 53 base-2 digits
+ -working precision: 384 bits
+ -degree of approximating polynomials: 9
+ -parameter for Coppersmith's technique: 4
+ -size of subintervals: 3.725290e-09
+ -e_in=5
+
+Dimensions of the lattices: 15x95

@@ -1,0 +1,68 @@
+{
+  "client_date": "2026-11-10",
+  "kind": "search_scheduler_experiment_not_a_coverage_certificate",
+  "paired_pilot": "results/2026-11-10/search-schedule-pilots/1794243320231897200/results.json",
+  "paired_pilot_sha256": "4e54466b26c67fa6149e9e91dfc3c2491919bdce144cbd348b25b0a6095a2f5b",
+  "paired_trials": 27,
+  "completed_paired_trials": 27,
+  "concurrent_campaigns": true,
+  "repetitions_per_point_and_build": 3,
+  "points": [
+    {
+      "mantissa_start": 5176000000000000,
+      "absolute_input": 18.388846001471393,
+      "chunk_inputs": 34359738368,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project2": 2.640999999945052,
+        "build/bacsel-selected-raw-0_999-safe-project1": 2.3910000000614673,
+        "build/bacsel-selected-raw-0_75-safe-project2": 2.48499999998603
+      },
+      "selected_runtime_reduction_percent": 9.466111317258088
+    },
+    {
+      "mantissa_start": 6755399441055744,
+      "absolute_input": 24.0,
+      "chunk_inputs": 34359738368,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project2": 5.342999999993481,
+        "build/bacsel-selected-raw-0_999-safe-project1": 4.936999999918044,
+        "build/bacsel-selected-raw-0_75-safe-project2": 5.0
+      },
+      "selected_runtime_reduction_percent": 7.598727308177662
+    },
+    {
+      "mantissa_start": 8796093022208000,
+      "absolute_input": 31.25,
+      "chunk_inputs": 34359738368,
+      "median_seconds_by_build": {
+        "build/bacsel-selected-raw-0_999-safe-project2": 6.108999999938533,
+        "build/bacsel-selected-raw-0_999-safe-project1": 6.155999999959022,
+        "build/bacsel-selected-raw-0_75-safe-project2": 6.030999999959022
+      },
+      "selected_runtime_reduction_percent": -0.7693566871985922
+    }
+  ],
+  "selected_build": "build/bacsel-selected-raw-0_999-safe-project1",
+  "native_exclusion_checks": "Every used full row is checked as an exact integer combination; its complete coefficient norm is checked before exclusion.",
+  "m60_large_chunk_pilot_completed": 0,
+  "m60_large_chunk_pilot_trials": 6,
+  "hardness_remains": 180,
+  "working_precision_remains": 384,
+  "new_batch_seconds": 1800,
+  "center_first_scheduler_checks_passed": 15,
+  "source_sha256": {
+    "scripts/benchmark_normal_search_schedule.py": "c847e0deae9d31e96717c59e9a79a872e8fc1b71e7f3546648214e041966cfd3",
+    "scripts/normal_chunk_search.py": "18bbf4b94763d347b5f5aeab757bc99af55dda58ef4f3319aa7e265597fe323a",
+    "scripts/run_normal_full_campaign.py": "c543c6e2dc5c2d13ce652567914a9a9f88fcfd21648393bda486dee150bff3e6",
+    "scripts/check_normal_chunks.py": "6ed85e260f399b35d6cc91c2976120fa7557c64d68d4e5376aefe724dd083f1d",
+    "scripts/audit_normal_combined.py": "ba6cd79ed7636ce5edd2ace37cc0b77c3e395eb8fba58dcbe1bfc20e7d30b6c5",
+    "scripts/start_normal_middle_tuned.ps1": "5bba6b16eca414e301bcaac30a01f34fa23fd9313843f8390467da3cdadefb66"
+  },
+  "validation_report_sha256": {
+    "results/2026-11-10/projection1-search-validation.json": "40d6d6ab7cea410cc258af4a9af892be983f4e1920afe397350c358b110cf496",
+    "results/2026-11-10/projection075-search-validation.json": "70786e0b3c74d4a0061b44bb0c7e8a0cdbb7ee5820e28ab03db53d1ff5adc08f",
+    "results/2026-11-03/normal-chunk-validation.json": "c14d24b522e4be8216c9edca4236ac92deca185845c0c58791b2960a4801e8fc"
+  },
+  "timing_trials_add_global_coverage": false,
+  "all_input_successful_totality_proved": false
+}

@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "only_known_empty_log_failure_selected",
+    "only_failed_cell_requeued",
+    "original_attempt_preserved",
+    "nonempty_or_damaged_log_rejected",
+    "other_errors_not_retried"
+  ],
+  "global_coverage_added": false,
+  "source_sha256": "1209fe742e5ba2c56ca810a7f5b202e267b38f447b8d6389d814172c40ae9cf9"
+}

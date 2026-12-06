@@ -1,0 +1,6 @@
+{
+  "path": "results/raw/normal-bruteforce-smoke/deep-inputs.bin",
+  "sha256": "fc16096136a3519f2746328921c5a8cbca6271402194d5f1e2e8601ef90b9124",
+  "input_occurrences": 3502,
+  "distinct_bit_patterns": 3502
+}

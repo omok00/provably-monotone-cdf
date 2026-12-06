@@ -1,0 +1,25 @@
+{
+  "points": [],
+  "all_individual_values_certified": true,
+  "independent_enclosures_checked": true,
+  "global_coverage_claim": false,
+  "commands": [
+    [
+      "g++",
+      "-std=c++17",
+      "-O2",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "research/bacsel_normal/point_certificate.cpp",
+      "-lmpfr",
+      "-lgmp",
+      "-o",
+      "C:\\Users\\\uc774\uc720\ub2f4\\cdf\\build\\normal-point-certificate.exe"
+    ]
+  ],
+  "source_sha256": {
+    "scripts/certify_normal_points.py": "4ab44be39a9c0e87a0234e1ac2ef9c49d4a7f7eb16051b8689b3d9c5579fef16",
+    "research/bacsel_normal/point_certificate.cpp": "3202638f67242c157682bf0f8fb629f8e97717565bbc9e39e4b1f0a32c70d474",
+    "research/bacsel_normal/normal.h": "e0af1efea1a5e8cc0ac3b20d11db31f02568eaa4a9f6ee8f3fda1890e16dcdd7"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "gamma-0x1p-10_1-random-R2",
+  "argv": [
+    "random",
+    "gamma:0x1p-10:1",
+    "2",
+    "400",
+    "200"
+  ],
+  "env": {},
+  "exit_code": 0,
+  "seconds": 0.66,
+  "result": {
+    "mode": "random",
+    "p0": 96,
+    "family": "gamma",
+    "p1": 0.0009765625,
+    "p2": 1,
+    "R": 2,
+    "inputs": 400,
+    "seed": 200,
+    "rn_known": 400,
+    "rn_from_certified_normal_cdf_rn": 0,
+    "agree_rn": 400,
+    "disagree_rn": 0,
+    "max_scaled_midpoint_distance_of_disagreements": 0,
+    "unfaithful": 0,
+    "mean_us_per_call": 1023.301,
+    "disagreement_examples": [],
+    "stats": {
+      "calls": 400,
+      "refinements": 0,
+      "ambiguous": 129,
+      "threshold_computed": 128,
+      "threshold_cache_hits": 1,
+      "predicate_calls": 8192,
+      "predicate_refinements": 0
+    }
+  }
+}
