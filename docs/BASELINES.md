@@ -1,13 +1,15 @@
 # 기존 구현 분석표
 
-아직 소스 코드를 분석하거나 실험하지 않았다. 아래 API 진입점은 공식 문서와 제공 기록을 바탕으로 정했으며, 내부 호출 경로와 경계는 사용할 버전의 소스에서 확인해야 한다.
+아래 API 진입점은 공식 문서와 제공 기록을 바탕으로 정했다. 2026-10-02에 Windows의 SciPy 1.18.1·NumPy 2.4.2에서 정규·감마·베타분포 CDF의 단조성 위반을 재현했다. 상세한 내부 호출 경로와 분기 경계의 분석은 별도로 수행해야 한다. [입력·출력과 재현 방법](SCIPY_MONOTONICITY.md)
 
 | 대상 | 진입점 | 버전/커밋 | 내부 경로·분기점 | 상태 |
 | --- | --- | --- | --- | --- |
 | GSL, 표준정규 CDF | `gsl_cdf_ugaussian_P(x)` | 미정 | 미조사 | API 문서 확인 |
 | SciPy, 표준정규 핵심 함수 | `scipy.special.ndtr(x)` | 미정 | 미조사 | API 문서 확인 |
-| SciPy, 기존 stats API | `scipy.stats.norm.cdf(x)` | 미정 | ndtr로 이어지는지 해당 버전에서 확인 | 미조사 |
-| SciPy, 새 stats API | `scipy.stats.Normal(mu=0, sigma=1).cdf(x)` | 미정 | 기본 method와 formula 경로를 구분해 확인 | API 문서 확인 |
+| SciPy, 기존 stats API | `scipy.stats.norm.cdf(x)` | 1.18.1 | 상세 원인 분석 예정 | 인접 입력의 출력 감소 2 ULP 재현 |
+| SciPy, 새 stats API | `scipy.stats.Normal(mu=0, sigma=1).cdf(x)` | 1.18.1 | 기본 `method=None` 호출 | 인접 입력의 출력 감소 2 ULP 재현 |
+| SciPy, 감마분포 | `scipy.stats.gamma.cdf(x, a=0.1)` | 1.18.1 | 상세 원인 분석 예정 | 인접 입력의 출력 감소 3 ULP 재현 |
+| SciPy, 베타분포 | `scipy.stats.beta.cdf(x, a=0.5, b=2.5)` | 1.18.1 | 상세 원인 분석 예정 | 인접 입력의 출력 감소 1 ULP 재현 |
 
 SciPy의 `Normal.cdf` 문서는 여러 계산 전략을 설명한다. 문서에 열거된 전략이 모두 Normal에 구현돼 있다고 가정하지 않으며, 실행한 method도 결과에 남긴다. [공식 문서](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.Normal.cdf.html)
 

@@ -2,6 +2,8 @@
 
 조사일: 2026-09-27. 목표는 실제 floating-point 실행의 단조 비감소와 작은 ε다. 아래에서 논문의 결과, 확인한 자료의 범위, 이 프로젝트에 적용한 제안을 구분한다.
 
+추가 조사: 2026-10-02. SciPy CDF의 기존 단조성 위반 사례와 후속 수정 이력을 아래에 추가했다.
+
 단조성 보존을 직접 다루는 연구, 정규 CDF/erf의 오차를 분석하는 연구, correct rounding을 달성하는 연구가 모두 있다. 이번 검색에서 **binary64 정규 CDF 전체에 대한 단조성과 최적 ε를 한 번에 해결한 직접 논문**은 확인하지 못했다. 이는 관련 연구가 없다는 주장이나 완전한 문헌조사 결과는 아니다.
 
 ## 우선 읽을 자료
@@ -85,6 +87,18 @@ George Marsaglia, **Evaluating the Normal Distribution**, Journal of Statistical
 **A Practical Approach to Verification of Floating-Point C/C++ Programs with math.h/cmath Functions**. [DOI](https://doi.org/10.1145/3410875), [대학 저장소 원고](https://air.unipr.it/retrieve/e177fbc6-d9b4-50b0-e053-d805fe0adaee/main_full.pdf)
 
 함수가 거의 단조지만 일부 glitch가 있는 상황에서, glitch의 폭·깊이·위치 정보를 이용해 구간을 안전하게 줄이며 프로그램을 검증한다. 기존 구현의 역전이 분석에 미치는 영향을 다루는 방법이다. 함수를 수정하여 전체 단조성을 확보하는 알고리즘으로 읽으면 안 된다. 이 프로젝트에서는 위반 보고 형식과 기존 구현 분석에 활용한다.
+
+## 7. SciPy 분포 함수의 단조성 위반 사례와 수정 이력
+
+Paul van Mulbregt, **Computing the Cumulative Distribution Function and Quantiles of the limit of the Two-sided Kolmogorov-Smirnov Statistic**, arXiv:1803.00426, 2018. [저자 원고](https://arxiv.org/html/1803.00426), [PDF](https://arxiv.org/pdf/1803.00426)
+
+§1은 분석 대상을 **SciPy 0.19.1의 `stats.kstwobign`과 관련 특수함수**로 명시한다. §3.5(PDF 8쪽)는 작은 입력에서 급수 절단 항수가 바뀔 때 생존함수(SF)의 출력이 오르내려 단조성이 깨지는 현상을 분석한다. CDF를 SF의 상보값으로 계산하는 경로와 역함수의 수치 문제도 다룬다. 표준정규분포 CDF를 분석한 원고는 아니다.
+
+관련 알고리즘을 다시 작성한 [SciPy PR #8737](https://github.com/scipy/scipy/pull/8737)은 2018-10-30에 병합되었고, [SciPy 1.2.0 릴리스 노트](https://docs.scipy.org/doc/scipy/release/1.2.0-notes.html)에 포함된다. 이 개선 이력 자체를 후속 구현 전체의 단조성 증명으로 해석하지 않는다.
+
+**문헌에서 확인한 결론:** 기존 SciPy의 특정 분포 구현에서 단조성 위반이 보고되었으며, 이는 실제 계산의 단조성을 별도로 검증할 필요가 있음을 보여준다. 이 원고의 결과를 현재 SciPy·GSL의 모든 CDF에 대한 결과로 일반화하지 않는다.
+
+**현행 구현의 예비 실험:** 문헌 조사와 별도로, 2026-10-02에 Windows의 SciPy 1.18.1·NumPy 2.4.2에서 정규·감마·베타분포 CDF의 단조성 위반을 재현했다. 분포 설정값을 고정하고 인접한 binary64 입력을 비교했으며, 출력이 각각 2·3·1 ULP 감소했다. 정규분포는 `stats.norm.cdf`와 `stats.Normal.cdf`에서 모두 확인했다. 이 결과는 기존 논문의 결과가 아니라 **본 연구의 예비 실험**이다. [정확한 입력·출력과 재현 방법](SCIPY_MONOTONICITY.md)
 
 ## 프로젝트에 적용할 첫 후보: 단조 erfc와의 합성
 
