@@ -1,0 +1,83 @@
+\begin{annot}[Continued fraction 절을 읽기 전에]
+\ahead{무엇을 계산하는가.} $t=\abs x\ge6$이면 Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$를 써서 $\Phi(-t)=\phi(t)R(t)$, $\Phi(t)=1-\phi(t)R(t)$로 계산한다. $R(t)$는 Laplace의 continued fraction
+\[
+ R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}}
+\]
+이고(G5), convergent $f_i=P_i/Q_i$는 점화식 $P_i=tP_{i-1}+a_iP_{i-2}$, $Q_i=tQ_{i-1}+a_iQ_{i-2}$($a_1=1$, $a_i=i-1$)로 얻는다(\S\ref{b:sec:cf-basics}, \S\ref{b:sec:mills}). Lemma~\ref{lem:mills}에 따라 연속한 두 convergent가 $R(t)$를 사이에 끼운다. 그래서 두 convergent의 hull이 $R(t)$를 담고, 폭은 $G_i=\abs{f_i-f_{i-1}}=(i-1)!/(Q_iQ_{i-1})$이다.
+
+\ahead{예: $t=6$.} $Q_1=6$, $Q_2=37$, $Q_3=234$, $Q_4=1515$이고 $f_1=1/6=0.166667$, $f_2=6/37=0.162162$, $f_3=38/234=0.162393$, $f_4=246/1515=0.162376$이다. 참값은 $R(6)=0.162377660897$이고, 홀수번째는 위에서, 짝수번째는 아래에서 다가간다. 폭은 $G_2=1/(37\cdot6)=0.0045$, $G_3=2/(234\cdot37)=2.3\times10^{-4}$, $G_4=6/(1515\cdot234)=1.7\times10^{-5}$으로 처음에는 한 step에 약 4비트씩 준다. 하지만 점점 느려져서 $G_{100}\approx2^{-147}$, $G_{300}\approx2^{-273}$, $G_{435}\approx2^{-334}$이다(정확한 정수로 계산). 그래서 $t=6$에서는 400 step 넘게 필요하다. $t$가 크면 수렴이 빠르다.
+
+\ahead{Code.} \repo{src/normal_cr64.cpp} 158--203행이다(배경은 \S\ref{b:sec:code-cf}).
+\begin{lstlisting}[language=C++]
+Ball<N> mills_cf(double t, int& steps) {
+  Ball<N> p_old = ball<N>(1.0), p = ball<N>(0.0), q_old = ball<N>(0.0), q = ball<N>(1.0);
+  double num_m = 1.0;  // a_1 ... a_i <= num_m 2^num_e
+  long num_e = 0;
+  long scale = 0;      // the true P_i, Q_i are 2^scale times the stored balls
+  int et;
+  std::frexp(t, &et);  // t < 2^et
+  const long goal = -(53L * N + 12) - et;
+  for (int i = 1;; ++i) {
+    if (i > 200000) throw std::runtime_error("normal_cr64: continued fraction did not converge");
+    const double a_i = i == 1 ? 1.0 : i - 1.0;
+    const Ball<N> p_new = lin2(p, t, p_old, a_i);
+    const Ball<N> q_new = lin2(q, t, q_old, a_i);
+    p_old = p;
+    p = p_new;
+    q_old = q;
+    q = q_new;
+    {
+      int ex;
+      num_m = std::frexp(up(num_m * a_i), &ex);
+      num_e += ex;
+    }
+    if (q.c[0] > 0x1p200) {
+      p = scale2(p, -200);
+      p_old = scale2(p_old, -200);
+      q = scale2(q, -200);
+      q_old = scale2(q_old, -200);
+      scale += 200;
+    }
+    if (i >= 2) {
+      const double ql = abs_lower(q), qol = abs_lower(q_old);  // <= Q_i, Q_{i-1} times 2^-scale
+      if (ql > 0 && qol > 0) {
+        int e1, e2, eb;
+        const double m1 = std::frexp(ql, &e1), m2 = std::frexp(qol, &e2);
+        const double b = up(num_m / down(m1 * m2));  // >= num_m / (m1 m2)
+        std::frexp(b, &eb);                          // b < 2^eb
+        // |f_i - f_{i-1}| <= b 2^(num_e - e1 - e2 - 2 scale) < 2^(eb + num_e - e1 - e2 - 2 scale)
+        if (eb + num_e - e1 - e2 - 2 * scale <= goal) {
+          steps = i;
+          break;
+        }
+      }
+    }
+  }
+  return hull(div(p, q), div(p_old, q_old));
+}
+\end{lstlisting}
+
+\ahead{세 가지 장치.}
+\begin{itemize}
+ \item \emph{Rescaling.} $Q_i$는 아주 빨리 커진다. $t=6$이면 $Q_{100}\approx2^{335}$, $Q_{435}\approx2^{1760}$으로 binary64의 범위($2^{1024}$)를 넘는다. 그래서 $Q_i$의 leading component가 $2^{200}$을 넘으면 네 ball을 모두 $2^{-200}$배 하고 \fastid{scale}에 200을 기록한다. 비 $P_i/Q_i$와 $P_{i-1}/Q_{i-1}$은 변하지 않는다. 저장된 ball은 참값의 $2^{-\mathrm{scale}}$배이다.
+ \item \emph{$(i-1)!$를 mantissa와 exponent로.} $(i-1)!$도 binary64에 들어가지 않으므로 $\mathrm{num\_m}\in[\tfrac12,1)$과 정수 $\mathrm{num\_e}$로 나누어 $\mathrm{num\_m}\,2^{\mathrm{num\_e}}\ge a_1\cdots a_i=(i-1)!$을 유지한다. 곱할 때마다 \fastid{up}으로 올리고 \fastid{frexp}로 다시 나눈다.
+ \item \emph{Logarithm 없는 멈춤 규칙.} $G_i=(i-1)!/(Q_iQ_{i-1})$의 upper bound를 $2^X$ 꼴로 만든다. $\mathrm{ql}=m_12^{e_1}\le2^{-\mathrm{scale}}Q_i$, $\mathrm{qol}=m_22^{e_2}\le2^{-\mathrm{scale}}Q_{i-1}$이고 $b\ge\mathrm{num\_m}/(m_1m_2)$, $b<2^{e_b}$이면
+ \[
+  G_i\le\frac{\mathrm{num\_m}\,2^{\mathrm{num\_e}}}{\mathrm{ql}\cdot\mathrm{qol}\cdot2^{2\,\mathrm{scale}}}<2^{e_b+\mathrm{num\_e}-e_1-e_2-2\,\mathrm{scale}}=2^X
+ \]
+ 이다. $X$는 정수의 덧셈 뺄셈뿐이고, 쓰는 것은 \fastid{frexp}, \fastid{up}, \fastid{down}, \fastid{abs_lower}뿐이다. Library의 \fastid{log}는 쓰지 않는다. Code 주석의 말처럼 이 규칙은 폭(언제 멈추는지)에만 영향을 주고 soundness와는 무관하다(Lemma~\ref{lem:cfsound}).
+\end{itemize}
+
+\ahead{\fastid{goal}의 뜻.} $\mathrm{goal}=-(53\cdot6+12)-e_t=-330-e_t$이고, $e_t$는 $t=m\,2^{e_t}$($m\in[\tfrac12,1)$)의 exponent, 곧 $2^{e_t-1}\le t<2^{e_t}$이다. $t\in[6,8)$이면 $e_t=3$, $[8,16)$이면 4, $[16,32)$이면 5, $[32,38.25)$이면 6이다. $R(t)\approx1/t>2^{-e_t}$이므로 $G_i\le2^{-330-e_t}$이면 $G_i/R(t)\lesssim2^{-330}$, 곧 폭이 relative $2^{-330}$ 정도이다. Hull의 relative radius는 그 절반인 $2^{-331}$ 근처가 된다(Lemma~\ref{lem:cf}).
+
+\ahead{실제 step 수.} 이 책의 6-word phase driver로 실행한 값이다. $t=6$이 가장 느리다.
+\begin{center}\small
+\begin{tabular}{lrrrrrrrr}\toprule
+$x$ & $-6$ & $-6.5$ & $7.4$ & $-10$ & $-20$ & $-30$ & $-37.6$ & $-38.2$\\\midrule
+step 수 $i_s$ & 433 & 377 & 304 & 193 & 87 & 63 & 55 & 55\\\bottomrule
+\end{tabular}
+\end{center}
+Lemma~\ref{lem:cf-loop}(d)의 상한 $435$($e_t=3$)는 관찰값 433보다 2만큼 크다. Termination JSON의 profile도 최대 433을 기록했다.
+
+\ahead{조립(\fastid{phi_cf}, 207--214행).} $m=\mathrm{mul}(\mathrm{mul}(c,E),R)$은 $c\cdot2^ke^{-t^2/2}\cdot R(t)=2^k\Phi(-t)$를 담는다. $x<0$이면 $(m,k)$를 그대로 반환하고($K=k$), $x>0$이면 $\mathrm{sub}(1,\mathrm{scale2}(m,-k))$를 $K=0$으로 반환한다.
+\end{annot}

@@ -1,0 +1,11 @@
+\begin{annot}[Lemma~\ref{lem:invsound}이 말하는 것]
+\ahead{쉬운 말로.} \fastid{inv(b)}는 둘 중 하나를 한다. Exception을 던지거나, $\langle b\rangle$의 \emph{모든} 원소 $v$에 대해 $1/v$를 한꺼번에 담는 ball을 반환한다. 둘째 문장은 $v_a/v_b=v_a\cdot(1/v_b)$이므로 곱셈의 inclusion property(Lemma~\ref{lem:opsound})에서 바로 나온다.
+
+\ahead{Exception 두 가지.} (1) $\mathrm{lb}=\mathrm{abs\_lower}(b)>0$이 아니면 던진다. Message는 ``a ball containing 0''이지만 뜻은 ``0을 담지 않는다는 것을 확인하지 못했다''이다(Exercise~\ref{b:ex:ball-6}). (2) Newton의 결과를 검산한 residual bound $\epsilon$이 $\tfrac12$ 미만이 아니면 던진다. 어느 쪽도 틀린 값을 내지 않는다(표~\ref{b:tab:exceptions}).
+
+\ahead{증명의 핵심 아이디어.} Newton loop는 radius 0으로 center $Y$만 계산한다. Loop가 맞게 동작했는지는 증명에 필요 없다. 끝에서 residual $E=1-BY$를 ball로 rigorous하게 bound하고, 항등식 $1/B-Y=YE/(1-E)$와 입력 radius의 전파 $\abs{1/v-1/B}=\abs{v-B}/(\abs v\abs B)$로 radius를 정한다(\S\ref{b:sec:newton}, Lemma~\ref{b:lem:recip-post}, \ref{b:lem:recip-input}). 곧 ``나눗셈을 곱해서 검산한다''이다.
+
+\ahead{쓰이는 곳.} 평가기에서 \fastid{div}는 continued fraction의 convergent $f_i=P_i/Q_i$에만 쓰인다(Lemma~\ref{lem:cfsound}). 거기서 $b$는 rescaling된 $Q_i$를 담는 \fastid{q}이고, relative radius는 작으며 크기는 $2^{-20}$에서 $2^{201}$ 사이이다(Lemma~\ref{lem:range}의 (4)).
+
+\ahead{숫자 예.} $\mathrm{inv}(\langle3,2^{-100}\rangle)$($N=2$)는 center $Y=(1-2^{-108})/3$, radius $\approx2^{-103.15}$인 ball이다. 거의 전부가 입력 radius의 전파 $2^{-100}/9\approx2^{-103.17}$이다. $1/(3-2^{-100})$과 $1/(3+2^{-100})$이 모두 들어가고, 더 먼 쪽 끝에서도 여유는 radius의 relative $2.5\cdot10^{-14}\approx2^{-45.2}$뿐이다(Example~\ref{b:exa:inv3}, Python으로 확인).
+\end{annot}

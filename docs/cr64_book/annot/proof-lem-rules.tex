@@ -1,0 +1,49 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:rules}]
+\ahead{1단계: 공통 식.} 증명의 첫 display는 Lemma~\ref{b:lem:abs-to-rel}과 같은 계산이다. 요점만 다시 적는다. Lemma~\ref{lem:ops}의 center bound에서 $\abs M\ge\abs T-\theta_0\abs T-\eta$이고, $\abs T\ge2^{-520}$이므로 $\eta\le2^{-430}\abs T$이다. 따라서 $\abs M\ge\abs T(1-x)$, $x=\theta_0+2^{-430}\le2^{-311}$이고 $1/(1-x)\le1+2x\le1+2^{-310}$이다. Radius bound를 이것으로 나누면
+\[
+ \rho\le(1+2^{-310})\Bigl((1+\lambda_1)\frac R{\abs T}+\theta_0+2^{-430}\Bigr)
+ \le(1+\lambda_1)(1+2^{-310})\frac R{\abs T}+\theta_0(1+2^{-310})+2^{-429}
+\]
+이다. 마지막 비교 $(1+\lambda_1)(1+2^{-310})\le1+\lambda$, $\theta_0(1+2^{-310})+2^{-429}\le\theta$에는 여유가 많다. $\theta-\theta_0(1+2^{-310})=2^{-351.0}$이다.
+
+\ahead{2단계: (R1), (R2), (R3), (R5).} 남은 일은 연산마다 $R/\abs T$를 Lemma~\ref{b:lem:relrules-exact}로 계산하는 것이다.
+\begin{itemize}
+ \item (R1) $A$, $B$의 sign이 같으면 $\abs T=\abs{A+B}=\abs A+\abs B$이고 $R=r_a+r_b=\rho_a\abs A+\rho_b\abs B\le\max(\rho_a,\rho_b)\abs T$이다.
+ \item (R2) $R/\abs T=(r_a+r_b)/\abs T$를 그대로 둔다. Cancellation의 비용은 이 분모에 있다.
+ \item (R3) $R/\abs{AB}=(\abs Ar_b+\abs Br_a+r_ar_b)/(\abs A\abs B)=\rho_b+\rho_a+\rho_a\rho_b$. \fastid{mul_d}는 $\abs d\,r_a/\abs{dA}=\rho_a$.
+ \item (R5) $s,t>0$, $A,B\ge0$이면 $\abs{sA+tB}=sA+tB$이고 $R=s\rho_aA+t\rho_bB\le\max(\rho_a,\rho_b)(sA+tB)$이다.
+\end{itemize}
+네 경우 모두 1단계의 식에 넣으면 끝난다. (R2)를 뺀 세 경우는 정확한 규칙이 $\abs T$를 포함하지 않으므로, 결과가 입력의 relative radius만의 식이 된다. 이것이 연산을 이어 붙일 수 있게 하는 성질이다.
+
+\ahead{3단계: (R4).} Lemma~\ref{lem:divd}의 두 bound를 relative로 바꾼다. $c=3u(1+2^{-50})$이다.
+\begin{enumerate}
+ \item $r_a/d=\rho_a\abs A/d=\rho_a\abs T$.
+ \item $\abs{\mathrm{Rem}}/d\le c^6\abs A/d+2^{-899}=c^6\abs T+2^{-899}\le(c^6+2^{-379})\abs T$. 마지막은 $\abs T\ge2^{-520}$에서 $2^{-899}=2^{-379}\cdot2^{-520}\le2^{-379}\abs T$이기 때문이다.
+ \item Center: $\abs M\ge\abs T-\theta_0\abs T-\abs{\mathrm{Rem}}/d-\eta\ge\abs T(1-x)$, $x=\theta_0+c^6+2^{-379}+2^{-430}=2^{-308.369}$이다. $1/(1-x)\le1+2x=1+2^{-307.37}\le1+2^{-307}$이다. $c^6$이 $\theta_0$보다 11배쯤 크므로 $1+2^{-310}$이 $1+2^{-307}$로 커졌다.
+ \item Radius를 나누면
+ \[
+  \begin{aligned}
+  \rho&\le(1+2^{-307})\Bigl[(1+\lambda_1)\bigl(\rho_a+c^6+2^{-379}\bigr)+\theta_0\bigl(1+c^6+2^{-379}\bigr)+2^{-430}\Bigr]\\
+  &=(1+\lambda_1)(1+2^{-307})\rho_a+\underbrace{(1+\lambda_1)(1+2^{-307})c^6}_{(\ast)}+\underbrace{(1+2^{-307})\bigl[(1+\lambda_1)2^{-379}+\theta_0(1+c^6+2^{-379})+2^{-430}\bigr]}_{(\ast\ast)}
+  \end{aligned}
+ \]
+ 이다.
+ \item $(\ast)$는 $\theta_D$의 주요 항에 들어간다. $c^6=(3u)^6(1+2^{-50})^6$이고 $(1+\lambda_1)(1+2^{-307})(1+2^{-50})^6=1+2^{-40.49}\le(1+3\nu)^6(1+\lambda)=1+2^{-39.99}$이므로 $(\ast)\le(3u)^6(1+3\nu)^6(1+\lambda)$이다.
+ \item $(\ast\ast)$의 $(1+\lambda_1)(1+2^{-307})2^{-379}$은 $\theta_D$의 $2^{-370}$에 들어가고, 나머지는 $\theta_0(1+2^{-310})+2^{-429}$ 이하이다. 정확한 유리수로 확인하면 $(\ast)+(\ast\ast)\le\theta_D+\theta_0(1+2^{-310})+2^{-429}$이다.
+\end{enumerate}
+따라서 $\rho\le(1+\lambda_1)(1+2^{-307})\rho_a+\theta_D+\theta_0(1+2^{-310})+2^{-429}\le(1+\lambda)\rho_a+\theta_D+\theta$이다. $\theta_D$의 정의에 $(1+3\nu)^6$과 $2^{-370}$이 들어 있는 이유가 이 두 항목이다.
+
+\ahead{4단계: (R6).} Lemma~\ref{lem:ops}의 \fastid{scale2}에서 center는 $T=2^kA$에서 $6\cdot2^{-1075}\le2^{-1072}$ 이내이다. $\abs T\ge2^{-520}$이므로 $\abs M\ge\abs T(1-2^{-552})\ge\abs T(1-2^{-550})$이다. Radius는 $\omega^22^kr_a+2^{-1065}$ 이하이고 $2^kr_a/\abs T=\rho_a$이므로
+\[
+ \rho\le\frac{\omega^2\rho_a\abs T+2^{-1065}}{\abs T(1-2^{-550})}\le\omega^2(1+2^{-549})\rho_a+2^{-545}(1+2^{-549})\le(1+2^{-44})\rho_a+2^{-544}
+\]
+이다. $\omega^2=1+2^{-45}+2^{-92}$이므로 $\omega^2(1+2^{-549})\le1+2^{-44}$에는 거의 두 배의 여유가 있다. 문장의 $2^{-540}$은 $2^{-544}$보다 16배 크다. (R6)에 $\theta$가 없는 것은 \fastid{scale2}에 truncation이 없기 때문이다.
+
+\ahead{5단계: 마지막 문장.} (R1)--(R5) 중 하나의 출력에 \fastid{scale2}를 하면 4단계의 식에 3단계까지의 실제 계수를 넣는다. 정확한 규칙의 값을 $X$, (R4)이면 $\theta_D'=\theta_D$, 아니면 $\theta_D'=0$이라 하자.
+\[
+ \rho''\le(1+2^{-44})\Bigl[(1+\lambda_1)(1+2^{-307})X+\theta_D'+\theta_0(1+2^{-310})+2^{-429}\Bigr]+2^{-540}.
+\]
+$X$의 계수는 $(1+\lambda_1)(1+2^{-307})(1+2^{-44})=1+2^{-40.378}\le1+\lambda$이다. 나머지는 $\theta_D'$와 $2^{-44}\theta_D'+\bigl(\theta_0(1+2^{-310})+2^{-429}\bigr)(1+2^{-44})+2^{-540}$이고, 뒤의 것은 $\theta_a$보다 $2^{-351.7}$ 작다. 따라서 $\rho''\le(1+\lambda)X+\theta_D'+\theta$이다. 상한 $B$만 아는 변형은 $(1+2^{-44})B+2^{-540}\le(1+\lambda)B$, 곧 $2^{-540}\le(2^{-40}-2^{-44})B$가 필요하다. 이것은 $B\ge2^{-499.9}$이면 성립하고, $B\ge\theta_0\approx2^{-312}$은 그보다 훨씬 크다.
+
+\ahead{숫자로 보는 누적.} Series의 term 점화식(\S\ref{b:sec:recurrences})은 step마다 (R3)과 (R4)를 한 번씩 쓴다. 0에서 시작하면 $\mathrm{RT}_1=(1+\lambda)\theta+\theta_D+\theta=13.39\,\theta=2^{-308.26}$이고, 그 뒤로도 step마다 약 $\theta_D+2\theta=13.39\,\theta$씩 늘어 $\mathrm{RT}_{176}=2356.75\,\theta=2^{-300.80}$이다. (R4)의 $\theta_D$가 이 증가분의 85\%를 차지한다.
+\end{annot}

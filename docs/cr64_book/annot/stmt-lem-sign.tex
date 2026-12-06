@@ -1,0 +1,9 @@
+\begin{annot}[Lemma~\ref{lem:sign}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{sign_of_sum}은 정확한 합 $S=\sum_iv_i$의 sign $\sgn(S)\in\{-1,0,1\}$을 정확히 반환한다. Floating point로 합을 근사한 뒤 ``0에 너무 가까우면 모름''을 내는 방식이 아니다. 답은 언제나 셋 중 하나이고, 0은 $S=0$일 때만 나온다. 가정은 Lemma~\ref{lem:renorm}과 같다. \fastid{sign_of_sum}은 먼저 \fastid{renorm}을 부르기 때문이다.
+
+\ahead{왜 정확해야 하는가.} Decision procedure는 enclosure의 끝 $M\pm r$이 rounding midpoint $\mu$보다 큰지를 묻는다(\fastid{compare_edge}, \S\ref{b:sec:sign}). 이 차이는 $\Phi(x)$가 midpoint에 가까울수록 0에 가깝고, $M$, $r$, $\mu$의 각 항보다 수백 비트 작을 수 있다. 이때 binary64 덧셈으로 구한 근삿값은 sign이 틀릴 수 있다. Sign이 한 번 틀리면 \fastid{decide}가 틀린 candidate에 \texttt{true}를 낼 수 있으므로, soundness(Lemma~\ref{lem:decide-sound})에는 정확한 sign이 필요하다.
+
+\ahead{\fastid{compare_edge}에서의 가정.} 배열은 center component $N$개, $s\cdot r$($s=\pm1$이라 정확), $-\mathrm{mid.a}$, $-\mathrm{mid.b}$의 $n=N+3\le9$개이고, 배열 크기는 $N+3+40\ge\max(n,40)$이다. 값은 range condition으로 모두 $2^{400}$ 미만이므로 $\sum\abs{v_i}<2^{1000}$이다. 따라서 Lemma~\ref{lem:sign}이 바로 쓰인다(Lemma~\ref{lem:decide-sound}, \ref{lem:decide}).
+
+\ahead{예.} \S\ref{b:sec:sign}의 예에서 $N=2$, $m=(1,2^{-60})$, $r=2^{-70}$, $\mu=1+2^{-53}$이면 목록은 $(1,\,2^{-60},\,2^{-70},\,-0.5,\,-0.5-2^{-53})$이고 합은 $-(2^{-53}-2^{-60}-2^{-70})=-2^{-53}(1-2^{-7}-2^{-17})$이다. \fastid{renorm}은 이것을 component 하나 \hex{-0x1.fbffp-54}로 만들고, \fastid{rest}$=0<\abs{v_0}$이므로 $-1$이 나온다. 큰 항은 0.5 이상인데 합은 약 $2^{-53}$이다. Binary64로 왼쪽부터 더해도 이 예에서는 $-2^{-53}$이 나와 sign은 맞다. 그러나 $(1,\,2^{-60},\,-0.5,\,-0.5)$를 왼쪽부터 더하면 $\fl(1+2^{-60})=1$에서 $2^{-60}$이 사라져 결과가 0이 된다. 정확한 합은 $2^{-60}>0$이다. \fastid{sign_of_sum}은 \fastid{renorm}으로 $(2^{-60})$을 얻어 $+1$을 반환한다(binary64 simulation으로 확인했다).
+\end{annot}

@@ -1,0 +1,32 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 2장이다. 이 책에서는 장 번호만 다르고, 장 안의 번호와 문장은 증명 문서와 같다.
+
+\ahead{무엇을 하는가.} 증명 전체가 binary64에 대해 쓰는 사실 세 가지를 여기서 고정한다.
+\begin{enumerate}
+ \item \textbf{Rounding cell.} 실수 $w$가 binary64 수 $y$의 두 midpoint 사이에 \emph{엄격히} 있으면 $\RN(w)=y$이다(Definition~\ref{def:cell}, Lemma~\ref{lem:cell}). 평가기는 $\Phi(x)$를 정확히 알지 못한다. 그래도 $\Phi(x)$를 담은 구간이 한 cell 안에 들어가면 답이 정해진다. Soundness의 마지막 단계(Lemma~\ref{lem:decide-sound})가 이 사실 하나로 답을 확정한다.
+ \item \textbf{Gap function $g$.} $\Phi(x)$와 midpoint의 거리를 재는 단위이다(Definition~\ref{def:gap}). Certificate(Definition~\ref{def:hard})가 이 단위로 쓰인다.
+ \item \textbf{Standard model과 \fastid{up}, \fastid{down}.} Code는 radius를 round-to-nearest로 계산한 뒤 \fastid{up}으로 올려 위쪽 bound를 얻는다(Lemma~\ref{lem:upsound}). 모든 ball 연산의 soundness(\ref{ch:ballsound}장)가 이것에 기댄다.
+\end{enumerate}
+
+\ahead{먼저 알아 둘 것.} 이 장의 문장은 짧고, 배경은 \ref{b:ch:binary64}장에 있다.
+\begin{itemize}
+ \item $\F$, normal number와 subnormal number, significand: \S\ref{b:sec:format}
+ \item binade, ulp, gap function $g$: \S\ref{b:sec:ulp}
+ \item $\predf$, $\succf$, midpoint, open rounding cell: \S\ref{b:sec:neighbors}
+ \item $\RN$과 tie, monotonicity: \S\ref{b:sec:rounding}
+ \item standard model과 absolute 항 $2^{-1075}$: \S\ref{b:sec:stdmodel}
+ \item 가정 (G1), (G2)가 실제로 요구하는 것: \S\ref{b:sec:ieee-env}
+ \item \fastid{up}과 \fastid{down}의 직관과 수치 예: \S\ref{b:sec:updown}
+\end{itemize}
+
+\ahead{이 장의 statement.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.20\linewidth} Y L{0.30\linewidth}}\toprule
+statement & 내용 & 쓰이는 곳\\\midrule
+Definition~\ref{def:cell} & $\RN$, midpoint $\mu^\pm(y)$, open rounding cell & Theorem~\ref{thm:cr}의 진술, Lemma~\ref{lem:cell}\\
+Lemma~\ref{lem:cell} & (a) cell 안의 실수는 $y$로, (b) $[0,2^{-1075})$은 0으로 rounding된다 & Lemma~\ref{lem:decide-sound}, \ref{lem:shortcut}\\
+Definition~\ref{def:gap} & $g(F)$는 $F$ 자리의 binary64 간격(ulp)이다 & Definition~\ref{def:hard}, Lemma~\ref{lem:nomid}\\
+Lemma~\ref{lem:upsound} & \fastid{up}은 위쪽 bound, \fastid{down}은 아래쪽 bound를 준다 & Lemma~\ref{lem:updown}, \ref{ch:ballsound}장\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

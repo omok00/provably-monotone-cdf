@@ -1,0 +1,30 @@
+\begin{annot}[Corollary~\ref{cor:total}이 말하는 것]
+\ahead{쉬운 말로.} NaN이 아닌 어떤 입력을 넣어도 \fastid{normal_cdf_cr64}는 exception 없이 $\RN(\Phi(x))$를 돌려준다. NaN에 quiet NaN을 돌려준다는 것을 더하면 주 정리 Theorem~\ref{thm:cr}이 된다(\ref{ch:final}장).
+
+\ahead{모든 입력은 정확히 한 갈래로 간다.} \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 369--400행)는 tail table, NaN, shortcut, phase의 순서로 입력을 나눈다. 앞 갈래에서 끝난 입력은 뒤로 넘어가지 않으므로 네 갈래는 서로 겹치지 않는다. $2^{64}$개 bit pattern을 세면 다음과 같다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l Y l r@{}}\toprule
+갈래 & 입력 & 근거 & bit pattern 수\\\midrule
+tail table & $x\ge7.5$ 또는 $x\le-38.25$($\pm\infty$ 포함) & Lemma~\ref{lem:tailtable} & 9{,}187{,}026{,}580{,}487{,}012{,}354\\
+NaN & NaN & quiet NaN을 반환 & 9{,}007{,}199{,}254{,}740{,}990\\
+shortcut & $\abs x\le2^{-55}$($\pm0$ 포함) & Lemma~\ref{lem:shortcut} & 8{,}718{,}968{,}878{,}589{,}280{,}258\\
+phase & $x\in A\setminus D$ & Theorem~\ref{thm:main} 등 & 531{,}741{,}415{,}378{,}518{,}014\\\midrule
+합 & & & $2^{64}=18{,}446{,}744{,}073{,}709{,}551{,}616$\\\bottomrule
+\end{tabularx}
+\end{center}
+Tail table은 sign마다 $B(+\infty)-B(7.5)+1$개와 $B(+\infty)-B(38.25)+1$개의 pattern을 맡는다($B$는 bit pattern을 정수로 읽은 값, $B(+\infty)=\hex{0x7ff0000000000000}$). NaN은 exponent field가 모두 1이고 fraction이 0이 아닌 pattern이므로 $2\cdot(2^{52}-1)=2^{53}-2$개이다. Shortcut은 sign마다 0부터 $2^{-55}$까지의 $B(2^{-55})+1=968\cdot2^{52}+1$개이다. 네 수의 합이 정확히 $2^{64}$이므로 어느 갈래에도 들지 않는 pattern은 없다. Code에 있는 $x\le-40$과 $x\ge9$의 shortcut은 tail table이 먼저 처리하므로 실행되지 않는다.
+
+\ahead{Phase를 거치는 입력.} $x\in A\setminus D$이면 code는 \fastid{run_phase<2>}, \fastid{run_phase<3>}, \fastid{run_phase<6>}을 차례로 부른다. 앞의 두 phase는 세 가지로 끝난다.
+\begin{itemize}
+ \item \texttt{true}를 반환한다. 그 값은 Theorem~\ref{thm:sound}에 따라 $\RN(\Phi(x))$이고, 그대로 반환된다.
+ \item \texttt{false}를 반환한다. 다음 phase로 넘어간다.
+ \item \fastid{std::runtime_error}를 던진다. \fastid{try}/\fastid{catch}가 받아서 다음 phase로 넘어간다.
+\end{itemize}
+다른 종류의 exception은 나오지 않는다. Phase 안의 모든 \fastid{throw}는 \fastid{std::runtime_error}이고, runtime의 자원 할당은 (G6)에 따라 성공하기 때문이다(\S\ref{sec:proof-main}의 Corollary~\ref{cor:total}의 증명). 이 점이 중요한 이유는 \fastid{catch}가 \fastid{std::runtime_error}만 받기 때문이다. 예를 들어 \fastid{std::bad_alloc}이 나면 그대로 호출자에게 전파된다. 마지막 \fastid{run_phase<6>}는 Theorem~\ref{thm:main}에 따라 \texttt{true}와 $\RN(\Phi(x))$를 반환한다.
+
+\ahead{유한 번의 연산.} Tail table의 binary search는 오른쪽 9번, 왼쪽 13번 이하의 iteration이고(\S\ref{b:sec:tail-table}), phase 안의 loop는 Lemma~\ref{lem:range}와 Theorem~\ref{thm:sound}(b)가 bound한다. 그러므로 corollary의 ``유한 번의 연산 뒤''는 새로운 내용이 아니고, 새로운 것은 ``exception 없이''이다.
+
+\ahead{첫 호출의 검사.} 첫 호출의 environment check(rounding mode, gradual underflow, TwoProd test vector 세 개)와 매 호출의 rounding mode 검사는 실패하면 exception을 던진다. 그래서 corollary는 이 검사들이 통과한다는 것도 포함한다. 근거는 (G1), (G3), (G6)이다(\S\ref{sec:proof-main}).
+
+\ahead{(G4b)의 역할.} (G4b)를 빼면 남는 것은 Theorem~\ref{thm:sound}, 곧 ``반환하면 맞다''와 ``유한 번의 연산 뒤 반환하거나 exception을 던진다''이다. Corollary~\ref{cor:mono}의 monotonicity도 두 호출이 모두 반환하는 경우에는 그대로 성립한다. (G4b)가 더하는 것은 ``exception을 던지지 않는다'' 하나이다.
+\end{annot}

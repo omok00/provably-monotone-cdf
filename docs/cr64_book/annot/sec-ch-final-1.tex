@@ -1,0 +1,23 @@
+\begin{annot}[주 정리의 증명을 읽기 전에]
+\ahead{증명할 문장.} Theorem~\ref{thm:cr}(\ref{ch:statement}장)를 네 조각으로 나누어 적는다. (G1)--(G6) 아래에서 모든 binary64 $x$와 \fastid{normal_cdf_cr64(x)}의 모든 호출에 대해
+\begin{enumerate}[label=(\roman*)]
+ \item 호출은 유한 번의 연산 뒤에 끝나고,
+ \item exception을 던지지 않으며,
+ \item $x$가 NaN이 아니면 $\RN(\Phi(x))$를 반환하고,
+ \item $x$가 NaN이면 quiet NaN을 반환한다.
+\end{enumerate}
+``모든 $x$''에는 $\pm0$, $\pm\infty$, subnormal number가 들어 있다. NaN이 아닌 bit pattern은 $2^{64}-2(2^{52}-1)$개이다(\S\ref{b:sec:problem}). 또 네 조각은 \emph{매 호출}에 대한 주장이다. 첫 호출만 하는 일(environment check)과, 그 호출의 입력이 NaN일 가능성도 증명이 다루어야 한다.
+
+\ahead{재료.} 증명은 세 결과를 인용한다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.22\linewidth} L{0.25\linewidth} Y}\toprule
+결과 & 가정 & 주는 것\\\midrule
+Theorem~\ref{thm:sound} & (G1)--(G3), (G4a), (G5), (G6) & (a) 값을 반환하면 그 값은 맞다. (b) 모든 호출은 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다.\\
+Corollary~\ref{cor:total} & (G1)--(G6) & NaN이 아닌 $x$에서 (i), (ii), (iii).\\
+Lemma~\ref{lem:tailtable} & (G4a) & NaN에서 \texttt{false}. 그래서 NaN은 표를 지나 다음 검사에 이른다.\\\bottomrule
+\end{tabularx}
+\end{center}
+Corollary~\ref{cor:total}이 NaN이 아닌 입력을 모두 처리하므로, 새로 할 일은 NaN 입력의 (i), (ii), (iv)뿐이다. 그 호출이 첫 호출이면 environment check도 함께 지나가야 한다. 증명이 environment check를 다시 적는 것은 이 때문이다.
+
+\ahead{읽는 순서.} 증명은 code의 실행 순서를 따른다. \repo{src/normal_cr64.cpp} 369--398행의 \fastid{normal_cdf_cr64}를 옆에 펴 두고 읽으면 된다. 진입부의 흐름은 그림~\ref{b:fig:flow}, code 설명은 \S\ref{b:sec:code-entry}에 있다.
+\end{annot}

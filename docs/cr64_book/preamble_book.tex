@@ -1,0 +1,54 @@
+% Book-specific preamble for docs/NORMAL_CR64_BOOK_KO.tex.
+% Loaded after research_report/preamble.tex and cr64_book/gen/proof_macros.tex.
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{breakable,skins}
+
+% Commentary box placed next to the proof text.  Do not put numbered
+% theorem-like environments inside: the numbering of the proof chapters must stay
+% that of docs/NORMAL_CR64_PROOF_KO.pdf.
+\newtcolorbox{annot}[1][]{breakable,enhanced,
+  colback=orange!3!white,colframe=orange!55!black,
+  boxrule=0.3pt,leftrule=2.2pt,arc=0.6mm,
+  left=5pt,right=5pt,top=3pt,bottom=3pt,before skip=8pt,after skip=8pt,
+  fonttitle=\bfseries\small,coltitle=orange!30!black,colbacktitle=orange!14!white,
+  title={해설\if\relax\detokenize{#1}\relax\else{}: #1\fi}}
+
+% Run-in heading inside an annotation box (unnumbered).
+\newcommand{\ahead}[1]{\par\smallskip\noindent\textbf{#1}\quad\ignorespaces}
+
+% Exercises of the background chapters (own counter, numbered within chapter).
+\theoremstyle{definition}
+\newtheorem{exercise}{Exercise}[chapter]
+\theoremstyle{plain}
+
+% Extra notation used by the background chapters.
+\newcommand{\RZ}{\operatorname{RZ}}
+\newcommand{\Ex}{\mathrm{E}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}   % inline code with spaces and symbols
+
+% Mark for sections that can be skipped on a first reading.
+\newcommand{\deeper}{\textsuperscript{$\ast$}}
+
+% Part headings in Korean: "제1부".
+\renewcommand{\thepart}{\arabic{part}}
+\makeatletter
+\def\@part[#1]#2{%
+  \ifnum \c@secnumdepth >-2\relax
+    \refstepcounter{part}%
+    \addcontentsline{toc}{part}{제\thepart{}부\hspace{1em}#1}%
+  \else
+    \addcontentsline{toc}{part}{#1}%
+  \fi
+  \markboth{}{}%
+  {\centering
+   \interlinepenalty \@M
+   \normalfont
+   \ifnum \c@secnumdepth >-2\relax
+     \huge\bfseries 제\thepart{}부
+     \par
+     \vskip 20\p@
+   \fi
+   \Huge \bfseries #2\par}%
+  \@endpart}
+\makeatother

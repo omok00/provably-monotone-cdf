@@ -1,0 +1,26 @@
+\begin{annot}[Lemma~\ref{lem:expsound}이 말하는 것]
+\ahead{쉬운 말로.} 입력 ball이 한 수 $Y\in[0,800)$을 정확히 나타내면, \fastid{exp_neg}는 exception을 던지거나 $2^ke^{-Y}$를 담는 ball $E$와 정수 $k$를 낸다. Lemma는 $k$가 \emph{어떤} 정수인지 말하지 않는다. Soundness는 $k$의 선택과 무관하기 때문이다. 실제로는 $k$가 $Y/\ln2$에 가장 가까운 정수이고, 그래서 $E$가 담는 값 $e^{-\varrho}$($\abs\varrho\le0.346574$)는 $[0.7071,1.4143]$ 안에 있다.
+
+\ahead{두 가정.}
+\begin{itemize}
+ \item \emph{Radius 0.} $\langle y\rangle=\set Y$이므로 결론이 한 값 $Y$에 대한 것이 된다. 평가기의 입력 $y$는 \fastid{half_square(a)}이고, 이것이 radius 0으로 $a^2/2$를 정확히 나타낸다는 것은 다음 절 첫 단락이다.
+ \item \emph{$0\le Y<800$.} 수학에는 필요 없고, $k$가 0 이상 1154 이하라는 것(증명의 첫 문장)에만 쓰인다. 그래서 \fastid{static_cast<int>}가 정확하고, \ref{ch:range}장의 bound가 성립한다. 평가기에서는 $a<38.25$이므로 $Y<731.53$이다.
+\end{itemize}
+
+\ahead{쓰이는 곳.} \fastid{phi_series}(Lemma~\ref{lem:seriessound})와 \fastid{phi_cf}(Lemma~\ref{lem:cfsound})가 \code{exp_neg(half_square(a), k)}를 부른다. 두 곳 모두 $E$에 $1/\sqrt{2\pi}$ ball을 곱해 $2^k\phi(a)$를 담는 ball을 만든다. 그 뒤 series path와 $x>0$의 continued fraction path는 \fastid{scale2(·, -k)}로 $2^k$를 떼고, $x<0$의 continued fraction path는 $K=k$로 그대로 들고 간다.
+
+\ahead{숫자 예.} $\varrho=Y-k\ln2$, $u^*=-\varrho/256$이다. $a=0.1$은 binary64 $\fl(0.1)$이라 $Y=0.00500000000000000055\ldots$이고, $38.25^-$는 38.25 바로 아래의 binary64 $38.24999999999999$이다(mpmath로 계산).
+\begin{center}\small
+\begin{tabular}{l r r r r r}\toprule
+$a$ & $Y$ & $k$ & $\varrho$ & $u^*$ & $E\ni2^ke^{-Y}$\\\midrule
+$0.1$ & $0.005$ & 0 & $0.005$ & $-1.95\times10^{-5}$ & $0.99501$\\
+$1.5$ & $1.125$ & 2 & $-0.26129$ & $0.0010207$ & $1.29861$\\
+$6$ & $18$ & 26 & $-0.021827$ & $8.53\times10^{-5}$ & $1.02207$\\
+$38$ & $722$ & 1042 & $-0.25936$ & $0.0010131$ & $1.29610$\\
+$38.25^-$ & $731.53$ & 1055 & $0.26097$ & $-0.0010194$ & $0.77030$\\\bottomrule
+\end{tabular}
+\end{center}
+$a=38$이면 $e^{-722}\approx2.75\times10^{-314}\approx2^{-1041.63}$ 자체는 subnormal number이지만 $2^{1042}e^{-722}=1.29610$은 보통 크기이다. $\abs{u^*}$는 어느 경우든 $0.0014$보다 작으므로 Taylor polynomial은 차수 25 정도면 6-word 정밀도에 이른다.
+
+\ahead{Lean.} 등식 $e^{256u^*}=2^ke^{-Y}$는 \fastid{exp_range_reduction}, Horner 꼴이 Taylor polynomial이라는 것은 \fastid{hornerExp_eq}와 \fastid{hornerExp_taylor}, 나머지 bound $\abs{e^u-\sum_{j\le M}u^j/j!}\le2\abs u^{M+1}/(M+1)!$($\abs u\le1$)는 \fastid{exp_taylor_two}이다. Code의 ball이 이 식들의 hypothesis를 채운다는 것은 종이 위의 증명이다.
+\end{annot}

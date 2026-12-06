@@ -1,0 +1,25 @@
+\begin{annot}[이 절의 구성과 첫 단락]
+\repo{src/normal_cr64.cpp}에서 이 절이 다루는 것은 $\Phi$의 enclosure를 실제로 만드는 두 kernel과 그것을 고르는 \fastid{run_phase}이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.30\linewidth} L{0.22\linewidth} Y}\toprule
+code(행) & lemma & 결과\\\midrule
+\fastid{phi_series}(120--147) & Lemma~\ref{lem:seriessound} & $\Phi(x)$를 담는 ball, $K=0$\\
+\fastid{mills_cf}(157--203) & Lemma~\ref{lem:cfsound} 앞 & $R(t)$를 담는 ball\\
+\fastid{phi_cf}(205--214) & Lemma~\ref{lem:cfsound} 뒤 & $2^K\Phi(x)$를 담는 ball, $K\ge0$\\
+\fastid{run_phase}(304--326) & Lemma~\ref{lem:enclosure} & $\abs x<L_N$이면 series, 아니면 continued fraction\\\bottomrule
+\end{tabularx}
+\end{center}
+$L_N$은 \fastid{series_limit<N>()}(216--231행)으로 $L_2=5$, $L_3=L_6=6$이다. Code 설명은 \S\ref{b:sec:code-series}, \S\ref{b:sec:code-cf}, \S\ref{b:sec:code-phase}에 있다.
+
+\ahead{바로 아래 단락: 입력의 제곱은 정확하다.} Lemma 앞의 번호 없는 단락은 두 kernel이 공유하는 사실, 곧 $a^2$와 $a^2/2$를 \emph{오차 없이} 만든다는 것을 보인다. Lemma~\ref{lem:expsound}의 가정 ``radius 0''과 series의 $a^2$가 이것에 기댄다. 단계로 나누면 다음과 같다.
+\begin{enumerate}
+ \item \emph{TwoProd가 정확하다.} $a>2^{-55}$이면 $a^2>2^{-110}$이라 $\abs{\fl(a^2)}\ge2^{-960}$이고, $a<40$이면 overflow도 없으므로 (G3)에 따라 $s+e=a^2$이 정확히 성립한다(\S\ref{b:sec:eft-g3}).
+ \item \emph{격자.} $a\ge2^{-55}$인 binary64는 exponent가 $-55$ 이상이므로 $\ulp(a)\ge2^{-55-52}=2^{-107}$이고, $a$는 $2^{-107}$의 정수배이다. 그러면 $a^2$는 $2^{-214}$의 정수배이다. $s=\fl(a^2)\ge2^{-110}$은 $2^{-162}$의 정수배이므로 역시 $2^{-214}$의 배수이고, $e=a^2-s$도 그렇다. 따라서 $s$와 $e$는 0이거나 절댓값이 $2^{-214}$ 이상이다.
+ \item \emph{반으로 나누기.} $2^{-214}$ 이상인 수는 normal number이므로(최소 normal number는 $2^{-1022}$), 2로 나누는 것은 exponent만 하나 줄이는 정확한 연산이다.
+ \item \emph{결론.} \fastid{half_square(a)}(104--114행)는 component $(s/2,e/2)$, radius 0이고 center가 정확히 $a^2/2$이다. $\abs e\le\ulp(s)/2$이므로 center는 well formed이다. Series의 \fastid{a2}는 같은 $(s,e)$를 나누지 않고 쓰므로 정확히 $a^2$이다.
+ \item \emph{Exponential의 범위.} $a<38.25$이면 $a^2/2<731.53<800$이므로 Lemma~\ref{lem:expsound}의 가정이 성립한다.
+\end{enumerate}
+예를 들어 $a=1.5$이면 $(s,e)=(2.25,0)$, $y=(1.125,0)$이다. $a=\fl(0.1)=\hex{0x1.999999999999ap-4}$이면 $s=\hex{0x1.47ae147ae147cp-7}=0.010000000000000002$, $e=-\hex{0x1.eb851eb851eb8p-61}\approx-8.33\times10^{-19}$이고, $y$는 $0.005$가 아니라 $\fl(0.1)^2/2=0.00500000000000000055\ldots$을 정확히 나타낸다. 2단계의 bound $2^{-214}$는 실제로 도달한다. $2^{-55}$ 바로 위의 binary64 $a=\hex{0x1.0000000000001p-55}$에서 $s=\hex{0x1.0000000000002p-110}$, $e=2^{-214}$이다.
+
+\ahead{이 절의 lemma.} 세 lemma는 모두 ``exception이 없으면 담는다''는 꼴이다. 앞 두 절의 lemma(상수, exponential)와 \ref{ch:ballsound}장의 연산별 soundness를 code의 순서대로 이어 붙이는 것이 증명의 전부이고, 해석학은 첫 절의 Lemma~\ref{lem:seriesid}, \ref{lem:seriestail}, \ref{lem:mills}에서 온다.
+\end{annot}

@@ -1,0 +1,20 @@
+\begin{annot}[Lemma~\ref{lem:determinism}을 읽기 전에]
+\ahead{무엇을 말하는가.} 같은 $x$를 넣으면 (G1)--(G3)을 만족하는 어느 플랫폼에서든 \fastid{normal_cr64}가 만드는 binary64 값이 bit 단위로 같다. Library의 정렬 algorithm이 무엇이든, TwoProd가 hardware FMA를 쓰든 Dekker splitting을 쓰든 마찬가지이다. 특히 실행 중에 계산되어 cache되는 constants $\ln2$와 $1/\sqrt{2\pi}$의 6-word ball은 component와 radius가 하나로 정해진 값이다.
+
+\ahead{왜 필요한가.} Constants의 radius는 해석적으로 bound하지 않고 \emph{측정}한다. Script가 평가기의 \fastid{constants} 명령이 출력한 component와 radius를 정확한 유리수로 읽는다(Lemma~\ref{lem:constants}, \S\ref{sec:computation}). 측정은 한 기계에서 한 번 한 것이다. 이 lemma가 그 측정값을 ``모든 실행에서의 값''으로 바꾼다. 결정성이 없으면, 예를 들어 다른 정렬 algorithm이 같은 합의 다른 표현을 만들고(Example~\ref{b:exa:exp-tiebreak}) truncation 뒤의 radius가 달라질 수 있다. 그러면 Lemma~\ref{lem:constants}의 $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$이 그 플랫폼에서는 증명되지 않은 것이 된다.
+
+\ahead{Soundness에는 필요 없다.} Ball이 참값을 담는다는 것은 표현이 무엇이든 성립한다(\ref{ch:ballsound}장). 결정성은 radius가 \emph{얼마나 작은지}를 측정값으로 대신하는 곳, 곧 termination의 정량 분석에만 쓰인다. 반환값이 맞다는 것(Theorem~\ref{thm:sound})은 이 lemma 없이도 성립한다.
+
+\ahead{값을 바꿀 수 있었던 것.} 결정성을 깨뜨릴 수 있는 원인과 그것을 막는 가정은 다음과 같다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.40\linewidth} Y}\toprule
+원인 & 막는 것\\\midrule
+x87 extended precision, FMA contraction, reassociation, FTZ/DAZ & (G1)\\
+\fastid{frexp}, \fastid{ldexp}, \fastid{floor}, \fastid{nextafter}, \fastid{nearbyint}의 구현 차이 & (G2)\\
+TwoProd의 FMA 판과 Dekker 판 & (G3): 둘 다 정확한 쌍을 낸다\\
+\fastid{std::sort}의 algorithm(안정 정렬이 아니다) & 비교 함수의 tie는 같은 값뿐이다\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{Build 설정은 program의 일부이다.} ``$x$만의 함수''는 한 build 안에서의 말이다. \fastid{MW_FORCE_EXACT_RENORM}으로 build하면 \fastid{renorm}이 언제나 exact path를 타므로 다른 program이 되고 값도 다르다. Lemma~\ref{lem:constants}에서 $\ln2$의 radius가 정상 build에서 $2^{-321.55}$, 그 build에서 $2^{-317.28}$인 것이 그 예이다. 증명은 두 build의 큰 값을 쓴다. 각 build 안에서는 이 lemma에 따라 값이 하나이다.
+\end{annot}

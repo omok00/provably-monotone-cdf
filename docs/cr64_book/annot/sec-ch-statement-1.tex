@@ -1,0 +1,5 @@
+\begin{annot}[의사 code와 실제 code]
+아래 의사 code는 \repo{src/normal_cr64.cpp}의 두 함수를 줄인 것이다. 윗부분(\code{normal_cdf_cr64(x):})은 \fastid{normal_cdf_cr64}(369--398행)이고, 아랫부분(\code{phase(N, x):})은 \fastid{run_phase<N>}(304--326행)이다. 진단 정보(\fastid{info})를 채우는 줄과 kernel의 내부는 생략했다. 두 함수의 code 전체와 줄마다의 설명은 \S\ref{b:sec:glance}와 \S\ref{b:sec:code-entry}, \S\ref{b:sec:code-phase}에 있다. 의사 code의 각 줄이 code의 몇 행이고 어느 lemma가 다루는지는 의사 code 바로 뒤의 해설에 정리했다.
+
+의사 code는 위에서 아래로 읽는다. 조건은 적힌 순서대로 검사하고, \code{return}은 그 자리에서 호출을 끝낸다. 그래서 한 입력은 정확히 한 곳에서 값을 받는다. 예를 들어 $x=-45$는 \code{x <= -40} 줄보다 먼저 tail table 줄에서 값을 받는다.
+\end{annot}

@@ -1,0 +1,22 @@
+\begin{annot}[이 장에서 얻은 것]
+\ahead{요약.} 이 장은 증명할 대상을 고정했다.
+\begin{itemize}
+ \item \emph{대상.} 평가기 \fastid{normal_cdf_cr64}의 흐름이다. Environment check, tail table($x\in D$), NaN과 세 shortcut을 거쳐, 남은 입력 $x\in A\setminus D$에서 2-word, 3-word, 6-word phase가 차례로 실행된다.
+ \item \emph{주장.} Theorem~\ref{thm:cr}은 (G1)--(G6) 아래에서 NaN이 아닌 모든 binary64 $x$에 대해 호출이 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다고 말한다. 증명은 soundness(Theorem~\ref{thm:sound})와 termination(Theorem~\ref{thm:main}, Corollary~\ref{cor:total})의 두 갈래로 나뉜다.
+ \item \emph{가정.} 실행 환경 (G1)--(G3), 외부 계산 (G4), 해석학의 사실 (G5), code와 binary의 대응과 자원 (G6)이다. 그 밖에 쓰는 것은 다시 실행할 수 있는 정확한 계산뿐이다.
+\end{itemize}
+
+\ahead{마지막 문장: Lean의 이름.} 장의 마지막 문장은 여러 증명의 끝에 붙은 ``Lean: \ldots{}''를 설명한다. 예를 들어 Lemma~\ref{lem:nomid}의 증명은 ``Lean: \fastid{final_width}, \fastid{final_phase_meets_no_midpoint}''로 끝난다. 그 단계의 실수 부등식이 \repo{formal/CdfProof/Cr64.lean}의 그 이름의 정리로 기계 검사되었다는 뜻이다. Lean의 정리는 실수에 대한 명제이고 \fastid{up}, \fastid{down} 말고는 code의 binary64 연산을 model하지 않는다. 따라서 정리의 hypothesis를 code에서 채우는 부분은 종이 위의 증명으로 남는다(\S\ref{sec:limits}). 가정 가운데 몇은 Lean에서 hypothesis로 다시 나타난다. Standard model은 \fastid{StdRound}, $\RN$과 이웃은 \fastid{NearestRounding}, \fastid{hleft}, \fastid{hright}, TwoSum과 TwoProd의 정확성 (G3)은 \fastid{hts}와 \fastid{htp}, (G5)는 \fastid{MillsTails}, certificate (G4b)는 \fastid{hcert}이다. Lean 정리를 읽는 법은 \S\ref{b:sec:lean}에 있다.
+
+\ahead{스스로 확인.} 이 장을 읽은 뒤 다음 물음에 답할 수 있어야 한다. 답은 괄호 안에 있다.
+\begin{enumerate}
+ \item $x=-0$이면 어디서 무엇을 반환하는가? (Tail table은 \texttt{false}를 내고, 383행의 shortcut이 $\tfrac12$를 반환한다. $\abs{-0}=0\le2^{-55}$이기 때문이다.)
+ \item $x=7.5$와 $x=-38.25$는 phase에 들어가는가? (아니다. 둘 다 $D$에 속하고, tail table의 첫 block이 정확히 그 bit pattern에서 시작한다.)
+ \item Certificate (G4b)가 틀렸다면 무엇이 일어날 수 있는가? (어떤 입력에서 6-word phase가 exception을 던질 수 있다. 틀린 값은 나오지 않는다. Theorem~\ref{thm:sound}가 (G4b)를 쓰지 않기 때문이다.)
+ \item Tail table의 값 (G4a)가 틀렸다면? (그 block의 입력에서 틀린 값이 검사 없이 반환된다.)
+ \item Soundness는 어떤 가정을 쓰는가? ((G4b)를 뺀 (G1)--(G3), (G4a), (G5), (G6)이다.)
+ \item $2^{-271.58}$과 $2^{-235}$는 각각 무엇인가? (앞의 것은 6-word phase의 마지막 ball의 relative radius의 상한이다. 뒤의 것은 relative radius가 그 이하이면 certificate와 Lemma~\ref{lem:nomid}로 enclosure에 midpoint가 없다는 문턱이다. 여유는 36.58비트이다.)
+\end{enumerate}
+
+\ahead{다음.} 제2부는 \ref{b:ch:binary64}장에서 binary64 format과 $\RN$을 처음부터 쌓는다. 증명 본문은 \ref{ch:rounding}장에서 이어진다.
+\end{annot}

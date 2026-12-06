@@ -1,0 +1,46 @@
+\begin{annot}[증명 따라가기: 부등식 하나씩]
+$\nu'=\nu(1+2\nu)$, $t=2^{-1074}$으로 둔다. 모든 상수는 Python의 정확한 유리수로 다시 계산했다.
+
+\ahead{첫 식.} Well formed이면 $\abs{c_{i+1}}\le\ulp(c_i)+t$이다. Lemma~\ref{b:lem:relspacing}로 $c_i$가 normal number이면 $\ulp(c_i)\le\nu\abs{c_i}$, subnormal number이면 $\ulp(c_i)=t$이므로 $\ulp(c_i)\le\max(\nu\abs{c_i},t)$이다. 증명의 식이 이것이다. $\max(a,b)\le a+b$로 $\abs{c_{i+1}}\le\nu\abs{c_i}+2t$이고, 다섯 번 되풀이하면
+\[
+ \abs{c_k}\le\nu^k\abs{c_0}+2t\,(1+\nu+\dots+\nu^{k-1})\qquad(k=1,\dots,5)
+\]
+이다. $c_i=0$이면 그 뒤도 모두 0이므로 식은 그대로 성립한다. 더하면 $\sum_{i\ge1}\abs{c_i}\le(\nu+\dots+\nu^5)\abs{c_0}+(10+\text{아주 작은 값})\,t$이다. $\nu+\dots+\nu^5=\nu(1+\nu+\nu^2+\nu^3+\nu^4)\le\nu(1+2\nu)$이고 $10.000\ldots\,t\le32t=2^{-1069}$이다.
+
+\ahead{둘째 식.} $\abs M\ge\abs{c_0}-\sum_{i\ge1}\abs{c_i}\ge(1-\nu')\abs{c_0}-2^{-1069}$이므로 $\abs{c_0}\le(\abs M+2^{-1069})/(1-\nu')$이다. 따라서
+\[
+ \sum_i\abs{c_i}\le(1+\nu')\abs{c_0}+2^{-1069}\le\frac{1+\nu'}{1-\nu'}(\abs M+2^{-1069})+2^{-1069}.
+\]
+$(1+\nu')/(1-\nu')=1+2^{-51.000}\le1+2^{-50}$이고 absolute 항은 약 $2\cdot2^{-1069}=2^{-1068}\le2^{-1067}$이다.
+
+\ahead{셋째 식.} $\abs{c_0-M}=\abs{\sum_{i\ge1}c_i}\le\nu'\abs{c_0}+2^{-1069}\le\frac{\nu'}{1-\nu'}(\abs M+2^{-1069})+2^{-1069}$이다. $\nu'/(1-\nu')=2^{-52}(1+2^{-50.415})\le2^{-52}(1+2^{-50})$이고 absolute 항은 약 $2^{-1069}\le2^{-1068}$이다.
+
+\ahead{\fastid{abs_upper}.} $(\abs{c_0},\dots,\abs{c_5},r)$의 up chain 7번이므로 Lemma~\ref{lem:chain}으로
+\[
+ \sum_i\abs{c_i}+r\ \le\ \mathrm{abs\_upper}\ \le\ \omega^7\Bigl(\sum_i\abs{c_i}+r\Bigr)+7\omega^72^{-1068}.
+\]
+왼쪽은 삼각부등식 $\sum_i\abs{c_i}\ge\abs M$으로 $\abs M+r$ 이상이다. 오른쪽에 둘째 식을 넣으면 $\omega^7\bigl((1+2^{-50})\abs M+r\bigr)+9\omega^72^{-1068}$이고, $\omega^7\approx1+2^{-43.19}\le1+2^{-42}$, $9\omega^72^{-1068}\approx2^{-1064.83}\le2^{-1060}$이다.
+
+\ahead{\fastid{abs_lower}의 재료.} $S$를 $(\abs{c_1},\dots,\abs{c_5},r)$의 up chain(6번)이라 하면 $\sum_{i\ge1}\abs{c_i}+r\le S\le\omega^6(\sum_{i\ge1}\abs{c_i}+r)+6\omega^62^{-1068}$이다. $\mathrm{lead}=\down(\abs{c_0})$에는 Lemma~\ref{lem:updown}(c)를 $v=w=\abs{c_0}$로 쓴다. $(1-2^{-47})\abs{c_0}-2^{-1069}\le\mathrm{lead}\le\abs{c_0}$이다. $\delta=\mathrm{lead}-S$로 두고 첫 식과 $\abs{c_0}\ge(\abs M-2^{-1069})/(1+\nu')$을 넣으면
+\[
+ \delta\ \ge\ k_1\abs M-\omega^6r-A,\qquad k_1=\frac{1-2^{-47}-\omega^6\nu'}{1+\nu'}\approx1-2^{-46.9},\quad A\approx15\cdot2^{-1069}
+\]
+이다. 또 $\delta\le\abs{c_0}-\sum_{i\ge1}\abs{c_i}-r\le\abs M-r$이다.
+
+\ahead{\fastid{abs_lower}, $\mathrm{lead}>S$인 경우.} 결과는 $\down(\fl(\delta))$이다. Lemma~\ref{lem:updown}(c)를 $v=\fl(\delta)$, $w=\delta$로 쓰면 결과는 $\delta\le\abs M-r$ 이하이다. 아래쪽은 $\fl(\delta)\ge(1-u)\delta$(Corollary~\ref{b:cor:addsub})로
+\[
+ \mathrm{abs\_lower}\ \ge\ (1-2^{-47})(1-u)\delta-2^{-1069}\ \ge\ (1-2^{-45.94})\abs M-(1-2^{-47})(1-u)\omega^6r-16\cdot2^{-1069}
+\]
+이다. $1-2^{-45.94}\ge1-2^{-45}$, $(1-2^{-47})(1-u)\omega^6\le1+2^{-42}$, $16\cdot2^{-1069}=2^{-1065}\le2^{-1060}$이므로 증명의 아래쪽 식이 나온다.
+
+\ahead{\fastid{abs_lower}, $\mathrm{lead}\le S$인 경우.} 결과는 0이다. $\delta\le0$이므로 $k_1\abs M-\omega^6r-A\le0$이고, $1-2^{-45}\le k_1$, $1+2^{-42}\ge\omega^6$, $2^{-1060}\ge A$이므로 왼쪽 식 $(1-2^{-45})\abs M-(1+2^{-42})r-2^{-1060}\le0=\mathrm{abs\_lower}$도 성립한다. 오른쪽 식 $0\le\abs M-r$은 $\abs M\ge r$일 때만 참이다.
+
+\ahead{괄호 ``(아래쪽은 오른쪽 식이 양수일 때)''를 정확히.} 위의 두 경우를 합치면 다음과 같다.
+\begin{itemize}
+ \item 왼쪽 부등식 $(1-2^{-45})\abs M-(1+2^{-42})r-2^{-1060}\le\mathrm{abs\_lower}$는 \emph{언제나} 성립한다.
+ \item 오른쪽 부등식 $\mathrm{abs\_lower}\le\abs M-r$은 $\abs M-r\ge0$이거나 $\mathrm{abs\_lower}>0$이면 성립한다. 예외는 $\abs M<r$이어서 \fastid{abs_lower}가 0을 반환하는 경우뿐이다.
+ \item 어느 경우든 $\mathrm{abs\_lower}\le\max(\abs M-r,0)=\min_{v\in\langle M,r\rangle}\abs v$이다. Soundness(Lemma~\ref{lem:abssound})에 필요한 것은 이것이다.
+\end{itemize}
+
+\ahead{마지막 문장.} \fastid{abs_upper}$\ge\abs M+r\ge\abs v$와 \fastid{abs_lower}$\le\max(\abs M-r,0)\le\abs v$가 ball 안의 모든 $v$에서 성립한다. 앞의 것은 Lemma~\ref{lem:updown}(a)(up chain의 왼쪽), 뒤의 것은 (c)에서 나온다.
+\end{annot}

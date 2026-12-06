@@ -1,0 +1,14 @@
+\begin{annot}[이 절의 세 lemma]
+이 절의 세 lemma에는 binary64도 ball도 나오지 않는다. 모두 실수에 대한 사실이고, 증명은 미적분과 점화식의 대수이다. 증명 문서는 각각을 몇 줄로 압축했고, 같은 내용의 자세한 증명은 \ref{b:ch:analysis}장에 있다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} L{0.27\linewidth} Y}\toprule
+lemma & background & Lean\\\midrule
+Lemma~\ref{lem:seriesid} series identity & Theorem~\ref{b:thm:seriesid}, \S\ref{b:sec:an-why-S} & 없음. Lean에는 $\Phi$, $\phi$가 정의되어 있지 않다(\S\ref{sec:limits}).\\
+Lemma~\ref{lem:seriestail} series의 tail & Lemma~\ref{b:lem:an-tail-bound} & \fastid{tail_le_two}, \fastid{phiTerm_geometric}, \fastid{series_enclosure}\\
+Lemma~\ref{lem:mills} Mills ratio & \S\ref{b:sec:cf-basics}, Theorem~\ref{b:thm:laplace-tail} & bracketing만(\fastid{mediant_between}, \fastid{mills_bracket}). Determinant identity와 $P_i\le Q_i/t$는 종이 위의 증명이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+가정이 들어가는 곳은 Lemma~\ref{lem:mills} 하나이다. 그 증명은 (G5)에서 ``nonnegative tail $\rho_i$가 있다''는 것만 꺼내 쓰고, 이 책의 Theorem~\ref{b:thm:laplace-tail}은 그것을 적분과 부분적분으로 증명한다(Remark~\ref{b:rem:an-g5}). 따라서 이 책의 독자에게는 이 절 전체가 가정 없는 정리이다.
+
+이 절의 사실이 code에서 어떻게 쓰이는지는 다음 세 절이 보인다. Series identity와 tail은 \fastid{phi_series}(Lemma~\ref{lem:seriessound})에, Mills ratio는 \fastid{mills_cf}와 \fastid{phi_cf}(Lemma~\ref{lem:cfsound})에 들어간다.
+\end{annot}

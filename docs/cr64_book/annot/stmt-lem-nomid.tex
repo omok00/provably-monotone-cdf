@@ -1,0 +1,36 @@
+\begin{annot}[Lemma~\ref{lem:nomid}이 말하는 것]
+\ahead{쉬운 말로.} Phase가 만든 enclosure의 radius $r$가 정해진 문턱 이하이면, enclosure에는 midpoint가 하나도 없다. 문턱은 $\Phi(x)$의 크기를 아는 만큼(지수 $e$)으로 정해지고, code가 가진 양 $M$, $r$, $K$와 \fastid{abs_lower}만으로 확인할 수 있다.
+
+\ahead{가정을 하나씩.}
+\begin{itemize}
+ \item \emph{(G4b)와 $x\in A\setminus D$.} Certificate가 말하는 입력의 범위이다. $x\in D$이면 (G4b)는 아무것도 말하지 않지만, 그런 입력은 phase에 오지 않는다.
+ \item \emph{$2^K\Phi(x)\in\langle M,r\rangle$.} Phase의 결과는 $\Phi(x)$ 자체가 아니라 $2^K\Phi(x)$를 담는 ball이다. Code에서는 ball과 $K$의 쌍 \fastid{Scaled<N>}이다(\S\ref{b:sec:code-phase}). Series와 $x>0$인 continued fraction에서는 $K=0$이다. $x<0$인 continued fraction에서는 $\Phi(x)$가 subnormal까지 작아질 수 있으므로, exponential의 range reduction에서 나온 $K$로 키워 둔다. 예를 들어 $x=-6$에서 $K=26$, $x=-38$에서 $K=1042$이다. Enclosure는 $2^{-K}[M-r,M+r]$이다.
+ \item \emph{$2^{e-1}\le M-r$.} 두 가지를 준다. $M-r>0$이므로 enclosure 전체가 양수이고, $\Phi(x)\ge2^{e-1-K}$라는 크기의 하계가 생긴다. 이 조건을 만족하는 $e$는 여럿이다(더 작은 $e$도 언제나 만족한다). 가장 좋은 것은 $2^{e-1}\le M-r<2^e$인 $e$이고, $e$가 작을수록 다음 조건이 엄격해진다.
+ \item \emph{$r\le\max(2^{K-1255},2^{e-234})$.} ``두 bound 중 하나 이하''와 같다. $2^{e-234}$는 relative한 조건이다. $2^{e-1}\le M-r<2^e$이면 $2^{e-234}$는 대략 $M$의 $2^{-234}$배에서 $2^{-233}$배 사이이다. $2^{K-1255}$는 absolute한 조건으로, 출력이 subnormal 근처일 때만 더 느슨하다. 두 상수는 $1255=180+1074+1$과 $234=180+53+1$이다(\S\ref{b:sec:width}).
+ \item Lemma에는 word 수 $N$이나 kernel이 나오지 않는다. 어느 phase의 어느 enclosure에도 쓸 수 있다. 증명이 6-word phase에만 쓰는 것은 그 phase에서만 radius의 bound를 증명했기 때문이다.
+\end{itemize}
+
+\ahead{``예를 들어'' 문장.} Code의 진단 함수 \fastid{log2_allowed_radius}(\repo{src/normal_cr64.cpp} 293--302행)는 $M-r$을 정확히 계산할 수 없으므로, 그 하계 $\mathrm{lb}=\mathrm{abs\_lower}(m)$에 \fastid{frexp}를 써서 $2^{e-1}\le\mathrm{lb}<2^e$인 $e$를 얻는다. Lemma의 둘째 부분은 이 $e$로도 가정 $2^{e-1}\le M-r$이 성립함을 보인다. 세 걸음이다.
+\begin{enumerate}
+ \item $\mathrm{lb}\ge2^{e-1}>0$이므로 Lemma~\ref{lem:abssound}의 둘째 문장을 쓸 수 있고, $2^{e-1}\le\mathrm{lb}\le\abs M-r$이다. 특히 $\abs M\ge r+2^{e-1}>0$이므로 $M\ne0$이다. 본문은 이 경우를 따로 적지 않는다.
+ \item $M<0$이면 ball의 모든 원소는 $M+r=-(\abs M-r)\le-2^{e-1}<0$ 이하이다. 그러면 $2^K\Phi(x)<0$인데 $\Phi(x)>0$이므로 모순이다. 따라서 $M>0$이고 $\abs M=M$이다. Ball의 sign에 대한 같은 사실은 Lemma~\ref{b:lem:abslower-sign}에도 있다.
+ \item 그러면 첫 걸음의 부등식이 $2^{e-1}\le M-r$이 된다.
+\end{enumerate}
+\S\ref{sec:proof-main}의 width 단락이 이 $e$를 쓴다. $\mathrm{lb}\le M-r$이고 그 단락에서 $\mathrm{lb}\ge M(1-2^{-44})$이므로, 이 $e$는 가장 좋은 $e$와 같거나 하나 작다.
+
+\ahead{숫자로 보기.} 6-word phase의 몇 입력에서 lemma의 양을 계산하면 다음과 같다. 두 bound 중 큰 쪽을 굵게 썼다.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrr@{}}\toprule
+$x$ & $K$ & $2^K\Phi(x)$ & $e$ & $2^{K-1255}$ & $2^{e-234}$ & 여유\\\midrule
+$1$ & $0$ & $2^{-0.249}$ & $0$ & $2^{-1255}$ & $\boldsymbol{2^{-234}}$ & 85.9비트\\
+$-5.999$ & $0$ & $2^{-29.908}$ & $-29$ & $2^{-1255}$ & $\boldsymbol{2^{-263}}$ & 53.7비트\\
+$-6$ & $26$ & $2^{-3.917}$ & $-3$ & $2^{-1229}$ & $\boldsymbol{2^{-237}}$ & 82.4비트\\
+$-38$ & $1042$ & $2^{-6.200}$ & $-6$ & $\boldsymbol{2^{-213}}$ & $2^{-240}$ & 104.7비트\\\bottomrule
+\end{tabular}
+\end{center}
+$x=1$과 $x=-5.999$는 series, $x=-6$과 $x=-38$은 continued fraction이 계산한다. $e$는 가장 좋은 $e$이고, 이 네 입력에서는 \fastid{abs_lower}로 얻는 $e$와 같다. ``여유''는 code의 진단값 \fastid{slack_bits}와 같은 양 $\log_2(\text{허용 radius})-\log_2r$이고, $r$은 표~\ref{b:tab:phases}의 측정한 relative radius에 $M$을 곱한 값이다. 가장 작은 여유는 cancellation이 있는 $x=-5.999$의 53.7비트이다. 네 입력 모두에서 $e-1-K=\lfloor\log_2\Phi(x)\rfloor$이므로 lemma가 쓰는 ulp의 하계 $\max(2^{-1074},2^{e-53-K})$는 $g(\Phi(x))$와 같고, 허용 radius의 enclosure는 width가 정확히 $2^{-180}g(\Phi(x))$이다. 예를 들어 $x=1$에서 $2\cdot2^{-234}=2^{-233}=2^{-180}\cdot2^{-53}$이고 $g(\Phi(1))=2^{-53}$이다. $x=-38$에서 $2^{-1042}\cdot2\cdot2^{-213}=2^{-1254}=2^{-180}\cdot2^{-1074}$이고 $\Phi(-38)$은 subnormal이라 $g=2^{-1074}$이다.
+
+\ahead{어느 항이 쓰이는가.} $2^{K-1255}\ge2^{e-234}$는 $e-K\le-1021$과 같고, 대략 $\Phi(x)<2^{-1021}$, 곧 $x\lesssim-37.50$일 때이다($\Phi(x)=2^{-1021}$인 곳이 $x\approx-37.501$이다). 출력이 subnormal이 되는 것은 $x\lesssim-37.519$부터이다. 이 영역에서는 $g(\Phi(x))=2^{-1074}$가 $2^{e-53-K}$ 이상이므로 absolute 조건이 더 느슨하다. 그러나 \S\ref{sec:proof-main}의 증명은 $e$ 항만 쓴다. Relative radius $2^{-235}$이면 subnormal 출력에서도 $e$ 항이 성립하기 때문이다(\S\ref{b:sec:width}). $K$ 항은 진단에서 여유를 더 정확히 보여 줄 뿐이다. 위 표의 $x=-38$에서 $e$ 항만 쓰면 여유는 77.7비트이다.
+
+\ahead{쓰이는 곳.} 이 lemma를 부르는 곳은 \S\ref{sec:proof-main}의 width 단락 하나이고, 그 결론 ``enclosure에 midpoint가 없다''가 Lemma~\ref{lem:decide}의 마지막 가정이 된다.
+\end{annot}

@@ -1,0 +1,46 @@
+\begin{annot}[증명 풀어 읽기: Theorem~\ref{thm:sound}]
+\ahead{방법.} ``값을 반환하면 맞다''를 보이려면 함수가 값을 반환하는 문장을 모두 찾아 각각에서 값이 맞음을 보이면 된다. \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 369--398행, listing은 \S\ref{b:sec:code-entry})의 \code{return}은 8개이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l L{0.36\linewidth} Y}\toprule
+행 & 반환하는 값과 조건 & 근거\\\midrule
+377 & 표의 값, \fastid{normal_tail_certified}가 \texttt{true} & Lemma~\ref{lem:tailtable}((G4a))\\
+380 & quiet NaN, $x$가 NaN & (a)의 NaN 부분 그대로\\
+381 & 0, $x\le-40$(실제로는 도달하지 않음) & Lemma~\ref{lem:shortcut}\\
+382 & 1, $x\ge9$(실제로는 도달하지 않음) & Lemma~\ref{lem:shortcut}\\
+383 & $\tfrac12$, $\abs x\le2^{-55}$ & Lemma~\ref{lem:shortcut}\\
+389 & \fastid{value}, \fastid{run_phase<2>}가 \texttt{true} & Lemma~\ref{lem:range}, \ref{lem:enclosure}, \ref{lem:decide-sound}\\
+393 & \fastid{value}, \fastid{run_phase<3>}가 \texttt{true} & 같음\\
+397 & \fastid{value}, \fastid{run_phase<6>}가 exception 없이 끝남 & 같음, 그리고 319--324행\\\bottomrule
+\end{tabularx}
+\end{center}
+아래 단계는 이 표의 행을 위에서부터 정당화한다.
+
+\ahead{1단계: 검사.} 370행의 환경 검사(첫 호출에서만)와 372행의 rounding mode 검사는 값을 만들지 않고, 실패하면 \fastid{std::runtime_error}를 던진다. 통과해도 반환값에 영향을 주는 상태를 남기지 않는다. 따라서 (a)와 무관하다. 373행은 진단용 \fastid{info}를 초기화할 뿐이다.
+
+\ahead{2단계: 표(375--378행).} Lemma~\ref{lem:tailtable}에 따라 표는 $x\in D$에서 정확히 \texttt{true}와 $\RN(\Phi(x))$를 준다. 조회 함수는 \texttt{true}일 때만 \fastid{value}에 쓴다(4524행). 표가 \texttt{false}이면 $x$는 NaN이거나 $D$ 밖의 binary64이다.
+
+\ahead{3단계: NaN과 shortcut(380--383행).} NaN이면 380행이 quiet NaN을 반환한다. NaN이 아니면 $x$는 $D$ 밖이므로 $\pm\infty$가 아니고(둘 다 $D$에 속한다) $-38.25<x<7.5$이다. 그래서 381, 382행의 조건은 거짓이다. 383행은 Lemma~\ref{lem:shortcut}의 셋째 경우이다.
+
+\ahead{4단계: 남은 입력.} 384행에 이른 $x$는 유한하고, $-38.25<x<7.5$이고, $\abs x>2^{-55}$이다. 이것이 정확히 $A\setminus D$이다(\ref{ch:statement}장). 따라서 Lemma~\ref{lem:range}와 Lemma~\ref{lem:enclosure}의 가정 ``$x\in A\setminus D$''가 성립한다. Phase를 부르기 전에 입력을 이렇게 좁히는 것이 중요하다. 예를 들어 Lemma~\ref{lem:expsound}는 $a^2/2<800$을, \fastid{half_square}의 정확성은 $a>2^{-55}$를 요구한다(\ref{ch:enclosure}장).
+
+\ahead{5단계: phase 하나.} $N\in\{2,3,6\}$이라 하자.
+\begin{enumerate}
+ \item Lemma~\ref{lem:range}: \fastid{constants<N>()}와 \fastid{run_phase<N>(x)}의 계산은 in range이고, 유한 번의 연산 뒤 끝나거나 \fastid{std::runtime_error}를 던진다.
+ \item Lemma~\ref{lem:enclosure}(range condition이 가정이다): kernel이 반환한 $(m,K)$는 $K\ge0$, $2^K\Phi(x)\in\langle m\rangle$을 만족한다.
+ \item Lemma~\ref{lem:decide-sound}(위 두 결과가 가정이다): \fastid{decide}가 \texttt{true}이면 answer$=\RN(\Phi(x))$이다.
+\end{enumerate}
+\fastid{run_phase}(304--326행)는 \fastid{decide}의 결과 \fastid{ok}를 그대로 반환하고, 그 사이의 진단 계산(310--318행)은 answer를 건드리지 않는다. 따라서 \fastid{run_phase<N>}이 \texttt{true}를 반환하면 \fastid{value}$=\RN(\Phi(x))$이다.
+
+\ahead{6단계: 세 phase의 연결.} 389행과 393행은 \fastid{run_phase}가 \texttt{true}를 반환할 때만 \fastid{value}를 반환한다. \texttt{false}를 반환하면 다음 줄로 가고, \fastid{std::runtime_error}를 던지면 \code{catch}가 그것을 버리고 다음 phase로 간다. 다른 종류의 exception은 잡히지 않고 호출자에게 전해진다. 어느 경우에도 값은 반환되지 않는다. 397행은 \fastid{run_phase<6>}의 반환값을 보지 않는다. 대신 넷째 인수 \fastid{last}가 \texttt{true}이므로 319--324행이 \fastid{ok}가 거짓이면 반드시 exception을 던진다. 그래서 397행에 이르렀다면 6-word phase의 \fastid{decide}가 \texttt{true}였고, \fastid{value}는 그 \fastid{decide}가 274행에서 쓴 값이다. 앞 phase의 \fastid{decide}는 \texttt{true}일 때만 \fastid{value}에 쓰고 그때는 함수가 이미 반환했으므로, 397행의 \fastid{value}에 앞 phase의 값이 남아 있을 수는 없다. 이로써 (a)가 증명되었다.
+
+\ahead{7단계: (b).} 호출이 하는 일을 나열하면 모두 유한하다.
+\begin{itemize}
+ \item 환경 검사: 비교 몇 번과 TwoProd test vector 3개.
+ \item 표 조회: binary search가 9번 또는 13번 이하이다(Lemma~\ref{lem:tailtable}의 증명).
+ \item NaN 검사와 shortcut: 비교 몇 번.
+ \item Phase: Lemma~\ref{lem:range}가 모든 loop의 횟수를 bound한다. Code에 상한이 없는 loop는 arctan series와 Taylor 차수의 loop 둘뿐이고, 이 둘이 끝난다는 것도 Lemma~\ref{lem:range}가 증명한다(\S\ref{b:sec:code-exceptions}의 loop 표).
+\end{itemize}
+Phase는 많아야 세 번 실행되므로 전체 연산 수도 유한하다. 증명의 ``Lemma~\ref{lem:range}와 표 조회의 유한성''이 이것이다. (G6)의 자원 가정은 runtime의 할당 실패로 program이 \fastid{std::terminate}나 \fastid{abort}로 끝나는 경우를 배제한다. 그런 종료는 반환도 exception도 아니므로 (b)에 어긋날 것이다.
+
+\ahead{쓰지 않은 것.} Certificate (G4b)와 \ref{ch:ops}--\ref{ch:assembly}장의 정량 분석은 한 번도 쓰이지 않았다. 특히 phase의 ball이 얼마나 좁은지는 묻지 않았다. 좁지 않으면 \fastid{decide}가 \texttt{false}를 반환할 뿐이고, 마지막 phase에서는 그것이 exception이 된다. 그래서 이 정리는 certificate가 틀렸을 때에도 성립한다(아래 remark).
+\end{annot}

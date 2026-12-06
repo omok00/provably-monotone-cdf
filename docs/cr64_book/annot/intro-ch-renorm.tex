@@ -1,0 +1,39 @@
+\begin{annot}[이 장을 읽기 전에]
+\ahead{위치.} 이 장은 증명 문서 4장이다. 이 책에서는 장 번호만 다르고, 장 안의 definition과 lemma의 번호와 문장은 증명 문서와 같다.
+
+\ahead{목표.} 평가기는 binary64 하나(53비트)로는 모자란 정밀도를 \emph{expansion}, 곧 binary64 여러 개의 정확한 합으로 얻는다(Definition~\ref{b:def:expansion}). 이 장은 expansion을 다루는 \repo{src/multiword_ball.hpp}의 세 함수 \fastid{renorm}, \fastid{exact_renorm}, \fastid{sign_of_sum}에 대해 뒤의 장들이 기대는 사실 네 가지를 증명한다.
+\begin{enumerate}
+ \item \fastid{renorm}은 어떤 입력에서도 exception 없이 끝나고, 정확한 합을 바꾸지 않으며, 길이 40 이하의 ulp-nonoverlapping 목록을 낸다(Lemma~\ref{lem:renorm}).
+ \item Ulp-nonoverlapping 목록의 꼬리는 component 하나마다 $2^{-52}$배씩 줄고, 따라서 leading component는 합의 좋은 근삿값이다(Lemma~\ref{lem:tail}).
+ \item \fastid{sign_of_sum}은 합의 sign을 정확히 낸다. ``모름''은 없다(Lemma~\ref{lem:sign}).
+ \item 평가기가 계산하는 binary64 값은 입력 $x$만의 함수이다(Lemma~\ref{lem:determinism}).
+\end{enumerate}
+앞의 셋은 binary64 산술에 대한 정리이고, 넷째는 실행 환경(플랫폼, 정렬 algorithm, FMA)에 대한 정리이다.
+
+\ahead{전체 증명에서의 자리.} 이 장의 결과는 뒤의 거의 모든 장에서 쓰인다.
+\begin{itemize}
+ \item \textbf{Soundness.} Ball 연산의 결과는 accumulator \fastid{Acc<N>}이 \fastid{renorm}으로 정리한 목록의 앞 $N$개이다. 합이 보존되므로 accumulator가 sound하고(Lemma~\ref{lem:accsound}), 출력이 ulp-nonoverlapping이므로 모든 ball의 center가 well formed이다(Definition~\ref{def:ball} 다음 단락, Lemma~\ref{lem:wellformed}). Decision procedure의 비교 \fastid{compare_edge}는 Lemma~\ref{lem:sign}에 기댄다(Lemma~\ref{lem:decide-sound}). 이것이 ``반환값은 $\RN(\Phi(x))$이다''의 마지막 고리이다.
+ \item \textbf{Range.} \fastid{renorm}의 중간값이 입력의 절댓값 합의 $(1+2^{-26})$배 이하라는 것과 \fastid{exact_renorm}의 limb 값이 $2^{78}$ 미만이라는 것이 Lemma~\ref{lem:crude}에 들어간다.
+ \item \textbf{Termination.} Truncation 오차(Lemma~\ref{lem:acc}, $j=6$)와 \fastid{div_d}의 remainder(Lemma~\ref{lem:divd}, \ref{lem:crude})가 Lemma~\ref{lem:tail}을 쓴다. \fastid{decide}가 exception 없이 끝까지 실행된다는 것(Lemma~\ref{lem:decide})은 Lemma~\ref{lem:renorm}과 \ref{lem:sign}을 쓴다. Constants의 radius(Lemma~\ref{lem:constants})는 Lemma~\ref{lem:determinism}에 기댄다.
+\end{itemize}
+
+\ahead{먼저 알아 둘 것.} 이 장의 증명은 \ref{b:ch:expansion}장의 설명을 압축한 것이다. 다음을 먼저 읽으면 쉽다.
+\begin{itemize}
+ \item TwoSum의 정확성과 중간값의 크기: Theorem~\ref{b:thm:twosum}, Lemma~\ref{b:lem:eft-twosum-range}(\S\ref{b:sec:eft-range}).
+ \item $\ulp$와 gap function(\S\ref{b:sec:ulp}, Definition~\ref{def:gap}), standard model(\S\ref{b:sec:stdmodel}), 정확한 연산과 Sterbenz lemma(\S\ref{b:sec:exact}).
+ \item Expansion과 geometric decay: \S\ref{b:sec:exp-def}, \S\ref{b:sec:nonoverlap}. Code의 설명은 \S\ref{b:sec:renorm-algo}(fast path), \S\ref{b:sec:exact-renorm}(exact fallback), \S\ref{b:sec:sign}(sign), \S\ref{b:sec:truncation}(truncation과 결정성)에 있다.
+ \item \fastid{up} chain: Lemma~\ref{lem:chain}(\ref{ch:model}장).
+\end{itemize}
+
+\ahead{이 장의 statement.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.24\linewidth} L{0.26\linewidth} Y}\toprule
+statement & 내용 & 쓰이는 곳\\\midrule
+Definition~\ref{def:nonoverlap} & 목록의 정규형 & 이 장 전체, Definition~\ref{def:ball}\\
+Lemma~\ref{lem:renorm} & \fastid{renorm}의 정확성, 길이, exception 없음 & Lemma~\ref{lem:accsound}, \ref{lem:wellformed}, \ref{lem:crude}, \ref{lem:acc}, \ref{lem:decide}\\
+Lemma~\ref{lem:tail} & 꼬리의 bound, $v_0\approx S$ & Lemma~\ref{lem:acc}, \ref{lem:divd}, \ref{lem:crude}\\
+Lemma~\ref{lem:sign} & \fastid{sign_of_sum}의 정확성 & Lemma~\ref{lem:decide-sound}, \ref{lem:decide}\\
+Lemma~\ref{lem:determinism} & 계산값이 $x$만의 함수 & Lemma~\ref{lem:constants}, \S\ref{sec:computation}\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

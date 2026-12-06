@@ -1,0 +1,49 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:decide-sound}]
+\ahead{아이디어.} \fastid{decide}(\repo{src/normal_cr64.cpp} 260--291행, listing은 \S\ref{b:sec:decide-algo})에서 \texttt{true}를 반환하는 문장은 274--275행 하나뿐이고, 그 직전의 test(273행)가 바로 ``enclosure가 $y$의 open rounding cell 안에 있다''이다. 따라서 그 test를 통과한 순간의 $y$에 대해 test의 뜻을 정확히 풀면 된다. Candidate가 그 전에 어떤 경로로 움직였는지는 상관없다.
+
+\ahead{1단계: 어느 iteration인가.} \fastid{decide}가 \texttt{true}를 반환했다면 어떤 iteration $j$($0\le j<8$)에서 273행의 조건이 참이었다. 그 iteration 안에서 $y$는 268행의 검사부터 274행까지 바뀌지 않는다. $y$를 바꾸는 곳은 279행과 285행뿐이고, 둘 다 바로 \code{continue}로 다음 iteration에 간다. 아래의 $y$, \fastid{below}, \fastid{above}, \fastid{lo}, \fastid{hi}는 모두 그 iteration의 값이다.
+
+\ahead{2단계: $0<y<1$.} 268행은 \code{!(y > 0) || !(y < 1)}이면 \texttt{false}를 반환한다. 이 iteration에서 통과했으므로 $0<y<1$이다. (NaN이었다면 두 비교가 모두 거짓이라 여기서 걸렸을 것이다.) 따라서 $y$는 $\max\F$보다 작은 양의 binary64 수이고, $\mu^\pm(y)$가 정의되며(Definition~\ref{def:cell}) Lemma~\ref{lem:cell}(a)의 가정 $0<y<\max\F$가 성립한다.
+
+\ahead{3단계: 이웃.} 269행의 \fastid{nextafter(y, 0.0)}은 $y$에서 0 쪽으로 가장 가까운 binary64, 곧 $\predf(y)$이고, \fastid{nextafter(y, 2.0)}은 2 쪽으로 가장 가까운 binary64, 곧 $\succf(y)$이다((G2)). $y=2^{-1074}$이면 $\predf(y)=0$이고, $y<1$이므로 $\succf(y)\le1$이다. 따라서 $\mu^-(y)=(y+\mathrm{below})/2$, $\mu^+(y)=(y+\mathrm{above})/2$이다.
+
+\ahead{4단계: midpoint.} 270행에서 \fastid{scaled_mid}가 exception을 던졌다면 \texttt{true}에 이르지 못했다. 던지지 않았으므로 Lemma~\ref{lem:scaledmid}로
+\[
+ \mathrm{lo}.a+\mathrm{lo}.b=2^K\mu^-(y),\qquad \mathrm{hi}.a+\mathrm{hi}.b=2^K\mu^+(y)
+\]
+가 정확히 성립한다.
+
+\ahead{5단계: 정확한 sign.} 245--256행의 \fastid{compare_edge}는 ball $m$, 부호 $s$, midpoint의 두 부분을 받아 배열
+\[
+ (c_0,\dots,c_{N-1},\ sr,\ -\mathrm{mid}.a,\ -\mathrm{mid}.b)
+\]
+를 \fastid{sign_of_sum}에 넘긴다. 먼저 배열의 원소가 원하는 값을 정확히 가진다. $s=\pm1$이므로 \code{s * m.r}은 $\pm r$ 그대로이고, 부호를 바꾸는 $-\mathrm{mid}.a$, $-\mathrm{mid}.b$도 정확하다. 따라서 배열의 정확한 합은 $M+sr-2^K\mu$이다($\mu$는 넘겨준 midpoint). Lemma~\ref{lem:sign}의 가정은 다음과 같이 성립한다.
+\begin{itemize}
+ \item 원소가 유한한 binary64이다: range condition.
+ \item 원소 수 $n=N+3\le9\le2^{20}$이다.
+ \item $\sum\abs{v_i}<2^{1000}$이다: range condition으로 각 원소가 $2^{400}$ 미만이므로 합은 $9\cdot2^{400}$ 미만이다. Lemma~\ref{lem:range}의 (5)는 더 정확히 $2^{152}$ 이하를 보인다.
+ \item 배열 크기 $\mathrm{cap}=N+3+\mathtt{kNormMax}=N+43$은 $\max(n,40)$ 이상이다.
+\end{itemize}
+따라서 \fastid{compare_edge}는 정확한 sign을 반환하고, 0은 합이 정확히 0일 때만 나온다. Code 주석의 ``0: zero or unknown''의 unknown은 이 가정 아래에서는 일어나지 않는다.
+
+\ahead{6단계: 두 edge.} 271, 272행에서
+\[
+\begin{gathered}
+ \mathrm{above\_lo}=\sgn\bigl(M-r-2^K\mu^-(y)\bigr),\\
+ \mathrm{below\_hi}=-\sgn\bigl(M+r-2^K\mu^+(y)\bigr)=\sgn\bigl(2^K\mu^+(y)-M-r\bigr)
+\end{gathered}
+\]
+이다. 273행의 조건 ``둘 다 $>0$''은 증명의 두 부등식 $M-r>2^K\mu^-(y)$, $M+r<2^K\mu^+(y)$와 같다. 등호는 허용되지 않는다. 합이 정확히 0이면 sign이 0이므로 \texttt{true}가 아니다.
+
+\ahead{7단계: 부등식의 사슬.} 가정 (ii) $\abs{2^K\Phi(x)-M}\le r$에서 $M-r\le2^K\Phi(x)\le M+r$이므로
+\[
+ 2^K\mu^-(y)<M-r\le2^K\Phi(x)\le M+r<2^K\mu^+(y)
+\]
+이다. $2^K>0$으로 나누면 $\mu^-(y)<\Phi(x)<\mu^+(y)$이고, 2단계에서 $0<y<1<\max\F$이므로 Lemma~\ref{lem:cell}(a)로 $\RN(\Phi(x))=y$이다. 274행이 answer에 넣는 값이 이 $y$이다.
+
+\ahead{8단계: 나머지 분기는 왜 무관한가.} 277--290행은 \texttt{true}를 반환하지 않는다. 그 분기들은 $y$를 바꾸거나(279, 285행) \texttt{false}를 반환한다(282, 288, 290행). $y$를 바꾼 뒤에는 다음 iteration이 268행부터 같은 test를 처음부터 다시 한다. 그래서 이동 규칙이 틀렸더라도(예를 들어 방향이 반대여도) 결과는 \texttt{false}이거나 다른 $y$에 대한 같은 test일 뿐 틀린 \texttt{true}가 아니다. 이동이 $\RN(F)$ 쪽으로만 간다는 사실(Lemma~\ref{b:lem:move})은 이동이 유한 번에 끝나 \texttt{true}에 이른다는 termination 논증(Lemma~\ref{lem:decide})에만 쓰인다. 264행의 처음 검사와 266행의 \fastid{denorm_min} 대체도 soundness에는 쓰이지 않는다.
+
+\ahead{엄격한 부등식의 역할.} 등호를 허용하지 않는 것이 tie를 피하는 장치이다. 예를 들어 $M-r=2^K\mu^-(y)$이면 $\Phi(x)=\mu^-(y)$일 수 있고, 그때 $\RN(\Phi(x))$는 ties-to-even에 따라 $y$와 $\predf(y)$ 중 significand가 짝수인 쪽이다. \fastid{decide}는 이런 경우 답을 정하지 않으므로 증명에 tie 규칙이 필요 없다(\S\ref{b:sec:ziv}의 마지막 remark). Certificate는 $A\setminus D$에 tie가 없음을 보장하므로(\S\ref{sec:cert}) termination에서도 잃는 것이 없다.
+
+\ahead{숫자로 따라가기.} \S\ref{b:sec:code-decide}의 Example~\ref{b:ex:code-decide}($x=-1.5$, $N=2$)가 3--7단계를 실제 숫자로 보여 준다. 그 예에서 \fastid{above_lo}의 배열 $(c_0,c_1,-r,-\mathrm{lo}.a,-\mathrm{lo}.b)$의 정확한 합은 $0.2357\cdot2^{-57}-r>0$이고, \fastid{below_hi}에 해당하는 $2^K\mu^+-M-r$은 $1.7643\cdot2^{-57}-r>0$이다. 두 값의 합 $2\cdot2^{-57}-2r$은 cell의 폭 $2^{-56}$에서 enclosure의 폭 $2r$을 뺀 것이다.
+\end{annot}

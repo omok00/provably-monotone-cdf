@@ -1,0 +1,13 @@
+\begin{annot}[Lemma~\ref{lem:upsound}을 읽기 전에]
+\ahead{무엇을 말하는가.} (a) $v$가 nonnegative 실수 $w$를 한 번 rounding한 값이거나 이미 $w$의 위쪽 bound이면, $\up(v)$는 $w$의 위쪽 bound이다. (b) 같은 조건의 아래쪽 판이다. $v=\fl(w)$이거나 $v\le w$이면 $\down(v)\le w$이다.
+
+\ahead{왜 필요한가.} Ball의 radius는 참값을 덮어야 하므로 정확한 radius(예: $r_a+r_b$)의 \emph{위쪽} bound여야 한다. 그런데 hardware가 주는 $v=\fl(r_a+r_b)$는 정확한 합보다 작을 수 있다. 그대로 쓰면 ball이 참값을 놓칠 수 있다. 그래서 code는 radius를 계산할 때마다 \fastid{up}을 씌운다. 이 lemma가 그 방법이 맞다는 보증이다. 직관과 수치 예는 \S\ref{b:sec:updown}에 있다.
+
+\ahead{두 경우의 뜻.}
+\begin{itemize}
+ \item ``$v=\fl(w)$(한 번의 rounding)''은 $v$가 정확한 실수 $w$를 \emph{한 번} rounding한 값이라는 뜻이다. 예: $w=r_a+r_b$, $v=\fl(r_a+r_b)$. Rounding이 두 번 겹친 값(예: $\fl(\fl(a+b)+c)$)에는 바로 쓸 수 없다. 그래서 code는 연산 하나마다 \fastid{up}을 씌운다(up chain, Lemma~\ref{lem:chain}).
+ \item ``$v\ge w$''는 $v$가 이미 위쪽 bound라는 뜻이다. 예: $v$가 앞선 \fastid{up}의 결과이거나, $v=\abs{c_i}$처럼 정확한 값이다. 이 경우는 $v\in\F$이므로 $v=\fl(v)$이고, (a)의 첫 경우를 $w$ 대신 $v$에 쓰면 $\up(v)\ge v\ge w$로도 얻는다.
+\end{itemize}
+
+\ahead{\ref{ch:model}장과의 관계.} Lemma~\ref{lem:updown}(a), (c)의 앞부분은 이 lemma를 다시 쓴 것이다. Lemma~\ref{lem:updown}은 거기에 반대 방향, 곧 \fastid{up}이 너무 많이 올리지 않는다는 bound를 더한다. Soundness는 이 lemma만 쓰고, termination은 \ref{ch:model}장의 bound도 쓴다.
+\end{annot}

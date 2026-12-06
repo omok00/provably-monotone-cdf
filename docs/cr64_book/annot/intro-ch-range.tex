@@ -1,0 +1,60 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 7장이다. 이 책에서는 장 번호만 다르고, lemma의 문장과 증명은 증명 문서와 같다.
+
+\ahead{무엇을 보이는가.} 두 가지이다.
+\begin{enumerate}
+ \item Range condition(Definition~\ref{def:range}). $N\in\set{2,3,6}$의 세 phase와 첫 호출에서 실행되는 \fastid{constants<N>()}에서, ball 연산, kernel, decision procedure가 만들거나 읽는 모든 binary64 값은 유한하고 절댓값이 $2^{400}$ 미만이다.
+ \item 유한성. 모든 loop가 정해진 횟수 안에 끝난다. 끝나는 방식은 값을 반환하는 것일 수도 있고 \fastid{std::runtime_error}를 던지는 것일 수도 있다. 이 장은 exception이 없다는 것은 보이지 않는다.
+\end{enumerate}
+입력은 phase가 실행되는 $x\in A\setminus D$, 곧 $2^{-55}<\abs x$이고 $-38.25<x<7.5$인 binary64 수이다(\ref{ch:statement}장).
+
+\ahead{왜 앞의 장들은 range condition을 가정했는가.} \ref{ch:ballsound}장과 \ref{ch:enclosure}장의 soundness lemma는 모두 ``range condition 아래에서''로 시작한다. Overflow가 한 번이라도 나면 그 증명들이 쓰는 도구가 무너지기 때문이다.
+\begin{itemize}
+ \item Standard model $\abs{\fl(w)-w}\le u\abs w+2^{-1075}$은 overflow가 없을 때만 성립한다(\S\ref{b:sec:stdmodel}). Lemma~\ref{lem:upsound}, 곧 ``\fastid{up}은 위로 올린다''도 이것을 쓴다.
+ \item TwoSum은 overflow가 없을 때만 정확하고, TwoProd는 (G3)의 조건 안에서만 정확하다(\S\ref{b:sec:twoprod}, \S\ref{b:sec:eft-range}).
+ \item Lemma~\ref{lem:renorm}은 배열의 절댓값 합이 $2^{1000}$ 미만이라고 가정한다.
+ \item Lemma~\ref{lem:invsound}의 증명은 $r_2$가 유한하다는 것을 써서 분모가 0이 아님을 보인다(Lemma~\ref{lem:invsound} 뒤의 해설, 6단계).
+\end{itemize}
+Definition~\ref{def:range} 뒤의 해설이 각 항목을 예와 함께 설명한다. 이 장은 그 가정을 갚는다.
+
+\ahead{왜 2-word와 3-word phase까지 다루는가.} Termination의 정량 분석(\ref{ch:ops}--\ref{ch:assembly}장)은 6-word phase만 다룬다. 2-word와 3-word phase는 exception을 던져도 되고 decision에 실패해도 된다. 그래도 이 장은 세 phase를 모두 다룬다. Theorem~\ref{thm:sound}의 두 부분이 그것을 요구하기 때문이다.
+\begin{itemize}
+ \item Theorem~\ref{thm:sound}(a): 2-word phase가 값을 반환하면 그 값도 $\RN(\Phi(x))$여야 한다. 그 증명은 Lemma~\ref{lem:enclosure}($2^K\Phi(x)\in\langle m\rangle$)를 쓰고, 이 lemma는 range condition을 가정한다. Overflow가 나면 ball이 참값을 담는다는 보장이 사라지고, \fastid{decide}가 틀린 값을 확정할 수 있다.
+ \item Theorem~\ref{thm:sound}(b): 모든 호출은 유한 번의 연산 뒤 끝나야 한다. 2-word phase가 끝나지 않으면 6-word phase에 도달하지 못한다. 특히 arctan loop와 Taylor 차수 loop에는 code에 상한이 없다(\S\ref{b:sec:code-exceptions}).
+\end{itemize}
+그래서 이 장의 bound는 $N$에 의존하지 않도록 상수를 크게 잡는다. 정밀도가 가장 낮은 2-word에서도 성립해야 하므로, 예를 들어 (C2)의 relative 오차는 $2^{-100}$이다. 6-word phase만이라면 $2^{-300}$ 근처를 쓸 수 있었을 것이다.
+
+\ahead{도구 세 가지.}
+\begin{enumerate}
+ \item $\Mag(b)=\sum_i\abs{c_i}+r_b$(\ref{ch:ballsound}장의 첫머리). Ball의 모든 원소, 각 component, radius가 모두 $\Mag(b)$ 이하이다. 그래서 ``저장된 값이 모두 $2^{400}$ 미만''을 ball마다 숫자 하나 $\Mag(b)$의 bound로 줄일 수 있다.
+ \item Lemma~\ref{lem:crude}. 연산 하나에 대해, 입력이 $2^{390}$ 이하이면 그 연산 안의 모든 값이 $2^{399}$ 미만이고, 출력은 (C1) $\Mag(o)\le(1+2^{-39})\mathrm{Op}^++2^{-880}$과 (C2) $\abs{M(o)-\tilde T}\le2^{-100}\abs{\tilde T}+2^{-880}$을 만족한다. (C1)은 크기의 상한, (C2)는 center의 정확도이다.
+ \item 실행 순서에 대한 귀납. Lemma~\ref{lem:range}는 Lemma~\ref{lem:crude}를 code가 실행하는 순서대로 연산마다 쓴다.
+\end{enumerate}
+
+\ahead{``crude''의 뜻.} $\mathrm{Op}^+$는 연산을 입력의 $\Mag$에 적용하되 뺄셈도 덧셈으로 바꾼 값이다. 따라서 (C1)은 cancellation을 전혀 반영하지 않는다. Kernel 안에는 cancellation이 많으므로 이 bound는 실제 값보다 훨씬 커질 수 있다.
+\begin{itemize}
+ \item \fastid{inv_sqrt}의 Newton iteration에서 residual $1-vz^2$는 실제로 0에 가깝지만, (C1)은 그것을 $1+\Mag(v)\Mag(z)^2$으로 bound한다. 그래서 $1/\sqrt{2\pi}$ ball의 bound는 $\Mag(c)\le2^{14.56}$이 되는데, 실제 값은 $0.39894$이다.
+ \item \fastid{exp_neg}의 결과 $E$는 실제로 1.415 이하이지만(Lemma~\ref{lem:exp}), Horner의 bound $4/3$을 8번 제곱하면 $(4/3)^{256}\approx2^{106.25}$이 된다.
+\end{itemize}
+그래도 상관없다. 필요한 것은 ``$2^{390}$보다 작다''뿐이고, 가장 큰 bound도 $2^{150}$ 근처이다. 예외가 하나 있다. Continued fraction의 \fastid{inv(q)} 안에서 계산하는 곱 $\fl(\ell_B\,\mathrm{lb})$는 실제로 $2^{399.9955}$까지 간다. 이 곱은 (C1)로는 bound할 수 없어서 증명은 code를 직접 읽는다(Lemma~\ref{lem:range}의 (4)).
+
+\ahead{순환 논법이 아닌 이유.} Lemma~\ref{lem:range}의 증명은 range condition을 가정하는 lemma들을 쓴다. 예를 들어 (1)은 Lemma~\ref{lem:constsound}의 증명으로 $2\pi$ ball의 leading component가 3보다 크다는 것을 얻고, (2)는 Lemma~\ref{lem:abssound}로 $\Mag(u)\le\mathrm{ub}$를 얻으며, (4)는 ball이 참값 $\hat Q_i$를 담는다는 것(Lemma~\ref{lem:cfsound})과 Lemma~\ref{lem:mills}를 쓴다. 이것이 순환이 아닌 이유는 다음과 같다. Phase가 실행하는 연산을 실행 순서대로 $\mathrm{op}_1,\mathrm{op}_2,\dots$라 하고, $H(j)$를 ``$\mathrm{op}_1,\dots,\mathrm{op}_j$의 계산이 in range이고 각 출력이 증명의 bound를 만족한다''라 하자. $\mathrm{op}_{j+1}$에 Lemma~\ref{lem:crude}를 쓰려면 그 입력의 bound가 필요하다. 그 입력은 $\mathrm{op}_1,\dots,\mathrm{op}_j$가 만든 값이고, 그 앞부분 계산은 $H(j)$에 따라 in range이다. Soundness lemma는 in range인 계산이면 어떤 계산에도 쓰이므로, 앞부분에 대해서는 이미 쓸 수 있다. 곧 soundness는 항상 이미 range가 확인된 앞부분에만 쓰인다. Loop 횟수의 bound(예: arctan의 $k\le106$)도 이 귀납 안에서 함께 증명된다. 계산이 유한하다는 것을 미리 알 필요는 없다. 각 loop의 횟수를 그 loop에 도달했을 때 bound하기 때문이다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item \fastid{up}과 \fastid{down}, Lemma~\ref{lem:updown}과 Lemma~\ref{lem:chain}: \S\ref{b:sec:updown}. Standard model: \S\ref{b:sec:stdmodel}.
+ \item Renormalization과 tail bound: \S\ref{b:sec:renorm-algo}, \S\ref{b:sec:exact-renorm}, \S\ref{b:sec:truncation}.
+ \item Ball 연산의 code: accumulator(\S\ref{b:sec:acc}), \fastid{add}, \fastid{mul} 등(\S\ref{b:sec:ball-ops}), \fastid{div_d}(\S\ref{b:sec:div-d}), \fastid{inv}와 \fastid{inv_sqrt}(\S\ref{b:sec:newton}), \fastid{hull}(\S\ref{b:sec:hull}).
+ \item 평가기의 code: \S\ref{b:sec:code-constants}, \S\ref{b:sec:code-exp}, \S\ref{b:sec:code-series}, \S\ref{b:sec:code-cf}, \S\ref{b:sec:code-decide}, 그리고 exception과 loop를 모은 \S\ref{b:sec:code-exceptions}.
+ \item 수치 부등식을 확인하는 script와 그 record: \S\ref{b:sec:scripts}, 표~\ref{b:tab:range}. 이 장의 해설은 각 부등식을 확인하는 record의 이름을 적는다. Record는 \repo{results/2026-12-05/cr64-range.json}에 있고, \repo{scripts/check_cr64_range.py}가 만든다.
+\end{itemize}
+
+\ahead{이 장의 lemma.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.17\linewidth} L{0.26\linewidth} Y}\toprule
+lemma & 대상 & 결론과 쓰이는 곳\\\midrule
+Lemma~\ref{lem:crude} & ball 연산 하나: \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}, \fastid{scale2}, \fastid{hull} & 연산 안의 값이 $2^{399}$ 미만, (C1), (C2). Lemma~\ref{lem:range}의 모든 단계에서 쓰인다.\\
+Lemma~\ref{lem:range} & \fastid{constants<N>()}와 \fastid{run_phase<N>(x)}, $N\in\set{2,3,6}$, $x\in A\setminus D$ & in range, 모든 loop의 상한. Theorem~\ref{thm:sound}의 (a)와 (b), 그리고 주 정리의 증명(\S\ref{sec:proof-main})이 쓴다.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

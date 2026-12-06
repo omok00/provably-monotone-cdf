@@ -1,0 +1,70 @@
+\begin{annot}[증명 풀어 읽기: 구조와 숫자]
+\ahead{생각.} 증명은 두 갈래이다. Fast path는 매 pass 끝에 결론 (c)를 \emph{직접 검사}한다. 그래서 fast path에 대해 증명할 것은 ``overflow가 없고 합이 보존된다''뿐이고, 검사를 통과하면 끝이다. 통과하지 못하면 \fastid{exact_renorm}이 정수 산술로 합을 정확히 계산해 정규형을 만든다. 이 갈래는 limb 분해, carry와 sign, window, 길이의 네 단계로 따라간다. Pass 수에 대한 정리가 없어도 되는 것은 이 구조 덕분이다(\S\ref{b:sec:renorm-algo}).
+
+\ahead{증명에 나오는 숫자.} 모두 Python의 정확한 유리수와 정수로 다시 계산했다. 위의 셋은 \repo{scripts/check_cr64_range.py}의 \fastid{renorm_growth} 항목도 확인한다(\repo{results/2026-12-05/cr64-range.json}).
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.40\linewidth} Y}\toprule
+식 & 값과 이유\\\midrule
+$(1+2u)^{2^{24}}\le1+2^{-27}$ & 실제 값은 $1+2^{-28.0000}$이다. $(1+2^{-52})^{2^{24}}\le e^{2^{-28}}\le1+2^{-28}+2^{-56}$.\\
+$(1+5u)(1+2^{-27})\le1+2^{-26}$ & 왼쪽은 $1+2^{-27}+5\cdot2^{-53}+5\cdot2^{-80}$이다.\\
+$(1+2^{-26})2^{1000}<2^{1001}$ & 그리고 $2^{1001}<2^{1024}-2^{970}$(Lemma~\ref{b:lem:eft-twosum-range}의 가정).\\
+$p\le2045$, $q+2\le80<90$ & $e\le1024$이므로 $p=e+1021\le2045=26\cdot78+17$, $q\le78$.\\
+$\abs{L_j}<3\cdot2^{20}\cdot2^{26}<2^{48}$ & $3\cdot2^{46}=2^{47.58}$. 실제로는 $\abs{L_j}<n2^{26}\le2^{46}$이다(아래).\\
+$\mathrm{top}\le80<88$ & $\abs S2^{1074}<2^{2074}$에서 $\mathrm{top}\le79$($26\cdot79=2054\le2073<2080$). 증명의 $2^{2074+20}$에서도 $\mathrm{top}\le\lfloor2093/26\rfloor=80$.\\
+$\lceil2075/53\rceil=40$ & $2075/53=39.15$. Bit 위치 $0,\dots,2074$를 53개씩 덮는다. $\mathrm{lead}\le2073$을 쓰면 $\lfloor2073/53\rfloor+1=40$.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}
+
+\begin{annot}[Fast path: 왜 overflow가 없고 합이 보존되는가]
+\ahead{절댓값 합 $T$.} 배열의 절댓값 합을 $T$라 하자. 처음에는 $T=\sum_i\abs{v_i}<2^{1000}$이다. 0 제거와 정렬은 $T$를 바꾸지 않는다. TwoSum 하나는 $\abs a+\abs b$를 $\abs s+\abs e$로 바꾼다. 정확한 합 $w=a+b$에 대해 $s=\fl(w)$이고 덧셈에는 absolute 항이 없으므로 $\abs{s-w}\le u\abs w$이다(Corollary~\ref{b:cor:addsub}). 따라서 $\abs s\le(1+u)\abs w$이고, $e=w-s$이므로 $\abs e\le u\abs w$이다. 따라서
+\[
+ \abs s+\abs e\le(1+2u)\abs{a+b}\le(1+2u)(\abs a+\abs b),\qquad T_{\text{after}}\le T+2u(\abs a+\abs b)\le(1+2u)T
+\]
+이다. 단, 이 계산은 TwoSum이 overflow하지 않아서 $s+e=a+b$일 때만 맞다.
+
+\ahead{귀납.} 순환을 끊는 것이 귀납이다. $j$번째 TwoSum 직전에 $T\le(1+2u)^{j-1}\sum_i\abs{v_i}$라 하자. Pass 하나의 TwoSum은 $n-1$번 이하이고 pass는 16번 이하이므로 $j<16\cdot2^{20}=2^{24}$이고, 따라서 $T\le(1+2^{-27})\sum_i\abs{v_i}$이다. 그러면 $A=\abs a+\abs b\le T$에 대해 Lemma~\ref{b:lem:eft-twosum-range}의 가정 $(1+5u)A\le(1+2^{-26})\sum_i\abs{v_i}<2^{1001}<2^{1024}-2^{970}$이 성립한다. 그 lemma에 따라 TwoSum의 여섯 연산은 overflow하지 않고 여섯 값은 모두 절댓값이 $(1+5u)A$ 이하이다. 증명이 ``$s$, $b'$, $a'$는 $5u(\abs a+\abs b)$ 이내, 나머지 세 값은 $9u(\abs a+\abs b)$ 이하''라고 적은 것이 이 lemma의 $uA$, $3uA$, $5uA$, $9uA$이다. Overflow가 없으므로 (G3)에 따라 $s+e=a+b$이고, 위의 계산으로 $j$번째 TwoSum 뒤에 $T\le(1+2u)^j\sum_i\abs{v_i}$이다.
+
+\ahead{결론.} 모든 pass에서 합은 보존되고, 모든 중간값은 절댓값이 $(1+2^{-26})\sum_i\abs{v_i}<2^{1001}$ 이하이다. Lemma~\ref{lem:crude}가 쓰는 ``renormalization의 중간값은 절댓값 합의 $(1+2^{-26})$배 이하''가 이것이다. Lean의 \fastid{sweep_sum}과 \fastid{renorm_pass_sum}은 TwoSum의 정확성(hypothesis \fastid{hts})에서 pass 하나의 합 보존을 끌어낸다.
+
+\ahead{검사.} Pass 끝의 배열은 0이 없고 \fastid{by_magnitude} 순서로 정렬되어 있다. 검사 \fastid{std::fabs(v[i + 1]) > ulp_of(v[i])}에서 \fastid{fabs}와 비교는 정확하고, \fastid{ulp_of}는 \fastid{frexp}와 \fastid{ldexp(1.0, e - 53)}(결과가 $2^{-1074}$ 이상의 power of two)만 쓰므로 정확하다(G2). 따라서 검사를 통과한 배열은 ulp-nonoverlapping이다. 210행의 \fastid{exact = !ok || n > kNormMax}에 따라 검사를 통과하고 $n\le40$일 때만 fast path의 배열이 반환된다. 이때 (a)--(c)가 성립한다. Fast path에는 exception을 던지는 곳이 없다.
+\end{annot}
+
+\begin{annot}[Exact fallback 1: limb 분해]
+\ahead{한 입력의 분해.} $x\ne0$에서 \fastid{frexp}가 $\abs x=f2^e$, $f\in[\frac12,1)$을 준다. $m=f2^{53}$은 $[2^{52},2^{53})$의 정수이고 $p=e-53+1074=e+1021$로 두면 $\abs x=m2^{p-1074}$이다. $x$가 normal number이면 $\abs x\ge2^{-1022}$이므로 $e\ge-1021$, 곧 $p\ge0$이다. Subnormal number이면 $p<0$인데, $\abs x$가 $2^{-1074}$의 정수배이므로 $m2^p=\abs x2^{1074}$이 정수이고, 이것을 새 $m$으로, $p=0$으로 둔다. 예를 들어 $x=3\cdot2^{-1074}$이면 $f=\frac34$, $e=-1072$, $m=3\cdot2^{51}$, $p=-51$이고, 새 $m$은 3이다.
+
+$p=26q+s$로 나누면 $w=m2^s<2^{53+25}=2^{78}$은 binary64로 정확히 표현되는 정수이다(53비트 정수를 $2^s$배 한 것). $w=w_0+w_12^{26}+h_12^{52}$의 세 조각은 \fastid{ldexp}와 \fastid{floor}(G2), 그리고 뺄셈으로 얻는다. 뺄셈 $w-h2^{26}$은 $h\ge1$이면 $h2^{26}\le w<(h+1)2^{26}\le2h2^{26}$이므로 Sterbenz lemma(Lemma~\ref{b:lem:sterbenz})로 정확하고, $h=0$이면 $w$ 그대로이다. 그러면 $\abs x2^{1074}=(w_0+w_12^{26}+h_12^{52})2^{26q}$이다.
+
+\ahead{예: $(1,\,-2^{-60})$.} $x=1$: $f=\frac12$, $e=1$, $m=2^{52}$, $p=1022=26\cdot39+8$, $q=39$, $s=8$, $w=2^{60}$, $w_0=w_1=0$, $h_1=2^8=256$. 그래서 $L_{41}\mathrel{+}=256$이다. 확인: $256\cdot2^{26\cdot41}=2^{1074}=1\cdot2^{1074}$. $x=-2^{-60}$: $e=-59$, $m=2^{52}$, $p=962=26\cdot37$, $q=37$, $s=0$, $w=2^{52}$, $w_0=w_1=0$, $h_1=1$. 그래서 $L_{39}\mathrel{-}=1$이다. 확인: $2^{26\cdot39}=2^{1014}=2^{-60}\cdot2^{1074}$.
+
+\ahead{크기.} 유한한 binary64는 $e\le1024$이므로 $p\le2045$, $q\le78$, $q+2\le80$이고 limb 90개 안에 들어간다. 입력 하나는 $L_q,L_{q+1},L_{q+2}$에 \emph{하나씩} 더하므로 limb 하나에 더해지는 수는 $n$개 이하이고, 각각 절댓값이 $2^{26}$ 미만이다. 따라서 $\abs{L_j}<n2^{26}\le2^{46}$이다. 증명의 $3n$은 넉넉하게 센 것이고, 결론 $\abs{L_j}<2^{48}$은 그대로 맞다. 부분합도 모두 $2^{53}$ 미만의 정수이므로 덧셈은 정확하다. 101행의 주석 ``$26\cdot90=2340>1074+1024+2\cdot20+3\cdot26$''이 limb 수 90의 여유를 적은 것이다.
+\end{annot}
+
+\begin{annot}[Exact fallback 2: carry와 sign]
+\ahead{Carry.} $j=0,\dots,88$에서 $c=\lfloor L_j/2^{26}\rfloor$를 위로 넘긴다. $L_j-c2^{26}\in[0,2^{26})$이고, $L_j2^{26j}+L_{j+1}2^{26(j+1)}$은 변하지 않는다. $\abs{L_j}<2^{48}$이면 $\abs c\le2^{22}$이므로 위 limb도 $2^{53}$ 미만에 머물고, 모든 연산이 정수에서 정확하다.
+
+예에서 accumulation 뒤에는 $L_{39}=-1$, $L_{41}=256$이다. $j=39$: $c=-1$, $L_{39}=2^{26}-1$, $L_{40}=-1$. $j=40$: $c=-1$, $L_{40}=2^{26}-1$, $L_{41}=255$. 확인:
+\[
+ 255\cdot2^{1066}+(2^{26}-1)2^{1040}+(2^{26}-1)2^{1014}=2^{1074}-2^{1014}=(1-2^{-60})\,2^{1074}.
+\]
+
+\ahead{Sign.} Carry 뒤에 $L_0,\dots,L_{88}\in[0,2^{26})$이고 $L_{89}$이 나머지를 모두 받는다. $\abs S2^{1074}<2^{2074}\le2^{26\cdot89}$이므로 $S\ge0$이면 $L_{89}=0$이고, $S<0$이면 $L_{89}=\lfloor S2^{1074}/2^{26\cdot89}\rfloor=-1$이다(two's complement와 같은 모양. Example~\ref{b:exa:exp-toy}에서도 마지막 limb가 $-1$이다). 따라서 가장 높은 0 아닌 limb의 sign이 $S$의 sign이다. $S<0$이면 모든 limb의 sign을 바꾸고 carry를 다시 해서 $\abs S2^{1074}$의 26비트 자리 표현을 얻는다.
+
+\ahead{``out of range''가 없는 이유.} 이제 $\abs S2^{1074}=\sum_jL_j2^{26j}$, $L_j\in[0,2^{26})$이고 $L_{\mathrm{top}}\ge1$이므로 $2^{26\,\mathrm{top}}\le\abs S2^{1074}<2^{2074}$, 곧 $\mathrm{top}\le79$이다. 증명은 여유를 두어 $2^{2074+20}$, $\mathrm{top}\le80$이라 적는다. 어느 쪽이든 \fastid{top >= kLimbs - 2}, 곧 $\mathrm{top}\ge88$은 일어나지 않는다. 이 단계에 쓰인 가정은 $\abs S<2^{1000}$뿐이다.
+\end{annot}
+
+\begin{annot}[Exact fallback 3: window와 길이]
+\ahead{Window 하나.} $L_{\mathrm{top}}\in[2^{\mathrm{bl}-1},2^{\mathrm{bl}})$(\fastid{frexp}의 exponent)이면 남은 정수의 leading bit는 $\mathrm{lead}=26\,\mathrm{top}+\mathrm{bl}-1$이다. $\mathrm{lo}=\max(\mathrm{lead}-52,0)$, $\mathrm{lo}=26\,j_l+s_l$로 두고, $j=\mathrm{top},\dots,j_l+1$의 $L_j2^{26j-\mathrm{lo}}$와 $L_{j_l}$의 bit $s_l$ 이상 부분 $\lfloor L_{j_l}/2^{s_l}\rfloor$을 더한 것이 $W$이다. 각 항과 부분합은 $W<2^{\mathrm{lead}-\mathrm{lo}+1}\le2^{53}$ 이하의 정수라서 정확하다. 출력 $\pm W2^{\mathrm{lo}-1074}$는 binary64이고(Lemma~\ref{b:lem:eft-grid}(b)), limb에는 bit $\mathrm{lo}$ 아래만 남는다.
+
+\ahead{예의 첫 window.} $\mathrm{top}=41$, $L_{41}=255\in[2^7,2^8)$이므로 $\mathrm{bl}=8$, $\mathrm{lead}=26\cdot41+7=1073$, $\mathrm{lo}=1021=26\cdot39+7$, $j_l=39$, $s_l=7$이다.
+\[
+ W=255\cdot2^{45}+(2^{26}-1)2^{19}+\bigl\lfloor(2^{26}-1)/2^7\bigr\rfloor=255\cdot2^{45}+(2^{26}-1)2^{19}+(2^{19}-1)=2^{53}-1
+\]
+이고 출력은 $(2^{53}-1)2^{1021-1074}=1-2^{-53}$이다. $L_{39}$에는 아래 7비트 $127$이 남는다. \emph{둘째 window}: $\mathrm{top}=39$, $\mathrm{bl}=7$, $\mathrm{lead}=1020$, $\mathrm{lo}=968=26\cdot37+6$이고 $W=127\cdot2^{46}=2^{53}-2^{46}$, 출력은 $(2^{53}-2^{46})2^{-106}=2^{-53}-2^{-60}$이다. 그 뒤 limb는 모두 0이다. 결과 $(1-2^{-53},\ 2^{-53}-2^{-60})$의 합은 $1-2^{-60}$이다.
+
+\ahead{엄격한 부등식.} $\mathrm{lead}\ge52$이면 $W\in[2^{52},2^{53})$이고 $\mathrm{lo}\ge0$이므로 출력은 $[2^{\mathrm{lo}-1022},2^{\mathrm{lo}-1021})$의 normal number이며 $\ulp=2^{\mathrm{lo}-1074}$이다. 남은 값은 $2^{\mathrm{lo}}$ 미만의 정수에 $2^{-1074}$을 곱한 것이므로 이 $\ulp$보다 \emph{엄격히} 작다. 다음 component는 남은 값의 일부이므로 역시 엄격히 작다. $\mathrm{lead}<52$이면 $\mathrm{lo}=0$이고 window가 남은 bit를 모두 가져가므로 그 출력이 마지막이다. 위의 예에서 $2^{-53}-2^{-60}<\ulp(1-2^{-53})=2^{-53}$이다. 출력은 모두 $\abs S$의 bit를 잘라 $S$의 sign을 붙인 것이므로 sign이 같고 합은 $S$이다. 이것이 결론 (d)이다.
+
+\ahead{길이.} 다음 window의 leading bit는 $\mathrm{lo}-1=\mathrm{lead}-53$ 이하이다. 처음 $\mathrm{lead}\le2073$이고 언제나 $\mathrm{lead}\ge0$이므로 $i$번째 window($i=0,1,\dots$)는 $\mathrm{lead}\le2073-53i$에서 $i\le39$, 곧 40개 이하이다. 증명의 ``$0\le\mathrm{lead}\le1074+1000$, $\lceil2075/53\rceil=40$''은 같은 논증을 $\mathrm{lead}\le2074$로 적은 것이다. 40은 실제로 도달된다. $v_i=2^{999-53i}$($i<40$)은 두 path 모두에서 40개 그대로 나온다(Exercise~\ref{b:ex:expansion-4}). 출력은 $v_0,\dots,v_{39}$ 자리에만 쓰이고, 입력은 이미 limb에 옮겨졌으므로 덮어써도 된다. $\mathrm{cap}\ge40$이면 \fastid{len == cap}이 참이 되는 일은 없다.
+
+\ahead{정리.} Fallback의 분석이 쓴 가정은 입력이 유한하고, 개수가 $2^{20}$ 이하이고, $\abs S<2^{1000}$이며, $\mathrm{cap}\ge40$이라는 것뿐이다. Lemma~\ref{lem:sign}의 증명이 \fastid{exact_renorm}을 직접 부를 때도 이 가정이 성립한다.
+\end{annot}

@@ -1,0 +1,23 @@
+\begin{annot}[Theorem~\ref{thm:main}이 말하는 것]
+\ahead{쉬운 말로.} Phase가 처리하는 모든 입력에서 6-word phase 하나만으로 답이 나온다. 앞의 2-word와 3-word phase가 무엇을 했는지와는 무관하다.
+
+\ahead{입력의 범위.} 정리의 조건 $2^{-55}<\abs x$, $-38.25<x<7.5$는 \ref{ch:statement}장의 $A\setminus D$와 정확히 같다. 입력은 531{,}741{,}415{,}378{,}518{,}014개이다. 정리는 \fastid{run_phase<6>}를 직접 부른 경우에 대한 것이므로 앞 phase를 가정하지 않는다. 인수 \fastid{last}는 결정하지 못했을 때 exception을 던질지만 정하므로, 결정한다고 말하는 이 정리에서는 아무 역할이 없다.
+
+\ahead{가정.} (G1)--(G6) 전부를 가정하지만, (G4b)는 Lemma~\ref{lem:nomid}를 통해서만 쓰인다. 나머지 가정의 역할은 이렇다. (G1)--(G3)은 binary64 연산, C library 함수, error-free transformation이 문서대로 동작한다는 것이다. (G5)는 continued fraction kernel이 $R(t)$를 담는다는 것(Lemma~\ref{lem:mills}, \ref{lem:cfsound})에 쓰인다. (G6)은 code가 소스대로 실행되고 자원이 부족하지 않다는 것이다. (G4a)는 쓰이지 않는다. $x\notin D$이므로 \fastid{run_phase<6>}는 tail table을 보지 않는다.
+
+\ahead{세 주장과 증명의 재료.} 정리는 세 가지를 말하고, \S\ref{sec:proof-main}의 증명은 이것을 단락별로 보인다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} Y}\toprule
+주장 & 증명의 재료\\\midrule
+exception 없이 끝난다 & ``Exception이 없다'' 단락. \fastid{exp_neg}의 argument reduction(Lemma~\ref{lem:horner-values}), loop 상한(Lemma~\ref{lem:series-loop}, \ref{lem:cf-loop}), \fastid{inv}(Lemma~\ref{lem:inv}), renormalization의 크기(Lemma~\ref{lem:renorm}, \ref{lem:acc}), \fastid{scaled_mid}(Lemma~\ref{lem:decide}), constants(Lemma~\ref{lem:constants}), runtime의 자원 할당(가정 (G6))을 하나씩 확인한다. Exception을 던질 수 있는 곳의 목록은 \S\ref{b:sec:code-exceptions}에 있다.\\\addlinespace
+\texttt{true}와 $\RN(\Phi(x))$를 반환한다 & ``Enclosure'' 단락(Lemma~\ref{lem:range}, \ref{lem:enclosure}), ``Width'' 단락(Theorem~\ref{thm:final}과 Lemma~\ref{lem:nomid}), ``Decide'' 단락(Lemma~\ref{lem:decide}). 값이 맞다는 것은 Theorem~\ref{thm:sound}로도 따로 나온다.\\\addlinespace
+마지막 relative radius는 $2^{-271.58}$ 이하이다 & Theorem~\ref{thm:final}의 네 경우 중 가장 큰 것, 곧 series, $x<0$의 $2^{-271.583}$이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{Relative radius.} 마지막 ball의 relative radius는 $r/\abs M$이고(Definition~\ref{b:def:relrad}), Definition~\ref{def:hard}의 거리 $\rho(x)$와는 다른 양이다. 필요한 것은 $2^{-235}$ 이하이므로(Proposition~\ref{b:prop:relwidth}) $2^{-271.58}$은 36.58비트의 여유를 남긴다. \S\ref{sec:proof-main}의 width 단락은 Theorem~\ref{thm:final}의 같은 bound로 Lemma~\ref{lem:nomid}의 조건을 확인한다.
+
+\ahead{측정과 비교.} 측정한 6-word phase의 relative radius 중 가장 큰 것은 $x=-5.999$의 $2^{-286.84}$이다(표~\ref{b:tab:phases}). 정리의 bound보다 약 15비트 작다. Bound는 모든 연산에서 최악의 rounding이 동시에 일어난다고 보므로 보수적이다. 또 정리의 bound는 네 경우의 최댓값이므로, $x=1$처럼 cancellation이 없는 입력에서는 실제 값($2^{-319.66}$)이 bound보다 48비트 작다.
+
+\ahead{왜 6-word phase만인가.} 정리는 2-word와 3-word phase에 대해 아무것도 말하지 않는다. 그 phase들은 실패해도 되고(다음 phase로 넘어간다), 성공하면 Theorem~\ref{thm:sound}로 값이 맞다. 그들의 relative radius는 3-word phase도 측정값이 $2^{-124}$에서 $2^{-156}$ 정도라서(표~\ref{b:tab:phases}) $2^{-235}$에 한참 못 미친다. 따라서 이 증명의 방법으로는 그 phase의 성공을 보일 수 없다. 실제로는 거의 모든 입력이 2-word phase에서 끝나고 6-word phase는 드물게만 실행되지만(\S\ref{b:sec:width}), termination의 증명은 이 phase 하나에 기댄다.
+\end{annot}

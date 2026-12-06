@@ -1,0 +1,15 @@
+\begin{annot}[증명 풀어 읽기]
+\ahead{생각.} 실행을 연산 하나씩 따라가며, 각 연산의 결과가 그 입력 값만의 함수임을 보인다. 그러면 첫 값 $x$에서 시작하는 귀납으로 모든 값이 $x$의 함수이다. 분기와 loop의 횟수도 계산된 값으로 정해지므로 같은 귀납에 들어간다. 증명의 네 문장이 연산의 종류별 확인이다.
+
+\ahead{기본 연산.} (G1)에 따라 $+,-,\times,\div,\sqrt{\ }$는 round-to-nearest-even으로 correctly rounded이므로 결과는 피연산자의 함수 $\RN(a\circ b)$이다. (G1)은 x87 extended precision, FMA contraction, reassociation도 배제한다. 따라서 실행되는 연산은 소스에 적힌 연산 그대로이고 순서도 그대로이다.
+
+\ahead{Library 함수.} (G2)에 따라 \fastid{frexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}는 정확하고, \fastid{ldexp}는 correctly rounded이며, \fastid{nearbyint}는 현재 rounding mode(ties-to-even)를 따른다. 어느 것도 구현에 따라 값이 달라지지 않는다.
+
+\ahead{TwoProd.} FMA 판은 $p=\fl(ab)$, $e=\fl(ab-p)$를 계산하고 Dekker 판은 splitting으로 $e$를 계산한다. 정확성 조건($\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$) 아래에서 둘 다 $e=ab-\RN(ab)$를 정확히 낸다(G3, Theorem~\ref{b:thm:twoprod-fma}, \ref{b:thm:dekker}). 정확한 쌍 $(\RN(ab),\,ab-\RN(ab))$은 수학적으로 하나이므로 두 판의 bit가 같다. 이 조건은 평가기에서 언제나 성립한다. TwoProd를 부르는 곳은 \fastid{add_prod}($\abs{\fl(ab)}<2^{-960}$이면 부르지 않는다. Lemma~\ref{lem:accsound}의 증명), \fastid{div_d}의 $\mathrm{TwoProd}(q,d)$($\abs q\ge2^{-900}$이고 $d\ge1$일 때만), \fastid{half_square}와 \fastid{phi_series}의 $a^2$($\abs a>2^{-55}$)뿐이므로 아래쪽 조건이 성립한다(시작할 때의 environment check는 정확한 결과가 알려진 고정 vector만 쓰고, 결과가 다르면 exception을 던진다). 위쪽 조건은 range condition이 보장한다(Definition~\ref{def:range}, Lemma~\ref{lem:range}).
+
+\ahead{정렬.} \fastid{std::sort}는 algorithm이 정해져 있지 않고 같은 key의 순서를 보존하지도 않는다. 그래서 비교 함수가 중요하다. \fastid{by_magnitude(a, b)}는 ``$\abs a>\abs b$, 또는 $\abs a=\abs b$이고 $a>b$''이다. 이것은 strict weak order이다. 두 원소가 서로 앞서지 않으면 $\abs a=\abs b$이고 $a\le b$, $b\le a$이므로 $a=b$이다. 정렬 전에 0을 지우므로(\repo{src/multiword_ball.hpp} 185--188행, 195--198행) 비교되는 값에는 $\pm0$이 없고, 0이 아닌 두 binary64가 값이 같으면 bit pattern도 같다. 따라서 어떤 algorithm이 정렬하든 결과 배열은 입력 multiset의 유일한 정렬, bit 단위로 하나이다. 크기만 비교했다면 $2^{-1}$과 $-2^{-1}$의 순서가 algorithm에 따라 달라졌고, 그것만으로 \fastid{renorm}의 출력이 component 하나에서 둘로 바뀐다(Example~\ref{b:exa:exp-tiebreak}).
+
+\ahead{나머지.} 나머지 code는 고정된 순서의 연산이다. 난수, thread 사이의 경쟁, 시간에 따라 달라지는 값이 없다. \fastid{constants<N>()}의 cache는 처음 계산한 값을 저장할 뿐이고, 그 값 자체가 $x$와 무관한 고정된 연산의 결과이다. 그래서 constants는 어느 $x$로 처음 불렸는지와 무관하다.
+
+\ahead{빠진 것: 진단 값.} \fastid{run_phase}는 진단용으로 \fastid{std::log2(rel)}과 \fastid{std::log2(f.m.r)}을 계산한다(\repo{src/normal_cr64.cpp} 311, 316행). \fastid{log2}는 (G2)의 목록에 없고 C library가 correctly rounded를 요구하지 않으므로, 이 값은 플랫폼에 따라 다를 수 있다. 이 값들은 반환값에 영향을 주지 않는다. \fastid{slack}은 마지막 phase가 결정에 실패했을 때 exception message를 고르는 데만 쓰이고, 그 분기는 주 정리에 따라 일어나지 않는다. Definition~\ref{def:range}도 같은 값들을 제외한다. 따라서 lemma의 ``모든 binary64 값''은 ``진단 값을 뺀 모든 binary64 값''으로 읽어야 한다. Lemma~\ref{lem:constants}에 필요한 constants의 component와 radius는 여기에 해당하지 않는다.
+\end{annot}

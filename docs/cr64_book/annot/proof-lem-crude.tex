@@ -1,0 +1,98 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:crude}]
+\ahead{Code의 공통 구조.} \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}는 모두 \fastid{Acc<N>}(\repo{src/multiword_ball.hpp} 263--295행, \S\ref{b:sec:acc})를 쓴다. 연산마다 다른 것은 배열에 넣는 값, \fastid{err}에 넣는 값, \fastid{finish}에 넘기는 extra radius $e$이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.11\linewidth} L{0.27\linewidth} L{0.17\linewidth} Y}\toprule
+연산 & 배열 & \fastid{err} & extra radius $e$\\\midrule
+\fastid{add}, \fastid{sub} & $a_i$, $\pm b_i$($2N$개) & 없음 & $\up(\fl(r_a+r_b))$\\
+\fastid{mul} & 큰 곱 $a_ib_j$의 TwoProd 두 항($2N^2$개 이하) & 작은 곱 & $\up(\up(\up(\mathrm{mid}_ar_b)+\up(\mathrm{mid}_br_a))+\up(r_ar_b))$\\
+\fastid{mul_d} & $\mathrm{TwoProd}(a_i,d)$ & 작은 곱 & $\up(r_a\abs d)$\\
+\fastid{lin2} & $\mathrm{TwoProd}(a_i,s)$, $\mathrm{TwoProd}(b_i,t)$ & 작은 곱 & $\up(\up(r_a\abs s)+\up(r_b\abs t))$\\
+\fastid{div_d} & 몫 digit $q$($N$개 이하) & 없음 & $\up(\up(\mathrm{rest}/d)+\up(r_a/d))$\\\bottomrule
+\end{tabularx}
+\end{center}
+(표의 식에서 $\fl$은 생략했다. 예를 들어 $\up(r_a\abs d)$는 $\up(\fl(r_a\abs d))$이다.) ``작은 곱''은 $\abs{\fl(xy)}<2^{-960}$인 곱이다. TwoProd로 나누지 않고 $\mathrm{err}\leftarrow\up(\fl(\mathrm{err}+\up(\abs{\fl(xy)})))$로 크기만 쌓는다(279행). \fastid{finish}(286--294행)는 배열을 renormalize해 $v_0,v_1,\dots,v_{n-1}$($n\le40$, Lemma~\ref{lem:renorm})을 얻고, $c_i=v_i$($i<N$), $\mathrm{dropped}=\up$ chain$\bigl(\abs{v_N},\dots,\abs{v_{n-1}}\bigr)$, $r_o=\up(\fl(\up(\fl(e+\mathrm{err}))+\mathrm{dropped}))$를 반환한다. 아래에서 $S$는 renormalization 전 배열의 정확한 합이다. Renormalization은 합을 바꾸지 않으므로 $S=\sum_iv_i$이다.
+
+\ahead{1단계: 연산 안의 값은 $2^{399}$ 미만이다.} 증명의 첫 단락을 값의 종류별로 풀면 다음과 같다.
+\begin{enumerate}
+ \item[(a)] 배열의 항. \fastid{add}, \fastid{sub}에서는 입력의 component이므로 $\Mag\le\mathrm{Op}^+$ 이하이다. TwoProd의 두 항 $s=\fl(xy)$, $e=xy-s$는 standard model로 $\abs s\le(1+u)\abs{xy}$, $\abs e\le u\abs{xy}$이므로 둘 다 $(1+2^{-52})\abs x\abs y$ 이하이다. 그리고 $\abs{a_i}\abs{b_j}\le\Mag(a)\Mag(b)$, $\abs{a_i}\abs d\le\abs d\Mag(a)$처럼 $\abs x\abs y\le\mathrm{Op}^+$이다. \fastid{div_d}의 몫 digit은 4단계에서 보듯 $(1+2^{-49})\mathrm{Op}^+$ 이하이다.
+ \item[(b)] 항의 개수. 배열의 크기 \fastid{kCap}은 $N=6$에서 176이다. 실제로 가장 많이 넣는 것은 \fastid{mul}의 $2N^2=72$개이다.
+ \item[(c)] Renormalization의 중간값. Fast path에서는 TwoSum이 $2^{24}$번 이하이고, 각 TwoSum은 배열의 절댓값 합을 $1+2u$배 이하로 키우며, TwoSum 안의 값은 그 합의 $1+5u$배 이하이다(Lemma~\ref{lem:renorm}의 증명). 그래서 중간값은 처음 절댓값 합의 $1+2^{-26}$배 이하이다. Fallback인 \fastid{exact_renorm}의 limb 계산에서는 $2^{78}$ 미만의 정수만 생긴다(116행의 주석). 따라서 모든 중간값은 $\max\bigl(176(1+2^{-52})(1+2^{-26})2^{390},\,2^{78}\bigr)=2^{397.46}$ 이하이다(record \fastid{renorm_growth}).
+ \item[(d)] \fastid{mul}의 $\mathrm{mid}_a$, $\mathrm{mid}_b$. 길이 $N\le6$의 up chain이므로 Lemma~\ref{lem:chain}으로 $\mathrm{mid}_a\le\omega^6\sum\abs{a_i}+6\omega^62^{-1068}\le(1+2^{-40})\Mag(a)+2^{-1065}$이다($\omega^6-1=2^{-43.4}$).
+ \item[(e)] Radius 식의 항. 예를 들어 $r_b\le\Mag(b)$이고 $r_b\le2^{180}$이므로 $\mathrm{mid}_ar_b\le(1+2^{-40})\Mag(a)\Mag(b)+2^{-1065}\cdot2^{180}\le2\Mag(a)\Mag(b)+2^{-880}$이다. $a=0$이어도 $\mathrm{mid}_a$는 $\up(0)=2^{-1070}$ 때문에 0이 아니므로 absolute 항을 따로 적어야 한다. \fastid{err}와 \fastid{dropped}는 (C1)의 증명에서 보듯 더 작다.
+ \item[(f)] \fastid{div_d}의 remainder 배열. 처음에는 $a$의 component이고, 그 뒤에는 renormalize된 remainder($\abs{\mathrm{Rem}}\le\abs A$이므로 절댓값 합이 $(1+2^{-50})\abs A$ 근처 이하)와 $\mathrm{TwoProd}(q,d)$의 두 항($\abs{qd}\approx\abs{\mathrm{rem}_0}$)이다. 합은 $2(1+2^{-49})\Mag(a)$ 이하이다.
+\end{enumerate}
+
+\ahead{2단계: (C2), 잘라낸 tail.} 출력의 center는 $M(o)=\sum_{i<N}v_i$이고 $S=\sum_iv_i$이므로 $\abs{M(o)-S}\le\sum_{i\ge N}\abs{v_i}$이다. Lemma~\ref{lem:tail}을 $j=N$으로 쓰고 둘째 식 $\abs{v_0}\le(1+2^{-51})\abs S+2^{-1067}$을 넣으면
+\[
+ \sum_{i\ge N}\abs{v_i}\le\frac{2^{-52N}}{1-2^{-52}}\bigl((1+2^{-51})\abs S+2^{-1067}\bigr)+40\cdot2^{-1074}\le2^{-52N}(1+2^{-50})\abs S+2^{-1066}
+\]
+이다. 계수는 $N=2,3,6$에서 $2^{-104}$, $2^{-156}$, $2^{-312}$(소수점 아래까지 같다)이고 모두 $2^{-103}$ 이하이다(records \fastid{C2_N2}, \fastid{C2_N3}, \fastid{C2_N6}의 \fastid{tail_log2}). 같은 lemma의 $j=0$에서 $\sum_i\abs{v_i}\le(1+2^{-50})\abs S+2^{-1066}$도 나온다. 이 식은 6단계에서 쓴다.
+
+\ahead{3단계: (C2), 배열에 넣지 않은 곱.} \fastid{add}, \fastid{sub}에서는 $S=\tilde T$이다. \fastid{mul}, \fastid{mul_d}, \fastid{lin2}에서는 $S$가 큰 곱의 합이므로 $\tilde T-S$는 작은 곱의 합이다. 작은 곱은 $N^2\le36$개 이하이고, $\abs{\fl(xy)}<2^{-960}$이면 $\abs{xy}\le2^{-960}(1+u)+2^{-1075}$이다. 따라서 $\abs{S-\tilde T}\le36\bigl(2^{-960}(1+u)+2^{-1075}\bigr)=2^{-954.83}$이다(record \fastid{C2_small_products}). 2단계와 합치면
+\[
+ \abs{M(o)-\tilde T}\le2^{-103}\bigl(\abs{\tilde T}+2^{-954}\bigr)+2^{-1066}+2^{-954}\le2^{-100}\abs{\tilde T}+2^{-880}
+\]
+이다.
+
+\ahead{4단계: \fastid{div_d}의 remainder가 줄어드는 이유.} Code(362--385행, \S\ref{b:sec:div-d})는 remainder 배열 \fastid{rem}을 $a$의 component로 시작한다. 그 정확한 합을 $\mathrm{Rem}$이라 하면 처음에는 $\mathrm{Rem}=A$이다. 각 step은 \fastid{rem}을 renormalize하고(합은 그대로), leading component $\mathrm{rem}_0$으로 digit $q=\fl(\mathrm{rem}_0/d)$를 만든다. $\abs q\ge2^{-900}$이 아니면 멈추고, 그렇지 않으면 $q$를 accumulator에 넣고 $\mathrm{TwoProd}(q,d)$의 두 항의 부호를 바꾸어 \fastid{rem}에 넣는다. TwoProd가 정확하므로 새 remainder는 정확히 $\mathrm{Rem}'=\mathrm{Rem}-qd$이다. 따라서 끝났을 때 digit의 합은 $S=(A-\mathrm{Rem})/d$이고 $\abs{S-A/d}=\abs{\mathrm{Rem}}/d$이다. 이제 $\abs{\mathrm{Rem}}$을 bound한다.
+\begin{enumerate}
+ \item[(a)] $\abs{\mathrm{rem}_0-qd}\le u\abs{\mathrm{rem}_0}$. $\abs q\ge2^{-900}$이면 $q$는 normal number이므로 $\abs{q-\mathrm{rem}_0/d}\le u\abs{\mathrm{rem}_0/d}$이고, 양변에 $d$를 곱한다.
+ \item[(b)] 나머지 component. Renormalize된 배열에 Lemma~\ref{lem:tail}을 $j=1$로 쓰면 $\sum_{i\ge1}\abs{\mathrm{rem}_i}\le\frac{\nu}{1-\nu}\abs{\mathrm{rem}_0}+40\cdot2^{-1074}\le\nu(1+2\nu)\abs{\mathrm{rem}_0}+40\cdot2^{-1074}$이다.
+ \item[(c)] $\mathrm{Rem}'=(\mathrm{rem}_0-qd)+\sum_{i\ge1}\mathrm{rem}_i$이므로 $\abs{\mathrm{Rem}'}\le(u+\nu(1+2\nu))\abs{\mathrm{rem}_0}+40\cdot2^{-1074}$이다. 계수는 $u+\nu+2\nu^2=3u+2^{-103}$, 곧 거의 $3u$이다.
+ \item[(d)] Step이 진행되면 $\abs{\mathrm{rem}_0}\ge2^{-900}$. 증명은 괄호 안에서 ``$d$는 1 이상의 binary64''라고만 쓴다. 두 경우로 나눈다. $d=1$이면 나눗셈이 정확하므로 $\abs{\mathrm{rem}_0}=\abs q\ge2^{-900}$이다. $d>1$이면 $d$는 binary64이므로 $d\ge1+2^{-52}$이다. 또 $2^{-900}$ 바로 아래의 binary64는 $2^{-900}-2^{-953}$이므로 $\abs{\mathrm{rem}_0/d}<2^{-900}-2^{-954}$(두 수의 midpoint)이면 $\abs q<2^{-900}$이다. 따라서 $\abs{\mathrm{rem}_0}\ge(1+2^{-52})(2^{-900}-2^{-954})\ge2^{-900}$이다.
+ \item[(e)] $\abs{\mathrm{Rem}}\ge2^{-901}$. Lemma~\ref{lem:tail}의 둘째 식 $\abs{\mathrm{rem}_0}\le(1+2^{-51})\abs{\mathrm{Rem}}+2^{-1067}$에서 $\abs{\mathrm{Rem}}\ge(2^{-900}-2^{-1067})/(1+2^{-51})\ge2^{-901}$이다.
+ \item[(f)] Absolute 항의 흡수. (c)에 (e)의 식을 넣으면 absolute 항은 $(3u+2^{-103})2^{-1067}+40\cdot2^{-1074}$이고, 이것은 $\abs{\mathrm{Rem}}\ge2^{-901}$의 $2^{-167.7}$배 이하이다. 계수는 $(3u+2^{-103})(1+2^{-51})=3u(1+2^{-50.26})$이다. 둘을 합쳐 $\abs{\mathrm{Rem}'}\le3u(1+2^{-49})\abs{\mathrm{Rem}}$이다. 곧 remainder는 step마다 $3u(1+2^{-49})=2^{-51.415}$배 이하로 준다.
+ \item[(g)] 멈춘 경우. $\abs q<2^{-900}$이면 $\RN$이 nondecreasing이므로 $\abs{\mathrm{rem}_0/d}<2^{-900}$이다(그렇지 않으면 $\abs q\ge2^{-900}$). 따라서 $\abs{\mathrm{Rem}}\le\abs{\mathrm{rem}_0}/(1-2^{-52})+40\cdot2^{-1074}\le2^{-900}d/(1-2^{-52})+40\cdot2^{-1074}\le2^{-899}d$이다($d\ge1$). 배열이 0이 되어 멈추면 $\mathrm{Rem}=0$이다.
+ \item[(h)] 결론. Step은 $N$번 이하이므로 $\abs{\mathrm{Rem}}\le(3u(1+2^{-49}))^N\abs A+2^{-899}d$이다. $(3u(1+2^{-49}))^N$은 $N=2,3,6$에서 $2^{-102.83}$, $2^{-154.25}$, $2^{-308.49}$이다(records \fastid{C2_N2}, \fastid{C2_N3}, \fastid{C2_N6}의 \fastid{remainder_log2}). 모두 $2^{-102}$ 이하이다.
+\end{enumerate}
+$\abs{\mathrm{Rem}}\le\abs A$이므로 $\abs{\mathrm{rem}_0}\le(1+2^{-51})\abs A+2^{-1067}$이고, 1단계 (a)의 $\abs q\le(1+u)\abs{\mathrm{rem}_0}/d\le(1+2^{-49})\mathrm{Op}^+$가 여기서 나온다. (C2)는 2단계와 같은 방법이다. $\tilde T=A/d$에 대해
+\[
+ \abs{M(o)-\tilde T}\le\abs{M(o)-S}+\frac{\abs{\mathrm{Rem}}}d\le2^{-103}\Bigl(\abs{\tilde T}+\frac{\abs{\mathrm{Rem}}}d\Bigr)+2^{-1066}+2^{-102}\abs{\tilde T}+2^{-899}\le2^{-100}\abs{\tilde T}+2^{-880}
+\]
+이다.
+
+\ahead{5단계: (C1), radius는 up의 tree이다.} $r_o$는 \fastid{up}을 여러 번 거쳐 계산된다. 증명은 이것을 ``많아야 50번의 \fastid{up}을 거친 up chain''이라고 부르고 Lemma~\ref{lem:chain}을 $n=50$으로 쓴다. 정확히 말하면 $r_o$는 chain이 아니라 tree이다. 예를 들어 \fastid{mul}에서 $\up(\abs{\fl(a_ib_j)})$는 \fastid{err}의 chain에 들어가는 한 항이고, \fastid{err}는 다시 \fastid{finish}의 chain에 들어간다. Tree에는 Lemma~\ref{lem:updown}(b) $\up(\fl(w))\le\omega w+2^{-1068}$을 node마다 쓰면 된다. 펼치면
+\[
+ r_o\le\omega^D\sum_{\text{leaf}}w_\ell+(\text{\fastid{up}의 개수})\cdot\omega^D2^{-1068}
+\]
+이다. 여기서 leaf $w_\ell$은 $\abs{a_ib_j}$(작은 곱), $\abs{v_i}$($i\ge N$), $r_a$, $\abs{a_i}r_b$ 같은 정확한 양이고, $D$는 leaf에서 $r_o$까지 거치는 \fastid{up}의 최대 개수(tree의 깊이)이다. 경로별 깊이는 다음과 같다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+leaf & 경로 & 깊이\\\midrule
+작은 곱 & 안쪽 \fastid{up} 1, \fastid{err} chain 36 이하, \fastid{finish} 2 & 39\\
+버린 component $v_i$($i\ge N$) & \fastid{dropped} chain $40-N\le38$, \fastid{finish}의 바깥 \fastid{up} 1 & 39\\
+\fastid{add}의 $r_a$, $r_b$ & $e$ 1, \fastid{finish} 2 & 3\\
+\fastid{mul}의 $\abs{a_i}$(via $\mathrm{mid}_a$) & $\mathrm{mid}_a$ chain 6 이하, $e$ 3, \fastid{finish} 2 & 11\\
+\fastid{div_d}의 $\abs{\mathrm{rem}_i}$ & \fastid{rest} chain 40 이하, $e$ 2, \fastid{finish} 2 & 44\\\bottomrule
+\end{tabular}
+\end{center}
+따라서 $D\le44\le50$이고, $\omega^{44}=1+2^{-40.54}$는 증명이 쓰는 $\omega^{50}$ 이하이다. 증명이 열거한 ``\fastid{err}의 chain 37단계, \fastid{dropped}의 chain 40단계 이하, $e$와 \fastid{rest}의 계산, \fastid{finish}의 두 \fastid{up}''은 이 깊이를 넉넉히 센 것이다. 한편 \fastid{up}의 \emph{개수}는 50보다 많을 수 있다. $N=6$의 \fastid{mul}에서 \fastid{err}에 72개(작은 곱마다 2개), $\mathrm{mid}_a$와 $\mathrm{mid}_b$에 12개, $e$에 5개, \fastid{dropped}에 34개, \fastid{finish}에 2개로 모두 125개 이하이다. 그래서 absolute 항은 $50\omega^{50}2^{-1068}$(record \fastid{C1_factor}가 확인하는 식)이 아니라 $125\,\omega^{50}2^{-1068}=2^{-1061.03}$ 이하로 세야 한다. 어느 쪽이든 증명이 쓰는 $2^{-1050}$ 이하이므로 결론은 그대로이다.
+
+\ahead{6단계: (C1)의 조립.} \fastid{mul}을 보자. 5단계로
+\[
+ r_o\le\omega^{50}\Bigl(e^\ast+\sum_{\mathrm{small}}\abs{a_ib_j}+\sum_{i\ge N}\abs{v_i}\Bigr)+2^{-1050}+6\omega^{56}2^{-1068}(r_a+r_b)
+\]
+이다. $e^\ast=\bigl(\sum\abs{a_i}\bigr)r_b+\bigl(\sum\abs{b_j}\bigr)r_a+r_ar_b$는 $e$에 해당하는 정확한 식이다. 마지막 항은 $\mathrm{mid}_a\le\omega^6\sum\abs{a_i}+6\omega^62^{-1068}$의 absolute 부분이 $r_b$배 되어 나머지 50단계 이하를 거친 것이고, $r_a,r_b\le2^{180}$에서 $6\omega^{56}2^{-1068}\cdot2^{181}=2^{-884.42}$ 이하이다(record \fastid{C1_mul_radius}). 그러면
+\[
+ \Mag(o)=\sum_{i<N}\abs{v_i}+r_o\le\omega^{50}\Bigl(\sum_i\abs{v_i}+\sum_{\mathrm{small}}\abs{a_ib_j}+e^\ast\Bigr)+2^{-1050}+2^{-884.42}
+\]
+이고, 2단계 끝의 $\sum_i\abs{v_i}\le(1+2^{-50})\abs S+2^{-1066}$, $\abs S\le\sum_{\mathrm{big}}\abs{a_ib_j}$를 넣으면
+\[
+ \Mag(o)\le\omega^{50}(1+2^{-50})\Bigl(\sum_{i,j}\abs{a_i}\abs{b_j}+e^\ast\Bigr)+\omega^{50}2^{-1066}+2^{-1050}+2^{-884.42}
+\]
+이다. 괄호 안은 정확히 $\bigl(\sum\abs{a_i}+r_a\bigr)\bigl(\sum\abs{b_j}+r_b\bigr)=\Mag(a)\Mag(b)=\mathrm{Op}^+$이다. 계수는 $\omega^{50}(1+2^{-50})=1+2^{-40.354}\le1+2^{-39}$(record \fastid{C1_factor})이고 absolute 항의 합은 $2^{-880}$ 이하이다(record \fastid{C1_mul_radius}가 $2^{-1050}+\omega^{50}2^{-1066}+2^{-884}\le2^{-880}$을 확인한다).
+
+\fastid{add}, \fastid{mul_d}, \fastid{lin2}도 같다. 예를 들어 \fastid{add}에서는 $\abs S=\abs{A+B}\le\sum\abs{a_i}+\sum\abs{b_i}$이고 $e^\ast=r_a+r_b$이다. \fastid{div_d}에는 한 단계가 더 필요하다. 증명은 ``다른 연산도 같은 방법으로 $\mathrm{Op}^+$가 된다''라고만 쓰지만, \fastid{div_d}에서는 $S=(A-\mathrm{Rem})/d$이고 $e^\ast$에 $\mathrm{rest}/d\approx\abs{\mathrm{Rem}}/d$가 들어 있다. 그래서
+\[
+ \sum_i\abs{v_i}+e^\ast\le(1+2^{-50})\frac{\abs A+2\abs{\mathrm{Rem}}}d+\frac{r_a}d+2^{-1065}
+\]
+이고, 4단계의 $\abs{\mathrm{Rem}}\le2^{-102}\abs A+2^{-899}d$를 넣으면 $\mathrm{Op}^+=\Mag(a)/d$에 계수 $1+2^{-101}$과 absolute 항 약 $2^{-898}$이 더 붙는다. $\omega^{50}(1+2^{-50})(1+2^{-101})$은 여전히 $1+2^{-40.354}$이고 absolute 항의 합도 $2^{-880}$ 이하이므로 (C1)은 그대로 성립한다.
+
+\ahead{7단계: \fastid{scale2}와 \fastid{hull}.} 증명은 ``코드에서 바로 읽는다''라고 한다. 이 책에서 읽은 내용은 다음과 같다.
+\begin{itemize}
+ \item \fastid{scale2}(337--347행). Component $\mathrm{ldexp}(a_i,k)$는 정확하거나, subnormal range로 떨어져 $2^{-1075}$ 이하로 rounding된다. 그런 component마다 \fastid{extra}에 $2^{-1074}$를 \fastid{up}으로 더한다. Radius는 $\up(\fl(\up(\mathrm{ldexp}(r_a,k))+\mathrm{extra}))$이다. Lemma~\ref{lem:updown}(b)의 두 식을 쓰면 $\Mag(o)\le\omega(1+2^{-47})2^k\Mag(a)+2^{-1066.35}$이고 $\omega(1+2^{-47})=1+2^{-45.415}\le1+2^{-44}$이다. (C2)의 $6\cdot2^{-1075}$은 component 6개의 rounding이다.
+ \item \fastid{hull}(388--397행). $X=\sum\abs{a_i}+\sum\abs{b_i}$로 두자. Center는 $\mathrm{scale2}(\mathrm{add}(a_0,b_0),-1)$이므로 (C1)과 위 식으로 그 $\Mag$는 $(1+2^{-44})\bigl((1+2^{-39})X+2^{-880}\bigr)/2+2^{-1065}$ 이하이다. $\mathrm{half\_gap}=\up(\fl(\mathrm{abs\_upper}(\mathrm{sub}(a_0,b_0))\cdot0.5))$는 Lemma~\ref{lem:chain}($N+1\le7$번의 \fastid{up})으로 $\omega^8\bigl((1+2^{-39})X+2^{-880}\bigr)/2$ 근처 이하이다. 마지막 radius $\up(\fl(\up(\fl(\mathrm{mid}.r+\mathrm{half\_gap}))+\max(r_a,r_b)))$까지 합치면 $\Mag(o)\le(1+2^{-38.91})X+\omega(r_a+r_b)+2^{-879}$이고, 이것은 $(1+2^{-38})(\Mag(a)+\Mag(b))+2^{-870}$ 이하이다.
+\end{itemize}
+
+\ahead{숫자 확인.} Example~\ref{b:exa:div3}의 $\mathrm{div\_d}(\mathrm{ball}(1),3)$, $N=2$에서 remainder는 $1\to2^{-54}\to2^{-108}$으로 step마다 정확히 $2^{-54}$배가 된다. 4단계의 bound $3u(1+2^{-49})=2^{-51.415}$보다 작다. 출력의 center는 $1/3$에서 $\mathrm{Rem}/3=2^{-108}/3$ 떨어져 있어 relative $2^{-108}$이고, (C2)의 $2^{-100}$ 이하이다. (C1)이 거의 등호인 예와 매우 느슨한 예는 Lemma 앞의 해설에서 보았다(\fastid{mul(a, b)}는 $\mathrm{Op}^+$보다 relative $2^{-145.19}$만 크고, \fastid{sub(a, a)}는 $\mathrm{Op}^+$의 $2^{-100}$배 정도이다).
+\end{annot}

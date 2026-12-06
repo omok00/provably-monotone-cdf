@@ -1,0 +1,35 @@
+\begin{annot}[Lemma~\ref{lem:decide}를 읽기 전에]
+\ahead{쉬운 말로.} Enclosure가 좁고(relative radius $2^{-235}$ 이하) midpoint를 담지 않으면, \fastid{decide}는 첫 candidate에서 많아야 네 칸 움직여 $\RN(\Phi(x))$를 찾는다. 그동안 exception도, \texttt{false}를 반환하는 분기도 없다.
+
+\ahead{가정은 어디서 오는가.} Statement의 네 가정은 모두 \S\ref{sec:proof-main}의 Theorem~\ref{thm:main}의 증명 안에서 채워진다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} Y}\toprule
+가정 & 채우는 곳\\\midrule
+$\Phi(x)\in2^{-K}\langle M,r\rangle$ & Enclosure 단락: Lemma~\ref{lem:enclosure}. Soundness 쪽 결과이고 certificate와 무관하다.\\
+$M>0$ & Width 단락: $r\le2^{-271.58}M$이라 $r<\abs M$이고, ball이 양수 $2^K\Phi(x)$를 담는다.\\
+$r\le2^{-235}M$ & Theorem~\ref{thm:final}. 최악의 경우에도 $2^{-271.58}$이므로 36비트 넘게 남는다.\\
+$I$에 midpoint가 없다 & Width 단락: Lemma~\ref{lem:nomid}와 certificate (G4b).\\\bottomrule
+\end{tabularx}
+\end{center}
+Statement에 적히지 않은 사실도 증명에 쓰인다. ``6-word phase의 마지막 ball''이라는 말에 $x\in A\setminus D$가 들어 있으므로 $\Phi(-38.25)<F<\Phi(7.5)$이다. 또 series와 $x>0$인 continued fraction에서는 $K=0$이고, $x<0$인 continued fraction에서는 $M\in[2^{-7.2},2^{-3.4}]$이다(Lemma~\ref{lem:cf}의 증명, 조립 단락). 어느 경우든 $M\ge2^{-31}$이다.
+
+\ahead{결론과 쓰이는 곳.} 결론은 세 부분이다. (a) Exception이 없다. (b) Iteration은 5번 이하이다(code는 8번까지 허용한다). (c) \texttt{true}와 $\RN(\Phi(x))$를 반환한다. (c)에서 값이 맞다는 것은 Lemma~\ref{lem:decide-sound}로도 나오지만, 이 lemma는 candidate가 $y^*=\RN(F)$에서 멈춘다는 것으로 직접 보인다. Theorem~\ref{thm:main}의 증명은 이 lemma를 두 곳에서 쓴다. Exception 목록의 \fastid{scaled_mid} 항목과 마지막 Decide 단락이다.
+
+\ahead{예: candidate가 한 칸 움직이는 경우.} 정상 build에서 다음 입력(series, $x<0$, $K=0$)의 6-word ball을 보자.
+\begin{gather*}
+ x=\hex{-0x1.b8f468d74807cp-1}\approx-0.86124,\\
+ c_0=\hex{0x1.8e71d05e70e56p-3},\qquad c_1\approx-0.51506\,\ulp(c_0),\qquad r\approx2^{-318.65}
+\end{gather*}
+여기서 $\ulp(c_0)=2^{-55}$이고 relative radius는 $2^{-316.29}$이다. $M=c_0-0.51506\,\ulp(c_0)$는 midpoint $\mu^-(c_0)=c_0-\tfrac12\ulp(c_0)$보다 $0.01506\,\ulp(c_0)$ 아래에 있다. 따라서
+\[
+ y^*=\RN(F)=\predf(c_0)=\hex{0x1.8e71d05e70e55p-3}
+\]
+인데 첫 candidate는 $y_0=c_0$이다. Renormalization의 출력은 $\abs{c_1}\le\ulp(c_0)$만 보장하고 $\abs{c_1}\le\tfrac12\ulp(c_0)$는 보장하지 않기 때문이다.
+\begin{itemize}
+ \item 첫 iteration, $y=c_0$: $M-r-\mu^-(c_0)\approx-0.01506\,\ulp(c_0)<0$이므로 $\mathrm{above\_lo}=-1$이다. $M+r$도 $\mu^-(c_0)$ 아래이므로 candidate를 $\predf(c_0)$로 옮긴다.
+ \item 둘째 iteration, $y=\predf(c_0)$: $\mu^+(y)=\mu^-(c_0)$이다. $M-r-\mu^-(y)\approx0.98494\,\ulp$, $\mu^+(y)-M-r\approx0.01506\,\ulp$로 둘 다 양수이므로 $y$를 반환한다.
+\end{itemize}
+$\Phi(x)\approx0.194553$은 midpoint에서 $0.015$ ulp밖에 떨어져 있지 않지만, certificate가 요구하는 $2^{-180}$ ulp보다는 훨씬 멀다. 그래서 radius $2^{-318.65}$의 enclosure로 충분히 판정된다.
+
+\ahead{측정.} 이 책의 driver로 6-word phase를 네 경우에 1만 개씩, 모두 4만 개의 무작위 입력에서 실행했다. 정상 build에서 39{,}907개는 첫 iteration에서 반환했고, 93개(91개가 $x<0$인 series, 2개가 $x<0$인 continued fraction)는 한 번 움직였으며, 두 번 이상 움직인 입력은 없었다. 모든 renormalization이 \fastid{exact_renorm}을 거치는 test build(\fastid{-DMW_FORCE_EXACT_RENORM})에서는 8{,}000개 중 3{,}973개가 한 번 움직였다. 그 build에서는 $c_0$이 $M$을 53비트로 자른 값이라서(\S\ref{b:sec:exact-renorm}) 버린 부분이 반 ulp를 넘으면 언제나 위로 한 칸 움직여야 하기 때문이다. 예를 들어 $x=-1.5$에서 $c_1\approx0.618\,\ulp(c_0)$이고 candidate는 \hex{0x1.11a46d89647eep-4}에서 \hex{0x1.11a46d89647efp-4}로 한 칸 움직인다. 증명의 상한 4는 넉넉하다. 실제 index 차이는 1 이하였다.
+\end{annot}

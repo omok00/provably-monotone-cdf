@@ -1,0 +1,57 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 9장이다. 이 책에서는 장 번호만 다르고, 장 안의 번호와 문장은 증명 문서와 같다. 짧은 장이다. 증명이 붙은 statement는 Lemma~\ref{lem:nomid} 하나이고, Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}은 statement만 있다. 두 결과의 증명은 \ref{ch:ops}--\ref{ch:assembly}장을 거친 뒤 \S\ref{sec:proof-main}에 있다.
+
+\ahead{목표.} \ref{ch:soundness}장의 Theorem~\ref{thm:sound}는 ``값을 반환하면 그 값은 $\RN(\Phi(x))$이다''였다. 남은 것은 ``언제나 값을 반환한다''이다. Phase는 \fastid{decide}가 \texttt{true}를 낼 때만 값을 내고, 마지막 6-word phase에서 \fastid{decide}가 실패하면 exception을 던진다. 그러므로 보여야 할 것은 ``6-word phase의 \fastid{decide}는 실패하지 않는다''이다. 실패의 본질적인 원인은 enclosure가 midpoint를 담는 경우이다. 그때는 enclosure만으로 $\RN(\Phi(x))$를 정할 근거가 없다(Lemma~\ref{b:lem:enclosure-rounds}(b)). 나머지 실패 분기(처음 검사, iteration 수, \fastid{scaled_mid}의 exception)는 Lemma~\ref{lem:decide}가 하나씩 막는다. Midpoint를 피하려면 두 가지가 필요하다.
+\begin{enumerate}
+ \item $\Phi(x)$가 모든 midpoint에서 충분히 멀다. 이것은 해석학으로 증명하지 않고, 외부 계산의 결과인 certificate (G4b)로 가정한다(\S\ref{b:sec:tmd}).
+ \item Enclosure가 그 거리보다 좁다. 이것은 \ref{ch:ops}--\ref{ch:assembly}장의 정량 분석이 보인다.
+\end{enumerate}
+이 장은 둘이 만나는 곳이다. Definition~\ref{def:hard}은 ``충분히 멀다''를 정확한 식으로 쓴다. Lemma~\ref{lem:nomid}는 그것을 ``radius가 이만큼 작으면 enclosure에 midpoint가 없다''는, code가 가진 양으로 확인할 수 있는 조건으로 바꾼다. Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}은 증명할 목표를 적는다.
+
+\ahead{전체 증명에서의 위치.} 아래 그림은 termination 쪽의 논리 사슬이다. 주황색 상자가 이 장의 내용이다. 이 장의 유일한 증명(Lemma~\ref{lem:nomid})은 짧은 산수이고, 무게는 위쪽의 두 입력, 곧 외부 계산인 certificate와 제6부의 bound에 실려 있다. Theorem~\ref{thm:final}은 Lemma~\ref{lem:decide}의 가정 $r\le2^{-235}M$도 채운다(그림에서는 생략했다).
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 7mm,
+  box/.style={draw,rounded corners=1pt,align=center,font=\scriptsize,inner sep=3pt,text width=3.0cm,minimum height=1.25cm},
+  here/.style={box,fill=orange!12},
+  >={Stealth[length=1.8mm]}]
+ \node[box] (final) {Theorem~\ref{thm:final}\\$r/M\le2^{-271.58}$\\(\ref{ch:ops}--\ref{ch:assembly}장)};
+ \node[here,right=of final] (cert) {(G4b) certificate\\$H_{180}\setminus D=\varnothing$\\(Definition~\ref{def:hard})};
+ \node[box,below=of final] (sound) {Theorem~\ref{thm:sound}\\반환하면 맞다\\(\ref{ch:soundness}장)};
+ \node[here,below=of cert] (nomid) {Lemma~\ref{lem:nomid}\\enclosure에\\midpoint가 없다};
+ \node[box,right=of nomid] (decide) {Lemma~\ref{lem:decide}\\\fastid{decide}가\\5번 안에 성공};
+ \node[here,below=of decide] (main) {Theorem~\ref{thm:main}\\6-word phase가\\언제나 결정};
+ \node[here,left=of main] (total) {Corollary~\ref{cor:total}\\NaN이 아니면 언제나\\$\RN(\Phi(x))$ 반환};
+ \node[box,left=of total] (cr) {Theorem~\ref{thm:cr}\\주 정리\\(\ref{ch:final}장)};
+ \draw[->] (final) -- (nomid);
+ \draw[->] (cert) -- (nomid);
+ \draw[->] (nomid) -- (decide);
+ \draw[->] (decide) -- (main);
+ \draw[->] (main) -- (total);
+ \draw[->] (total) -- (cr);
+ \draw[->] (sound) -- (total);
+\end{tikzpicture}
+\end{center}
+(G4b)는 증명 전체에서 Lemma~\ref{lem:nomid}를 거쳐서만 쓰인다. 증명 문서에서 (G4b)를 실제로 쓰는 논증은 이 lemma의 증명 하나이고, \S\ref{sec:proof-main}의 width 단락이 이 lemma를 부른다. Soundness는 (G4b)를 쓰지 않으므로, certificate가 틀렸다면 무너지는 것은 그림의 아래 줄, 곧 ``언제나 반환한다''뿐이고 ``반환하면 맞다''는 그대로 남는다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item 왜 certificate가 필요한가: Ziv's strategy와 그 한계(\S\ref{b:sec:ziv}), table maker's dilemma(\S\ref{b:sec:tmd}).
+ \item Certificate를 얻은 계산: \S\ref{b:sec:slz}. 처음 읽을 때는 lattice의 내부를 건너뛰어도 된다.
+ \item Width의 기준 1255와 234, relative radius $2^{-235}$: \S\ref{b:sec:width}와 Proposition~\ref{b:prop:relwidth}.
+ \item $g(F)$가 ulp라는 것: Definition~\ref{def:gap}과 그 해설. Midpoint와 rounding cell: Definition~\ref{def:cell}, \S\ref{b:sec:rounding}.
+ \item \fastid{abs_lower}의 성질: Lemma~\ref{lem:abssound}.
+ \item 큰 그림(soundness와 termination의 두 기둥): \S\ref{b:sec:pillars}.
+\end{itemize}
+
+\ahead{이 장의 내용.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.22\linewidth} Y L{0.25\linewidth}}\toprule
+statement & 내용 & 쓰이는 곳\\\midrule
+Definition~\ref{def:hard} & Midpoint의 집합 $\mathcal M$, 거리 $\rho(x)$, hard set $H_m$ & (G4b), Lemma~\ref{lem:nomid}\\\addlinespace
+\S\ref{sec:cert}의 사실 목록 & (G4b) $H_{180}\setminus D=\varnothing$을 얻은 계산과, 그것을 받아들일 때 믿는 것 & 가정 (G4b)의 근거\\\addlinespace
+Lemma~\ref{lem:nomid} & $2^{e-1}\le M-r$, $r\le\max(2^{K-1255},2^{e-234})$이면 enclosure에 midpoint가 없다 & \S\ref{sec:proof-main}의 width 단락, Lemma~\ref{lem:decide}\\\addlinespace
+Theorem~\ref{thm:main} & $x\in A\setminus D$에서 \fastid{run_phase<6>}는 exception 없이 $\RN(\Phi(x))$를 반환하고, 마지막 relative radius는 $2^{-271.58}$ 이하이다 & Corollary~\ref{cor:total}\\\addlinespace
+Corollary~\ref{cor:total} & NaN이 아닌 모든 $x$에서 \fastid{normal_cdf_cr64(x)}는 exception 없이 $\RN(\Phi(x))$를 반환한다 & Theorem~\ref{thm:cr}, Corollary~\ref{cor:mono}\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

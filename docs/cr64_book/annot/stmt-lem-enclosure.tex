@@ -1,0 +1,33 @@
+\begin{annot}[Lemma~\ref{lem:enclosure}이 말하는 것]
+\ahead{쉬운 말로.} 한 phase가 decision procedure에 넘기는 $(m,K)$에 대해, $K\ge0$이고 $2^K\Phi(x)$가 $\langle m\rangle$에 든다. 이 장의 결론이고, decision 쪽(\ref{ch:soundness}장의 Theorem~\ref{thm:sound}, \S\ref{sec:proof-main})은 이 lemma만 인용한다. ``계산하면''은 exception 없이 $(m,K)$가 나왔다는 뜻이다. 2-word, 3-word phase에서 exception이 나면 평가기는 그것을 잡고 다음 phase로 넘어가고(\repo{src/normal_cr64.cpp} 388--396행), 6-word phase의 exception은 호출자에게 전달된다. 어느 경우든 틀린 값은 나오지 않는다.
+
+\ahead{세 가정.}
+\begin{itemize}
+ \item \emph{Range condition.} \ref{ch:ballsound}장과 이 장의 모든 soundness lemma의 전제이다. 성립한다는 증명은 다음 장의 Lemma~\ref{lem:range}이고, 그 lemma는 이 lemma를 쓰지 않는다.
+ \item \emph{$N\in\{2,3,6\}$.} 평가기가 실제로 돌리는 phase이다. Code에는 4-word, 5-word phase도 있지만(진단용 \fastid{normal_cr64_phase}) 증명의 대상이 아니다.
+ \item \emph{$x\in A\setminus D$.} 곧 $2^{-55}<\abs x$, $-38.25<x<7.5$이다(\S\ref{sec:assumptions}). 따라서 $2^{-55}<\abs x<38.25$이고, Lemma~\ref{lem:seriessound}과 Lemma~\ref{lem:cfsound}의 범위 가정이 성립한다.
+\end{itemize}
+
+\ahead{어느 kernel인가.} \fastid{run_phase}는 $\abs x<L_N$이면 series, 아니면 continued fraction을 쓴다.
+\begin{center}\small
+\begin{tabular}{c c l l}\toprule
+$N$ & $L_N$ & series & continued fraction\\\midrule
+2 & 5 & $2^{-55}<\abs x<5$ & $5\le\abs x$ \\
+3 & 6 & $2^{-55}<\abs x<6$ & $6\le\abs x$ \\
+6 & 6 & $2^{-55}<\abs x<6$ & $6\le\abs x$ \\\bottomrule
+\end{tabular}
+\end{center}
+예를 들어 $x=-5.999$는 2-word phase에서 continued fraction, 3-word와 6-word phase에서 series로 계산된다. 평가기는 이 입력을 2-word phase에서 결정한다. $L_N$은 비용만 정한다(code 주석: ``Only the cost depends on these choices''). 두 kernel 모두 range condition이 성립하는 한 sound하기 때문이다.
+
+\ahead{숫자 예.} 실제 평가기(\code{normal-cr64 eval})의 결과이다. 모두 2-word phase가 결정했고 MPFR 기준값과 같다.
+\begin{center}\small
+\begin{tabular}{r l r l}\toprule
+$x$ & kernel & $K$ & $\RN(\Phi(x))$\\\midrule
+$-1.5$ & series & 0 & \hex{0x1.11a46d89647efp-4}\\
+$-6$ & continued fraction & 26 & \hex{0x1.0f30ef0092d48p-30}\\
+$-38$ & continued fraction & 1042 & \hex{0x0.00000037b23b8p-1022}\\
+$7$ & continued fraction & 0 & \hex{0x1.fffffffffd2f8p-1}\\\bottomrule
+\end{tabular}
+\end{center}
+$x=-38$의 결과는 subnormal number이다. $m$은 그 $2^{1042}$배인 $0.0135977\ldots$ 근처를 담고, decision procedure는 후보의 midpoint를 $2^{1042}$배 해서 비교한다.
+\end{annot}

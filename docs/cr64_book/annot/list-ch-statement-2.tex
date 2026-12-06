@@ -1,0 +1,59 @@
+\begin{annot}[(G1)--(G6)을 하나씩]
+가정마다 세 가지를 적는다. \emph{뜻}은 가정이 무엇을 말하는가, \emph{근거}는 왜 믿는가, \emph{쓰는 곳}은 증명의 어디에서 쓰이는가이다. 쓰는 곳은 증명 source 전체(\repo{docs/NORMAL_CR64_PROOF_KO.tex}와 \repo{docs/cr64_proof/}의 다섯 파일)에서 ``(G1)''부터 ``(G6)''까지를 찾아 모은 것이다. 가정을 이름으로 인용하는 곳을 먼저 적고, 이름 없이 그 가정에서 나온 사실을 쓰는 곳을 그다음에 적는다. Theorem~\ref{thm:cr}, \ref{thm:main}, Corollary~\ref{cor:total}, \ref{cor:mono}는 여섯 가정을 모두 가정하고 Theorem~\ref{thm:sound}는 (G4b)만 빼고 모두 가정하므로, 아래에서는 이 다섯 statement를 다시 적지 않는다.
+
+\ahead{(G1) IEEE binary64.}
+\begin{itemize}
+ \item \emph{뜻.} 다섯 기본 연산 $+,-,\times,\div,\sqrt{\ }$의 결과는 각각 정확한 값을 $\RN$으로 한 번 rounding한 값이다. $2^{-1022}$보다 작은 결과도 0으로 버리지 않고 subnormal number로 둔다(gradual underflow). 또 compiler가 rounding의 횟수와 위치를 바꾸지 않는다. x87의 80비트 중간값은 rounding을 두 번 하게 만들고(double rounding), FMA contraction은 $a\times b+c$의 두 rounding을 하나로 합치며, reassociation은 연산의 순서를 바꾼다. 셋 다 없어야 한다. 이 조건은 호출하는 동안만이 아니라 process 전체에서 성립해야 한다. 캐시되는 \fastid{constants<N>()}가 검사 없는 시험용 함수(\fastid{normal_cr64_phase}, \fastid{normal_cr64_constant})에서 먼저 계산될 수 있기 때문이다.
+ \item \emph{근거.} IEEE~754와 C Annex~F가 요구하는 동작이다. 저장소의 script(\repo{scripts/check_normal_cr64.py}, \repo{scripts/check_cr64_termination.py})는 \fastid{-O2 -fno-fast-math -ffp-contract=off}로 compile하여 contraction과 reassociation을 끈다. Code는 흔한 위반을 틀린 값 대신 exception으로 바꾼다. Rounding mode는 매 호출(372행)과 첫 호출(335행)에서, gradual underflow는 첫 호출(336--339행)에서만 검사한다. x87 중간값과 contraction은 검사하지 않는다(표~\ref{b:tab:env}, \S\ref{b:sec:ieee-env}).
+ \item \emph{쓰는 곳.} 가장 중요한 곳은 \ref{ch:rounding}장의 한 문장 ``(G1)에서 다음 standard model이 나온다''이다. 계산값의 오차를 bound하는 거의 모든 논증이 이 standard model을 거쳐 (G1)에 기댄다. \fastid{up}과 \fastid{down}(Lemma~\ref{lem:upsound}, \ref{lem:updown}), renormalization의 fast path(Lemma~\ref{lem:renorm}), \ref{ch:ballsound}장의 ball 연산(그 장 첫머리의 단락), range(Lemma~\ref{lem:crude}, \ref{lem:range}), \ref{ch:ops}--\ref{ch:assembly}장의 정량 분석이 그렇다. 그 밖에 이름으로 인용하는 곳은 Lemma~\ref{lem:determinism}, Theorem~\ref{thm:cr}과 Corollary~\ref{cor:total}의 증명(environment check가 exception 없이 통과한다), 그리고 목록 뒤의 finite computation 단락(같은 내용이 \S\ref{sec:computation}에 다시 나온다)이다.
+\end{itemize}
+
+\ahead{(G2) C library.}
+\begin{itemize}
+ \item \emph{뜻.} Code가 부르는 C library 함수가 C Annex~F가 정한 값을 낸다. \fastid{frexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}는 정확한 값을, \fastid{ldexp(x, k)}는 $\RN(2^kx)$를(결과가 표현 가능하면 정확한 값), \fastid{nearbyint}는 현재 rounding mode로 가장 가까운 정수를 낸다. Round-to-nearest에서는 tie가 짝수 쪽으로 간다.
+ \item \emph{근거.} 이 함수들은 근사가 필요 없다. \fastid{frexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}의 정확한 결과는 언제나 binary64로 표현되고, \fastid{ldexp}는 exponent를 바꾸는 연산이다. 따라서 ``정확하다''는 것은 표준대로 구현되었다는 것과 같다. Code가 library에서 부르는 함수 가운데 값이 표준으로 하나로 정해지지 않는 것은 진단값에만 쓰는 \fastid{log2}뿐이고, 그 값은 반환값에 영향을 주지 않는다. \fastid{exp}나 \fastid{erfc} 같은 함수는 부르지 않는다. 실행 중의 검사는 없다(표~\ref{b:tab:libm}, 표~\ref{b:tab:fail}).
+ \item \emph{쓰는 곳.} 이름으로 인용하는 곳은 \ref{ch:rounding}장 첫 절(\fastid{nextafter}가 $\predf(y)$와 $\succf(y)$를 준다), Lemma~\ref{lem:opsound}의 증명(\fastid{scale2}의 \fastid{ldexp}), Lemma~\ref{lem:renorm}의 증명(\fastid{ulp_of}의 \fastid{frexp}과 \fastid{ldexp}, exact fallback의 scaling과 \fastid{floor}), Lemma~\ref{lem:determinism}의 증명, Lemma~\ref{lem:decide-sound}의 증명(\fastid{nextafter}), Lemma~\ref{lem:decide}의 증명(첫 candidate $\mathrm{ldexp}(c_0,-K)=\RN(2^{-K}c_0)$)이다. 이름 없이 같은 사실을 쓰는 곳은 Lemma~\ref{lem:scaledmid}(\fastid{ldexp}), Lemma~\ref{lem:cf-loop}(b)(정확한 \fastid{frexp}), Lemma~\ref{lem:range}의 (5)(scaling한 candidate의 크기), 그리고 \fastid{nearbyint}를 쓰는 두 lemma이다. Termination 쪽의 Lemma~\ref{lem:horner-values}는 $kd$가 \emph{가장 가까운} 정수라는 것을 쓰지만, soundness 쪽의 Lemma~\ref{lem:expsound}는 $kd$가 정수라는 것만 쓴다. 그 증명은 어떤 정수 $k$에서도 성립하기 때문이다.
+\end{itemize}
+
+\ahead{(G3) Error-free transformation.}
+\begin{itemize}
+ \item \emph{뜻.} TwoSum$(a,b)$는 $s=\fl(a+b)$와 $e$를 내고, overflow가 없으면 $s+e=a+b$가 정확히 성립한다. TwoProd$(a,b)$는 $s=\fl(ab)$와 $e$를 내고, $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$이면 $s+e=ab$가 정확히 성립한다. TwoProd는 compiler가 \fastid{__FMA__}나 \fastid{__FP_FAST_FMA}를 정의하면(예: \fastid{-mfma}) \fastid{std::fma} 한 번으로, 아니면 Dekker의 방법(Veltkamp splitting)으로 계산하고(\repo{src/multiword_ball.hpp} 44--61행), 가정은 두 판 모두에 대한 것이다. 범위 조건의 위쪽은 Dekker 판의 중간값이 overflow하지 않게 하고(목록의 예 $a=b=2^{512}-2^{485}$), 아래쪽은 $e$가 subnormal 범위로 떨어져 잘리지 않게 한다(Example~\ref{b:exa:eft-underflow}).
+ \item \emph{근거.} TwoSum은 Knuth의, Dekker 판 TwoProd는 Dekker의 고전적 정리이고, 이 책은 둘 다 (G1)에서 증명한다(Theorem~\ref{b:thm:twosum}, \ref{b:thm:dekker}). FMA 판은 \fastid{std::fma}가 rounding 한 번인 fused multiply-add이면 Theorem~\ref{b:thm:twoprod-fma}이다. (G3)이 (G1) 위에 더하는 내용은 사실상 이 마지막 조건이다. 실제로 MinGW-w64의 software \fastid{fma}는 일부 입력에서 틀린 residual을 낸다. 그래서 code는 library \fastid{fma}를 쓰지 않고, 첫 호출의 environment check가 TwoProd를 test vector 세 개로 검사한다(345--354행, 표~\ref{b:tab:eft-vectors}, \S\ref{b:sec:eft-g3}).
+ \item \emph{쓰는 곳.} 이름으로 인용하는 곳은 Definition~\ref{def:range}(TwoProd 내부의 중간값은 range condition에서 빼고 그 정확성은 (G3)에 맡긴다), \ref{ch:ballsound}장 첫머리의 단락, Lemma~\ref{lem:renorm}의 증명(TwoSum이 합을 보존한다), Lemma~\ref{lem:determinism}(TwoProd의 두 판이 같은 값을 낸다), Lemma~\ref{lem:ops}와 \ref{lem:divd}의 증명(termination 쪽에서 TwoProd의 범위 조건을 확인한다), Theorem~\ref{thm:cr}과 Corollary~\ref{cor:total}의 증명(test vector가 통과한다)이다. \ref{ch:ballsound}장 첫머리의 단락을 거쳐 그 장의 lemma들이 이름 없이 (G3)을 쓴다. Accumulator가 곱 $ab$를 두 항 $s+e$로 정확히 넣는 것(Lemma~\ref{lem:accsound}), \fastid{div_d}가 remainder에서 $qd$를 정확히 빼는 것(Lemma~\ref{lem:divsound}), series kernel의 $a^2/2$가 정확한 두 word라는 것(Lemma~\ref{lem:seriessound} 앞의 단락)이 그 예이다. Code에서 TwoSum과 TwoProd를 부르는 곳 전체와 각 호출의 조건은 표~\ref{b:tab:eft-calls}에 있다.
+\end{itemize}
+
+\ahead{(G4) Certificate와 tail table.}
+둘 다 증명 밖의 큰 계산이지만 역할이 다르다.
+\begin{itemize}
+ \item \emph{(a)의 뜻.} Tail table의 block은 연속한 bit pattern의 구간이고, 저장된 값은 그 구간의 \emph{모든} 입력 $x$에서 $\RN(\Phi(x))$이다. 표는 $D$, 곧 $x\ge7.5$와 $x\le-38.25$를 덮는다.
+ \item \emph{(a)의 근거.} $\Phi$가 증가하므로 block의 두 끝점에서 $\RN(\Phi)$가 같으면 block 전체에서 같다(Theorem~\ref{b:thm:constant-block}). \repo{scripts/certify_normal_tails.py}는 각 끝점의 $\Phi$를 MPFR의 directed rounding으로 128비트 이상의 enclosure에 넣고, 그 enclosure가 저장할 값의 rounding cell 안에 있음을 정확한 유리수로 확인했다. 512비트의 독립 계산으로 한 번 더 확인했다. 결과 JSON의 SHA-256은 \repo{src/normal_tail_table.hpp}의 header에 있다(\S\ref{b:sec:tail-table}).
+ \item \emph{(b)의 뜻.} $H_{180}\setminus D=\varnothing$이다. 곧 phase가 계산하는 입력 $x\in A\setminus D$에서 $\Phi(x)$는 모든 midpoint에서 $2^{-180}g(\Phi(x))$, 곧 $2^{-180}$ ulp보다 멀다. 특히 tie가 없다.
+ \item \emph{(b)의 근거.} 증명 밖에서 한 계산이다. $A\setminus D$의 $531{,}741{,}415{,}378{,}518{,}014$개 입력을 119개 영역으로 나누어 SLZ의 lattice 방법으로 후보를 빠짐없이 찾았고, 2026-11-22에 후보 0개로 끝났다. 믿는 것은 MPFR의 directed rounding, GMP와 FLINT의 정수 연산, search source가 SLZ/Hensel 알고리즘을 올바르게 구현한다는 것, 그리고 그 도구들을 실행한 환경이다(\S\ref{sec:cert}, \S\ref{b:sec:slz}). 확률적인 예상과도 맞는다. $\Phi(x)/g(\Phi(x))$의 소수 부분이 uniform이라는 model에서 $H_{180}$의 기대 크기는 약 $2^{-120}$이다. 다만 이 예상은 증명이 아니므로 계산이 필요했다(\S\ref{b:sec:tmd}).
+ \item \emph{쓰는 곳.} (a)를 이름으로 쓰는 lemma는 Lemma~\ref{lem:tailtable}(statement와 증명) 하나이고, 그 lemma를 거쳐 Theorem~\ref{thm:sound}와 Corollary~\ref{cor:total}의 증명이 $x\in D$를 처리한다. (b)를 쓰는 lemma는 Lemma~\ref{lem:nomid}(statement와 증명) 하나이고, 그 lemma를 거쳐 Theorem~\ref{thm:main}의 증명이 6-word phase의 성공을 보인다(width 단락의 ``certificate (G4) 사용''). Theorem~\ref{thm:sound}는 (b)를 쓰지 않으며, Corollary~\ref{cor:mono}의 증명은 (b)가 없어도 두 호출이 모두 값을 반환하면 같은 부등식이 성립한다고 덧붙인다. 그래서 (b)가 틀렸을 때의 결과는 exception이고, (a)가 틀렸을 때의 결과는 조용히 틀린 값이다(표~\ref{b:tab:fail}).
+\end{itemize}
+
+\ahead{(G5) Analysis.}
+\begin{itemize}
+ \item \emph{뜻.} $t>0$에서 Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$는 Laplace의 continued fraction
+ \[
+  R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}}
+ \]
+ 와 같고, 그 tail $\rho_i$는 nonnegative이다. Lemma~\ref{lem:mills}의 증명이 실제로 꺼내 쓰는 것은 $\rho_0=R(t)$, $\rho_{i-1}=a_i/(t+\rho_i)$, $\rho_i\ge0$을 만족하는 수열이 있다는 것뿐이다. 그러면 $R(t)$는 연속한 두 convergent $f_{i-1}$, $f_i$ 사이에 있다(bracketing). 수렴 $f_i\to R(t)$ 자체는 쓰지 않는다.
+ \item \emph{근거.} 해석학의 고전적 결과이다. 이 책은 쓰이는 부분을 미적분으로 증명한다. $H_n(t)=\int_t^\infty\frac{(s-t)^n}{n!}\phi(s)\dd s$의 부분적분 점화식에서 tail을 $\rho_i=iH_i/H_{i-1}$로 직접 만든다(Theorem~\ref{b:thm:laplace-tail}(c), Remark~\ref{b:rem:an-g5}). 따라서 이 책의 독자에게 (G5)는 사실상 정리이다. Lean model에서는 hypothesis \fastid{MillsTails}로 남아 있다.
+ \item \emph{쓰는 곳.} 이름으로는 Lemma~\ref{lem:mills}의 증명 한 곳뿐이고, 나머지는 그 lemma의 bracketing을 거친다. Lemma~\ref{lem:cfsound}(hull이 $R(t)$를 담는다), Lemma~\ref{lem:shortcut}($R(t)\le f_1=1/t$로 $x\le-40$과 $x\ge9$를 처리한다), Lemma~\ref{lem:cf}(hull의 relative radius와 $\Phi(-6)\le\phi(6)f_3(6)$), 그리고 range script가 확인하는 $\Phi$ 값과 $\kappa$(Lemma~\ref{lem:series}, \S\ref{sec:computation})가 그렇다. Lemma~\ref{lem:cf-loop}(e)와 Lemma~\ref{lem:range}는 $f_i\in[f_2,f_1]$을 쓰는데, Lemma~\ref{lem:mills}의 증명은 이것을 bracketing으로 얻는다(두 determinant identity만으로도 나온다). (G5)를 쓰지 \emph{않는} 것은 series identity(Lemma~\ref{lem:seriesid}), 두 determinant identity, $P_i\le Q_i/t$이다. 셋 다 증명 안에서 직접 증명된다. 이 책은 Lemma~\ref{lem:shortcut}에 필요한 bound $1-\Phi(t)\le\phi(t)/t$도 (G5) 없이 Lemma~\ref{b:lem:tail-bound}로 다시 증명한다.
+\end{itemize}
+
+\ahead{(G6) Code와 model의 대응.}
+\begin{itemize}
+ \item \emph{뜻.} 두 부분이다. 첫째, compile된 binary는 증명이 한 줄씩 읽은 세 소스(\repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}, \repo{src/normal_tail_table.hpp})의 C++ 의미대로 동작한다. Compiler 버그나 표준과 다르게 동작하는 C++ library(\fastid{std::sort}, exception 처리, static 초기화)는 없다. 둘째, 실행에 필요한 자원이 모자라지 않는다. 소스에 \fastid{new}가 없어도 runtime은 memory를 할당한다. \fastid{throw}는 exception 객체와 message string을, MinGW-w64의 \fastid{thread_local}(emutls)은 thread마다 저장소를, static 초기화 guard는 mutex와 condition variable을 할당할 수 있다.
+ \item \emph{근거.} 첫째 부분은 소스 수준의 증명이라면 어느 것이나 두는 가정이고, 종이 위에서 증명할 수 없다. 뒷받침하는 증거는 시험이다. \repo{scripts/check_normal_cr64.py}는 기본 build와 \fastid{-mfma}, \fastid{-DMW_FORCE_EXACT_RENORM} build의 결과를 MPFR을 쓰는 구현과 bit 단위로 비교하고, 2026-12-05의 기록에서 입력 $499{,}796$개 중 불일치와 exception은 0개이다(\S\ref{b:sec:layers}). 둘째 부분은 보통의 실행 환경에서 성립하고, 성립하지 않을 때의 결과는 다른 exception이나 \fastid{std::terminate}이지 틀린 값이 아니다(표~\ref{b:tab:fail}).
+ \item \emph{쓰는 곳.} 이름 없이는 모든 lemma가 쓴다. ``code가 이것을 계산한다''는 모든 문장이 (G6)의 첫째 부분이다. 이름으로 인용하는 곳은 주로 자원에 관한 것이다. Theorem~\ref{thm:cr}의 증명(\fastid{environment_checked}의 static 초기화 guard가 하는 할당), Theorem~\ref{thm:main}의 증명(\fastid{constants<6>()}의 guard와 emutls의 할당), Corollary~\ref{cor:total}의 증명(같은 guard의 할당, 그리고 2-word와 3-word phase를 빠져나오는 exception이 \fastid{std::runtime_error}뿐이라는 것. 그래야 \fastid{catch}가 그것을 잡는다)이 그렇다. 그 밖에 \S\ref{sec:cert}는 (G6)이 \fastid{normal_cdf_cr64}의 binary만 다루고 search 도구의 올바름은 (G4)의 계약에 속한다고 밝히고, 목록 뒤의 finite computation 단락은 constants의 radius가 두 build에서의 (G6)에 기댄다고 밝힌다. \S\ref{sec:limits}가 이것을 다시 정리한다.
+\end{itemize}
+
+\ahead{목록 다음 단락: finite computation.} 여섯 가정 말고 증명이 쓰는 재료는 계산뿐이다. 손으로 확인하기 어려운 숫자는 두 script가 Python의 정수와 \fastid{Fraction}으로 정확하게 계산하거나 확인한다. \repo{scripts/check_cr64_termination.py}는 iteration bound와 최종 bound를, \repo{scripts/check_cr64_range.py}는 range lemma의 상수, 본문의 $\Phi$ 값 비교, termination script가 본문에서 가져오는 입력 상수를 맡는다. 두 script의 비교는 floating-point 오차가 끼어들지 않는 정확한 계산이고, 누구나 다시 실행해 볼 수 있다. 눈여겨볼 곳이 둘 있다.
+\begin{itemize}
+ \item $\kappa\approx2^{28.92}$(Lemma~\ref{lem:series})는 termination script가 mpmath로 계산하지만, range script가 Lemma~\ref{lem:mills}의 convergent와 $e^{-1}$, $\pi$의 유리수 bound로 같은 값을 다시 얻는다. 따라서 mpmath의 정확성은 증명에 들어가지 않는다. 대신 이 확인은 Lemma~\ref{lem:mills}를 거쳐 (G5)에 기댄다.
+ \item Constants의 radius(Lemma~\ref{lem:constants})는 예외이다. 이 값은 평가기 자신이 출력한 binary64 값을 읽은 것이므로, 출력이 입력만의 함수라는 Lemma~\ref{lem:determinism}과, 그 출력을 낸 두 build(정상 build와 \fastid{MW_FORCE_EXACT_RENORM} build)에서 (G1)--(G3), (G6)이 성립한다는 것에 기댄다.
+\end{itemize}
+계산의 목록과 결과는 \S\ref{sec:computation}에, script를 다시 돌리고 결과를 읽는 법은 \S\ref{b:sec:scripts}에 있다.
+\end{annot}

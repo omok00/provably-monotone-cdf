@@ -1,0 +1,15 @@
+\begin{annot}[이 장에서 얻은 것]
+\ahead{요약.} 세 kernel마다 loop 횟수와 결과 ball의 relative radius 식을 얻었다. 아래 표의 수치는 다음 장의 Theorem~\ref{thm:final}에서 정확한 유리수로 계산하는 값이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.17\linewidth} L{0.20\linewidth} Y}\toprule
+kernel & loop & 결과의 relative radius\\\midrule
+exponential & $M\le25$ (Lemma~\ref{lem:taylor}) & $\rho_E(27)\le2^{-302.93}$, $\rho_E(1056)\le2^{-301.67}$. Horner는 오차가 쌓이지 않고($c/(1-q)$), squaring 8번이 약 9비트를 쓴다.\\
+series & $n\le176$ (Lemma~\ref{lem:series-loop}) & $\rho_{\mathrm{sum}}\approx176(\theta_D+2\theta)=2^{-300.80}$, $\rho_p=2^{-300.50}$. $x<0$이면 cancellation 계수 $\kappa\approx2^{28.92}$가 곱해진다.\\
+continued fraction & $i\le435$ (Lemma~\ref{lem:cf-loop}) & $\mathrm{RR}_{435}\approx435\theta$, $\rho_R=2^{-301.23}$, $\rho_m=2^{-300.43}$. $x>0$이면 $2^{-29}$배로 줄어 $\theta$ 수준이 된다.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{증명이 실제로 한 일.} 연산 하나의 규칙(\ref{ch:ops}장)을 code의 실행 순서대로 적용했을 뿐이다. 어려운 부분은 규칙을 쓸 \emph{자격}을 확인하는 것이었다. 곧 정확한 결과의 크기가 $[2^{-520},2^{600}]$에 있는지, 입력의 radius가 충분히 작은지, scalar가 $2^{11}$ 미만인지이다. 이 확인 때문에 크기, loop 횟수, relative radius를 한 귀납 안에서 함께 증명했다. 예를 들어 series에서는 ``loop가 아직 돌고 있다''는 사실이 항이 $2^{-508}$ 이상이라는 근거가 되었고, continued fraction에서는 rescaling이 크기를 $2^{210}$ 아래로 붙잡았다.
+
+\ahead{다음 장.} \ref{ch:assembly}장은 세 가지를 한다. (1) Constants의 radius를 평가기 출력에서 읽는다(Lemma~\ref{lem:constants}). (2) 이 장의 식에 숫자를 넣어 네 경우의 최종 bound를 계산한다(Theorem~\ref{thm:final}). (3) Relative radius가 $2^{-235}$ 이하이면 \fastid{decide}가 반드시 성공함을 보이고, Termination 정리를 증명한다(Lemma~\ref{lem:decide}, \S\ref{sec:proof-main}).
+\end{annot}

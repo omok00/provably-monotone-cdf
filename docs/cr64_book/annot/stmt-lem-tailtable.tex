@@ -1,0 +1,13 @@
+\begin{annot}[Lemma~\ref{lem:tailtable}을 읽기 전에]
+\ahead{두 주장.} 이 lemma는 성격이 다른 두 주장을 묶은 것이다.
+\begin{enumerate}
+ \item \emph{어디서 \texttt{true}인가.} \fastid{normal_tail_certified}는 정확히 $x\in D$($\pm\infty$ 포함)에서 \texttt{true}를 반환하고, 나머지 입력(NaN 포함)에서 \texttt{false}를 반환한다. 이것은 조회 code와 표의 구조에서 증명되는 사실이다. 가정이 필요 없다.
+ \item \emph{값이 맞는가.} \texttt{true}일 때 돌려주는 값은 $\RN(\Phi(x))$이다. 이것은 가정 (G4a)를 그대로 쓴 것이다. (G4a)는 외부 계산(\repo{scripts/certify_normal_tails.py})의 결과이고, 증명의 후반부는 그 계산이 무엇을 확인했는지를 설명한다.
+\end{enumerate}
+
+\ahead{정량자.} ``$x\ge7.5$ 또는 $x\le-38.25$인 모든 binary64 $x$''에는 $\pm\infty$가 들어가고, NaN은 ``그 밖의 $x$''에 들어간다. $-0.0$은 sign bit가 1이므로 \fastid{left} 표를 보지만 크기가 0이라 \texttt{false}이다. $x=38.25$(양수)는 \fastid{right} 표의 범위에 있어 값 1을 받고, $x=-7.5$는 \fastid{left}의 첫 block(38.25에서 시작)보다 작아 \texttt{false}이다. 오른쪽과 왼쪽의 문턱이 다르기 때문이다.
+
+\ahead{쓰이는 곳.} Theorem~\ref{thm:sound}에서 \fastid{normal_cdf_cr64}의 375--377행(표의 값을 반환하는 곳)이 맞다는 근거이고, ``표가 \texttt{false}이면 $x\notin D$ 또는 NaN''으로 그 뒤의 입력을 좁히는 데도 쓰인다. Theorem~\ref{thm:cr}의 증명은 NaN에서 표가 \texttt{false}라는 부분을 쓴다. Certificate (G4b)가 $H_{180}\setminus D=\varnothing$의 꼴인 것도 이 lemma 때문이다. $A\cap D$의 1{,}372{,}190{,}511{,}464{,}448개 입력은 표가 덮으므로 search는 $A\setminus D$만 다루면 된다(\S\ref{sec:cert}).
+
+\ahead{왜 표인가.} $D$에서는 $\Phi$가 아주 천천히 변해서 수천억 개의 연속한 입력이 같은 $\RN$ 값을 가진다(\S\ref{b:sec:tail-table}의 첫 표). 그래서 값이 바뀌는 경계만 저장하면 되고, 오른쪽은 값이 288가지, 왼쪽은 4{,}210가지뿐이다. 각 block은 두 끝점만 인증하면 monotonicity로 전체가 인증된다. 또 \fastid{decide}는 0과 1을 반환할 수 없으므로(Lemma~\ref{lem:decide-sound} 앞의 해설), 답이 1인 $x\ge8.2924\ldots$와 답이 0인 $x\le-38.4854\ldots$는 phase로는 처리할 수 없다. 표의 범위 $D$는 이 두 영역을 여유 있게 포함한다.
+\end{annot}

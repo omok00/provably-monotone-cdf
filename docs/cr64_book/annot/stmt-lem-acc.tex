@@ -1,0 +1,27 @@
+\begin{annot}[Lemma~\ref{lem:acc}의 문장 읽기]
+\ahead{무엇에 대한 lemma인가.} \fastid{finish}를 부르는 모든 연산, 곧 \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}의 한 번의 실행에 대한 lemma이다. 연산이 무엇이든 accumulator에 들어간 항과 \fastid{finish}에 넘긴 binary64 수 $e_x$, 그리고 쌓인 \fastid{err}만 보면 된다. $e_x$가 어떻게 계산되었는지는 묻지 않는다. 그 부분은 다음 절의 Lemma~\ref{lem:ops}, \ref{lem:divd}가 연산마다 따로 계산해서 여기에 넣는다. 가정은 하나뿐이다. 모인 항마다 절댓값이 $2^{601}$ 미만이어야 한다. 이 가정은 renormalization이 overflow 없이 돌기 위한 것이다(증명의 1단계).
+
+\ahead{세 결론.} 기호는 앞 절 해설과 같다. $S$는 모인 항의 정확한 합, $M$은 출력 center, $D=\sum_{i\ge6}\abs{v_i}$는 버린 꼬리의 정확한 크기이다.
+\begin{enumerate}
+ \item \emph{Center.} $\abs{M-S}\le D\le2^{-312}(1+2^{-50})\abs S+2^{-1066}$. 6 word로 자르면 relative로 약 $2^{-312}$를 잃는다. $2^{-312}=(2^{-52})^6$은 component 하나가 앞 component보다 $2^{-52}$배 이상 작다는 데서 온다(\S\ref{b:sec:one-op}의 (1)). $2^{-1066}$은 subnormal component 때문에 비율로 줄지 않는 몫이다.
+ \item \emph{Radius.} $r\le\omega^2(e_x+\mathrm{err})+\theta_0\abs S+2^{-1059}$. Radius는 넘겨받은 $e_x$와 \fastid{err}에 \fastid{finish}의 \fastid{up} 두 번의 배율 $\omega^2$를 곱하고, truncation 몫 $\theta_0\abs S$와 작은 absolute 항을 더한 것 이하이다.
+ \item \emph{작은 곱.} TwoProd로 쪼개지 않은 곱이 $m\le36$개이면 $\mathrm{err}\le2^{-954}$이고, 그 곱들의 참값 $\abs{ab}$의 합도 $2^{-954}$ 이하이다. 앞의 것은 radius에 더해지는 양이고, 뒤의 것은 center에서 빠진 양이다. 뒤의 것 때문에 Lemma~\ref{lem:ops}에서 $\abs{S-T}\le2^{-954}$가 된다.
+\end{enumerate}
+
+\ahead{radius bound의 세 항은 어디서 오는가.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+항 & code에서의 출처\\\midrule
+$\omega^2(e_x+\mathrm{err})$ & \fastid{up(up(extra_radius + err) + dropped)}에서 $e_x+\mathrm{err}$가 거치는 ``RN 뒤 \fastid{up}''이 두 번이다. 한 번마다 Lemma~\ref{lem:updown}(b)의 $\omega$가 곱해진다.\\
+$\theta_0\abs S$ & \fastid{dropped}. 버린 component의 up chain 34번과 마지막 \fastid{up} 한 번, 모두 35번의 $\omega$가 $D$의 bound $2^{-312}(1+2^{-50})\abs S$에 곱해진다. $\omega^{35}(1+2^{-50})=1+2^{-40.87}\le1+2^{-40}$이라서 $\theta_0=2^{-312}(1+2^{-40})$이 된다.\\
+$2^{-1059}$ & \fastid{up}마다 더하는 $2^{-1070}$, subnormal 꼬리 $40\cdot2^{-1074}$ 등 absolute 찌꺼기. 실제 합은 $70\cdot2^{-1068}\approx2^{-1061.87}$이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+$\theta_0$를 $2^{-312}(1+2^{-50})$이 아니라 $2^{-312}(1+2^{-40})$으로 정의한 이유가 둘째 줄이다. 계수 $1+2^{-40}$은 truncation 자체가 아니라 버린 꼬리를 \emph{binary64로 더하는} 비용을 덮는다.
+
+\ahead{참값과 계산값.} $S$, $D$, $\abs{ab}$는 실수이고, $M$, $r$, $e_x$, \fastid{err}, \fastid{dropped}는 binary64로 계산된 값이다. Lemma는 계산된 $r$을 참값들의 식으로 위에서 누른다. Soundness 짝인 Lemma~\ref{lem:accsound}는 같은 \fastid{finish}의 출력이 작은 곱까지 넣은 정확한 합 $T$에서 $e_x$ 이내의 모든 실수를 담는다는 것, 곧 radius가 \emph{충분히 크다}는 쪽이다. 두 lemma를 합치면 radius는 실제 오차를 덮으면서도 그보다 아주 크지는 않다.
+
+\ahead{쓰이는 곳.} Lemma~\ref{lem:ops}의 증명은 연산마다 $e_x$를 계산하고 작은 곱의 수(\fastid{mul} 36, \fastid{mul_d} 6, \fastid{lin2} 12)가 36 이하임을 확인한 뒤 이 lemma에 넣는다. Lemma~\ref{lem:divd}도 같다. 크기 가정 $2^{601}$은 Lemma~\ref{lem:ops}의 가정 $\abs A,\abs B\le2^{600}$과 곱의 조건 $2^{599}$에서 나온다. \S\ref{sec:proof-main}의 exception 목록도 ``배열 크기는 40 이상''의 근거로 이 lemma를 인용한다.
+
+\ahead{예: 정확히 표현되는 합도 잘릴 수 있다.} $s=\langle1/3$의 6-word 근사$,\,2^{-300}\rangle$에 \fastid{add(s, s)}를 실행하면 $S=2M_s=\tfrac23(1-2^{-324})$이다. 이 값은 component를 모두 두 배 한 6 word로 정확히 표현된다. 그런데 실제 출력의 마지막 component는 $2c_5=\hex{0x1.5555555555555p-271}$이 아니라 한 ulp 작은 \hex{0x1.5555555555554p-271}이고, $S-M=2^{-323}=\ulp(v_5)$가 버린 꼬리로 남는다. Renormalization의 출력은 ulp-nonoverlapping이기만 하면 되므로 이런 전개도 허용된다. 따라서 $D=2^{-323}$, relative로 $2^{-322.42}$이고 bound $2^{-312}(1+2^{-50})$보다 10비트 작다. Radius는 \hex{0x1.000001000003p-299}$\;=2^{-299}(1+2^{-24}+3\cdot2^{-48})$이다. $2^{-299}=r_a+r_b$에 \fastid{up}들이 $3\cdot2^{-48}$을 보태고, $2^{-299}\cdot2^{-24}=2^{-323}$은 \fastid{dropped}이다. Lemma의 bound $\omega^2e_x+\theta_0\abs S+2^{-1059}\approx2^{-299}(1+2^{-13.6})$ 안에 들어간다.
+\end{annot}

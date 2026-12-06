@@ -1,0 +1,13 @@
+\begin{annot}[Lemma~\ref{lem:taylor}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{exp_neg}의 차수 loop(code 83--88행)는 상한 없는 \fastid{for (;;)}이다. 이 lemma는 그 loop가 늦어도 $M=25$에서 끝나고, 끝날 때 \fastid{next}가 목표 $2^{-334}=2^{-(53\cdot6+16)}$보다 작다는 것을 보인다.
+
+\ahead{Loop의 뜻.} Loop 변수의 의미는 code 주석 그대로이다. \fastid{term}은 $\mathrm{ub}^M/M!$, \fastid{next}는 $\mathrm{ub}^{M+1}/(M+1)!$의 upper bound이다(\fastid{up}으로 올림). \fastid{next}가 $2^{-334}$ 아래로 내려가는 첫 $M$에서 멈추므로, 그 $M$이 Taylor 다항식의 차수이고 \fastid{next}는 버린 첫 항의 upper bound이다. 버린 항 전체는 $2\,\mathrm{next}$ 이하이다(\S\ref{sec:exp}의 해설).
+
+\ahead{왜 필요한가.} 두 곳에 쓰인다.
+\begin{itemize}
+ \item $M\le25$이면 Horner는 25 step 이하이다. Horner의 나누는 수 $n\le25$는 Lemma~\ref{lem:ops}의 scalar 조건($<2^{11}$)에 들어간다.
+ \item $\mathrm{next}<2^{-334}$은 Lemma~\ref{lem:exp}의 $\varepsilon_t$에 $2\cdot2^{-334}$으로 들어간다. Horner의 오차 $c/(1-q)\approx2^{-311.9}$에 비하면 $2^{-333}$은 $2^{-21}$배 정도라서 거의 영향이 없다.
+\end{itemize}
+
+\ahead{숫자 감각.} $\mathrm{ub}\le\mathrm{ub}^+\approx2^{-9.5}$이면 \fastid{next}, 곧 $\mathrm{ub}^{M+1}/(M+1)!$은 대략 $2^{-9.5(M+1)}/(M+1)!$이다. 이 값은 $M=24$에서 $2^{-321.2}$, $M=25$에서 $2^{-335.4}$이므로 $M=25$에서 처음으로 $2^{-334}$ 아래로 내려간다. 실제 입력에서는 $\mathrm{ub}$가 더 작을 수 있어 $M$이 줄어든다. 예를 들어 $x=-0.5$이면 $M=23$, $x=2^{-54}$이면 $M=2$이다(\S\ref{sec:exp}의 해설의 표).
+\end{annot}

@@ -1,0 +1,19 @@
+\begin{annot}[Lemma~\ref{lem:tail}을 읽기 전에]
+\ahead{두 식의 뜻.} 첫 식은 꼬리 $\sum_{i\ge j}\abs{v_i}$가 relative로 $2^{-52j}$ 정도라는 것이다. Component 하나마다 52비트씩 아래로 내려가기 때문이다. 둘째 식은 leading component가 합보다 많이 크지 않다는 것이다. 두 식을 합치면 $j=1$에서
+\[
+ \abs{S-v_0}\le\sum_{i\ge1}\abs{v_i}\le\frac{2^{-52}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}
+\]
+이므로 $v_0$는 $S$의 relative $2^{-52}$ 정도 근삿값이다. 두 식의 absolute 항 $40\cdot2^{-1074}$, $2^{-1067}$은 subnormal 범위 때문이다. 그 범위에서는 $\ulp$가 $2^{-1074}$에서 더 줄지 않으므로 relative bound만으로는 부족하다. Fast path가 실제로 내는 $(-2^{-1074},\,-2^{-1074})$(Definition~\ref{def:nonoverlap}의 해설)에서 $\sum_{i\ge1}\abs{v_i}=2^{-1074}$은 $2^{-52}\abs{v_0}$보다 훨씬 크다.
+
+\ahead{가정.} 필요한 것은 ulp-nonoverlapping과 $k\le40$뿐이다. Component의 sign은 쓰지 않으므로, sign이 섞인 fast path의 출력에도 성립한다. $k\le40$은 Lemma~\ref{lem:renorm}이 보장한다. 이 길이 bound는 absolute 항의 계수 40에만 쓰인다.
+
+\ahead{예.} Example~\ref{b:exa:exp-pi}의 $\pi$의 expansion에서 $\sum_{i\ge1}\abs{v_i}=1.2246\cdot10^{-16}$이고, 첫 식의 $j=1$ bound는 $\frac{2^{-52}}{1-2^{-52}}\RN(\pi)+40\cdot2^{-1074}\approx6.976\cdot10^{-16}$이다. $v_1$의 비율이 0.276이라 bound보다 약 5.7배 작다. 등호에 가까운 예는 $(1,\,-2^{-52})$이다. $\abs{v_1}=2^{-52}$은 첫 식의 bound $2^{-52}/(1-2^{-52})$와 거의 같고, $S=1-2^{-52}$에서 둘째 식의 오른쪽은 $(1+2^{-51})(1-2^{-52})+2^{-1067}>1=\abs{v_0}$이다.
+
+\ahead{쓰이는 곳.}
+\begin{itemize}
+ \item Lemma~\ref{lem:acc}: \fastid{Acc::finish}가 앞 $N$개만 남길 때 버리는 부분을 $j=N=6$으로 bound한다. 이것이 $\theta_0=2^{-312}(1+2^{-40})$의 출처이다(\S\ref{b:sec:truncation}).
+ \item Lemma~\ref{lem:divd}와 Lemma~\ref{lem:crude}: \fastid{div_d}의 각 step에서 remainder의 leading component $\mathrm{rem}_0$가 remainder 전체를 대표한다. 첫 식($j=1$)으로 나머지 component를, 둘째 식으로 $\abs{\mathrm{rem}_0}$를 remainder의 크기로 bound한다.
+ \item Exercise~\ref{b:ex:expansion-6}: \fastid{sign_of_sum}에서 둘째 \fastid{exact_renorm}이 불리는 경우가 $\abs{v_0}\le2536\cdot2^{-1074}(1+2^{-30})$뿐임을 보인다.
+\end{itemize}
+Well formed center에 대한 같은 종류의 계산은 Lemma~\ref{lem:wellformed}이다. 그쪽은 $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$에서 출발하므로 상수가 조금 다르다.
+\end{annot}

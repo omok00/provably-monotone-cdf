@@ -1,0 +1,29 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:invsqrtsound}]
+\ahead{Code.} \repo{src/multiword_ball.hpp} 425--445행(listing은 \S\ref{b:sec:newton})이다. 구조는 \fastid{inv}와 같다. 첫 검사, radius 0의 Newton loop $z\leftarrow z+\tfrac12z(1-\mathrm{mid}\,z^2)$, 마지막 residual 검사, radius 계산이다. 다른 점은 둘이다. 마지막 residual을 \fastid{mid}가 아니라 입력 ball \fastid{v} 전체로 계산하고, 그래서 $r_2$ 같은 항이 없다.
+
+\ahead{1단계: 첫 검사.} $\mathrm{abs\_lower}(v)>0$이고 $v.c_0>0$이 아니면 exception이다. 통과했으면 Lemma~\ref{b:lem:abslower-sign}로 $c_0>\sum_{i\ge1}\abs{c_i}+r_v\ge0$이므로 $M(v)$와 $\langle v\rangle$의 모든 원소가 양수이다. 증명의 첫 문장은 이것이다. 이 sign 정보는 Lemma~\ref{lem:abssound}의 statement가 아니라 그 증명의 부등식 $\ell>s'$에서 나온다. 사실 결론에는 이 단계가 꼭 필요하지 않다. 아래 3단계의 $\abs{1-wZ^2}\le\epsilon<1$에서 $wZ^2>0$, 곧 $w>0$이 따로 나오기 때문이다. $c_0>0$은 시작값 $\fl(1/\fl(\sqrt{c_0}))$이 정의되는 데에도 쓰인다.
+
+\ahead{2단계: loop.} \fastid{inv}와 같이 loop 안의 radius는 0으로 버려지고, loop 뒤의 $z$에 대해 아는 것은 $\langle z\rangle=\set Z$뿐이다. Step 수는 $N=2,3$에서 2, $N=6$에서 3이다(\fastid{bits}$=50,100,200$, Exercise~\ref{b:ex:ball-5}). $Z$가 $1/\sqrt V$에 가깝다는 것은 quality의 문제이다.
+
+\ahead{3단계: 한 번의 residual로 모든 $w$를 덮는다.} $w\in\langle v\rangle$을 고정하자. $Z\in\langle z\rangle$이므로 Lemma~\ref{lem:opsound}의 \fastid{mul}로 $Z^2\in\langle\mathrm{mul}(z,z)\rangle$이고, 다시 \fastid{mul}로 $wZ^2\in\langle\mathrm{mul}(v,\mathrm{mul}(z,z))\rangle$, \fastid{sub}로 $1-wZ^2\in\langle\mathrm{sub}(1,\cdots)\rangle$이다. Lemma~\ref{lem:abssound}로
+\[
+ \epsilon=\mathrm{abs\_upper}(\mathrm{sub}(1,\mathrm{mul}(v,\mathrm{mul}(z,z))))\ \ge\ \abs{1-wZ^2}
+\]
+이다. $\epsilon$은 $w$와 무관한 한 값이므로 이 부등식이 모든 $w\in\langle v\rangle$에서 동시에 성립한다. 입력 radius $r_v$는 \fastid{mul(v, ...)}의 radius를 통해 이미 $\epsilon$에 들어 있다. \fastid{inv}에서는 residual을 radius 0인 \fastid{mid}로 계산했으므로 입력 radius를 $r_2$로 따로 더해야 했다. Exception을 지났으면 $\epsilon<\tfrac12$이다.
+
+\ahead{4단계: radius.} $Z>0$을 가정하므로 $\mathrm{abs\_upper}(z)\ge\abs Z=Z$이다(Lemma~\ref{lem:abssound}). \fastid{inv}의 4단계와 똑같이 분자 $\up(\fl(\mathrm{abs\_upper}(z)\epsilon))\ge Z\epsilon$, 분모 $0<\down(\fl(1-\epsilon))\le1-\epsilon$이므로
+\[
+ r_z=\up\Bigl(\fl\Bigl(\frac{\up(\fl(\mathrm{abs\_upper}(z)\,\epsilon))}{\down(\fl(1-\epsilon))}\Bigr)\Bigr)\ \ge\ \frac{Z\epsilon}{1-\epsilon}
+\]
+이다. 반환하는 ball은 center $Z$, radius $r_z$이다.
+
+\ahead{5단계: 수학(Lean \texttt{inBall\_inv\_sqrt}).} Hypothesis는 $Z>0$, $\abs{1-wZ^2}\le\epsilon<1$이고 결론은 $\abs{1/\sqrt w-Z}\le Z\epsilon/(1-\epsilon)$이다. 증명(Lemma~\ref{b:lem:isqrt-post})의 요점만 적으면, $e_w=1-wZ^2$, $s=\sqrt{1-e_w}>0$으로 두면 $Z>0$이므로 $1/\sqrt w=Z/s$이고
+\[
+ \Bigl|\frac1{\sqrt w}-Z\Bigr|=\frac{Z\abs{1-s}}s,\qquad \abs{1-s}=\frac{\abs{e_w}}{1+s}\le\epsilon,\qquad s\ge\sqrt{1-\epsilon}\ge1-\epsilon
+\]
+이다. $1/\sqrt w=Z/s$에서 $Z>0$이 쓰인다. $Z<0$이면 $\sqrt w=s/\abs Z$이므로 $1/\sqrt w=\abs Z/s\approx-Z$가 되어 결론이 틀린다. 3, 4단계가 hypothesis와 radius를 채우므로 $1/\sqrt w\in\langle Z,r_z\rangle$이다.
+
+\ahead{$Z>0$은 어디서.} Lemma~\ref{lem:constsound}의 증명 끝부분이다. 요약하면, \fastid{inv_sqrt}의 첫 검사와 Lemma~\ref{lem:abssound}로 $r_v<\abs V$이고 $2\pi\in\langle v\rangle$에서 $V>\pi$, 따라서 $c_0>3$이다. 시작값은 $Z_0\ge0.37$이고, 정확한 Newton map $g(Z)=Z(3-VZ^2)/2$는 $Z>0$, $VZ^2\le2$에서 $Z/2\le g(Z)\le1/\sqrt V$를 만족한다. 계산 오차를 더해도 $Z_{j+1}\ge0.49Z_j$가 유지되어 귀납으로 $Z>0$이다.
+
+\ahead{숫자 확인.} $1/\sqrt2$($N=2$, 입력 radius 0)에서 $\epsilon=\hex{0x1.e63eebdaed267p-108}\approx2^{-107.07}$, radius $\hex{0x1.57d3e3adec236p-108}\approx2^{-107.57}$이고 실제 오차는 $\approx2^{-108.57}$이다. Bound가 약 두 배인 것은 $\abs{1-s}=\abs{e_w}/(1+s)\approx\abs{e_w}/2$인데 증명이 $\abs{1-s}\le\abs{e_w}$로 버리기 때문이다.
+\end{annot}

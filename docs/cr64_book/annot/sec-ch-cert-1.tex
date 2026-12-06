@@ -1,0 +1,7 @@
+\begin{annot}[Hard set과 certificate 절을 읽기 전에]
+\ahead{이 절이 하는 일.} 이 절에는 증명이 없다. Definition~\ref{def:hard}은 ``$\Phi(x)$가 midpoint에서 충분히 멀다''를 정확한 식으로 쓰고, 이어지는 문단과 사실 목록은 가정 (G4b)의 내용과 그 근거가 된 계산을 기록한다. (G4b)는 \S\ref{sec:assumptions}의 가정이고 이 책 안에서는 증명하지 않는다. 그러므로 이 절에서 물을 것은 ``맞는가''가 아니라 ``정확히 무엇을 가정하는가, 그리고 그것을 받아들이면 무엇을 믿는 것인가''이다.
+
+\ahead{Certificate는 평가기에 대한 사실이 아니다.} $H_{180}\setminus D=\varnothing$은 $\Phi$와 binary64 격자에 대한 수학적 명제이고, 어떤 code도 등장하지 않는다. 그래서 이 certificate는 원래 다른 평가기, 곧 MPFR의 256비트 interval 계산으로 값을 정하는 \fastid{normal_cdf_rn}(\repo{src/normal_total_certificate.hpp})을 위해 만들었지만, \fastid{normal_cdf_cr64}에도 그대로 쓸 수 있다. 평가기마다 따로 보여야 하는 것은 ``내 enclosure는 $2^{-180}$ ulp보다 좁다''뿐이다. 이 평가기에서는 그것이 Lemma~\ref{lem:nomid}와 \ref{ch:ops}--\ref{ch:assembly}장의 일이다.
+
+\ahead{기호.} $A$와 $D$는 \ref{ch:statement}장의 것이다. $A=\{x\in\F:\ -40<x<9,\ \abs x>2^{-55}\}$는 active domain이고, $D=\{x\ge7.5\}\cup\{x\le-38.25\}$는 tail table이 처리하는 입력이다. Phase가 실제로 실행되는 입력은 $A\setminus D$이다. Definition~\ref{def:hard}의 $H_m$은 $A$의 부분집합이므로 $A\cap D$의 입력도 $H_m$에 들어갈 수 있다. (G4b)가 ``$H_{180}=\varnothing$''이 아니라 ``$H_{180}\setminus D=\varnothing$''인 이유는 사실 목록 뒤의 해설에서 본다.
+\end{annot}

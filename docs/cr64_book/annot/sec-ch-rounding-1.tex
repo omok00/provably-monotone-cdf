@@ -1,0 +1,9 @@
+\begin{annot}[이 절을 읽는 법]
+아래 첫 문단은 \ref{b:ch:binary64}장의 내용을 네 문장으로 줄인 것이다. 문장마다 자세한 곳은 다음과 같다.
+\begin{itemize}
+ \item normal number와 subnormal number로 이루어진 $\F$: Definition~\ref{b:def:F}. 같은 집합을 $\{m2^q:\abs m<2^{53},\,-1074\le q\le971\}$로 쓸 수 있다(Lemma~\ref{b:lem:Fgrid}).
+ \item $u=2^{-53}$: 한 번의 round-to-nearest가 만드는 relative error의 상한이다(Theorem~\ref{b:thm:stdmodel}).
+ \item $\predf$와 $\succf$의 식과 예: Lemma~\ref{b:lem:predsucc}, 표~\ref{b:tab:cells}. 2의 거듭제곱 $y=2^q$($q\ge-1021$)에서는 $y-\predf(y)$가 $\succf(y)-y$의 절반이다.
+ \item \fastid{nextafter}: \S\ref{b:sec:neighbors}의 끝. $0<y<1$이면 $\succf(y)\le1$이므로 두 번째 인수 2.0은 ``위쪽''이라는 방향만 정한다.
+\end{itemize}
+\end{annot}

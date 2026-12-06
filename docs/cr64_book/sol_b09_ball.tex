@@ -1,0 +1,63 @@
+\section{Ball arithmetic}
+
+\ahead{Exercise~\ref{b:ex:ball-1}.}
+(a) $[1,2]\cdot[-1,3]$에서 $P=\set{1\cdot(-1),\,1\cdot3,\,2\cdot(-1),\,2\cdot3}=\set{-1,3,-2,6}$이므로 결과는 $[-2,6]$이다. $[-2,-1]/[1,4]=[-2,-1]\cdot[\tfrac14,1]$이고 $P=\set{-\tfrac12,-2,-\tfrac14,-1}$이므로 결과는 $[-2,-\tfrac14]$이다. 확인: $x/y$가 가장 작은 것은 $x=-2$, $y=1$일 때 $-2$이고, 가장 큰 것은 $x=-1$, $y=4$일 때 $-\tfrac14$이다.
+
+(b) $X-X=[0-1,\,1-0]=[-1,1]$이다. $[1,1]-X=[1-1,\,1-0]=[0,1]$이고 $X\cdot[0,1]$의 $P=\set{0,0,0,1}$이므로 $X\cdot([1,1]-X)=[0,1]$이다. 실제 값의 집합은 $\set{x-x:x\in X}=\set0$, $\set{x(1-x):x\in X}=[0,\tfrac14]$이다. Interval 연산은 두 입력을 서로 독립인 원소로 본다. Theorem~\ref{b:thm:inclusion}(a)에 따라 $X-X=\set{x-x':x,x'\in X}$이고, 여기에는 $x=1$, $x'=0$에서 나오는 $1$이 들어 있다. 두 번째 식도 $\set{x(1-x'):x,x'\in X}$이므로 $x=1$, $x'=0$에서 1을 얻는다. 같은 변수가 두 번 나온다는 정보를 잃은 것이 dependency problem이다.
+
+(c) Theorem~\ref{b:thm:inclusion}(b)는 $f(x)\in F(X)$, 곧 \emph{포함}만 말한다. $\set0\subseteq[-1,1]$이고 $[0,\tfrac14]\subseteq[0,1]$이므로 모순이 없다. 정리는 결과가 참값을 담는다는 것만 보장하고, 결과가 얼마나 좁은지는 보장하지 않는다(soundness와 quality의 구별, \S\ref{b:sec:quality}).
+
+\ahead{Exercise~\ref{b:ex:ball-2}.}
+$A=2$, $r_a=10^{-3}$, $B=3$, $r_b=10^{-3}$이므로 Lemma~\ref{b:lem:ballmul}의 radius는
+\[
+ \abs A\,r_b+\abs B\,r_a+r_ar_b=2\cdot10^{-3}+3\cdot10^{-3}+10^{-6}=5.001\cdot10^{-3}
+\]
+이다. Ball은 $\langle6,\,5.001\cdot10^{-3}\rangle=[5.994999,\ 6.005001]$이다. $x\in[1.999,2.001]$, $y\in[2.999,3.001]$은 모두 양수이므로 $xy$는 두 변수에 대해 증가하고, 정확한 range는
+\[
+ [1.999\cdot2.999,\ 2.001\cdot3.001]=[5.995001,\ 6.005001]
+\]
+이다. 위쪽 끝은 같다. 아래쪽 끝은 ball이 $5.995001-5.994999=2\cdot10^{-6}=2r_ar_b$만큼 넓다. Lemma~\ref{b:lem:ballmul} 뒤의 remark와 같다. 정확한 range의 midpoint는 $AB+r_ar_b=6.000001$인데 ball은 center를 $AB=6$에 두기 때문이다. 폭 $10^{-2}$ 정도에서 $2\cdot10^{-6}$은 relative $2\cdot10^{-4}$의 손실이다.
+
+\ahead{Exercise~\ref{b:ex:ball-3}.}
+$BY=3\cdot0.3333=0.9999$이므로 $E=1-BY=10^{-4}$, $\epsilon=10^{-4}$이다. Bound는
+\[
+ \frac{\abs Y\epsilon}{1-\epsilon}=\frac{0.3333\cdot10^{-4}}{0.9999}=\frac{10^{-4}}3
+\]
+이다($0.9999=3\cdot0.3333$). 실제 오차는 $1/3-0.3333=(1-0.9999)/3=10^{-4}/3$이므로 bound와 같다. Lemma~\ref{b:lem:recip-post}의 증명에서 부등식을 쓴 곳은 $\abs{YE}\le\abs Y\epsilon$과 $\abs{1-E}\ge1-\epsilon$ 두 곳뿐이다. $E=\epsilon\ge0$이고 $Y>0$이면 둘 다 등호이고, 항등식 $1/B-Y=YE/(1-E)$가 그대로 남는다. $E<0$이면 등호가 아니다. 예를 들어 $Y=0.4$이면 $E=-0.2$이고 bound는 $0.4\cdot0.2/0.8=0.1$이지만 실제 오차는 $\abs{1/3-0.4}=1/15$이다.
+
+\ahead{Exercise~\ref{b:ex:ball-4}.}
+$\tfrac14\le\tfrac13<\tfrac12$이므로 $1/3$ 근처의 binary64는 $2^{-2-52}=2^{-54}$의 정수배이다. $2^{54}=4^{27}\equiv1\pmod3$이므로 $k=(2^{54}-1)/3$은 정수이고 $2^{52}\le k<2^{53}$이다. $1/3=2^{-54}(k+\tfrac13)$이므로 가장 가까운 $2^{-54}$의 배수는 $k2^{-54}$이고, 거리 $2^{-54}/3$은 간격의 절반 $2^{-55}$보다 작다. 따라서 $\fl(1/3)=k2^{-54}=(1-2^{-54})/3=\hex{0x1.5555555555555p-2}$이다.
+
+$N=2$의 \fastid{div_d(ball(1), 3)}을 따라가면 다음과 같다(Python으로 code를 재현해 확인했다).
+\begin{itemize}
+ \item 처음: \fastid{rem}$=[1]$, $Q_s=0$, $\mathrm{Rem}=1$.
+ \item Step 1: renormalization해도 $[1]$이다. $q_0=\fl(1/3)=(1-2^{-54})/3$이고 $\abs{q_0}\ge2^{-900}$이므로 accumulator에 넣는다. 정확한 곱 $3q_0=1-2^{-54}$은 $1-2^{-53}$과 1의 midpoint이다. 1의 significand가 짝수이므로 ties-to-even으로 $s=1$이고 $e=3q_0-s=-2^{-54}$이다. $-s=-1$, $-e=2^{-54}$을 넣으면 \fastid{rem}$=[1,-1,2^{-54}]$, $\mathrm{Rem}=2^{-54}$이다. 확인: $3q_0+\mathrm{Rem}=1-2^{-54}+2^{-54}=1$.
+ \item Step 2: renormalization하면 $[2^{-54}]$이다. $q_1=\fl(2^{-54}/3)=2^{-54}q_0$(2의 거듭제곱 배는 정확하다)이고, TwoProd는 step 1의 결과를 $2^{-54}$배 한 $(s,e)=(2^{-54},-2^{-108})$이다. \fastid{rem}$=[2^{-54},-2^{-54},2^{-108}]$, $\mathrm{Rem}=2^{-108}$이다.
+\end{itemize}
+Loop는 $N=2$ step으로 끝난다. $Q_s=q_0+q_1=(1-2^{-54})(1+2^{-54})/3=(1-2^{-108})/3$이고 $3Q_s+\mathrm{Rem}=1$이다. 따라서 $1/3-Q_s=2^{-108}/3=\mathrm{Rem}/3$이다. $\abs{q_1}\approx2^{-55.6}\le\ulp(q_0)=2^{-54}$이므로 $(q_0,q_1)$은 이미 ulp-nonoverlapping이고, \fastid{finish}는 이 둘을 center로 둔다. \fastid{rest}$=\up(2^{-108})$, $e=\up(\fl(\up(\fl(\mathrm{rest}/3))+\up(0)))$이고 radius는 $\hex{0x1.55555555555bfp-110}\approx2^{-109.585}$로 $2^{-108}/3$보다 relative $2^{-45}$ 정도 크다. $N=6$이면 같은 일이 6번 일어나 $\mathrm{Rem}=2^{-324}$이다.
+
+\ahead{Exercise~\ref{b:ex:ball-5}.}
+$\delta_j=1-vz_j^2$, $z_{j+1}=z_j(1+\delta_j/2)$이면
+\[
+ vz_{j+1}^2=vz_j^2\Bigl(1+\frac{\delta_j}2\Bigr)^2=(1-\delta_j)\Bigl(1+\delta_j+\frac{\delta_j^2}4\Bigr)=1-\frac34\delta_j^2-\frac14\delta_j^3
+\]
+이므로 $\delta_{j+1}=\tfrac34\delta_j^2+\tfrac14\delta_j^3=\delta_j^2(3+\delta_j)/4$이다. $\abs{\delta_j}$가 작으면 $\abs{\delta_{j+1}}\le\delta_j^2(3+\abs{\delta_j})/4$이다. $\abs{\delta_0}\le2^{-50}$이면
+\[
+\begin{gathered}
+ \abs{\delta_1}\le2^{-100}\Bigl(\frac34+2^{-52}\Bigr)\approx2^{-100.415},\qquad \abs{\delta_2}\le\abs{\delta_1}^2\,\frac{3+\abs{\delta_1}}4\approx2^{-201.245},\\
+ \abs{\delta_3}\le\abs{\delta_2}^2\,\frac{3+\abs{\delta_2}}4\approx2^{-402.905}
+\end{gathered}
+\]
+이다(유리수로 계산했다). 맞는 비트 수가 매 step 약 두 배가 된다. Code의 \fastid{bits}는 이 비트 수의 어림으로, 50에서 시작해 100, 200, 400이 된다. Loop 조건은 $\mathrm{bits}<53N+8$이고 $N=6$이면 $53\cdot6+8=326$이다. $50,100,200<326$이므로 3 step을 하고, $400\ge326$에서 멈춘다. 2 step으로는 $\abs{\delta_2}\approx2^{-201}$이라 6-word center의 precision(relative $2^{-312}$ 정도)에 못 미친다. 3 step이면 정확한 Newton의 오차 $2^{-402.9}$가 그 precision보다 훨씬 작으므로, 남는 residual은 Newton이 아니라 6-word의 truncation이 정한다. 실제로 $v=2$에서 code의 마지막 $\epsilon$은 $\approx2^{-330.69}$이다. 4번째 step은 truncation 오차를 줄이지 못하므로 쓸모가 없다.
+
+\ahead{Exercise~\ref{b:ex:ball-6}.}
+Code를 한 줄씩 따라간다. $c_0=1$, $c_1=0$, $r=1-2^{-50}$이다.
+\begin{itemize}
+ \item $s=\up(\fl(0+\abs{c_1}))=\up(0)=0+0\cdot2^{-48}+2^{-1070}=2^{-1070}$.
+ \item $s=\up(\fl(s+r))$. $2^{-1070}+1-2^{-50}$은 rounding하면 $1-2^{-50}$이다. $\up(1-2^{-50})$에서 $(1-2^{-50})2^{-48}=2^{-48}-2^{-98}$은 정확하고, $(1-2^{-50})+(2^{-48}-2^{-98})=1+3\cdot2^{-50}-2^{-98}$은 간격 $2^{-52}$로 rounding하면 $1+3\cdot2^{-50}$이다. $2^{-1070}$을 더해도 그대로이므로 $s'=1+3\cdot2^{-50}$이다.
+ \item $\mathrm{lead}=\down(1)$: $1-2^{-48}$은 정확하고 $2^{-1070}$을 빼도 그대로이므로 $\mathrm{lead}=1-2^{-48}$이다.
+ \item $\mathrm{lead}>s'$이 거짓이므로 0을 반환한다.
+\end{itemize}
+그런데 $\langle b\rangle=[1-r,\,1+r]=[2^{-50},\,2-2^{-50}]$은 0을 담지 않는다. 정확한 $\abs{M}-r=2^{-50}$이 너무 작기 때문이다. \fastid{abs_lower}는 $\abs{c_0}$을 $\down$으로, 나머지를 $\up$으로 계산하므로 각각 relative $2^{-48}$ 정도, 합쳐서 약 $2^{-47}\abs{c_0}$의 여유를 둔다. 참값의 차이 $2^{-50}$이 이 여유보다 작으면 \fastid{abs_lower}는 양수를 증명하지 못하고 0을 반환한다. 반환값 0은 ``0을 담는다''가 아니라 ``0을 담지 않음을 확인하지 못했다''는 뜻이다. Lemma~\ref{lem:abssound}는 $\mathrm{abs\_lower}\le\abs v$만 말하므로 이것은 lemma와 모순되지 않는다.
+
+이 ball에 \fastid{inv}를 쓰면 첫 검사 $\mathrm{lb}>0$에서 실패해 \fastid{std::runtime_error}(``mw: inverse of a ball containing 0'')를 던진다. Message와 달리 이 ball은 0을 담지 않는다. 이 exception의 뜻은 ``이 ball로는 역수의 enclosure를 증명할 수 없다''이다(\S\ref{b:sec:quality}). 어차피 $1/v$의 범위는 $[1/(2-2^{-50}),\,2^{50}]$이라 relative radius가 1에 가까운 ball의 역수는 쓸모가 없다. 평가기에서 \fastid{inv}에 들어가는 ball은 relative radius가 아주 작다. Continued fraction의 $q$에 대해서는 Lemma~\ref{lem:range}의 crude bound만으로도 약 $2^{-21}$ 이하이다.

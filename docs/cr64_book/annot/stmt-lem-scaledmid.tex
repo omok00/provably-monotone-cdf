@@ -1,0 +1,15 @@
+\begin{annot}[Lemma~\ref{lem:scaledmid}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{scaled_mid(y, z, K)}는 두 binary64 수 $y,z$의 midpoint $(y+z)/2$에 $2^K$를 곱한 값을 binary64 두 개 $\alpha$, $\beta$의 \emph{합}으로 돌려준다. Lemma는 결과가 둘 중 하나라고 말한다. Exception을 던지거나, 반환한 $(\alpha,\beta)$가 $\alpha+\beta=2^K(y+z)/2$를 정확히 만족한다. 곧 틀린 $(\alpha,\beta)$가 조용히 반환되는 일은 없다.
+
+\ahead{정량자.} $y,z$는 임의의 유한 binary64 수이고 $K$는 임의의 정수이다. Overflow나 underflow가 없다는 가정도, $y$와 $z$가 이웃이라는 가정도, $K\ge0$이라는 가정도 없다. 그런 가정을 두지 않는 대신 결론이 ``exception 또는 정확''이다. 이 꼴은 \ref{ch:ballsound}장의 ball 연산과 같다. 그 연산들도 ``exception을 던지거나 참값을 담는 ball을 반환한다''였다.
+
+\ahead{왜 필요한가.} \fastid{decide}가 비교하는 midpoint $\mu^\pm(y)$는 일반적으로 binary64 수가 아니다. 출력이 subnormal이면 $2^{-1074}$의 배수조차 아니다(\S\ref{b:sec:decide-algo}의 ``Midpoint를 정확히 만들기''). 또 ball이 담는 값은 $\Phi(x)$가 아니라 $2^K\Phi(x)$이므로 midpoint도 $2^K$배 해서 비교해야 한다. 두 수의 합으로 들고 다니면 $2^K\mu$가 binary64가 아니어도 정확히 나타낼 수 있다. 이 lemma는 Lemma~\ref{lem:decide-sound}의 증명에서 ``\fastid{lo}와 \fastid{hi}는 $2^K\mu^-(y)$와 $2^K\mu^+(y)$를 정확히 나타낸다''로 쓰인다.
+
+\ahead{Exception은 언제 나는가.} 결론은 exception이 \emph{나지 않는다}고 말하지 않는다. $2^Ky$가 overflow하거나, $K<0$이라 $2^Ky$가 subnormal 범위에서 bit를 잃거나, 절반 $2^Ky/2$가 subnormal 격자에 맞지 않으면 exception이다(아래 해설의 예). 6-word phase에서는 이런 일이 없다는 것이 termination의 일부이고, Lemma~\ref{lem:decide}의 ``Midpoint의 scaling'' 단락이 보인다. 2-word나 3-word phase에서 이 exception이 나면 \fastid{normal_cdf_cr64}가 잡고 다음 phase로 넘어간다.
+
+\ahead{예.} \S\ref{b:sec:decide-algo}의 $x=-38$에서 $K=1042$, $y=58401720\cdot2^{-1074}$, $z=\predf(y)=58401719\cdot2^{-1074}$이면
+\[
+ \alpha=58401720\cdot2^{-33},\qquad \beta=58401719\cdot2^{-33},\qquad \alpha+\beta=116803439\cdot2^{-33}=2^{1042}\mu^-(y)
+\]
+이다(이 책에서 binary64 연산을 정확한 유리수로 흉내 내어 다시 확인했다). $\mu^-(y)=116803439\cdot2^{-1075}$ 자체는 binary64로 저장할 수 없지만, scale한 두 수의 합으로는 정확하다.
+\end{annot}

@@ -1,0 +1,31 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:expsound}]
+증명은 code의 순서를 따른다. 예는 모두 $x=-1.5$, 곧 $Y=1.125$이다(Example~\ref{b:ex:code-exp}).
+
+\ahead{1단계: $k$의 범위.} Lemma~\ref{lem:wellformed}의 $\abs{c_0-M}\le2^{-52}(1+2^{-50})\abs M+2^{-1068}$을 조금 키워 $\abs{y.c_0-Y}\le2^{-51}Y+2^{-1068}$로 쓴다. 그러면 $-2^{-1068}\le y.c_0\le(1+2^{-51})\,800+2^{-1068}$이다. $c_e=\code{1.4426950408889634}=\hex{0x1.71547652b82fep+0}$은 $1/\ln2$와 relative $1.4\times10^{-17}$ 차이이고, 곱은 $1154.156$ 이하(rounding 뒤에도), $-2^{-1067.47}$ 이상이다. 따라서 \fastid{nearbyint}의 결과는 0(또는 $-0$)부터 1154까지의 정수이고, \fastid{static_cast<int>}는 그 값을 그대로 준다. C++에서 \fastid{int}의 범위를 벗어난 double의 변환은 undefined behavior이므로 이 확인이 필요하다. 예: $\fl(1.125\,c_e)=1.6230319210000839$이므로 $k=2$이다. 가장 큰 경우는 800 바로 아래의 binary64 $799.9999999999999$에서 $\fl(\cdot\,c_e)=1154.156\ldots$, $k=1154$이다.
+
+증명 문서의 ``아래 논증은 어떤 정수 $k$에서도 성립한다''가 이 lemma의 요점이다. $c_e$가 엉터리여도 soundness는 깨지지 않는다. $\abs\varrho$가 커져서 Taylor 차수가 늘거나, $\abs\varrho>64$ 정도이면 $\mathrm{ub}>1/4$로 exception이 날 뿐이다.
+
+\ahead{2단계: range reduction.} \fastid{kd}는 1154 이하의 정수라 정확한 binary64이므로 $\mathrm{mul\_d}(\ln2,\mathrm{kd})$는 $k\ln2$를 담고(Lemma~\ref{lem:constsound}, \ref{lem:opsound}), $\langle y\rangle=\set Y$이므로 $r=\mathrm{sub}(y,\cdot)$는 $\varrho=Y-k\ln2$를 담는다. \fastid{neg}와 \fastid{scale2(·, -8)}로 $u$는 $u^*=-\varrho/256$을 담는다. $\mathrm{ub}=\mathrm{abs\_upper}(u)$는 $\langle u\rangle$의 모든 원소의 절댓값 이상이다(Lemma~\ref{lem:abssound}). 검사 \code{!(ub <= 0.25)}는 \fastid{ub}가 NaN일 때도 참이므로 그때도 exception이다. 예에서 $\varrho=-0.26129436111989\ldots$, $r$의 radius는 $5.83\times10^{-32}$($\ln2$ ball의 2-word radius $2^{-104.76}$의 $k=2$배)이고 $\mathrm{ub}=0.0010206810981245838\approx2^{-9.936}$이다.
+
+\ahead{3단계: Taylor 차수.} $\mathrm{term}_0=1=\mathrm{ub}^0/0!$이다. $\mathrm{term}_M\ge\mathrm{ub}^M/M!$이면 $\fl(\mathrm{term}_M\mathrm{ub})$ 뒤의 \fastid{up}은 $\mathrm{term}_M\mathrm{ub}\ge\mathrm{ub}^{M+1}/M!$ 이상이고, $M+1$로 나눈 뒤의 \fastid{up}은 $\mathrm{ub}^{M+1}/(M+1)!$ 이상이다(Lemma~\ref{lem:updown}(a)를 두 번). $\mathrm{term}_{M+1}=\mathrm{next}_M$이므로 귀납이 이어진다. Loop가 어느 $M$에서 멈추든 $\mathrm{next}_M\ge\mathrm{ub}^{M+1}/(M+1)!$이고, 멈춘다는 것 자체는 Lemma~\ref{lem:range}의 (2)($M\le52$)가 준다. 예에서는 다음과 같다.
+\begin{center}\small
+\begin{tabular}{c c c c}\toprule
+$N$ & 목표 $2^{-(53N+16)}$ & $M$ & $\mathrm{next}_M$\\\midrule
+2 & $2^{-122}$ & 10 & $2^{-134.55}$\\
+3 & $2^{-175}$ & 13 & $2^{-175.45}$\\
+6 & $2^{-334}$ & 25 & $2^{-346.72}$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\ahead{4단계: Horner.} $h_{M+1}(z)=1$, $h_n(z)=1+zh_{n+1}(z)/n$이면 $h_1(z)=\sum_{j\le M}z^j/j!$이다(Lemma~\ref{b:lem:an-horner}. 예: $M=3$, $z=1/10$이면 $h_1=6631/6000=1+\tfrac1{10}+\tfrac1{200}+\tfrac1{6000}$). Code의 $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$에 대해 $n=M+1,M,\dots,1$의 내림차순 귀납으로 ``모든 $z\in\langle u\rangle$에서 $h_n(z)\in\langle e_n\rangle$''을 보인다. $z\in\langle u\rangle$, $h_{n+1}(z)\in\langle e_{n+1}\rangle$이면 \fastid{mul}은 두 값의 곱 $zh_{n+1}(z)$를, \fastid{div_d}는 그것의 $1/n$을, \fastid{add}는 $1+zh_{n+1}(z)/n=h_n(z)$를 담는다(Lemma~\ref{lem:opsound}, \ref{lem:divsound}). Ball 연산의 보장은 ``두 입력 ball의 \emph{임의의} 원소 쌍''에 대한 것이므로, 매 단계에서 같은 $z$를 짝지어 쓸 수 있다. 다른 $z$끼리 짝지은 값까지 담느라 ball이 커질 수는 있지만(dependency problem, Example~\ref{b:exa:dependency}) 틀리지는 않는다. ``모든 $z$''로 보이는 이유는 $u^*$를 정확히 모르고 $u^*\in\langle u\rangle$만 알기 때문이다.
+
+\ahead{5단계: 나머지.} $z\in\langle u\rangle$이면 $\abs z\le\mathrm{ub}\le\tfrac14$이므로 Lemma~\ref{b:lem:exp-remainder}로
+\[
+ \abs{e^z-h_1(z)}\le\frac{2\abs z^{M+1}}{(M+1)!}\le\frac{2\,\mathrm{ub}^{M+1}}{(M+1)!}\le2\,\mathrm{next}_M
+\]
+이다. 그 lemma는 $\abs z/(M+2)\le\tfrac12$를 쓰므로 $\abs z\le1$이 필요하고, 1단계 뒤의 검사 $\mathrm{ub}\le1/4$가 그것을 보장한다. 새 radius $\up(\fl(r+2\,\mathrm{next}_M))\ge r+2\,\mathrm{next}_M$이므로 $\abs{e^z-M(e_1)}\le\abs{e^z-h_1(z)}+\abs{h_1(z)-M(e_1)}\le2\,\mathrm{next}_M+r$이고, $e_1$은 모든 $z\in\langle u\rangle$에서 $e^z$를 담는다. 예($N=2$)에서 실제 나머지 $e^{u^*}-h_1(u^*)$는 $2^{-134.55}$, 더한 $2\,\mathrm{next}_{10}$은 $2^{-133.55}$로 2배이다. 나머지가 첫 항 $(u^*)^{11}/11!$과 거의 같고, bound의 계수 2가 그대로 남기 때문이다.
+
+\ahead{6단계: squaring.} $w\in\langle e\rangle$이면 \fastid{mul(e, e)}는 $w\cdot w$를 담는다(두 입력에서 같은 원소 $w$를 고른다). 8번이면 $w^{256}$이다. $w=e^{u^*}$이면 $(e^{u^*})^{256}=e^{-\varrho}=e^{-Y}e^{k\ln2}=2^ke^{-Y}$이다(Lemma~\ref{b:lem:an-range-red}). 예에서 $e^{u^*}=1.0010212021703444$, $(e^{u^*})^{256}=1.2986098694333989=4e^{-1.125}$이다.
+
+\ahead{빠진 것이 없는가.} 증명이 쓰는 사실은 $\ln2$ ball의 soundness(Lemma~\ref{lem:constsound}), 연산의 soundness(Lemma~\ref{lem:opsound}, \ref{lem:divsound}, \ref{lem:abssound}), \fastid{up}의 성질, 그리고 해석학 세 가지(range reduction 등식, Horner 꼴, Taylor 나머지)이다. 해석학 셋은 Lean으로 검사했다(\fastid{exp_range_reduction}, \fastid{hornerExp_eq}, \fastid{hornerExp_taylor}, \fastid{exp_taylor_two}). Squaring 때문에 relative error가 약 256배가 되는 것은 width의 문제이고 여기서는 상관없다.
+\end{annot}

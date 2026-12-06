@@ -1,0 +1,24 @@
+\begin{annot}[이 장에서 얻은 것]
+\ahead{요약.} 증명 전체가 다음 네 결과로 모였다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.22\linewidth} Y L{0.25\linewidth}}\toprule
+결과 & 내용 & 가정\\\midrule
+Theorem~\ref{thm:sound} & 반환한 값은 맞고, 모든 호출은 유한 번에 반환하거나 exception을 던진다. & (G1)--(G3), (G4a), (G5), (G6)\\
+Corollary~\ref{cor:total} & NaN이 아닌 입력에서 exception 없이 $\RN(\Phi(x))$를 반환한다. & (G1)--(G6)\\
+Theorem~\ref{thm:cr} & 위의 둘과 NaN의 처리. 모든 입력에서 유한하고 exception이 없으며 $\RN(\Phi(x))$ 또는 quiet NaN을 반환한다. & (G1)--(G6)\\
+Corollary~\ref{cor:mono} & 출력은 입력에 대해 nondecreasing이다. & (G1)--(G6). 반환된 값끼리는 (G4b) 없이도\\\bottomrule
+\end{tabularx}
+\end{center}
+이 장이 새로 한 논증은 NaN의 경로와 environment check뿐이다. 나머지는 앞 장의 결과를 인용한 것이다. \S\ref{sec:computation}은 증명이 쓴 숫자가 어디서 오는지를 네 종류로 나누었다. 정확한 유리수 script, 평가기에서 읽은 값(constants), 손 계산(짧은 부등식 네 개), 외부 계산(G4)이다. \S\ref{sec:limits}는 Lean이 함의를 확인하고 종이 위의 증명이 그 전제를 채운다는 분업과, 소스를 바꾸면 무엇을 다시 해야 하는지를 적었다.
+
+\ahead{스스로 확인할 것.}
+\begin{enumerate}
+ \item Corollary~\ref{cor:total} 없이 Theorem~\ref{thm:sound}만 있다면 Theorem~\ref{thm:cr}의 네 조각 중 무엇이 빠지는가? (Theorem~\ref{thm:cr}의 증명 해설의 마지막 표)
+ \item NaN 입력이 tail table을 지나 380행에 이르는 이유는 무엇이고, 그 단계는 (G4a)를 쓰는가? (같은 해설의 2단계)
+ \item 오차가 1 ulp 미만인 근사가 monotone하지 않을 수 있는 이유는 무엇인가? (Exercise~\ref{b:ex:overview-3})
+ \item $\kappa$를 mpmath로 계산했는데도 증명이 mpmath에 기대지 않는 이유는 무엇인가? (\S\ref{sec:computation}의 첫 해설)
+ \item Certificate가 한 입력에서 틀렸다면 Corollary~\ref{cor:mono}는 어떻게 되는가? (Corollary~\ref{cor:mono}의 증명 해설)
+\end{enumerate}
+
+\ahead{다음 장.} \ref{b:ch:trust}장은 이 장의 마지막 두 절을 독자의 쪽에서 다시 다룬다. 증거의 층마다 무엇을 보장하고 무엇을 믿어야 하는지, script를 실제로 돌리고 JSON을 읽는 법, Lean 정리를 읽고 검사하는 법, 그리고 정리를 틀리게 할 수 있는 것을 표로 정리한다. 그 뒤의 부록~\ref{app:map}은 code의 함수에서 lemma를 찾는 표, 부록~\ref{b:app:notation}과 부록~\ref{b:app:glossary}는 기호와 용어의 목록이다.
+\end{annot}

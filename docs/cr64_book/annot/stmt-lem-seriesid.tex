@@ -1,0 +1,22 @@
+\begin{annot}[Lemma~\ref{lem:seriesid}이 말하는 것]
+\ahead{쉬운 말로.} $\Phi(a)-\tfrac12=\int_0^a\phi$는 넓이이다. 이 lemma는 그 넓이가 높이 $\phi(a)$와 양수 항 series $S(a)$의 곱이라고 말한다.
+\[
+ \Phi(a)=\tfrac12+\phi(a)\,S(a),\qquad S(a)=\sum_{n\ge0}\frac{a^{2n+1}}{(2n+1)!!}=a+\frac{a^3}{3}+\frac{a^5}{3\cdot5}+\frac{a^7}{3\cdot5\cdot7}+\cdots
+\]
+$(2n+1)!!=1\cdot3\cdots(2n+1)$은 double factorial이다. 둘째 문장은 음수 입력을 같은 식으로 처리하는 방법이다. $a=\abs x$로 $S(a)$와 $\phi(a)$를 계산하고 sign만 붙인다. $x<0$이면 $\Phi(x)=\tfrac12-\phi(a)S(a)$이다. 이 식은 이 책을 쓰기 전에 독자가 물었던 것이다. 두 가지 증명(product rule 한 번, ODE에서 찾는 방법)과 ``왜 이 꼴로 계산하는가''는 \S\ref{b:sec:series-identity}에 정리했으므로 여기서는 되풀이하지 않는다.
+
+\ahead{왜 필요한가.} \fastid{phi_series}(\repo{src/normal_cr64.cpp} 117--147행)가 계산하는 식이 바로 이것이다. Code는 $t_n=t_{n-1}\cdot a^2/(2n+1)$로 항을 하나씩 만들어 더하고, $e^{-a^2/2}$와 $1/\sqrt{2\pi}$를 곱한 뒤 $\tfrac12$에 더하거나 뺀다. Lemma~\ref{lem:seriessound}의 마지막 문장 ``$\tfrac12$에 더하거나 빼면 $\Phi(x)$를 담는다''가 이 lemma를 쓴다. 이 꼴의 장점은 $S$의 항이 모두 양수라서 더하는 동안 cancellation이 없다는 것이다. Cancellation은 $x<0$의 마지막 뺄셈 $\tfrac12-p$에서 한 번만 일어나고, 그 증폭 $0.5/\Phi(x)$가 termination의 최악 경우를 정한다(\S\ref{b:sec:cancellation}, Lemma~\ref{lem:series}의 $\kappa$).
+
+\ahead{가정.} $a\ge0$이면 아무 조건이 없다. Series는 모든 $a$에서 수렴한다(Lemma~\ref{b:lem:an-S-props}). 둘째 문장의 $\sgn(0)=0$이면 $\Phi(0)=\tfrac12$이므로 $x=0$에서도 맞다. 평가기는 $\abs x\le2^{-55}$을 shortcut으로 먼저 처리하므로 series path에는 $x\ne0$만 온다.
+
+\ahead{숫자 예.} $x=-1.5$이면 $a=1.5$이다(\S\ref{b:sec:code-series}의 Example~\ref{b:ex:code-series}와 같은 입력이다).
+\[
+ S(1.5)=3.34466368452841\ldots,\qquad \phi(1.5)=0.129517595665892\ldots,
+\]
+\[
+ p=\phi(1.5)S(1.5)=0.433192798731142\ldots
+\]
+이므로 $\tfrac12-p=0.0668072012688581\ldots=\Phi(-1.5)$이고, $\tfrac12+p=0.933192798731142\ldots=\Phi(1.5)$이다. mpmath 60자리로 $a=1,1.5,2,6$에서 양변을 비교하면 차이는 $10^{-61}$ 수준이다.
+
+\ahead{Lean.} 없다. Lean에는 $\Phi$와 $\phi$가 정의되어 있지 않으므로 이 식은 hypothesis로도 나타나지 않고, 종이 위의 증명이 전부이다(\S\ref{sec:limits}). 증명은 표준적인 미적분이라 위험이 낮다.
+\end{annot}

@@ -1,0 +1,24 @@
+\begin{annot}[Lemma~\ref{lem:cf}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{mills_cf}의 결과 ball($R(t)$를 담는다)의 relative radius가 $\rho_R$ 이하이고, 그것을 $c\cdot E$와 곱한 $m$은 $\rho_m$ 이하이며, $x>0$이면 $1-2^{-k}m$의 relative radius가 $\rho_m$의 $2^{-29}$배 정도로 \emph{작아진다}는 것이다.
+
+\ahead{$\rho_R$의 세 항.} \fastid{hull(div(p, q), div(p_old, q_old))}의 relative radius를 Lemma~\ref{lem:hull}로 bound한 것이다.
+\[
+ \rho_R=(1+\lambda)\Bigl(\underbrace{\theta}_{\text{hull의 truncation}}+\underbrace{2^{-331}\tfrac{37}{36}(1+2^{-200})}_{\text{두 convergent 사이 폭의 절반}}+\underbrace{2\rho_f(1+2^{-250})}_{\text{두 몫 ball의 radius}}\Bigr).
+\]
+가운데 항은 hull이 두 몫 사이의 간격 $G$를 덮어야 해서 생긴다. $G\le2^{-330-e_t}$이고 몫이 $1/t\approx2^{-e_t}$ 정도이므로 relative로 $2^{-331}$ 정도이다. 마지막 항의 2는 Lemma~\ref{lem:hull}의 계수이다. Hull의 radius가 간격의 절반과 두 radius 중 큰 것을 더한 것이고, 간격 $\abs{A-B}$에도 두 radius가 들어가기 때문이다.
+
+\ahead{$\rho_f$와 $\rho_I$.} 몫 $\mathrm{div}(p,q)=\mathrm{mul}(p,\mathrm{inv}(q))$의 relative radius이다. $\rho_I$는 Lemma~\ref{lem:inv}의 bound에 $\rho_b=\mathrm{RR}_{435}$를 넣은 값으로, 대략 $\mathrm{RR}_{435}+4\theta$이다. $\rho_f$는 (R3)으로 $p$의 $\mathrm{RR}_{435}$와 $\rho_I$를 더한 것이다.
+
+\ahead{$\rho_m$과 $x>0$.} $\rho_1'$은 $c\cdot E$의 relative radius($\rho_E(1056)$을 쓴다. $kd\le1056$이므로)이고, $\rho_m$은 그것과 $\rho_R$을 (R3)으로 합친 것이다. $x<0$이면 $(m,k)$가 그대로 마지막 ball이다. $x>0$이면 $\Phi(t)=1-\Phi(-t)$를 계산한다. $\Phi(-t)\le\Phi(-6)<2^{-29.9}$로 작은 수를 1에서 빼므로 결과는 1에 가깝고, 작은 수의 radius는 결과에 비해 $2^{-29.9}$배 정도로 줄어든다. Series의 $x<0$과 반대 상황이다. Cancellation이 없을 뿐 아니라 relative radius가 줄어든다.
+
+\ahead{수치.} 이 책에서 다시 계산한 값($\log_2$)이다.
+\begin{center}\small
+\begin{tabular}{lrlr}\toprule
+$\mathrm{RR}_{435}$ & $-303.235$ & $\rho_R$ & $-301.226$\\
+$\rho_I$ & $-303.222$ & $\rho_1'$ & $-301.677$\\
+$\rho_f$ & $-302.227$ & $\rho_m$($x<0$의 최종) & $-300.434$\\
+가운데 항 $2^{-331}\tfrac{37}{36}(1+2^{-200})$ & $-330.960$ & $x>0$의 최종 & $-312.000$\\\bottomrule
+\end{tabular}
+\end{center}
+$\rho_R$에서 가장 큰 것은 $2\rho_f\approx2^{-301.23}$이고, 폭에서 온 가운데 항은 그 $2^{-29.7}$배이다. 곧 멈춤 규칙의 목표 $2^{-330-e_t}$는 넉넉하게 작다. 실제 실행에서 $x=-6$의 마지막 ball은 relative radius $2^{-315.49}$, $x=6$은 $2^{-334.94}$였다.
+\end{annot}

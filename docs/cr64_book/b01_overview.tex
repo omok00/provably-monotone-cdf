@@ -1,0 +1,644 @@
+\chapter{이 문서가 증명하는 것}\label{b:ch:overview}
+
+\begin{annot}[이 장의 역할]
+이 장은 책 전체의 안내이다. 무엇을 증명하는지(\S\ref{b:sec:problem}), 평가기가 어떻게 움직이는지(\S\ref{b:sec:glance}), 증명이 어떤 두 기둥 위에 서 있는지(\S\ref{b:sec:pillars})를 설명하고, 책의 지도(\S\ref{b:sec:map}), 읽는 법(\S\ref{b:sec:howto}), 저장소 안내(\S\ref{b:sec:repo})를 준다.
+
+이 장은 아무것도 증명하지 않는다. 증명의 어느 단계도 이 장에 기대지 않고, 이 장에 나오는 말(ball, phase, rounding cell, certificate 등)은 뒤의 background 장에서 정확히 정의된다. 대신 \ref{ch:statement}장(주 정리)을 읽기 전에 머릿속에 있어야 할 그림을 준다.
+
+처음 읽을 때는 \S\ref{b:sec:problem}--\S\ref{b:sec:pillars}를 읽고 \S\ref{b:sec:map}의 그림과 표를 훑어보면 된다. \S\ref{b:sec:repo}는 계산을 직접 다시 해 보고 싶을 때 읽는다.
+\end{annot}
+
+이 책은 함수 하나에 대한 정리 하나를 증명한다. 함수는 \repo{src/normal_cr64.cpp}의 \fastid{normal_cdf_cr64}이고, 정리는 다음과 같다.
+\begin{quote}
+가정 (G1)--(G6) 아래에서 \fastid{normal_cdf_cr64(x)}는 NaN이 아닌 모든 binary64 수 $x$에 대해 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다.
+\end{quote}
+$\Phi$는 표준 정규분포의 누적분포함수(CDF)이고, $\RN$은 실수를 가장 가까운 binary64 수로 보내는 rounding이다. 정확한 statement는 Theorem~\ref{thm:cr}이고, 가정은 \S\ref{sec:assumptions}에 있다. 이 장은 이 한 문장의 각 부분이 무슨 뜻이고 왜 어려운지, 그리고 증명이 어떻게 짜여 있는지를 설명한다.
+
+\section{문제}\label{b:sec:problem}
+
+\subsection{표준 정규분포의 CDF}
+
+표준 정규분포의 density와 CDF는
+\[
+ \phi(t)=\frac{1}{\sqrt{2\pi}}\,e^{-t^2/2},\qquad
+ \Phi(x)=\int_{-\infty}^{x}\phi(t)\dd t
+\]
+이다. $\phi$는 0에서 최댓값 $\phi(0)=1/\sqrt{2\pi}=0.3989\ldots$를 갖는 좌우 대칭의 종 모양이고, $\Phi$는 그 넓이를 왼쪽부터 쌓은 함수이다. 다음 성질은 책 전체에서 쓰인다.
+\begin{itemize}
+ \item $\Phi$는 strictly increasing이고 $0<\Phi(x)<1$이다. $\Phi(0)=\tfrac12$이고, $\phi$가 대칭이므로 $\Phi(-x)=1-\Phi(x)$이다.
+ \item $\Phi$는 elementary function으로 쓸 수 없다. 계산하려면 series나 continued fraction 같은 무한 과정을 잘라 쓰고, 자른 오차를 bound해야 한다(\ref{b:ch:analysis}장).
+ \item 왼쪽 tail은 아주 빨리 0으로 간다. $t\to\infty$이면 $\Phi(-t)\approx\phi(t)/t$이다(Mills ratio, \S\ref{b:sec:mills}). 예를 들어 $\Phi(-6)\approx9.87\times10^{-10}\approx2^{-29.92}$, $\Phi(-38)\approx2.885\times10^{-316}\approx2^{-1048.2}$, $\Phi(-40)\approx3.66\times10^{-350}$이다.
+ \item 오른쪽에서 $\Phi(x)$는 1에 붙는다. $1-\Phi(7.5)\approx3.19\times10^{-14}$, $1-\Phi(9)\approx1.13\times10^{-19}$이다.
+\end{itemize}
+
+\subsection{Binary64 입력과 출력}
+
+평가기의 입력과 출력은 IEEE~754 binary64 수(C++의 \fastid{double})이다. 64비트는 sign 1비트, exponent field 11비트, fraction 52비트로 나뉜다. Exponent field $E$가 $1\le E\le2046$이면 normal number $\pm(1.f)_2\times2^{E-1023}$이고, $E=0$이면 subnormal number $\pm(0.f)_2\times2^{-1022}$(와 $\pm0$)이며, $E=2047$이면 $\pm\infty$나 NaN이다. 그래서 다음이 성립한다.
+\begin{itemize}
+ \item Binade $[2^e,2^{e+1})$($e\ge-1022$) 안에는 binary64 수가 $2^{52}$개 있고, 간격(ulp)은 $2^{e-52}$로 일정하다. 예를 들어 $[\tfrac12,1)$에서는 간격이 $2^{-53}\approx1.11\times10^{-16}$이다.
+ \item $2^{-1022}\approx2.225\times10^{-308}$보다 작은 양수는 subnormal number이고, 간격은 $2^{-1074}\approx4.94\times10^{-324}$로 고정된다. 가장 작은 양의 binary64 수가 $2^{-1074}$이다.
+ \item NaN이 아닌 bit pattern은 $2^{64}-2(2^{52}-1)=18{,}437{,}736{,}874{,}454{,}810{,}626$개이다($\pm0$, $\pm\infty$ 포함).
+\end{itemize}
+$\F$는 유한 binary64 수 전체의 집합이다. 정확한 정의와 성질은 \ref{b:ch:binary64}장(\S\ref{b:sec:format}, \S\ref{b:sec:ulp})에 있다. $0\le\Phi\le1$이므로 출력은 $[0,1]$의 binary64 수이고, 출력이 subnormal number인 입력도 있다. 표~\ref{b:tab:values}에서 $x=-38$이 그런 예이다.
+
+\begin{table}[tbp]\centering\small
+\begin{tabular}{r l l l}\toprule
+$x$ & $\Phi(x)$ & $\RN(\Phi(x))$ & 처리하는 곳\\\midrule
+$-40$ & $3.66\times10^{-350}$ & \hex{0x0p+0} $(=0)$ & tail table\\
+$-38.25$ & $2.0797\times10^{-320}$ & \hex{0x0.0000000001071p-1022} & tail table\\
+$-38$ & $2.8854\times10^{-316}$ & \hex{0x0.00000037b23b8p-1022} & phase(continued fraction)\\
+$-6.5$ & $4.0160\times10^{-11}$ & \hex{0x1.61404b2da0191p-35} & phase(continued fraction)\\
+$-1$ & $0.158655253931457$ & \hex{0x1.44ed0bb7cb20bp-3} & phase(series)\\
+$0$ & $0.5$ & \hex{0x1p-1} & shortcut\\
+$1$ & $0.841344746068543$ & \hex{0x1.aec4bd120d37dp-1} & phase(series)\\
+$3$ & $0.998650101968370$ & \hex{0x1.ff4f10f033d25p-1} & phase(series)\\
+$7.5$ & $1-3.19\times10^{-14}$ & \hex{0x1.ffffffffffee1p-1} & tail table\\
+$8$ & $1-6.22\times10^{-16}$ & \hex{0x1.ffffffffffffap-1} & tail table\\
+$9$ & $1-1.13\times10^{-19}$ & \hex{0x1p+0} $(=1)$ & tail table\\\bottomrule
+\end{tabular}
+\caption{$\Phi$의 값과 그 correct rounding. $\Phi(x)$는 mpmath(500비트)로 계산했고, $\RN(\Phi(x))$는 C99의 16진 표기이다. 평가기도 모든 줄에서 같은 값을 반환한다.}
+\label{b:tab:values}
+\end{table}
+
+\subsection{Correct rounding}
+
+실수 $w$를 binary64로 나타내야 할 때 표준적인 선택은 가장 가까운 binary64 수이다. 이것을 $\RN(w)$(round-to-nearest)라 쓴다. $w$가 이웃한 두 binary64 수의 정확히 가운데이면(tie) significand의 마지막 비트가 0인 쪽을 고른다(ties-to-even). 양의 binary64 수 $y$의 아래 이웃을 $\predf(y)$, 위 이웃을 $\succf(y)$라 하고
+\[
+ \mu^-(y)=\frac{\predf(y)+y}{2},\qquad \mu^+(y)=\frac{y+\succf(y)}{2}
+\]
+를 $y$의 두 midpoint라 하자. 열린 구간 $(\mu^-(y),\mu^+(y))$의 모든 실수는 $\RN$에 의해 $y$로 간다. 이 구간을 $y$의 open rounding cell이라 한다(Definition~\ref{def:cell}, Lemma~\ref{lem:cell}).
+
+\fastid{normal_cdf_cr64}가 \emph{correctly rounded}라는 것은 모든 입력에서 정확히 $\RN(\Phi(x))$를 반환한다는 뜻이다. 오차가 ``1 ulp 이하''인 것으로는 부족하다. 두 이웃 중 맞는 쪽을 비트 단위로 골라야 한다.
+
+\begin{example}[$x=1$의 rounding cell]\label{b:exa:cell}
+$\Phi(1)=0.841344746068542948585\ldots$는 $[\tfrac12,1)$에 있으므로 그 근처의 binary64 간격은 $2^{-53}$이다. 가장 가까운 binary64 수 $y$와 그 이웃, midpoint는 다음과 같다(소수 21자리에서 자름).
+\begin{center}\small
+\begin{tabular}{l l l}\toprule
+ & 16진 & 10진\\\midrule
+$\predf(y)$ & \hex{0x1.aec4bd120d37cp-1} & $0.841344746068542814754\ldots$\\
+$\mu^-(y)$ & & $0.841344746068542870265\ldots$\\
+$y$ & \hex{0x1.aec4bd120d37dp-1} & $0.841344746068542925776\ldots$\\
+$\Phi(1)$ & & $0.841344746068542948585\ldots$\\
+$\mu^+(y)$ & & $0.841344746068542981287\ldots$\\
+$\succf(y)$ & \hex{0x1.aec4bd120d37ep-1} & $0.841344746068543036798\ldots$\\\bottomrule
+\end{tabular}
+\end{center}
+$\Phi(1)-y\approx0.2054\cdot2^{-53}$이므로 $\Phi(1)$은 $y$의 rounding cell 안에 있고 $\RN(\Phi(1))=y$이다(그림~\ref{b:fig:cell}). $\succf(y)$도 $\Phi(1)$에서 $0.8\cdot2^{-53}$밖에 떨어져 있지 않지만, correct rounding은 $y$만 허용한다.
+\end{example}
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+ \draw[thick,-{Stealth[length=2mm]}] (-0.2,0) -- (12.2,0);
+ \draw[dashed] (3.5,-1.45) -- (3.5,1.6) node[above] {$\mu^-(y)$};
+ \draw[dashed] (8.5,-1.45) -- (8.5,1.6) node[above] {$\mu^+(y)$};
+ \fill (1,0) circle (2.2pt) node[below=3pt] {$\predf(y)$};
+ \fill (6,0) circle (2.2pt) node[below=3pt] {$y$};
+ \fill (11,0) circle (2.2pt) node[below=3pt] {$\succf(y)$};
+ \draw[very thick] (7.03,-0.15) -- (7.03,0.15) node[above] {$\Phi(1)$};
+ \draw[orange!70!black,line width=2pt] (3.5,1.0) -- (8.5,1.0);
+ \node[orange!50!black,above] at (6,1.0) {$y$의 rounding cell $(\mu^-(y),\mu^+(y))$};
+ \draw[blue!70!black,line width=1.2pt,|-|] (6.6,-0.75) -- (7.6,-0.75);
+ \node[right] at (7.6,-0.75) {(가)};
+ \draw[red!70!black,line width=1.2pt,|-|] (6.8,-1.2) -- (8.8,-1.2);
+ \node[right] at (8.8,-1.2) {(나)};
+ \draw[|-|] (1,-1.9) -- node[below] {$2^{-53}$} (6,-1.9);
+ \draw[|-|] (6,-1.9) -- node[below] {$2^{-53}$} (11,-1.9);
+\end{tikzpicture}
+\caption{$x=1$일 때의 rounding cell. 점은 binary64 수, 점선은 midpoint이고, 가로 축척은 실제와 같다. (가)와 (나)는 $\Phi(1)$을 담는 두 enclosure이다. (가)는 $y$의 rounding cell 안에 있으므로 $\RN(\Phi(1))=y$를 결정한다. (나)는 $\mu^+(y)$를 담으므로 결정하지 못한다.}
+\label{b:fig:cell}
+\end{figure}
+
+\subsection{왜 correct rounding인가}
+
+\ahead{재현성.} $\RN(\Phi(x))$는 수학적으로 정해진 값이다. 따라서 correctly rounded 평가기는 어느 machine, compiler, library에서든(가정이 성립하는 한) 비트까지 같은 값을 낸다. 오차가 ``1 ulp 이하''라고만 약속하는 구현은 version이나 platform에 따라 마지막 비트가 다를 수 있다.
+
+\ahead{Monotonicity.} 이 연구의 출발점은 ``증명 가능하게 monotone한 정규분포 CDF''였다. $\Phi$는 increasing이고 $\RN$은 nondecreasing이므로(\ref{b:ch:binary64}장의 Lemma~\ref{b:lem:rn-mono}), $x\le x'$이면 $\RN(\Phi(x))\le\RN(\Phi(x'))$이다(Corollary~\ref{cor:mono}). Correct rounding을 증명하면 monotonicity는 공짜로 따라온다. 반대로 오차가 1 ulp보다 작은 근사만으로는 monotonicity가 보장되지 않는다. $\Phi(x)<\Phi(x')$가 둘 다 midpoint 바로 아래에 있을 때 $x$의 근사는 midpoint 위로, $x'$의 근사는 아래로 틀리면 순서가 뒤집힌다(Exercise~\ref{b:ex:overview-3}).
+
+\subsection{왜 어려운가: table maker's dilemma}
+
+$\Phi(x)$는 정확히 계산할 수 없으므로 실제 계산은 언제나 ``$\Phi(x)$는 구간 $[a,b]$ 안에 있다''는 형태의 정보를 준다. 이런 구간을 enclosure라 한다. 그림~\ref{b:fig:cell}에서 보듯이 $\RN(\Phi(x))$는 enclosure가 midpoint를 담지 않을 때, 그리고 그때만 enclosure로부터 결정된다. 문제는 $\Phi(x)$가 midpoint에 아주 가까우면 enclosure도 아주 좁아야 한다는 것이다. 얼마나 좁아야 하는지는 $x$마다 다르고 미리 알 수 없다. 이것을 table maker's dilemma라 한다(\S\ref{b:sec:tmd}).
+
+\ahead{10진 장난감 예.} 소수 셋째 자리로 rounding한다고 하자. 참값이 $w=0.1234999999997$이면 답은 $0.123$이다. 그런데 오차가 $10^{-5}$인 근사 $0.12350$으로는 enclosure $[0.12349,\,0.12351]$이 midpoint $0.1235$를 담아서 답을 정할 수 없다. 오차가 $w$와 midpoint 사이의 거리 $3\times10^{-13}$보다 작아야 비로소 $w<0.1235$임을 안다.
+
+\begin{example}[실제 hard case]\label{b:exa:hard}
+$x=\hex{0x1.910f7e7f3b0c7p-51}\approx6.957\times10^{-16}$이면 $\Phi(x)$는 $\tfrac12$ 바로 위에 있고, 간격 $u=2^{-53}$을 단위로
+\[
+ \Phi(x)=\tfrac12+2.500000000000000005635\ldots\,u
+\]
+이다. 곧 $\Phi(x)$는 $\tfrac12+2u$와 $\tfrac12+3u$의 midpoint $\tfrac12+2.5u$보다 $5.6\times10^{-18}u\approx2^{-57.3}u$만큼 크다. 소수 부분 $0.500000000000000005635\ldots$를 2진법으로 쓰면
+\[
+ 0.1\,\underbrace{00\cdots0}_{56\text{개}}\,11001111\cdots
+\]
+이다. 따라서 $\RN(\Phi(x))=\tfrac12+3u=\hex{0x1.0000000000003p-1}$이다. 이것을 enclosure로 결정하려면 enclosure의 폭이 $2^{-57.3}u$보다 작아야 하고, 이는 $\Phi(x)$에 대한 relative 오차로 약 $2^{-109.3}$이다. 2-word phase(약 106비트)의 enclosure는 relative radius가 대개 $2^{-95}$에서 $2^{-110}$ 사이라서 부족하다. 실제로 평가기는 이 입력에서 2-word phase로 결정하지 못하고 3-word phase에서 결정한다(표~\ref{b:tab:runs}).
+\end{example}
+
+\ahead{얼마나 나빠질 수 있는가.} Rounding 위치 뒤의 비트가 무작위처럼 행동한다는 확률적 직관으로는, 한 입력의 $\Phi(x)$가 midpoint에서 $2^{-k}$ ulp 이내에 있을 확률은 약 $2^{1-k}$이다. Phase가 처리하는 입력은 약 $2^{58.9}$개이므로, 가장 나쁜 입력도 midpoint에서 대략 $2^{-60}$ ulp 정도 떨어져 있으리라 예상한다. 위의 예($2^{-57.3}$ ulp)는 이 예상에 가깝다. 그러나 이것은 증명이 아니다. 증명은 가정 (G4b)의 certificate를 쓴다. Certificate는 phase가 처리하는 모든 입력에서 $\Phi(x)$가 모든 midpoint로부터 $2^{-180}$ ulp보다 멀다는 사실이고, lattice reduction을 쓰는 큰 계산으로 얻었다(\S\ref{b:sec:slz}, \S\ref{sec:cert}). 문턱 $2^{-180}$ ulp가 위의 예상보다 훨씬 작으므로 그런 입력이 없다는 결과는 직관과도 맞는다. 이 사실이 있으면 relative 오차 약 $2^{-235}$의 enclosure로 언제나 충분하다(\S\ref{b:sec:pillars}).
+
+\subsection{이 평가기의 특별한 점}
+
+Correctly rounded 수학 함수는 CORE-MATH, CRlibm 같은 library에도 있다. \fastid{normal_cdf_cr64}의 특별한 점은 다음 세 가지이다.
+\begin{enumerate}
+ \item \textbf{실행 중에는 binary64 연산만 쓴다.} MPFR 같은 다중 정밀도 library, 큰 정수, extended precision을 쓰지 않는다. 높은 정밀도는 binary64 수 $N$개의 합으로 수를 나타내는 multi-word 산술로 얻는다(\S\ref{b:sec:glance}). 미리 계산한 표는 tail table 하나뿐이다.
+ \item \textbf{모든 입력에서 증명되었다.} 시험이 아니라 증명이다. Phase가 처리하는 입력만 $531{,}741{,}415{,}378{,}518{,}014$개이므로 초당 $10^8$개를 확인해도 약 168년이 걸린다. 증명은 이 입력 전부를 한꺼번에 다룬다.
+ \item \textbf{증명이 code를 따른다.} 증명의 대상은 알고리즘의 수학적 model이 아니라 \repo{src/}의 C++ 소스이다. 증명은 소스를 한 줄씩 따라가고(가정 (G6)), 수치 상수는 정확한 유리수 계산으로 확인하며, 일부는 Lean으로 검사했다.
+\end{enumerate}
+속도는 증명의 대상이 아니지만 참고로 적으면, 무작위 입력 2만 개에서 호출당 약 $12.5\,\mu\mathrm{s}$로, 저장소의 256비트 MPFR 평가기 \fastid{normal_cdf_rn}(약 $928\,\mu\mathrm{s}$)보다 70배쯤 빠르다(\repo{results/2026-12-05/normal-cr64.json}의 진단).
+
+\section{평가기 한눈에 보기}\label{b:sec:glance}
+
+그림~\ref{b:fig:flow}는 \fastid{normal_cdf_cr64}가 입력 하나를 처리하는 순서이고, 그림~\ref{b:fig:phase}는 그 안의 phase 하나이다. 이 절은 두 그림을 실제 code와 맞추어 읽고, 증명 전체에서 쓰는 네 가지 말(ball, scaled ball, phase, \fastid{decide})을 미리 대략 설명한다. 정확한 설명은 \ref{b:ch:code}장에 있다.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  stp/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,text width=5.4cm,minimum height=7mm},
+  test/.style={stp,fill=blue!5},
+  phase/.style={stp,fill=orange!10},
+  ret/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,text width=4.4cm,minimum height=7mm,fill=green!7},
+  err/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,text width=4.4cm,minimum height=7mm,fill=red!7},
+  arr/.style={-{Stealth[length=2mm]},semithick},
+  lab/.style={font=\scriptsize,inner sep=1.5pt}]
+ \node[stp] (call) at (0,0) {\fastid{normal_cdf_cr64(x)}};
+ \node[stp,fill=gray!10] (env) at (0,-1.25) {첫 호출: environment check\\ 매 호출: rounding mode 검사};
+ \node[test] (tail) at (0,-2.6) {$x\ge7.5$ 또는 $x\le-38.25$?\\ ($\pm\infty$ 포함)};
+ \node[test] (nan) at (0,-3.85) {$x$가 NaN?};
+ \node[test] (cut) at (0,-5.0) {$x\le-40$, $x\ge9$, $\abs{x}\le2^{-55}$?};
+ \node[phase] (p2) at (0,-6.25) {phase $N=2$ (약 106비트)};
+ \node[phase] (p3) at (0,-7.5) {phase $N=3$ (약 159비트)};
+ \node[phase] (p6) at (0,-8.75) {phase $N=6$ (약 318비트, 마지막)};
+ \node[err] (thr) at (0,-10.1) {\fastid{std::runtime_error}\\ (Theorem~\ref{thm:main}: 일어나지 않는다)};
+ \node[err] (envx) at (7.0,-1.25) {exception\\ ((G1), (G3) 아래에서는 통과)};
+ \node[ret] (rtab) at (7.0,-2.6) {표의 값 $=\RN(\Phi(x))$\\ (Lemma~\ref{lem:tailtable})};
+ \node[ret] (rnan) at (7.0,-3.85) {quiet NaN};
+ \node[ret] (rcut) at (7.0,-5.0) {$0$, $1$, $\tfrac12$ (Lemma~\ref{lem:shortcut})};
+ \node[ret] (rph) at (7.0,-7.5) {$\RN(\Phi(x))$\\ (Lemma~\ref{lem:decide-sound})};
+ \draw[arr] (call) -- (env);
+ \draw[arr] (env) -- (tail);
+ \draw[arr,dashed] (env) -- node[lab,above]{실패} (envx);
+ \draw[arr] (tail) -- node[lab,above]{예} (rtab);
+ \draw[arr] (tail) -- node[lab,left]{아니오} (nan);
+ \draw[arr] (nan) -- node[lab,above]{예} (rnan);
+ \draw[arr] (nan) -- node[lab,left]{아니오} (cut);
+ \draw[arr] (cut) -- node[lab,above]{예} (rcut);
+ \draw[arr] (cut) -- node[lab,left]{아니오} (p2);
+ \draw[arr] (p2) -- node[lab,left]{결정 못함 또는 exception} (p3);
+ \draw[arr] (p3) -- node[lab,left]{결정 못함 또는 exception} (p6);
+ \draw[arr] (p6) -- node[lab,left]{결정 못함} (thr);
+ \draw[arr] (p2.east) -- node[lab,above,sloped]{결정} (rph.west);
+ \draw[arr] (p3.east) -- node[lab,above]{결정} (rph.west);
+ \draw[arr] (p6.east) -- node[lab,below,sloped]{결정} (rph.west);
+\end{tikzpicture}
+\caption{\texttt{normal\_cdf\_cr64}의 흐름. 왼쪽 열은 실행 순서이고 오른쪽 열은 반환하거나 끝나는 곳이다. $x\le-40$과 $x\ge9$는 tail table이 먼저 처리하므로 실제로는 도달하지 않는다. Phase가 실행되는 입력은 $2^{-55}<\abs{x}$, $-38.25<x<7.5$인 유한 $x$이다.}
+\label{b:fig:flow}
+\end{figure}
+
+\subsection{입구 함수}
+
+\repo{src/normal_cr64.cpp} 369--398행이 \fastid{normal_cdf_cr64} 전체이다.
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=369,numberstyle=\tiny,numbersep=5pt]
+double normal_cdf_cr64(double x, NormalCr64Info* info) {
+  static const bool environment_checked = (normal_cr64_check_environment(), true);
+  (void)environment_checked;
+  if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("round-to-nearest required");
+  if (info) *info = NormalCr64Info{};
+  double value;
+  if (normal_tail_certified(x, value)) {  // x >= 7.5 or x <= -38.25 (pure table)
+    if (info) info->path = 1;
+    return value;
+  }
+  // The same proved shortcuts as normal_round_checked.
+  if (std::isnan(x)) return std::numeric_limits<double>::quiet_NaN();
+  if (x <= -40) return 0.0;
+  if (x >= 9) return 1.0;
+  if (std::fabs(x) <= 0x1p-55) return 0.5;
+  if (info) info->path = 2;
+  // An exception in an early phase only means that phase did not decide; the
+  // 6-word phase is the one whose success is proved for every input
+  // (docs/NORMAL_CR64_TERMINATION_KO.pdf).
+  try {
+    if (run_phase<2>(x, value, info, false)) return value;
+  } catch (const std::runtime_error&) {
+  }
+  try {
+    if (run_phase<3>(x, value, info, false)) return value;
+  } catch (const std::runtime_error&) {
+  }
+  run_phase<6>(x, value, info, true);  // throws unless decided
+  return value;
+}
+\end{lstlisting}
+줄마다 읽으면 다음과 같다.
+\begin{itemize}
+ \item \textbf{370--371행.} Static 지역 변수 \fastid{environment_checked}의 초기화식이 environment check 함수 \texttt{normal\_cr64\_\allowbreak check\_\allowbreak environment()}(334--355행)를 부른다. C++에서 static 지역 변수의 초기화는 처음 그 줄에 도달할 때 한 번만 일어나므로 이 검사는 첫 호출에서만 실행된다. 검사는 세 가지이다. Rounding mode가 round-to-nearest인지, gradual underflow가 있는지($2^{-1022}\cdot\tfrac12>0$이고 $2^{-1074}\cdot2>2^{-1074}$인지; FTZ나 DAZ가 켜져 있으면 둘 중 하나가 거짓이 된다), 그리고 정확한 결과를 아는 세 쌍에서 TwoProd가 맞는지 본다. 셋째 쌍은 MinGW-w64의 잘못된 software \fastid{fma}를 잡아낸다.
+ \item \textbf{372행.} Rounding mode는 매 호출에서 다시 확인한다.
+ \item \textbf{373, 376, 384행.} \fastid{info}는 진단용 출력이고 반환값에 영향이 없다.
+ \item \textbf{375--378행.} Tail table. \fastid{normal_tail_certified}(\repo{src/normal_tail_table.hpp} 4516--4525행)는 $\abs{x}$의 bit pattern으로 표를 binary search한다. $x\ge7.5$ 또는 $x\le-38.25$($\pm\infty$ 포함)이면 \texttt{true}와 저장된 값을 반환한다(Lemma~\ref{lem:tailtable}). 값이 $\RN(\Phi(x))$라는 것이 가정 (G4a)이다.
+ \item \textbf{380행.} NaN에는 quiet NaN을 반환한다. NaN은 tail table에서 \texttt{false}가 나오므로 여기까지 온다.
+ \item \textbf{381--383행.} Shortcut. $x\le-40$이면 $\RN(\Phi(x))=0$, $x\ge9$이면 1, $\abs{x}\le2^{-55}$이면 $\tfrac12$이다(Lemma~\ref{lem:shortcut}). 앞의 두 줄은 tail table이 이미 덮으므로 실제로는 실행되지 않는다.
+ \item \textbf{388--395행.} 2-word와 3-word phase. \fastid{last}가 \texttt{false}이므로 결정하지 못하면 \texttt{false}를 반환하고, 안에서 \fastid{std::runtime_error}가 나도 \fastid{catch}가 삼킨다. 어느 쪽이든 ``이 정밀도로는 결정하지 못했다''는 뜻일 뿐이고 다음 phase로 넘어간다.
+ \item \textbf{396--397행.} 6-word phase는 \fastid{last}가 \texttt{true}이므로 결정하지 못하면 exception을 던진다. 그런 일이 없다는 것이 termination 정리(Theorem~\ref{thm:main})이다.
+\end{itemize}
+
+\subsection{Phase 하나}
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,text width=#1,minimum height=7mm},
+  box/.default=5.4cm,
+  arr/.style={-{Stealth[length=2mm]},semithick},
+  lab/.style={font=\scriptsize,inner sep=1.5pt}]
+ \node[box=6.0cm] (start) at (0,0) {\fastid{run_phase<N>}: 정밀도 $N$ word의 phase};
+ \node[box=6.0cm,fill=blue!5] (test) at (0,-1.25) {$\abs{x}<L_N$?\quad ($L_2=5$, $L_3=L_6=6$)};
+ \node[box] (ser) at (-3.2,-2.75) {series kernel \fastid{phi_series<N>}\\ $\Phi(x)=\tfrac12+\sgn(x)\,\phi(a)S(a)$, $a=\abs{x}$\\ $K=0$};
+ \node[box] (cf) at (3.2,-2.75) {continued fraction kernel \fastid{phi_cf<N>}\\ $\Phi(-t)=\phi(t)R(t)$, $t=\abs{x}$\\ $x<0$이면 $K\ge0$, $x>0$이면 $K=0$};
+ \node[box=7.4cm,fill=orange!10] (ball) at (0,-4.35) {scaled ball $(m,K)$: $2^K\Phi(x)\in\langle M,r\rangle=[M-r,\,M+r]$};
+ \node[box=7.4cm,fill=blue!5] (dec) at (0,-5.6) {\fastid{decide}: enclosure $2^{-K}[M-r,M+r]$가 한 rounding cell 안에 있는가?\\ (정확한 비교)};
+ \node[box=4.8cm,fill=green!7] (yes) at (-3.2,-7.1) {\texttt{true}: \fastid{answer} $=\RN(\Phi(x))$};
+ \node[box=4.8cm,fill=red!7] (no) at (3.2,-7.1) {\texttt{false}: 다음 phase로\\ (마지막 phase이면 exception)};
+ \draw[arr] (start) -- (test);
+ \draw[arr] (test) -- node[lab,above left]{예} (ser);
+ \draw[arr] (test) -- node[lab,above right]{아니오} (cf);
+ \draw[arr] (ser) -- (ball);
+ \draw[arr] (cf) -- (ball);
+ \draw[arr] (ball) -- (dec);
+ \draw[arr] (dec) -- node[lab,above left]{예} (yes);
+ \draw[arr] (dec) -- node[lab,above right]{아니오} (no);
+\end{tikzpicture}
+\caption{Phase 하나(\texttt{run\_phase<N>}). Kernel은 $\abs{x}$에 따라 고르고, 어느 kernel이든 $2^K\Phi(x)$를 담는 ball을 만든다. \texttt{decide}는 그 enclosure가 한 rounding cell 안에 있을 때만 값을 낸다.}
+\label{b:fig:phase}
+\end{figure}
+
+\fastid{run_phase<N>}은 304--326행이다.
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=304,numberstyle=\tiny,numbersep=5pt]
+template <int N>
+bool run_phase(double x, double& answer, NormalCr64Info* info, bool last) {
+  const bool series = std::fabs(x) < series_limit<N>();
+  int terms = 0;
+  const Scaled<N> f = series ? phi_series<N>(x, terms) : phi_cf<N>(x, terms);
+  const bool ok = decide(f, answer);
+  const double rel = rel_radius(f.m);
+  const double slack = f.m.r > 0 ? log2_allowed_radius(f.m, f.k) - std::log2(f.m.r) : INFINITY;
+  if (info) {
+    info->words = N;
+    info->method = series ? 1 : 2;
+    info->terms = terms;
+    info->log2_rel_radius = std::log2(rel);
+    info->slack_bits = slack;
+  }
+  if (!ok && last) {
+    if (slack >= 0)
+      throw std::runtime_error("normal_cr64: undecided although the enclosure is within the "
+                               "certified 2^-180 ulp bound (certificate contradiction)");
+    throw std::runtime_error("normal_cr64: final enclosure wider than the certified bound");
+  }
+  return ok;
+}
+\end{lstlisting}
+\begin{itemize}
+ \item \textbf{306행.} Kernel을 고른다. \fastid{series_limit<N>()}(218--230행)은 $L_2=5$, $L_3=L_6=6$을 준다. 216--217행의 주석대로 이 경계는 비용만 보고 골랐고, 두 kernel 모두 sound한 enclosure를 준다.
+ \item \textbf{308행.} Kernel이 scaled ball \fastid{f}$=(m,K)$를 만든다(\fastid{Scaled<N>}, 98--102행). Series kernel(120--147행)은 $a=\abs{x}$에 대해 $\Phi(x)=\tfrac12+\sgn(x)\,\phi(a)S(a)$, $S(a)=\sum_{n\ge0}a^{2n+1}/(2n+1)!!$을 쓴다. Continued fraction kernel(206--214행)은 $t=\abs{x}$에 대해 Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$의 Laplace continued fraction(157--203행)을 써서 $x<0$이면 $\Phi(x)=\phi(t)R(t)$, $x>0$이면 $\Phi(x)=1-\phi(t)R(t)$를 계산한다. 두 kernel 모두 $e^{-a^2/2}$를 \fastid{exp_neg}(66--96행)로 계산한다.
+ \item \textbf{309행.} \fastid{decide}가 결정하면 \fastid{ok}가 \texttt{true}이고 \fastid{answer}에 값이 들어간다.
+ \item \textbf{310--318행.} 진단 정보만 채운다. 반환값에 영향이 없다.
+ \item \textbf{319--324행.} 마지막 phase에서 결정하지 못하면 exception을 던진다. 두 message는 enclosure가 certificate가 보장하는 폭 안에 있었는지(\fastid{slack} $\ge0$, certificate와 모순)로 나뉜다. 증명은 둘 다 일어나지 않음을 보인다.
+\end{itemize}
+
+\subsection{Ball: binary64 여러 개로 만든 구간}
+
+증명과 code의 기본 단위는 $N$-word ball이다. \repo{src/multiword_ball.hpp} 232--236행의 정의는 다음과 같다.
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=232,numberstyle=\tiny,numbersep=5pt]
+template <int N>
+struct Ball {
+  double c[N];
+  double r;
+};
+\end{lstlisting}
+Component $c_0,\dots,c_{N-1}$와 radius $r$는 모두 binary64 수이다. Ball이 나타내는 것은 실수 구간
+\[
+ \langle M,r\rangle=[M-r,\,M+r],\qquad M=c_0+c_1+\dots+c_{N-1}
+\]
+이다. $M$은 binary64 덧셈의 결과가 아니라 \emph{실수로서의 정확한 합}이다. Component는 뒤로 갈수록 크기가 빠르게 줄어들어서, 각 component가 앞 component 뒤의 약 53비트를 이어서 담는다(정확한 조건은 \ref{b:ch:expansion}장과 Definition~\ref{def:nonoverlap}). 그래서 $N$-word ball의 center는 약 $53N$비트의 정밀도를 갖는다. 2-word는 약 106비트, 3-word는 약 159비트, 6-word는 약 318비트이다. 6-word에서 ball 연산 한 번이 relative radius에 더하는 양은 약 $2^{-312}$이다(\ref{ch:model}장의 $\theta$).
+
+\begin{example}[$1/3$의 multi-word 표현]\label{b:exa:third}
+$c_0=\RN(1/3)=\hex{0x1.5555555555555p-2}$, $c_1=\RN(1/3-c_0)=\hex{0x1.5555555555555p-56}\approx1.85\times10^{-17}$, $c_2=\RN(1/3-c_0-c_1)=\hex{0x1.5555555555555p-110}$으로 두면, $1/3$에 대한 relative 오차는
+\[
+ \Bigl|\frac{c_0-\frac13}{1/3}\Bigr|=2^{-54},\qquad
+ \Bigl|\frac{c_0+c_1-\frac13}{1/3}\Bigr|=2^{-108},\qquad
+ \Bigl|\frac{c_0+c_1+c_2-\frac13}{1/3}\Bigr|=2^{-162}
+\]
+이다. Word 하나가 더해질 때마다 정밀도가 54비트씩 는다. 한편 $c_0+c_1$을 binary64 덧셈으로 계산하면 $c_1$이 $c_0$ 근처 간격 $2^{-54}$의 절반보다 작으므로 결과는 $c_0$이다. Multi-word 산술은 이런 합을 계산하지 않고 \emph{더하지 않은 채로} 들고 다닌다.
+\end{example}
+
+\ahead{``$N$-word ball은 $\F$의 원소 $N$개의 합인가?''} Center에 대해서는 그렇다. $M$은 binary64 수 $N$개의 정확한 합이다. 다만 세 가지를 덧붙여야 한다. 첫째, 합은 실수의 합이지 binary64 덧셈의 결과가 아니다(위의 예). 둘째, component 사이에는 크기 조건이 있다. 이 조건 덕분에 $c_0$만 보고도 $M$의 크기를 알 수 있고, 연산 뒤에는 조건을 되살리는 renormalization이 필요하다(\ref{b:ch:expansion}장, \ref{ch:renorm}장). 셋째, ball은 점이 아니라 구간이다. Radius $r$는 그때까지의 모든 rounding 오차를 덮도록 위로 rounding하며 갱신된다(\ref{b:ch:ball}장, \ref{ch:ballsound}장).
+
+\ahead{Scaled ball $(m,K)$.} Kernel은 ball $m$과 정수 $K\ge0$을 반환하고, 그 뜻은 $2^K\Phi(x)\in\langle M,r\rangle$이다. 대부분의 경우 $K=0$이다. $K>0$인 것은 continued fraction kernel에서 $x<0$일 때뿐이다. $\Phi(x)$가 너무 작아서 그대로는 ball에 담을 수 없기 때문이다.
+
+\begin{example}[$x=-38$의 scale]\label{b:exa:scaled}
+$\Phi(-38)\approx2.885\times10^{-316}\approx2^{-1048.2}$는 subnormal 범위에 있다. 이 크기 근처의 binary64 수는 모두 $2^{-1074}$의 배수이므로, component를 몇 개 쓰든 $\Phi(-38)$을 absolute $2^{-1074}$, 곧 relative 약 $2^{-26}$보다 정밀하게 나타낼 수 없다. 그래서 \fastid{phi_cf}는 \fastid{exp_neg}의 range reduction이 고른 정수 $k$를 그대로 $K$로 넘긴다. $x=-38$이면 $\fl(38\cdot38)\cdot\tfrac12=722$이고 $k=\mathrm{nearbyint}(722\times1.4426950408889634)=\mathrm{nearbyint}(1041.6258\ldots)=1042$이므로, kernel이 계산하는 값은 $2^{1042}\Phi(-38)\approx0.0136\approx2^{-6.2}$이다. 이 값은 6-word ball에 충분히 정밀하게 담긴다. $2^{-K}$는 \fastid{decide}에서 midpoint 쪽에 $2^K$를 곱하는 정확한 연산으로만 다시 들어간다(\fastid{scaled_mid}, Lemma~\ref{lem:scaledmid}).
+\end{example}
+
+\ahead{Phase.} $N$을 정해 놓고 kernel과 \fastid{decide}를 한 번 실행하는 것이 phase이다. 정밀도가 낮은 phase가 훨씬 싸므로 $N=2$부터 시도한다. 진단 기록에서 무작위 입력과 격자 입력 220{,}000개는 모두 2-word phase에서 결정되었다. 3-word와 6-word phase는 2-word phase가 결정하지 못하는 드문 입력을 위한 것이다. 증명은 6-word phase가 항상 결정함을 보이고, 앞의 phase에 대해서는 ``결정하면 맞다''만 보인다.
+
+\ahead{\fastid{decide}.} \fastid{decide}(260--291행)는 enclosure $2^{-K}[M-r,M+r]$가 어떤 binary64 수 $y$의 rounding cell 안에 있는지 확인한다.
+\begin{enumerate}
+ \item Enclosure가 양수인지 확인하고, 후보 $y=\mathrm{ldexp}(c_0,-K)\approx\Phi(x)$를 잡는다.
+ \item $y$의 두 이웃(\fastid{nextafter})과 두 midpoint $\mu^\pm(y)$를 구하고, $2^K\mu^\pm(y)$를 binary64 두 개의 합으로 \emph{정확히} 나타낸다(\fastid{scaled_mid}).
+ \item $M-r>2^K\mu^-(y)$와 $M+r<2^K\mu^+(y)$를 rounding 없는 정확한 sign 계산(\fastid{sign_of_sum})으로 확인한다. 둘 다 참이면 $y$를 반환한다. Enclosure가 통째로 이웃 cell 쪽에 있으면 $y$를 옮겨 다시 보고(최대 8번), midpoint를 담으면 \texttt{false}를 반환한다.
+\end{enumerate}
+Rounding이 섞인 비교로는 이 판정을 믿을 수 없다. 비교 자체가 정확하다는 것이 soundness의 핵심 중 하나이다(Lemma~\ref{lem:decide-sound}, \S\ref{b:sec:decide-algo}).
+
+\begin{table}[tbp]\centering\small
+\begin{tabular}{l l l r}\toprule
+$x$ & 결정한 phase & kernel & 마지막 ball의 relative radius\\\midrule
+$1$ & 2-word & series & $2^{-101.20}$\\
+$-1$ & 2-word & series & $2^{-98.79}$\\
+$0.5$ & 2-word & series & $2^{-101.77}$\\
+$3$ & 2-word & series & $2^{-100.63}$\\
+$-6.5$ & 2-word & continued fraction & $2^{-98.59}$\\
+$7.4$ & 2-word & continued fraction & $2^{-109.14}$\\
+$-38$ & 2-word & continued fraction & $2^{-94.68}$\\
+\hex{0x1.910f7e7f3b0c7p-51} & 3-word & series & $2^{-163.80}$\\\bottomrule
+\end{tabular}
+\caption{평가기의 실행 예(\texttt{src/normal\_cr64\_tool.cpp}의 \texttt{eval} 명령). 반환값은 모두 256비트 MPFR 평가기의 값과 같다. 2-word phase는 $\abs{x}<5$이면 series, 아니면 continued fraction을 쓴다. 마지막 줄은 Example~\ref{b:exa:hard}의 hard case이다.}
+\label{b:tab:runs}
+\end{table}
+
+\section{증명의 두 기둥}\label{b:sec:pillars}
+
+주 정리(Theorem~\ref{thm:cr})는 다음과 같다.
+\begin{quote}
+가정 (G1)--(G6) 아래에서 NaN이 아닌 모든 binary64 $x$에 대해 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다. NaN에는 quiet NaN을 반환한다.
+\end{quote}
+이 문장에는 ``반환하는 값이 맞다''와 ``반드시 반환한다''는 두 주장이 섞여 있다. 증명은 둘을 따로 증명한다.
+
+\subsection{Soundness: 값을 내면 맞다}
+
+Soundness 정리(Theorem~\ref{thm:sound})는 다음을 말한다. (a) \fastid{normal_cdf_cr64(x)}가 값을 반환하면 그 값은 $\RN(\Phi(x))$이다(NaN이면 quiet NaN). (b) 모든 호출은 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다. (a)의 재료는 세 가지이다.
+\begin{enumerate}
+ \item \textbf{Enclosure가 참값을 담는다.} Kernel이 만든 ball은 정말로 $2^K\Phi(x)$를 담는다. Ball 연산마다 radius가 그 연산의 rounding 오차를 모두 덮고(\ref{ch:ballsound}장), series identity, continued fraction의 bracketing, exponential의 range reduction 같은 수학이 맞고(\ref{ch:enclosure}장), 계산 중 overflow가 없다(\ref{ch:range}장).
+ \item \textbf{판정이 정확하다.} \fastid{decide}의 비교는 rounding 없이 정확하므로, enclosure가 한 rounding cell 안에 있다고 판정하면 정말로 그렇다(\ref{ch:soundness}장).
+ \item \textbf{Tail table과 shortcut이 맞다.} 표의 값은 가정 (G4a)이고, shortcut은 해석적으로 증명한다(Lemma~\ref{lem:shortcut}, \ref{lem:tailtable}).
+\end{enumerate}
+(b)는 모든 loop가 유한 번 돈다는 것에서 나온다(Lemma~\ref{lem:range}; code에 상한이 적혀 있지 않은 loop도 있다). Soundness는 certificate (G4b)를 쓰지 않는다. 만약 certificate가 틀렸다면 평가기는 어떤 입력에서 exception을 던질 수는 있어도 틀린 값을 반환하지는 않는다. 비유하자면 soundness는 ``확실할 때만 답하는 학생은 틀린 답을 내지 않는다''이다.
+
+\subsection{Termination: 반드시 값을 낸다}
+
+Termination 정리(Theorem~\ref{thm:main})는 phase가 처리하는 모든 입력에서 6-word phase가 exception 없이 결정한다는 것이다. 그러면 평가기는 어떤 입력에서도 값을 반환하고(Corollary~\ref{cor:total}), soundness에 따라 그 값은 맞다. 증명은 두 사실을 잇는다.
+\begin{enumerate}
+ \item \textbf{정량적 오차 분석}(\ref{ch:ops}--\ref{ch:assembly}장). 6-word phase의 마지막 ball은 relative radius $\rho=r/M$가 표~\ref{b:tab:bounds}의 값 이하이다. 가장 나쁜 경우도 $2^{-271.583}$이다.
+ \item \textbf{Certificate}(G4b). Phase가 처리하는 모든 $x$에서 $\Phi(x)$와 가장 가까운 midpoint의 거리는 $2^{-180}g(\Phi(x))$보다 크다. 여기서 $g(F)=\max(2^{-1074},2^{\lfloor\log_2F\rfloor-52})$는 $F$ 근처의 binary64 간격, 곧 ulp이다(Definition~\ref{def:gap}). 예를 들어 $F\in[\tfrac12,1)$이면 $g(F)=2^{-53}$이다.
+\end{enumerate}
+둘을 잇는 계산은 간단하다. 양수 $F$에 대해 $g(F)>2^{-53}F$이다. $F$가 normal 범위이면 $F<2^{\lfloor\log_2F\rfloor+1}$이고, subnormal 범위이면 $2^{-53}F<2^{-1075}$이기 때문이다. Enclosure의 폭은 대략 $2\rho F$이므로 $\rho\le2^{-235}$이면 폭은 $2^{-234}F<2^{-181}g(F)$ 이하이다. 그러면 enclosure 안에 midpoint가 있을 수 없다. Midpoint $\mu$가 있다면 $F$도 enclosure 안에 있으므로 $\abs{F-\mu}\le2^{-180}g(F)$가 되어 certificate와 모순이기 때문이다(Lemma~\ref{lem:nomid}). 필요한 $2^{-235}$과 증명된 $2^{-271.583}$ 사이에는 36.58비트의 여유가 있다.
+
+\begin{table}[tbp]\centering\small
+\begin{tabular}{l l r r}\toprule
+kernel & sign & 증명된 bound & $2^{-235}$ 대비 여유\\\midrule
+series & $x<0$ & $2^{-271.583}$ & 36.58비트\\
+series & $x>0$ & $2^{-300.499}$ & 65.49비트\\
+continued fraction & $x<0$ & $2^{-300.433}$ & 65.43비트\\
+continued fraction & $x>0$ & $2^{-311.999}$ & 76.99비트\\\bottomrule
+\end{tabular}
+\caption{6-word phase의 마지막 ball의 relative radius bound(Theorem~\ref{thm:final}). 값은 \texttt{scripts/check\_cr64\_termination.py}가 정확한 유리수로 계산했다.}
+\label{b:tab:bounds}
+\end{table}
+
+가장 나쁜 줄은 $x<0$인 series이다. 이때 $\Phi(x)=\tfrac12-\phi(a)S(a)$는 거의 같은 두 수의 차이다. $x=-6$ 근처에서 $\Phi(x)\approx2^{-29.9}$인데 빼는 두 수는 $\tfrac12$ 근처이므로, 두 수의 relative 오차가 결과에서 약 $\kappa=0.5/\Phi(-6)\approx5.07\times10^8\approx2^{28.92}$배로 커진다(cancellation, \S\ref{b:sec:cancellation}). 빼기 전의 bound가 약 $2^{-300.5}$이므로 $2^{-300.5}\cdot2^{28.92}\approx2^{-271.6}$이 된다. 참고로 6-word phase를 강제로 실행해 잰 표본에서 relative radius는 최대 $2^{-286.86}$이었다(진단 기록). 증명된 bound는 실제보다 약 15비트 보수적이다.
+
+\subsection{왜 둘로 나누는가}
+
+\begin{itemize}
+ \item Certificate는 큰 외부 계산이다(\S\ref{sec:cert}). Soundness가 certificate 없이 성립하므로, certificate에 오류가 있더라도 틀린 값은 나오지 않는다.
+ \item Soundness의 증명은 정성적이다. ``radius가 오차를 덮는다''를 보이면 되고, radius가 얼마나 작은지는 묻지 않는다. Termination의 증명은 정량적이다. 모든 연산의 오차를 숫자로 따라가야 한다. 제2--5부가 주로 soundness를, 제6부가 termination을 다룬다.
+ \item 2-word와 3-word phase에는 soundness만 필요하다. 결정하지 못하면 다음 phase로 넘어갈 뿐이다.
+\end{itemize}
+
+\subsection{가정 한눈에}
+
+증명은 수학으로 다룰 수 없는 부분을 여섯 가정으로 분리한다(\S\ref{sec:assumptions}). 표~\ref{b:tab:assumptions}는 한 줄 요약이다. 각 가정이 정확히 어느 lemma에서 쓰이는지는 \ref{ch:statement}장 \S\ref{sec:assumptions}의 해설에 정리했다.
+
+\begin{table}[tbp]\centering\small
+\begin{tabularx}{\linewidth}{l L{0.40\linewidth} Y}\toprule
+가정 & 내용 & 주로 쓰는 곳\\\midrule
+(G1) IEEE binary64 & 기본 연산이 round-to-nearest-even으로 correctly rounded이고 gradual underflow가 있으며, compiler가 식을 바꾸지 않는다. & Standard model, \fastid{up}/\fastid{down}, 모든 radius 계산\\
+(G2) C library & \fastid{frexp}, \fastid{ldexp}, \fastid{nextafter}, \fastid{nearbyint} 등이 C 표준(Annex F)대로 동작한다. & \fastid{scale2}, \fastid{decide}, renormalization\\
+(G3) EFT & TwoSum과 TwoProd가 정해진 범위에서 정확하다. & Accumulator, renormalization, \fastid{half_square}\\
+(G4) 외부 계산 & (a) tail table의 값이 맞다. (b) certificate $H_{180}\setminus D=\varnothing$. & (a) soundness, (b) termination만\\
+(G5) 해석학 & Mills ratio의 Laplace continued fraction이 수렴하고 tail이 nonnegative이다. & Lemma~\ref{lem:mills}\\
+(G6) Code와 model & Binary가 소스대로 동작하고, 실행에 필요한 자원이 부족하지 않다. & Code를 읽는 모든 lemma\\\bottomrule
+\end{tabularx}
+\caption{가정 (G1)--(G6)의 요약. 정확한 문장은 \S\ref{sec:assumptions}에 있다.}
+\label{b:tab:assumptions}
+\end{table}
+
+\ahead{종이, script, Lean.} 증명은 종이 위의 증명이다. 그중 실수에 대한 많은 부등식(ball 연산의 enclosure, \fastid{up}/\fastid{down}, series와 continued fraction의 enclosure, \fastid{decide}의 soundness, 마지막 width 논증)은 Lean으로도 검사했고(\repo{formal/CdfProof/Cr64.lean}, 정리 52개), 수치 상수와 iteration bound는 정확한 유리수로 계산하는 script로 확인했다(\S\ref{sec:computation}). 어디까지가 어느 쪽인지는 \S\ref{sec:limits}와 \ref{b:ch:trust}장에 정리되어 있다.
+
+\section{책의 지도}\label{b:sec:map}
+
+그림~\ref{b:fig:map}은 장 사이의 의존 관계이고, 표~\ref{b:tab:chapters}는 모든 장과 부록의 목록이다. 회색 상자는 이 책을 위해 새로 쓴 background 장, 흰 상자는 증명 문서의 장이다. 왼쪽의 soundness 경로는 Theorem~\ref{thm:sound}에, 오른쪽의 termination 경로는 Theorem~\ref{thm:main}에 이르고, 둘이 만나 Theorem~\ref{thm:cr}이 된다.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  bg/.style={draw,fill=gray!14,rounded corners=2pt,align=center,text width=2.75cm,inner sep=2.5pt,minimum height=7mm},
+  pf/.style={draw,fill=white,align=center,text width=2.95cm,inner sep=2.5pt,minimum height=7mm},
+  mt/.style={draw,very thick,fill=orange!12,align=center,text width=4.6cm,inner sep=3pt,minimum height=8mm},
+  arr/.style={-{Stealth[length=1.6mm]}},
+  hd/.style={font=\footnotesize\bfseries}]
+ % soundness lane
+ \node[pf] (P6)  at (5.6,0)    {\ref{ch:rounding}장\\ rounding cell, gap};
+ \node[pf] (P7)  at (5.6,-1.2) {\ref{ch:model}장\\ rounding model, $\theta$, $\lambda$};
+ \node[pf] (P8)  at (5.6,-2.4) {\ref{ch:renorm}장\\ renormalization};
+ \node[pf] (P10) at (5.6,-3.6) {\ref{ch:ballsound}장\\ ball 연산의 soundness};
+ \node[pf] (P13) at (5.6,-4.8) {\ref{ch:enclosure}장\\ $\Phi(x)$의 enclosure};
+ \node[pf] (P14) at (5.6,-6.0) {\ref{ch:range}장\\ range와 유한성};
+ \node[pf] (P16) at (5.6,-7.2) {\ref{ch:soundness}장: soundness\\ Theorem~\ref{thm:sound}};
+ % termination lane
+ \node[pf] (P19) at (10.0,-2.4) {\ref{ch:ops}장\\ 연산 하나의 오차};
+ \node[pf] (P20) at (10.0,-4.8) {\ref{ch:kernels}장\\ kernel별 bound};
+ \node[pf] (P21) at (10.0,-6.0) {\ref{ch:assembly}장\\ Theorem~\ref{thm:main}의 증명};
+ \node[pf] (P17) at (14.3,-6.0) {\ref{ch:cert}장: certificate\\ Lemma~\ref{lem:nomid}};
+ % main theorem
+ \node[mt] (P22) at (7.8,-8.7) {\ref{ch:final}장\\ Theorem~\ref{thm:cr} (correct rounding)};
+ % background, left
+ \node[bg] (B3)  at (1.6,-0.6)  {\ref{b:ch:binary64}장\\ Binary64와 rounding};
+ \node[bg] (B4)  at (1.6,-1.8)  {\ref{b:ch:eft}장\\ TwoSum, TwoProd};
+ \node[bg] (B5)  at (1.6,-2.9)  {\ref{b:ch:expansion}장\\ Expansion};
+ \node[bg] (B9)  at (1.6,-3.95) {\ref{b:ch:ball}장\\ Ball arithmetic};
+ \node[bg] (B11) at (1.6,-4.95) {\ref{b:ch:analysis}장\\ $\Phi$의 해석학};
+ \node[bg] (B12) at (1.6,-6.0)  {\ref{b:ch:code}장\\ 평가기 code 읽기};
+ \node[bg] (B15) at (1.6,-7.2)  {\ref{b:ch:decision}장 앞부분\\ 결정, tail table};
+ % background, right
+ \node[bg] (B18) at (14.3,-3.6) {\ref{b:ch:propagation}장\\ 오차 전파의 도구};
+ \node[bg] (B15b) at (14.3,-7.2) {\ref{b:ch:decision}장 뒷부분\\ hard case, width};
+ \node[bg] (B23) at (14.3,-8.7) {\ref{b:ch:trust}장\\ 증명을 믿는다는 것};
+ % legend and headings
+ \node[draw,dashed,rounded corners=2pt,align=left,text width=7.0cm,inner sep=3pt] at (12.1,-0.35) {회색 상자: background 장(새로 쓴 설명)\\ 흰 상자: 증명 문서의 장(본문 그대로, 해설 포함)\\ 굵은 상자: 주 정리.\ \ 화살표 $A\to B$: $B$가 $A$를 쓴다.};
+ \node[hd] at (5.6,0.75) {Soundness};
+ \node[hd] at (10.0,-1.65) {Termination};
+ % arrows inside the lanes
+ \draw[arr] (P6) -- (P7);
+ \draw[arr] (P7) -- (P8);
+ \draw[arr] (P8) -- (P10);
+ \draw[arr] (P10) -- (P13);
+ \draw[arr] (P13) -- (P14);
+ \draw[arr] (P14) -- (P16);
+ \draw[arr] (P19) -- (P20);
+ \draw[arr] (P20) -- (P21);
+ \draw[arr] (P8) -- (P19);
+ \draw[arr] (P13) -- (P20);
+ \draw[arr] (P14) -- (P21);
+ \draw[arr] (P17) -- (P21);
+ \draw[arr] (P16) -- (P22);
+ \draw[arr] (P21) -- (P22);
+ % background arrows
+ \draw[arr] (B3) -- (P6.west);
+ \draw[arr] (B3) -- (P7.west);
+ \draw[arr] (B4) -- (P8.west);
+ \draw[arr] (B5) -- (P8.west);
+ \draw[arr] (B9) -- (P10.west);
+ \draw[arr] (B11) -- (P13.west);
+ \draw[arr] (B12) -- (P13.west);
+ \draw[arr] (B12) -- (P14.west);
+ \draw[arr] (B15) -- (P16);
+ \draw[arr] (B18) -- (P19.east);
+ \draw[arr] (B18) -- (P20.east);
+ \draw[arr] (B18) -- (P21.north east);
+ \draw[arr] (B15b) -- (P17);
+ \draw[arr,dashed] (P22) -- (B23);
+\end{tikzpicture}
+\caption{장 사이의 의존 관계. 화살표는 주된 의존만 그렸다. 예를 들어 \ref{b:ch:eft}장의 TwoProd는 \ref{ch:ballsound}장의 accumulator에서도 쓰이고, \ref{ch:rounding}장의 결과는 거의 모든 장에서 쓰인다.}
+\label{b:fig:map}
+\end{figure}
+
+\begin{center}\small
+\begin{longtable}{@{}l l L{0.66\linewidth}@{}}
+\caption{이 책의 장과 부록. ``증명 $n$장''은 증명 문서 \texttt{docs/NORMAL\_CR64\_PROOF\_KO.pdf}의 장 번호이다.}\label{b:tab:chapters}\\
+\toprule
+장 & 종류 & 내용\\\midrule\endfirsthead
+\toprule
+장 & 종류 & 내용\\\midrule\endhead
+\bottomrule\endfoot
+\multicolumn{3}{@{}l}{\textbf{제1부 출발점}}\\
+\ref{b:ch:overview} & background & 이 문서가 증명하는 것: 문제, 평가기의 흐름, 증명의 두 기둥, 책의 지도\\
+\ref{ch:statement} & 증명 1장 & 주 정리와 증명의 구조: 평가기의 의사 code, Theorem~\ref{thm:cr}, 가정 (G1)--(G6)\\
+\multicolumn{3}{@{}l}{\textbf{제2부 Binary64 산술}}\\
+\ref{b:ch:binary64} & background & Binary64 format, ulp, 이웃과 midpoint, $\RN$, standard model, 정확한 연산, 실행 환경, \fastid{up}/\fastid{down}\\
+\ref{b:ch:eft} & background & Error-free transformation: Fast2Sum, TwoSum, FMA와 Dekker의 TwoProd\\
+\ref{b:ch:expansion} & background & Expansion: nonoverlapping, renormalization, exact sign, truncation\\
+\ref{ch:rounding} & 증명 2장 & Rounding cell(Lemma~\ref{lem:cell}), gap function(Definition~\ref{def:gap}), radius의 upward rounding\\
+\ref{ch:model} & 증명 3장 & 기호, rounding model의 상수($\theta$, $\lambda$ 등), ball의 정의\\
+\ref{ch:renorm} & 증명 4장 & Renormalization(Lemma~\ref{lem:renorm}), exact sign(Lemma~\ref{lem:sign}), determinism\\
+\multicolumn{3}{@{}l}{\textbf{제3부 Ball arithmetic}}\\
+\ref{b:ch:ball} & background & Interval과 ball, accumulator, ball 연산, 상수로 나누기, Newton iteration, hull\\
+\ref{ch:ballsound} & 증명 5장 & Range condition(Definition~\ref{def:range})과 ball 연산의 soundness\\
+\multicolumn{3}{@{}l}{\textbf{제4부 $\Phi$의 계산}}\\
+\ref{b:ch:analysis} & background & Series identity, tail, cancellation, continued fraction과 Mills ratio, exponential, 상수\\
+\ref{b:ch:code} & background & 평가기 code를 함수별로 읽기\\
+\ref{ch:enclosure} & 증명 6장 & 각 kernel의 결과가 $\Phi(x)$를 담는다(Lemma~\ref{lem:enclosure})\\
+\ref{ch:range} & 증명 7장 & Overflow가 없고 모든 loop가 유한하다(Lemma~\ref{lem:range})\\
+\multicolumn{3}{@{}l}{\textbf{제5부 Correct rounding의 결정}}\\
+\ref{b:ch:decision} & background & Correct rounding의 정의, Ziv의 전략, \fastid{decide}, table maker's dilemma, SLZ, width, tail table, shortcut\\
+\ref{ch:soundness} & 증명 8장 & \fastid{decide}의 soundness, shortcut, tail table, Theorem~\ref{thm:sound}\\
+\ref{ch:cert} & 증명 9장 & Hard set(Definition~\ref{def:hard}), Lemma~\ref{lem:nomid}, Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}의 statement\\
+\multicolumn{3}{@{}l}{\textbf{제6부 Termination의 정량 분석}}\\
+\ref{b:ch:propagation} & background & Absolute와 relative radius, 연산 규칙, 점화식과 곱의 bound, $\log_2$ 계산, dataflow\\
+\ref{ch:ops} & 증명 10장 & 한 번의 accumulation의 오차(Lemma~\ref{lem:ops}), relative rule(Lemma~\ref{lem:rules})\\
+\ref{ch:kernels} & 증명 11장 & Kernel별 iteration 수(25, 176, 435)와 relative radius\\
+\ref{ch:assembly} & 증명 12장 & 최종 bound(Theorem~\ref{thm:final}), \fastid{decide}의 성공, Theorem~\ref{thm:main}의 증명\\
+\multicolumn{3}{@{}l}{\textbf{제7부 마무리}}\\
+\ref{ch:final} & 증명 13장 & Theorem~\ref{thm:cr}의 증명, monotonicity(Corollary~\ref{cor:mono}), finite computation, 가정과 한계\\
+\ref{b:ch:trust} & background & 신뢰의 층: 종이, script, Lean, 외부 계산, 남은 한계\\
+\multicolumn{3}{@{}l}{\textbf{부록}}\\
+\ref{app:map} & 증명 부록 A & Code와 lemma의 대응\\
+\ref{b:app:notation} & 부록 & 기호와 상수\\
+\ref{b:app:glossary} & 부록 & 용어 정리\\
+\ref{b:app:solutions} & 부록 & Exercise 해답\\
+\ref{app:numbering} & 부록 & 증명 문서와 이 책의 번호 대응표\\
+\end{longtable}
+\end{center}
+
+\section{이 책을 읽는 법}\label{b:sec:howto}
+
+\ahead{세 종류의 글.} 이 책에는 세 종류의 글이 있다.
+\begin{enumerate}
+ \item \textbf{Background 장.} 이 책을 위해 새로 쓴 설명이다. 정의, 증명이 붙은 정리, 예, exercise가 있다. 번호와 label은 이 책의 것이다.
+ \item \textbf{증명 장.} 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 본문을 build script(\repo{scripts/build_cr64_book.py})가 그대로 옮긴 것이다. 문장을 하나도 바꾸지 않았다.
+ \item \textbf{해설 상자.} 증명 장 안에서 statement와 증명 바로 뒤에 놓인 주황색 상자(``해설: \dots'')이다. Statement를 쉬운 말로 풀고, 어디에 쓰이는지, 증명에서 생략된 단계와 수치 확인을 적는다. 해설에는 번호 붙은 statement가 없다. 그래서 해설을 건너뛰어도 증명의 번호와 논리는 그대로이다.
+\end{enumerate}
+
+\ahead{번호.} 증명 장 안의 번호는 증명 문서와 같고 장 번호만 다르다. 예를 들어 증명 문서의 Lemma~2.2(rounding cell)는 이 책의 Lemma~\ref{lem:cell}이다. 증명 문서의 2장이 이 책의 \ref{ch:rounding}장이기 때문이다. 전체 대응표는 부록~\ref{app:numbering}에 있다. Background 장의 번호는 증명 문서와 관계없다. 증명 장의 본문에 나오는 장 번호(예: ``\ref{ch:ballsound}장'')는 모두 이 책의 번호로 바뀌어 있다.
+
+\ahead{처음 읽을 때.} 다음 순서를 권한다. 증명 장은 처음에는 statement와 해설 위주로 읽고, 증명은 해설의 ``풀어 읽기''로 대신해도 된다.
+\begin{enumerate}
+ \item 이 장과 \ref{ch:statement}장: 무엇을 증명하는가.
+ \item \ref{b:ch:binary64}장의 \S\ref{b:sec:format}--\S\ref{b:sec:rounding}과 \ref{ch:rounding}장: $\RN$과 rounding cell.
+ \item \ref{b:ch:ball}장의 \S\ref{b:sec:interval}, \S\ref{b:sec:ball-def}: ball의 뜻과 inclusion.
+ \item \ref{b:ch:analysis}장의 \S\ref{b:sec:phi-basics}, \S\ref{b:sec:series-identity}, \S\ref{b:sec:cf-basics}: $\Phi$를 계산하는 두 방법.
+ \item \ref{b:ch:decision}장과 \ref{ch:soundness}장: \fastid{decide}와 soundness 정리.
+ \item \ref{ch:cert}장과 \ref{ch:final}장: certificate, termination의 statement, 주 정리의 증명.
+\end{enumerate}
+처음에는 건너뛰어도 되는 것: renormalization의 내부(\ref{b:ch:expansion}장의 뒷부분과 \ref{ch:renorm}장), range condition의 세부(\ref{ch:range}장), termination의 정량 분석 전체(제6부; Theorem~\ref{thm:final}의 결론만 받아들이고 넘어간다).
+
+\ahead{두 번째 읽기.} 책의 순서대로 읽으며 모든 증명을 따라간다. 증명의 한 줄이 짧게 느껴지면 바로 뒤의 해설 상자에 그 줄을 풀어 쓴 설명이 있다. 수치는 해설에서 다시 계산해 두었다.
+
+\ahead{필요한 배경 지식.} 미적분(급수, 적분, Taylor 나머지, 평균값 정리), 2진법, C++의 기초(template, exception, static 변수)를 안다고 가정한다. Floating-point와 수치해석은 가정하지 않는다. 필요한 것은 모두 제2부와 제3부에서 증명한다.
+
+\ahead{Exercise와 부록.} Background 장은 exercise로 끝나고, 해답은 부록~\ref{b:app:solutions}에 있다. 기호와 상수는 부록~\ref{b:app:notation}, 용어는 부록~\ref{b:app:glossary}, code와 lemma의 대응은 부록~\ref{app:map}에 모았다.
+
+\section{저장소 안내}\label{b:sec:repo}
+
+증명이 가리키는 파일은 모두 저장소 안에 있다. 경로는 저장소 root 기준이다.
+\begin{description}
+ \item[\texttt{src/}] 평가기의 C++ 소스.
+ \begin{itemize}
+  \item \repo{src/normal_cr64.cpp}(418행): 평가기. Constants, \fastid{exp_neg}, series, continued fraction, \fastid{decide}, \fastid{run_phase}, environment check, \fastid{normal_cdf_cr64}가 있다.
+  \item \repo{src/multiword_ball.hpp}(453행): $N$-word ball 산술. TwoSum, TwoProd, \fastid{up}/\fastid{down}, renormalization, exact sign, accumulator, ball 연산이 있다.
+  \item \repo{src/normal_tail_table.hpp}: tail table. 오른쪽 288개, 왼쪽 4{,}210개 block과 lookup 함수(4516--4525행)이다. Header에 근거가 되는 certificate 파일의 SHA-256이 있다.
+  \item \repo{src/normal_cr64.hpp}: 공개 API. \repo{src/normal_cr64_tool.cpp}: 시험용 driver(\texttt{constants}, \texttt{eval}, \texttt{random}, \texttt{grid}, \texttt{file}, \texttt{time} 명령).
+ \end{itemize}
+ \item[\texttt{scripts/}] 증명의 finite computation과 시험.
+ \begin{itemize}
+  \item \repo{scripts/check_cr64_termination.py}: termination의 iteration bound, 상수, 최종 bound를 Python의 정수와 \fastid{Fraction}으로 계산하고, 결과와 소스의 SHA-256을 \repo{results/2026-12-05/cr64-termination.json}에 쓴다.
+  \item \repo{scripts/check_cr64_range.py}: range lemma의 상수, $\Phi$ 값의 비교, termination script의 입력 상수와 $\kappa$를 정확한 유리수로 확인하고 \repo{results/2026-12-05/cr64-range.json}에 쓴다(62개 기록). Termination 기록의 $\kappa$와 비교하므로 termination script 뒤에 실행한다.
+  \item \repo{scripts/check_normal_cr64.py}: 평가기를 build하고 MPFR 평가기와 비트 단위로 비교하는 시험이다. 증명의 일부가 아니다.
+  \item \repo{scripts/certify_normal_tails.py}: tail table 생성기. \repo{scripts/check_lean_proof.py}: Lean project의 compile과 axiom 검사. \repo{scripts/build_cr64_book.py}: 이 책의 build.
+ \end{itemize}
+ \item[\texttt{results/}] 계산 기록. \repo{results/2026-12-05/}에 termination과 range의 기록, 평가기의 진단 기록(\repo{normal-cr64.json})이 있고, \repo{results/2026-11-02/normal-tail-certificate.json}이 tail table의 근거이다.
+ \item[\texttt{formal/}] Lean project. 이 증명의 Lean 부분은 \repo{formal/CdfProof/Cr64.lean}(정리 52개)이다.
+ \item[\texttt{docs/}] 문서. \repo{docs/NORMAL_CR64_PROOF_KO.tex}와 \repo{docs/cr64_proof/}가 증명 문서(44쪽)이고 이 책의 증명 장의 원본이다. \repo{docs/NORMAL_CR64_TERMINATION_KO.tex}는 termination 문서로, \ref{ch:model}, \ref{ch:renorm}, \ref{ch:ops}--\ref{ch:assembly}장과 source를 공유한다. \repo{docs/NORMAL_TOTALITY_CERTIFICATE.tex}와 \repo{docs/NORMAL_TOTALITY_COMPLETE.tex}는 certificate의 문서, \repo{docs/NORMAL_CR64.md}는 알고리즘과 측정의 요약, \repo{docs/cr64_book/}은 이 책의 source이다.
+\end{description}
+
+\ahead{다시 계산하기.} 증명이 쓰는 finite computation은 다음 두 명령이 전부이다(\S\ref{sec:computation}). 셋째 명령은 시험이다.
+\begin{lstlisting}
+python scripts/check_cr64_termination.py   # termination computations, about 20 seconds
+python scripts/check_cr64_range.py         # range, Phi values, kappa; run after the first one
+python scripts/check_normal_cr64.py        # bit-exact test against MPFR (not part of the proof)
+\end{lstlisting}
+앞의 두 script는 결과를 \repo{results/2026-12-05/}의 JSON 파일에 다시 쓴다. Termination 기록에는 소스 파일의 SHA-256이 함께 남으므로, 기록이 어느 소스에 대한 것인지 확인할 수 있다. 소스, phase의 word 수, series 경계, renormalization의 구현을 바꾸면 두 script를 다시 실행해야 한다(\S\ref{sec:limits}의 build 의존성). Build에는 g++, MPFR, GMP가 필요하다.
+
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:overview-1}
+$\abs{x}\le2^{-55}$이면 $\RN(\Phi(x))=\tfrac12$임을 보여라. 힌트: $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs{x}$이고, $\tfrac12$의 open rounding cell은 $(\tfrac12-2^{-55},\,\tfrac12+2^{-54})$이다. 왜 cell이 비대칭인가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:overview-2}
+$\RN$이 nondecreasing임을, 곧 $w\le w'$이면 $\RN(w)\le\RN(w')$임을 $\RN$의 정의(가장 가까운 binary64 수, tie이면 ties-to-even)만으로 보여라. 이로부터 Corollary~\ref{cor:mono}의 부등식이 Theorem~\ref{thm:cr}에서 바로 나옴을 확인하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:overview-3}
+이웃한 binary64 수 $y<y'$의 간격을 $u$, midpoint를 $\mu=(y+y')/2$라 하자. 입력 $x<x'$에서 $\mu-0.05u<\Phi(x)<\Phi(x')<\mu$라고 하자. 모든 입력에서 오차가 $0.6u$ 미만인 근사 $\tilde f$가 $\tilde f(x)>\tilde f(x')$일 수 있음을 보여라. 오차가 1 ulp 미만이고 항상 binary64 수를 반환하는 근사(faithful rounding)로도 monotonicity가 보장되지 않는 이유를 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:overview-4}
+양수 binary64 수의 bit pattern을 부호 없는 64비트 정수로 읽으면 순서가 수의 순서와 같다. 이를 써서 phase가 실행되는 입력의 수
+\[
+ \abs{A\setminus D}=531{,}741{,}415{,}378{,}518{,}014
+\]
+를 확인하라. $2^{-55}$, $7.5$, $38.25$의 bit pattern은 각각 \hex{0x3C80000000000000}, \hex{0x401E000000000000}, \hex{0x4043200000000000}이다. 7.5와 38.25의 bit pattern도 직접 유도하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:overview-5}
+$x=-38$에서 \fastid{phi_cf}가 반환하는 scale $K$를 code에서 계산하라(Example~\ref{b:exa:scaled}의 계산을 직접 해 보라). 그리고 $2^K\Phi(-38)$의 크기를 구하고, scaling 없이 $\Phi(-38)$을 6-word ball로 나타내면 relative radius를 $2^{-235}$ 이하로 만들 수 없는 이유를 설명하라.
+\end{exercise}

@@ -1,0 +1,26 @@
+\begin{annot}[Lemma~\ref{lem:series}을 읽기 전에]
+\ahead{세 층.} Series 결과의 relative radius를 세 층으로 쌓는다.
+\begin{enumerate}
+ \item $\rho_{\mathrm{sum}}$: loop가 끝난 뒤 tail $2\,\mathrm{next}$를 radius에 더한 \fastid{sum}. $\mathrm{RS}_{176}$에 tail 몫 $1.4\cdot2^{-334}$이 더해진다.
+ \item $\rho_p$: $p=\mathrm{scale2}(\mathrm{mul}(\mathrm{mul}(c,E),\mathrm{sum}),-k)\ni\phi(a)S(a)$. 곱 두 번에 (R3)을 쓰고 \fastid{scale2}에 Lemma~\ref{lem:rules}의 마지막 문장을 쓴다. $\rho_1$은 $c\cdot E$의 relative radius이다.
+ \item 마지막 ball: $x>0$이면 $\tfrac12+p$, $x<0$이면 $\tfrac12-p$.
+\end{enumerate}
+
+\ahead{$x<0$의 $\kappa$는 cancellation 계수이다.} $\tfrac12-p$의 참값은 $\Phi(x)$이고, $x$가 $-6$에 가까우면 $\Phi(x)\approx10^{-9}$로 $\tfrac12$보다 훨씬 작다. 뺄셈 자체는 거의 정확하지만, $p$가 가진 radius $r_p\approx\rho_pP$는 그대로 남는다. 그런데 결과가 $\tfrac12-P$로 작아졌으므로 relative radius는
+\[
+ \frac{r_p}{\tfrac12-P}=\rho_p\cdot\frac P{\tfrac12-P}
+\]
+로 커진다. 이 배율의 상한이 $\kappa$이다(\S\ref{b:sec:cancellation}). $P\approx\tfrac12-\Phi(x)$이므로 배율은 $0.5/\Phi(x)-1$ 정도이다.
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+$x$ & $-1$ & $-3$ & $-5$ & $-5.9$ & $-6$\\\midrule
+$\Phi(x)$ & $0.1587$ & $1.350\times10^{-3}$ & $2.867\times10^{-7}$ & $1.818\times10^{-9}$ & $9.866\times10^{-10}$\\
+$\log_2(0.5/\Phi(x))$ & $1.66$ & $8.53$ & $20.73$ & $28.04$ & $28.92$\\\bottomrule
+\end{tabular}
+\end{center}
+곧 $x=-6$ 근처에서 series는 약 29비트를 잃는다. 이것이 전체 증명에서 가장 나쁜 경우이고(Theorem~\ref{thm:final}의 $2^{-271.58}$), series를 $\abs x<6$에서만 쓰는 이유이다. $x\le-6$에서는 $\Phi(-t)=\phi(t)R(t)$를 직접 계산하는 continued fraction이 cancellation 없이 결과를 낸다.
+
+\ahead{$\kappa$의 정의 읽기.} $0.5/\Phi(-6)=506797345.89712471\ldots$이다. $\lfloor10^6\cdot0.5/\Phi(-6)\rfloor+1=506797345897125$를 $10^6$으로 나누면 $0.5/\Phi(-6)$을 소수 여섯째 자리에서 \emph{올린} 값 $506797345.897125$가 된다. 여기에 $1+2^{-200}$을 곱한 것이 $\kappa$이다. 이 곱은 증명에서 나오는 $(1-2^{-260})^{-1}$ 같은 작은 배율을 덮는다. $\log_2\kappa=28.9168$이다.
+
+\ahead{수치.} 이 책에서 다시 계산한 값은 $\rho_{\mathrm{sum}}=2^{-300.797}$, $\rho_1=2^{-302.929}$, $\rho_p=2^{-300.4999}$이고, 마지막 ball은 $x>0$이면 $2^{-300.499}$, $x<0$이면 $2^{-271.583}$이다(Theorem~\ref{thm:final}). 실제 실행에서는 여유가 더 있다. $x=-5.999$에서 6-word phase의 마지막 ball은 relative radius가 $2^{-286.84}$이고, $x=5.999$에서는 $2^{-316.75}$이다. Bound가 모든 연산에서 최악의 오차($\theta$)를 가정하고 항 수를 176으로 잡기 때문이다.
+\end{annot}

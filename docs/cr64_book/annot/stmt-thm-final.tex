@@ -1,0 +1,24 @@
+\begin{annot}[Theorem~\ref{thm:final}을 읽기 전에]
+\ahead{표 읽기.} 네 줄은 6-word phase의 마지막 ball이 만들어지는 네 경우이다. ``$2^{-235}$ 대비 여유''는 $\log_2(2^{-235}/\text{bound})$, 곧 bound가 필요한 값보다 몇 비트 작은지이다.
+\begin{itemize}
+ \item \emph{series, $x<0$} ($-6<x<-2^{-55}$): $\tfrac12-p$의 cancellation으로 $\kappa\approx2^{28.92}$배가 된다. 가장 나쁜 경우이고, Theorem~\ref{thm:main}의 ``$2^{-271.58}$''이 이 값이다.
+ \item \emph{series, $x>0$} ($2^{-55}<x<6$): $\tfrac12+p$는 cancellation이 없어 $\rho_p$와 거의 같다.
+ \item \emph{continued fraction, $x<0$} ($-38.25<x\le-6$): $\Phi(x)=\phi(t)R(t)$를 곱셈만으로 계산하므로 $\rho_m$ 그대로이다.
+ \item \emph{continued fraction, $x>0$} ($6\le x<7.5$): $1-\Phi(-t)$에서 작은 수의 radius가 $2^{-29}$배로 줄어 마지막 뺄셈의 truncation $\theta\approx2^{-312}$만 남는다.
+\end{itemize}
+
+\ahead{왜 여유가 필요한가.} 필요한 것은 relative radius $2^{-235}$ 이하뿐이다(\ref{ch:assembly}장 처음의 해설). 최악의 경우에도 36.58비트가 남는다. 이 여유는 bound를 넉넉히 잡은 곳(예: 모든 연산에서 최악의 $\theta$, $n=176$, $i=435$)을 걱정하지 않아도 된다는 뜻이다. Certificate의 $2^{-180}$을 더 작게(예: $2^{-140}$) 잡았다면 width 조건이 $r\le2^{e-194}$ 정도가 되어 여유가 훨씬 컸겠지만, 반대로 certificate 계산은 더 어려웠을 것이다.
+
+\ahead{실제 값과 비교.} 이 책의 6-word phase driver로 몇 입력에서 마지막 ball의 relative radius를 재면 다음과 같다. 모두 bound보다 15비트 이상 작다.
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+경우 & $x$ & 실제 $\log_2\rho$ & bound\\\midrule
+series, $x<0$ & $-5.999$ & $-286.84$ & $-271.583$\\
+series, $x<0$ & $-3$ & $-309.26$ & $-271.583$\\
+series, $x>0$ & $5.999$ & $-316.75$ & $-300.499$\\
+continued fraction, $x<0$ & $-6$ & $-315.49$ & $-300.433$\\
+continued fraction, $x<0$ & $-38$ & $-311.51$ & $-300.433$\\
+continued fraction, $x>0$ & $6$ & $-334.94$ & $-311.999$\\\bottomrule
+\end{tabular}
+\end{center}
+\end{annot}

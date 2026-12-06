@@ -1,0 +1,16 @@
+\chapter{Exercise 해답}\label{b:app:solutions}
+
+Background 장의 exercise 해답을 장 순서대로 싣는다. 먼저 스스로 풀어 본 뒤 확인하기를 권한다.
+
+% Each solution file starts with \section{<chapter title>}.  A missing file is shown as empty.
+\newcommand{\SolutionsOf}[2]{\IfFileExists{cr64_book/sol_#1.tex}{\input{cr64_book/sol_#1.tex}}{\section{#2}\textit{아직 비어 있다.}}}
+\IfFileExists{cr64_book/sol_b01_overview.tex}{\input{cr64_book/sol_b01_overview.tex}}{}
+\SolutionsOf{b03_binary64}{Binary64와 rounding}
+\SolutionsOf{b04_eft}{Error-free transformation}
+\SolutionsOf{b05_expansion}{Expansion: 여러 binary64의 정확한 합}
+\SolutionsOf{b09_ball}{Ball arithmetic}
+\SolutionsOf{b11_analysis}{\texorpdfstring{$\Phi$}{Phi}의 해석학}
+\SolutionsOf{b12_code}{평가기 코드 읽기}
+\SolutionsOf{b15_decision}{Correct rounding의 결정과 certificate}
+\SolutionsOf{b18_propagation}{오차 전파의 도구}
+\SolutionsOf{b23_trust}{이 증명을 믿는다는 것}

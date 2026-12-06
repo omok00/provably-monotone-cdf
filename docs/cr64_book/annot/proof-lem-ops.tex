@@ -1,0 +1,77 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:ops}]
+\ahead{증명의 생각.} 앞 절 해설의 요리법대로이다. (1) 작은 곱 때문에 $S$와 $T$가 $2^{-954}$ 이내로 다르다. (2) 연산마다 $e_x$를 $\omega^kR$ 꼴로 누른다. (3) Component와 곱의 크기를 확인해 (G3)과 Lemma~\ref{lem:acc}를 쓴다. (4) Absolute 항을 모아 $\eta$에 넣는다. 마지막에 증명이 ``code에서 바로 읽는다''고 넘긴 \fastid{scale2}를 따로 푼다.
+
+\ahead{1단계: center.} 작은 곱의 수 $m$은 \fastid{mul}이 36 이하, \fastid{mul_d}가 6 이하, \fastid{lin2}가 12 이하, \fastid{add}가 0이므로 모두 36 이하이다. $S$는 $T$에서 작은 곱의 참값을 뺀 것이므로 Lemma~\ref{lem:acc}의 마지막 문장으로 $\abs{S-T}\le2^{-954}$이다. 그러면
+\[
+ \abs{M-T}\le\abs{M-S}+\abs{S-T}\le2^{-312}(1+2^{-50})\bigl(\abs T+2^{-954}\bigr)+2^{-1066}+2^{-954}\le\theta_0\abs T+\eta
+\]
+이다. 계수는 $2^{-312}(1+2^{-50})\le\theta_0$이고, absolute 항의 합은 $2^{-954.000}$ 정도로 $\eta=2^{-950}$보다 16배 작다.
+
+\ahead{2단계: 연산별 $e_x$.} 모든 단계에서 Lemma~\ref{lem:updown}(b)의 $\up(\fl(w))\le\omega w+2^{-1068}$만 쓴다. Scalar의 절댓값과 \fastid{fabs}는 정확하다.
+\begin{itemize}
+ \item \fastid{add}, \fastid{sub}: $e_x=\up(\fl(r_a+r_b))\le\omega R+2^{-1068}$. \fastid{sub}는 \fastid{add(a, neg(b))}이고 \fastid{neg}은 정확하므로 같다.
+ \item \fastid{mul_d}: $e_x=\up(\fl(r_a\abs d))\le\omega R+2^{-1068}$.
+ \item \fastid{lin2}: $e_x=\up(\fl(\up(\fl(r_a\abs s))+\up(\fl(r_b\abs t))))\le\omega^2R+(2\omega+1)2^{-1068}$.
+ \item \fastid{mul}: 가장 길다. $x=\up(\fl(m_ar_b))$, $y=\up(\fl(m_br_a))$, $z=\up(\fl(r_ar_b))$, $w=\up(\fl(x+y))$로 두면 $e_x=\up(\fl(w+z))$이고
+ \[
+  \begin{aligned}
+  e_x&\le\omega(w+z)+2^{-1068}\le\omega^2(x+y)+\omega z+(\omega+1)2^{-1068}\\
+  &\le\omega^3(m_ar_b+m_br_a)+\omega^2r_ar_b+(2\omega^2+2\omega+1)2^{-1068}
+  \end{aligned}
+ \]
+ 이다. 여기서 $m_a$는 \fastid{mid_a}, 곧 $\abs{a.c_0},\dots,\abs{a.c_5}$의 up chain이다(\repo{src/multiword_ball.hpp} 315--328행).
+\end{itemize}
+
+\ahead{3단계: $m_a$의 bound.} Lemma~\ref{lem:chain}(6항)과 Lemma~\ref{lem:wellformed}($\sum_i\abs{c_i}\le(1+2^{-50})\abs A+2^{-1067}$)를 이어 쓰면
+\[
+\begin{aligned}
+ m_a&\le\omega^6\sum_i\abs{c_i}+6\,\omega^62^{-1068}\le\omega^6(1+2^{-50})\abs A+\omega^6\bigl(2^{-1067}+6\cdot2^{-1068}\bigr)\\
+ &=\omega^6(1+2^{-50})\abs A+\omega^62^{-1065}
+\end{aligned}
+\]
+이다. 증명은 이것을 $\omega^6\bigl((1+2^{-50})\abs A+2^{-1068}\bigr)+2^{-1064}$로 적었다. Absolute 항을 비교하면 $8\omega^6\le\omega^6+16$이므로 증명의 식이 조금 더 크고, 따라서 맞는 bound이다. 이것을 2단계에 넣으면 $\omega^3m_ar_b\le\omega^9(1+2^{-50})\abs Ar_b+(\text{absolute})\,r_b$이다. 여기서 가정 $r_b\le1$이 쓰인다. Absolute 항(증명의 식으로 약 $17\cdot2^{-1068}$)에 $r_b$가 곱해지는데, $r_b$가 크면 이 항이 커질 수 있기 때문이다. 결국
+\[
+ \omega^2e_x\le\omega^{11}(1+2^{-50})\bigl(\abs Ar_b+\abs Br_a+r_ar_b\bigr)+39\cdot2^{-1068}
+\]
+이고 $39\cdot2^{-1068}=2^{-1062.71}\le2^{-1060}$이다. 39는 $m_a$, $m_b$의 몫 $2\times17$과 2단계의 \fastid{up} 다섯 개의 몫 5를 더한 것이다.
+
+\ahead{4단계: $1+\lambda_1$로 모으기.} 연산별로 $\omega^2e_x$의 계수와 absolute 몫을 정리하면 다음과 같다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+연산 & $\omega^2e_x$의 계수 & absolute 몫\\\midrule
+\fastid{add}, \fastid{sub}, \fastid{mul_d} & $\omega^3=1+2^{-44.42}$ & $\omega^22^{-1068}$\\
+\fastid{lin2} & $\omega^4=1+2^{-44.00}$ & $\approx3\cdot2^{-1068}=2^{-1066.42}$\\
+\fastid{mul} & $\omega^{11}(1+2^{-50})=1+2^{-42.53}$ & $39\cdot2^{-1068}=2^{-1062.71}$\\\bottomrule
+\end{tabular}
+\end{center}
+모든 계수는 $\omega^{11}(1+2^{-50})$ 이하이고 $\omega^{11}(1+2^{-50})\le1+2^{-40.5}=1+\lambda_1$이다($11\cdot2^{-46}+2^{-50}=11.0625\cdot2^{-46}$이고 제곱 항은 보이지 않는다). 따라서 어느 연산이든 $\omega^2e_x\le(1+\lambda_1)R+2^{-1060}$이다.
+
+\ahead{5단계: (G3)과 Lemma~\ref{lem:acc}의 조건.} Lemma~\ref{lem:wellformed}의 $\abs{c_0-M}\le2^{-52}(1+2^{-50})\abs M+2^{-1068}$에서 $\abs{c_0}\le(1+2^{-51})\abs A$ 정도이고, component는 크기가 감소하므로 모두 $(1+2^{-51})2^{600}<2^{601}$ 미만이다. 그러면
+\begin{itemize}
+ \item \fastid{add}가 모으는 항은 $2^{601}$ 미만이다.
+ \item 곱 $a_ib_j$는 $\abs{c_0(a)}\abs{c_0(b)}\le(1+2^{-52}(1+2^{-50}))^2\abs A\abs B+\cdots\le(1+2^{-50})2^{599}$ 이하이다($(1+2^{-52}(1+2^{-50}))^2=1+2^{-51.0}$). $a_id$, $a_is$, $b_jt$도 같다. 따라서 $\fl(ab)<2^{1000}$이고, TwoProd의 두 결과 $s=\fl(ab)$, $\abs e\le u\abs s$는 $2^{601}$ 미만이다.
+ \item TwoProd의 인수는 component($<2^{601}$)이거나 scalar($<2^{995}$)이다.
+ \item 아래쪽 조건 $\abs{\fl(ab)}\ge2^{-960}$은 code의 분기가 보장한다.
+\end{itemize}
+그래서 (G3)으로 TwoProd가 정확하고, Lemma~\ref{lem:acc}의 가정이 성립한다.
+
+\ahead{6단계: radius의 absolute 항.} Lemma~\ref{lem:acc}의 $r\le\omega^2(e_x+\mathrm{err})+\theta_0\abs S+2^{-1059}$에 $\omega^2e_x\le(1+\lambda_1)R+2^{-1060}$, $\mathrm{err}\le2^{-954}$, $\abs S\le\abs T+2^{-954}$를 넣으면
+\[
+ r\le(1+\lambda_1)R+\theta_0\abs T+\underbrace{\omega^22^{-954}+\theta_02^{-954}+2^{-1059}+2^{-1060}}_{\approx2^{-954.000}\ \le\ \eta}
+\]
+이다. 증명의 마지막 부등식이 이것이다. $\eta=2^{-950}$은 이 합보다 16배 크다.
+
+\ahead{7단계: \fastid{scale2}를 code에서 읽기.} \repo{src/multiword_ball.hpp} 336--347행은 component마다 \fastid{out.c[i] = ldexp(a.c[i], k)}를 하고, \fastid{ldexp(out.c[i], -k) != a.c[i]}이면 \fastid{extra = up(extra + 0x1p-1074)}를 한 뒤, radius를 \fastid{up(up(ldexp(a.r, k)) + extra)}로 둔다.
+\begin{itemize}
+ \item \emph{Center.} 2의 거듭제곱을 곱하는 것은 결과가 normal range에 있으면 정확하다(Lemma~\ref{b:lem:pow2}). 결과가 subnormal range에서 $2^{-1074}$보다 아래 비트를 가지면 \fastid{ldexp}는 RN을 하므로 오차는 $2^{-1075}$ 이하이다. 정확한 경우에는 되돌린 값이 원래 component와 같고, 그렇지 않으면 다르므로 code의 검사는 정확히 이 경우를 잡는다. 6개가 모두 잃어도 center의 변화는 $6\cdot2^{-1075}\le2^{-1072}$이다.
+ \item \emph{\fastid{extra}의 값.} Subnormal range의 덧셈은 정확하고(Lemma~\ref{b:lem:subnormal-exact}) $v<2^{-1027}$이면 $\fl(v\cdot2^{-48})=0$이므로, 이 범위에서 $\up(v)=v+2^{-1070}=v+16\cdot2^{-1074}$이다. 따라서 \fastid{extra}는 $2^{-1074}$ 단위로 $17,34,51,68,85,102$로 정확히 늘고, 많아야 $102\cdot2^{-1074}$이다.
+ \item \emph{Radius.} $V=\fl(2^kr_a)$이면 $\up(V)\le\omega2^kr_a+2^{-1068}$이고, 바깥 \fastid{up}에 다시 Lemma~\ref{lem:updown}(b)를 쓰면
+ \[
+  r\le\omega\bigl(\up(V)+\mathrm{extra}\bigr)+2^{-1068}\le\omega^22^kr_a+(64\omega+102\,\omega+64)2^{-1074}
+ \]
+ 이다. $230\cdot2^{-1074}<512\cdot2^{-1074}=2^{-1065}$이므로 $r\le\omega^22^kr_a+2^{-1065}$이다.
+\end{itemize}
+주의할 점이 하나 있다. \fastid{extra}를 정확히 세지 않고 Lemma~\ref{lem:chain}으로 $6\omega^62^{-1074}+6\omega^62^{-1068}\approx390\cdot2^{-1074}$이라고만 bound하면, 위 계산은 $518\cdot2^{-1074}$가 되어 $2^{-1065}$를 조금 넘는다. 그때는 바깥 \fastid{up}에 Lemma~\ref{lem:updown}(b)의 앞 식 $\up(v)\le(1+2^{-47})v+2^{-1069}$을 써야 한다. 그러면 $486\cdot2^{-1074}$로 다시 $2^{-1065}$ 아래이다. 어느 길이든 결론은 맞지만, ``code에서 바로 읽는다''에는 이 정도의 계산이 숨어 있다.
+
+\ahead{예.} 예~\ref{b:exa:scale2}는 $c=2^{-1022}+2^{-1074}$, $k=-1$인 경우이다. $2^kc=2^{-1023}+2^{-1075}$은 subnormal 간격 $2^{-1074}$의 중간이라 RN이 $2^{-1023}$으로 보내고, 되돌리면 $2^{-1022}\ne c$이므로 \fastid{extra}가 $17\cdot2^{-1074}$이 된다. Center는 $2^{-1075}$만큼 변했고 \fastid{extra}는 그보다 34배 크다.
+\end{annot}

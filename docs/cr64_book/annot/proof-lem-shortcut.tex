@@ -1,0 +1,37 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:shortcut}]
+\ahead{Tail bound.} Lemma~\ref{lem:mills}의 점화식에서 $f_0=P_0/Q_0=0/1=0$이고, $P_1=tP_0+a_1P_{-1}=1$, $Q_1=tQ_0+a_1Q_{-1}=t$이므로 $f_1=1/t$이다. Lemma는 $i=1$에서 $R(t)$가 $f_0$과 $f_1$ 사이에 있다고 하므로 $0\le R(t)\le1/t$이고, $R(t)=(1-\Phi(t))/\phi(t)$를 넣으면
+\[
+ 1-\Phi(t)\le\frac{\phi(t)}t=\frac{e^{-t^2/2}}{t\sqrt{2\pi}}\qquad(t>0)
+\]
+이다. 적분으로 직접 보이는 방법은 Lemma~\ref{b:lem:tail-bound}이다. 대칭성 $\Phi(-t)=1-\Phi(t)$로 같은 식이 왼쪽 tail $\Phi(-t)$도 bound한다.
+
+\ahead{$x\le-40$.} $t=40$을 넣고 $\log_2$로 계산한다($\log_2e=1.4426950\ldots$, $\log_2\sqrt{2\pi}=1.3257481\ldots$).
+\[
+ \log_2\frac{e^{-800}}{40\sqrt{2\pi}}=-800\log_2e-\log_240-\log_2\sqrt{2\pi}=-1154.156-5.322-1.326=-1160.804
+\]
+이므로 $\Phi(-40)<2^{-1160}$이다. 1500비트 mpmath로 계산한 참값은 $2^{-1160.8046}$으로 bound의 $0.99938$배이다. $t$가 크면 $R(t)\approx1/t$이므로 bound가 이렇게 정확하다. $\Phi'=\phi>0$이므로 $\Phi$는 증가하고, $x\le-40$(또는 $x=-\infty$)이면
+\[
+ 0\le\Phi(x)\le\Phi(-40)<2^{-1160}<2^{-1075}
+\]
+이다. Lemma~\ref{lem:cell}(b)로 $\RN(\Phi(x))=0$이다. 여유는 $\log_2\bigl(2^{-1075}/\Phi(-40)\bigr)=85.8$비트이다.
+
+\ahead{$x\ge9$.} 같은 방법으로
+\[
+ \log_2\frac{e^{-40.5}}{9\sqrt{2\pi}}=-58.429-3.170-1.326=-62.925
+\]
+이므로 $1-\Phi(9)<2^{-62}$이다(참값은 $2^{-62.942}$). $x\ge9$(또는 $x=+\infty$)이면 $0\le1-\Phi(x)\le1-\Phi(9)<2^{-62}$, 곧 $\Phi(x)\in(1-2^{-62},1]$이다. 1의 이웃은 $\predf(1)=1-2^{-53}$(binade $[\tfrac12,1)$의 간격 $2^{-53}$)과 $\succf(1)=1+2^{-52}$(binade $[1,2)$의 간격 $2^{-52}$)이므로
+\[
+ \mu^-(1)=1-2^{-54},\qquad \mu^+(1)=1+2^{-53}
+\]
+이다. $1-2^{-62}>1-2^{-54}$이고 $1<1+2^{-53}$이므로 $\Phi(x)$는 open rounding cell 안에 있고, Lemma~\ref{lem:cell}(a)($y=1$, $0<1<\max\F$)로 $\RN(\Phi(x))=1$이다. Bound $2^{-62}$와 문턱 $2^{-54}$ 사이의 여유는 $\log_2\bigl(2^{-54}/(1-\Phi(9))\bigr)=8.9$비트이다. 실제로 $1-\Phi(x)$가 문턱 $2^{-54}$ 아래로 내려가는 곳은 $x\approx8.2924$이다(값 1의 tail table block이 $x=8.292361075813597$에서 시작한다, \S\ref{b:sec:tail-table}).
+
+\ahead{$\abs x\le2^{-55}$.} $\Phi(x)-\tfrac12=\int_0^x\phi(s)\dd s$이고 $0<\phi(s)\le\phi(0)=1/\sqrt{2\pi}=0.398942\ldots$이므로
+\[
+ \Bigl|\Phi(x)-\tfrac12\Bigr|\le\phi(0)\abs x\le0.39894\cdot2^{-55}=0.79788\cdot2^{-56}<2^{-56}
+\]
+이다($x=\pm0$이면 차가 0이다). 증명의 ``$\phi(0)<\tfrac12$''는 이 마지막 부등식, 곧 $\phi(0)\abs x<\tfrac12\cdot2^{-55}=2^{-56}$을 위한 것이다. $\tfrac12$의 이웃은 $\predf(\tfrac12)=\tfrac12-2^{-54}$(binade $[\tfrac14,\tfrac12)$의 간격 $2^{-54}$)와 $\succf(\tfrac12)=\tfrac12+2^{-53}$이므로 open rounding cell은 $(\tfrac12-2^{-55},\tfrac12+2^{-54})$이다. $2^{-56}<2^{-55}<2^{-54}$이므로 $\Phi(x)$가 그 안에 있고, Lemma~\ref{lem:cell}(a)로 $\RN(\Phi(x))=\tfrac12$이다. 끝점 $x=2^{-55}$에서 mpmath로 계산하면 $(\Phi(2^{-55})-\tfrac12)/2^{-56}=0.797884\ldots$로 위 bound와 거의 같다($\phi$는 0 근처에서 거의 상수이다).
+
+\ahead{문턱의 선택.} 문턱 $2^{-55}$는 이 논증에 맞춘 보수적인 값이다. Cell의 아래쪽 반폭이 $2^{-55}$이고 위쪽 반폭이 $2^{-54}$이므로, $\phi(0)\abs x$가 작은 쪽인 $2^{-55}$보다 작으면 된다. 문턱을 얼마나 키울 수 있는지는 Exercise~\ref{b:ex:decision-6}에서 다룬다.
+
+\ahead{Script.} \repo{scripts/check_cr64_range.py}는 세 부등식을 정확한 유리수로 확인한다(\S\ref{sec:computation}의 Range 항목). $e^{-1}$의 유리수 upper bound와 $\sqrt{2\pi}$의 유리수 lower bound로 $e^{-800}/(40\sqrt{2\pi})<2^{-1160}$, $e^{-40.5}/(9\sqrt{2\pi})<2^{-62}$, $\sqrt{2\pi}>2$를 비교하고, 그 결과가 \repo{results/2026-12-05/cr64-range.json}의 \fastid{shortcut_minus40}($\log_2$ bound $-1160.8037$), \fastid{shortcut_plus9}($-62.9248$), \fastid{phi0_below_half}이다. 위의 $\log_2$ 값은 그 계산과 독립적으로 이 책에서 mpmath로 다시 구한 것이다.
+\end{annot}

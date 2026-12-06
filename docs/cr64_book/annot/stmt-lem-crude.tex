@@ -1,0 +1,54 @@
+\begin{annot}[Lemma~\ref{lem:crude} 읽기]
+\ahead{무엇을 말하는가.} Ball 연산 하나에 대한 세 가지 결론이다.
+\begin{enumerate}
+ \item \emph{In range.} 연산이 안에서 만드는 값, 곧 accumulator 배열의 항, renormalization의 중간값, radius 식의 항, \fastid{mul}의 $\mathrm{mid}_a$, \fastid{div_d}의 remainder 배열과 몫 digit이 모두 $2^{399}$ 미만이다. 입력과 $\mathrm{Op}^+$가 $2^{390}$ 이하라는 가정에서 나온다.
+ \item \emph{(C1), 크기.} 출력의 $\Mag$는 $\mathrm{Op}^+$보다 relative $2^{-39}$, absolute $2^{-880}$ 넘게 커지지 않는다.
+ \item \emph{(C2), center.} 출력의 center $M(o)$는 입력의 center에 연산을 정확히 적용한 값 $\tilde T$와 relative $2^{-100}$, absolute $2^{-880}$ 이내이다.
+\end{enumerate}
+\fastid{scale2}와 \fastid{hull}은 accumulator를 쓰지 않으므로 bound의 모양이 다르다.
+
+\ahead{$\mathrm{Op}^+$는 무엇인가.} 각 입력 ball을 nonnegative 수 $\Mag$로, 각 scalar를 절댓값으로 바꾸고, 뺄셈도 덧셈으로 바꾸어 연산을 적용한 값이다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+연산 & $\tilde T$(center의 정확한 결과) & $\mathrm{Op}^+$\\\midrule
+\fastid{add(a, b)}, \fastid{sub(a, b)} & $A+B$, $A-B$ & $\Mag(a)+\Mag(b)$\\
+\fastid{mul(a, b)} & $AB$ & $\Mag(a)\Mag(b)$\\
+\fastid{mul_d(a, d)} & $dA$ & $\abs d\Mag(a)$\\
+\fastid{lin2(a, s, b, t)} & $sA+tB$ & $\abs s\Mag(a)+\abs t\Mag(b)$\\
+\fastid{div_d(a, d)}, $d\ge1$ & $A/d$ & $\Mag(a)/d$\\\bottomrule
+\end{tabular}
+\end{center}
+$\mathrm{Op}^+$는 정확한 결과의 크기 $\abs{\tilde T}$와 전파된 radius(예: \fastid{mul}의 $\abs A r_b+\abs B r_a+r_ar_b$)의 합 이상이다. 곧 cancellation이 없을 때 출력 ball이 가질 크기이다. (C1)은 출력이 이 크기를 거의 넘지 않는다고 말한다.
+
+\ahead{두 예.} Example~\ref{b:exa:mul2}의 2-word ball $a=\langle(1+2^{-30},\,2^{-80}),\,2^{-100}\rangle$, $b=\langle(1+2^{-31},\,2^{-90}),\,2^{-110}\rangle$을 쓴다. 수치는 이 책에서 \repo{src/multiword_ball.hpp}를 그대로 실행하고 정확한 유리수로 비교한 것이다.
+\begin{itemize}
+ \item \fastid{mul(a, b)}는 component $(1+2^{-30}+2^{-31},\ 2^{-61}+2^{-80}+2^{-90}+2^{-111})$, radius $\hex{0x1.004010020107p-100}$을 반환한다. 모든 항이 양수라 cancellation이 없고, $\Mag(o)$는 $\mathrm{Op}^+=\Mag(a)\Mag(b)$보다 relative $2^{-145.19}$만큼만 크다. 이 초과분은 radius를 \fastid{up}으로 올린 몫이고, (C1)이 허용하는 $2^{-39}$보다 훨씬 작다. Center는 $\tilde T=AB$에서 버려진 component $2^{-120}+2^{-170}$만큼 떨어져 있으므로 relative 오차는 $2^{-120}$이고, (C2)의 $2^{-100}$ 이하이다.
+ \item \fastid{sub(a, a)}는 $\tilde T=0$이고 $\mathrm{Op}^+=2\Mag(a)\approx2$이다. Code의 출력은 center 0, radius $\hex{0x1.000000000003p-99}=2^{-99}(1+3\cdot2^{-48})$이다. (C1)의 bound $\approx2$는 참이지만 실제 크기보다 $2^{100}$배 크다. (C2)는 $M(o)=0=\tilde T$로 등호이다.
+\end{itemize}
+곧 (C1)은 cancellation이 없으면 거의 정확하고, 있으면 매우 느슨하다. 어느 쪽이든 상한이라는 점이 range에 필요한 전부이다.
+
+\ahead{가정 하나하나의 역할.}
+\begin{itemize}
+ \item $N\in\set{2,3,6}$. Accumulator의 크기 \fastid{kCap}$=2N^2+8N+16+40$은 $N=6$에서 176이다(\repo{src/multiword_ball.hpp} 265행). 증명의 ``항의 개수는 176 이하''가 이것이다. 또 (C2)의 상수는 $N=2$에서 가장 나쁘다(아래 표).
+ \item 입력의 $\Mag$, scalar, $\mathrm{Op}^+$가 $2^{390}$ 이하. 배열의 각 항은 $(1+2^{-52})\mathrm{Op}^+$ 이하이고 항은 176개 이하이므로 절댓값 합은 $176(1+2^{-52})2^{390}$ 이하이다. Renormalization이 이 합을 많아야 $(1+2^{-26})$배 하므로 중간값은 $2^{397.46}$ 이하이다(record \fastid{renorm_growth}). $2^{399}$ 아래에 들어가도록 $2^{390}$을 골랐다. $\mathrm{Op}^+$의 가정이 따로 있는 이유는 \fastid{mul}이다. 두 입력이 각각 $2^{390}$ 이하여도 곱 $a_ib_j$는 $2^{780}$까지 갈 수 있다.
+ \item \fastid{mul}의 radius가 $2^{180}$ 이하. \fastid{mul}의 radius 식은 \fastid{up} chain으로 계산한 $\mathrm{mid}_a\ge\sum\abs{a_i}$에 $r_b$를 곱한다. $\mathrm{mid}_a$에는 absolute 오차 $6\omega^62^{-1068}$이 붙어 있으므로(Lemma~\ref{lem:chain}) 이 오차가 $r_b$배 된다. $r_b\le2^{180}$이면 그 몫은 $2^{-884.42}$ 이하이다(record \fastid{C1_mul_radius}). $r_b$가 $2^{390}$이라면 $2^{-675}$ 정도가 되어 (C1)의 $2^{-880}$을 넘는다. \fastid{mul_d}와 \fastid{lin2}에는 이 문제가 없다. Radius에 곱하는 scalar가 정확한 binary64이기 때문이다.
+ \item \fastid{div_d}의 $d\ge1$. 평가기의 divisor는 $m\in\set{3,5,239}$, $m^2\in\set{9,25,57121}$, $2k+1$, Horner의 $n\ge1$, series의 $2n+1$로 모두 1 이상의 정수이다. 증명은 ``remainder step이 진행되면 $\abs{\mathrm{rem}_0}\ge2^{-900}$''을 보이는 곳에서 $d\ge1$을 쓴다.
+\end{itemize}
+
+\ahead{(C1)과 (C2)는 각각 어디에 쓰이나.} (C1)은 상한이므로 ``모든 값이 작다''에 쓰인다. 하지만 상한만으로는 부족한 곳이 있다. Lemma~\ref{lem:range}의 (1)에서 arctan loop가 멈추려면 \fastid{sum}의 leading component가 $0.95/m$ 이상이어야 하고, (4)에서 \fastid{inv(q)}가 exception 없이 크기가 bound된 ball을 주려면 \fastid{q}의 center가 0에서 멀어야 한다. 이런 아래쪽 bound는 (C2)에서 나온다. Center가 정확한 점화식을 relative $2^{-100}$ 이내로 따른다는 사실이 ``center는 참값의 $(1-2^{-99})^i$배 이상''을 준다.
+
+\ahead{\fastid{scale2}와 \fastid{hull}.} \fastid{scale2(a, k)}는 component마다 \fastid{ldexp}을 쓰므로, component가 subnormal range로 떨어질 때만 정확하지 않다. 그래서 (C2)는 component마다 $2^{-1075}$, 모두 합쳐 $6\cdot2^{-1075}$이고, (C1)의 계수는 radius의 \fastid{up} 두 번에서 오는 $1+2^{-44}$이다. ``결과가 $2^{390}$ 이하이면''이라는 조건은 $k>0$일 때 overflow를 배제한다. 평가기는 $k=1,2,4$(상수)와 $k\le0$(rescaling의 $-200$, \fastid{hull}과 \fastid{inv_sqrt}의 $-1$, \fastid{exp_neg}의 $-8$, phase의 $-k$)만 쓴다. \fastid{hull(a, b)}의 center는 두 center의 평균이고 radius는 두 center 거리의 절반에 큰 쪽 radius를 더한 것이므로, 출력의 $\Mag$는 대략 $\tfrac12(\abs A+\abs B)+\tfrac12\abs{A-B}+\max(r_a,r_b)\le\Mag(a)+\Mag(b)$이다. Lemma의 bound는 여기에 계수 $1+2^{-38}$과 absolute 항 $2^{-870}$을 붙인 것이다.
+
+\ahead{숫자들은 어디서 오는가.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.16\linewidth} Y L{0.25\linewidth}}\toprule
+상수 & 출처 & record\\\midrule
+$2^{390}$ & $176(1+2^{-52})(1+2^{-26})2^{390}=2^{397.46}<2^{399}$ & \fastid{renorm_growth}\\
+$1+2^{-39}$ & radius의 \fastid{up} tree가 주는 $\omega^{50}$과 Lemma~\ref{lem:tail}의 $1+2^{-50}$. $\omega^{50}(1+2^{-50})=1+2^{-40.354}$ & \fastid{C1_factor}\\
+$2^{-880}$ & 가장 큰 absolute 항인 \fastid{mul}의 $6\omega^{56}2^{-1068}(r_a+r_b)\le2^{-884.42}$에 나머지 $2^{-1050}$, $\omega^{50}2^{-1066}$을 더한 값 & \fastid{C1_mul_radius}\\
+$2^{-100}$ & $N=2$에서 잘라낸 tail $2^{-104}(1+2^{-50})$과 \fastid{div_d}의 remainder $(3u(1+2^{-49}))^2=2^{-102.83}$ & \fastid{C2_N2}, \fastid{C2_N3}, \fastid{C2_N6}\\
+$2^{-954}$ & 배열에 넣지 않은 작은 곱 36개 이하, 합 $2^{-954.83}$ & \fastid{C2_small_products}\\
+$2^{180}$ & Lemma~\ref{lem:range}의 (4)에서 $r_p\le2^{-21}\hat Q_i/t\le2^{180}/5<2^{178}$ & \fastid{C1_mul_radius}\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

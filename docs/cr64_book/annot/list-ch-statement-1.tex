@@ -1,0 +1,26 @@
+\begin{annot}[Soundness와 termination]
+\ahead{두 부분을 식으로.} 호출 \fastid{normal_cdf_cr64(x)}를 $\mathrm{call}(x)$라 하자.
+\begin{itemize}
+ \item \textbf{Soundness}(Theorem~\ref{thm:sound}). (a) $\mathrm{call}(x)$가 값 $v$를 반환하면 $v=\RN(\Phi(x))$이다. (b) $\mathrm{call}(x)$는 유한 번의 연산 뒤 끝나고, 끝나는 방법은 값의 반환과 exception 두 가지뿐이다.
+ \item \textbf{Termination}(Corollary~\ref{cor:total}). NaN이 아닌 모든 $x$에서 $\mathrm{call}(x)$는 exception으로 끝나지 않는다.
+\end{itemize}
+셋을 합치면 정리가 된다. (b)로 호출은 유한 번 뒤에 끝나고, termination으로 exception으로 끝나지는 않으므로 값을 반환하며, (a)로 그 값은 $\RN(\Phi(x))$이다. 실제 증명에서 Corollary~\ref{cor:total}은 값이 맞다는 것까지 함께 말한다. 그 증명 안에서 2-word와 3-word phase가 반환한 값이 맞다는 것을 Theorem~\ref{thm:sound}가 주기 때문이다.
+
+\ahead{왜 soundness에 (b)가 들어 있는가.} (a)만으로는 영원히 도는 program도 sound하다. 반환하지 않으므로 틀린 값을 반환하지도 않기 때문이다. (b)가 무한 loop를 배제하므로, termination 쪽은 ``exception이 없다''만 보이면 된다. (b)의 근거는 Lemma~\ref{lem:range}의 loop 상한이다.
+
+\ahead{``Certificate는 쓰지 않는다''의 뜻.} Theorem~\ref{thm:sound}의 가정은 (G1)--(G3), (G4a), (G5), (G6)이고 certificate (G4b)가 빠져 있다. 따라서 certificate에 오류가 있어도 결과는 6-word phase의 exception이지 틀린 값이 아니다(Theorem~\ref{thm:sound} 뒤의 Remark). Tail table (G4a)은 다르다. 표의 값이 틀리면 그 값이 검사 없이 반환되므로 soundness가 (G4a)를 가정한다(표~\ref{b:tab:fail}). 비유는 \S\ref{b:sec:pillars}에 있다.
+
+\ahead{Termination의 두 숫자.} $2^{-271.58}$은 6-word phase의 마지막 ball의 relative radius $\rho=r/M$의 상한이다. 네 경우(kernel 두 개와 $x$의 sign 두 가지) 중 가장 나쁜 series, $x<0$의 값이고, cancellation 때문에 다음으로 나쁜 경우보다 약 29비트 크다(Theorem~\ref{thm:final}, 표~\ref{b:tab:bounds}). $2^{-235}$는 certificate의 문턱 $2^{-180}$ ulp를 relative radius로 바꾼 것이다. Enclosure의 폭은 약 $2\rho\Phi(x)$이고 $\Phi(x)$ 자리의 ulp는 $2^{-53}\Phi(x)$보다 크므로, $\rho\le2^{-235}$이면 폭이 $2^{-181}$ ulp보다 작다. 그러면 enclosure에 midpoint가 있을 수 없다. 있다면 $\Phi(x)$가 그 midpoint에서 $2^{-180}$ ulp 이내가 되어 certificate와 모순이기 때문이다(Lemma~\ref{lem:nomid}, \S\ref{b:sec:pillars}, \S\ref{b:sec:width}). 두 숫자 사이의 여유는 $271.58-235=36.58$비트이다.
+
+\ahead{어디서 증명되는가.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} L{0.29\linewidth} Y}\toprule
+주장 & 증명 & 주된 재료\\\midrule
+Soundness (a) & Theorem~\ref{thm:sound}(\ref{ch:soundness}장) & \ref{ch:ballsound}장, Lemma~\ref{lem:enclosure}, \ref{lem:decide-sound}, \ref{lem:shortcut}, \ref{lem:tailtable}\\
+Soundness (b) & Theorem~\ref{thm:sound}(b) & Lemma~\ref{lem:range}\\
+6-word phase가 언제나 결정한다 & Theorem~\ref{thm:main}(\S\ref{sec:proof-main}) & Theorem~\ref{thm:final}, Lemma~\ref{lem:nomid}, \ref{lem:decide}\\
+Exception이 없다 & Corollary~\ref{cor:total}(\S\ref{sec:proof-main}) & Theorem~\ref{thm:main}, \ref{thm:sound}, Lemma~\ref{lem:tailtable}, \ref{lem:shortcut}\\
+Theorem~\ref{thm:cr} & \ref{ch:final}장 & Corollary~\ref{cor:total}, NaN의 처리, environment check\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

@@ -1,0 +1,31 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:seriesid}]
+증명은 Theorem~\ref{b:thm:seriesid}의 증명과 같고, 다섯 문장이 다섯 단계이다. 각 단계에서 생략된 것만 채운다.
+
+\ahead{1단계: 수렴과 항별 미분.} $a>0$이면 $t_{n+1}/t_n=a^2/(2n+3)\to0$이므로 ratio test로 series가 수렴한다. 곧 power series $S$의 radius of convergence가 $\infty$이다. 그런 power series는 모든 점에서 미분 가능하고 도함수는 항별로 미분한 series이다(Lemma~\ref{b:lem:an-S-props}(c)). 이 정리를 쓰기 싫으면 Remark~\ref{b:rem:an-seriesid-finite}의 방법으로 다항식인 부분합만 미분해도 된다. 그 방법은 덤으로 잘린 series의 오차를 정확한 적분 $\int_0^as\,t_n(s)\phi(s)\dd s$로 준다.
+
+\ahead{2단계: $S'=1+aS$.} 증명의 식을 index까지 풀면 다음과 같다. $(2n+1)!!=(2n+1)\cdot(2n-1)!!$이고 $(-1)!!=1$로 두므로
+\[
+ \frac{\dd}{\dd a}\,\frac{a^{2n+1}}{(2n+1)!!}=\frac{(2n+1)\,a^{2n}}{(2n+1)!!}=\frac{a^{2n}}{(2n-1)!!}
+\]
+이다. $n=0$ 항은 $a^0/(-1)!!=1$이다. $n=m\ge1$ 항은 $a^{2m}/(2m-1)!!=a\cdot a^{2m-1}/(2m-1)!!=a\,t_{m-1}(a)$이다. 따라서
+\[
+ S'(a)=1+\sum_{m\ge1}a\,t_{m-1}(a)=1+a\sum_{n\ge0}t_n(a)=1+aS(a)
+\]
+이다. 곧 ``항 $t_n$을 미분하면 앞의 항 $t_{n-1}$에 $a$를 곱한 것''이고, 첫 항 $t_0=a$만 1이 된다. $a=1.5$에서 수치로 확인하면 $S'(1.5)=6.0169955267926\ldots=1+1.5\,S(1.5)$이다.
+
+\ahead{3단계: product rule.} $\phi'(a)=-a\phi(a)$(chain rule, Lemma~\ref{b:lem:an-phi-props}(a))와 2단계로
+\[
+ (\phi S)'=\phi'S+\phi S'=-a\phi S+\phi(1+aS)=\phi
+\]
+이다. $-a\phi S$와 $+a\phi S$가 정확히 상쇄된다. $\phi$가 내는 $-a$와 $S$가 내는 $+a$가 서로를 지우도록 $S$가 만들어져 있다는 것이 이 lemma의 전부이다. 수치로는 $(\phi S)'(1.5)=0.1295175956658917\ldots=\phi(1.5)$이다.
+
+\ahead{4단계: fundamental theorem of calculus.} $\phi S$는 $\phi$의 antiderivative이므로
+\[
+ \phi(a)S(a)-\phi(0)S(0)=\int_0^a\phi(s)\dd s=\Phi(a)-\Phi(0)
+\]
+이다. $S(0)=0$(모든 항에 $a$의 odd power가 있다)이고, $\Phi(0)=\tfrac12$은 $\phi$가 even이라 0의 양쪽 넓이가 같기 때문이다(Lemma~\ref{b:lem:an-phi-props}(c)). 따라서 $\Phi(a)=\tfrac12+\phi(a)S(a)$이다.
+
+\ahead{5단계: $x<0$.} $a=\abs x=-x$이면 대칭성 $\Phi(-a)=1-\Phi(a)$로 $\Phi(x)=1-\bigl(\tfrac12+\phi(a)S(a)\bigr)=\tfrac12-\phi(a)S(a)$이다. 이것이 $\sgn(x)=-1$인 경우이다. 사실 3, 4단계의 계산은 $a<0$에서도 그대로 성립하므로($\phi$는 even, $S$는 odd) $\Phi(x)=\tfrac12+\phi(x)S(x)$가 모든 실수 $x$에서 맞고, $\phi(x)S(x)=\sgn(x)\phi(\abs x)S(\abs x)$이다. Lemma가 $a\ge0$으로 쓰는 것은 code가 $a=\abs x$로 계산하기 때문이다.
+
+\ahead{빠진 것이 없는가.} 증명이 쓰는 사실은 (i) power series의 항별 미분, (ii) $\phi'=-a\phi$, (iii) fundamental theorem of calculus, (iv) $\Phi(0)=\tfrac12$과 대칭성이다. (iv)는 Gauss 적분 $\int\phi=1$(Lemma~\ref{b:lem:an-gauss})에서 나온다. 모두 \ref{b:ch:analysis}장에서 증명했다.
+\end{annot}

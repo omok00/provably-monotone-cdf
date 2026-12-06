@@ -1,0 +1,9 @@
+\begin{annot}[Lemma~\ref{lem:opsound}이 말하는 것]
+\ahead{쉬운 말로.} 일곱 개의 기본 연산이 inclusion property를 가진다. 입력 ball의 \emph{어떤} 원소로 계산해도 정확한 결과가 출력 ball에 들어간다. 첫 줄의 ``$v_a\pm v_b\in\langle\mathrm{add}(a,b)\rangle,\ \langle\mathrm{sub}(a,b)\rangle$''은 $v_a+v_b\in\langle\mathrm{add}(a,b)\rangle$, $v_a-v_b\in\langle\mathrm{sub}(a,b)\rangle$을 줄여 쓴 것이다. $d,s,t$는 ball이 아니라 정확한 binary64 scalar이고, $k$는 정수이다.
+
+\ahead{왜 필요한가.} 평가기의 kernel은 모두 이 연산들의 합성이다. Arctan series(Lemma~\ref{lem:constsound}), exponential의 range reduction과 Horner(Lemma~\ref{lem:expsound}), series의 점화식(Lemma~\ref{lem:seriessound}), continued fraction의 점화식 $P_i=tP_{i-1}+a_iP_{i-2}$와 rescaling(Lemma~\ref{lem:cfsound})이 이 lemma를 연산마다 한 번씩 쓰고, Theorem~\ref{b:thm:inclusion}(b)의 귀납법으로 묶인다.
+
+\ahead{가정.} 이 장 전체의 range condition이다. \fastid{scale2}에서는 $2^kc_i$가 overflow하지 않는다는 데에 특히 쓰인다.
+
+\ahead{숫자 예.} $N=2$에서 $\mathrm{add}(\langle(1,\,2^{-60}),\,2^{-100}\rangle,\ \langle2^{-30},\,2^{-110}\rangle)$은 center의 component가 $(1+2^{-30},\,2^{-60})$이고 radius가 $\hex{0x1.0040000000030p-100}$이다. 정확한 전파량 $r_a+r_b=\hex{0x1.004p-100}$보다 \fastid{up} 세 번만큼(relative $3\cdot2^{-48}$) 크다. 또 정확한 연산이라도 radius가 0이 되지는 않는다. Continued fraction의 첫 step $\mathrm{lin2}(\mathrm{ball}(0),5,\mathrm{ball}(1),1)$은 $P_1=1$을 정확히 계산하지만 radius는 $5\cdot2^{-1070}$이다. $\up(0)=2^{-1070}$이 radius에 들어가기 때문이다. 이 값은 step마다 커져 $i=4$에서 $920\cdot2^{-1070}$이 되지만 여전히 무시할 만하다(Python으로 확인).
+\end{annot}

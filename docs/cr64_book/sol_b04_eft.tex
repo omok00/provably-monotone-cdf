@@ -1,0 +1,31 @@
+\section{Error-free transformation}
+
+\ahead{Exercise~\ref{b:ex:eft-1}.}
+$\mathrm{TwoSum}(1,2^{-53})$: $s=\RN(1+2^{-53})=1$(ties-to-even), $b'=\fl(1-1)=0$, $a'=\fl(1-0)=1$, $\delta_a=0$, $\delta_b=\fl(2^{-53}-0)=2^{-53}$, $e=2^{-53}$이다. $\abs a\ge\abs b$이므로 경우 A이고, 오차 전체가 $\delta_b$에 나타난다.
+
+$\mathrm{TwoSum}(2^{-53},1)$: $s=1$은 같다. $b'=\fl(1-2^{-53})=1-2^{-53}$(\hex{0x1.fffffffffffffp-1}, 1 바로 아래의 binary64 수이므로 정확하다), $a'=\fl(1-(1-2^{-53}))=2^{-53}$, $\delta_a=\fl(2^{-53}-2^{-53})=0$, $\delta_b=\fl(1-(1-2^{-53}))=2^{-53}$, $e=2^{-53}$이다. $\abs a<\abs b$이고 $t=a+b-s=2^{-53}\ne0$이므로 경우 B2이다. 이 입력에서는 $b'$가 rounding되지 않았다. 경우 B2의 증명은 $b'$의 rounding error가 0이든 아니든 성립한다. 두 순서의 결과 $(s,e)=(1,2^{-53})$는 같다. Python의 binary64로도 같은 값이 나온다.
+
+\ahead{Exercise~\ref{b:ex:eft-2}.}
+Example~\ref{b:exa:eft-split}에서 $(a_h,a_\ell)=(1,2^{-30})$, $(b_h,b_\ell)=(1,-2^{-30})$이다. $p=\RN(1-2^{-60})=1$이다. 차례로
+\begin{gather*}
+ a_hb_h=1,\quad t_2=1-1=0,\quad a_hb_\ell=-2^{-30},\quad t_4=-2^{-30},\\
+ a_\ell b_h=2^{-30},\quad t_6=-2^{-30}+2^{-30}=0,\quad a_\ell b_\ell=-2^{-60},\quad e=0+(-2^{-60})=-2^{-60}
+\end{gather*}
+이고 모든 연산이 정확하다. 결과 $(1,-2^{-60})$은 environment check의 첫 vector의 기대값 $(1.0,\,\hex{-0x1p-60})$과 같다. FMA 판도 $\RN(ab-p)=\RN(-2^{-60})=-2^{-60}$으로 같은 결과를 준다.
+
+\ahead{Exercise~\ref{b:ex:eft-3}.}
+$s=\RN(1+3\cdot2^{-53})=1+2^{-51}$이다(Example~\ref{b:exa:eft-errors}(2)의 midpoint, ties-to-even). $b'=\fl(s-1)=2^{-51}$, $a'=\fl(s-2^{-51})=1$, $\delta_a=0$, $\delta_b=\fl(3\cdot2^{-53}-2^{-51})=-2^{-53}$, $e=-2^{-53}$이다(경우 A). 두 쌍 $(1,\,3\cdot2^{-53})$과 $(1+2^{-51},\,-2^{-53})$은 같은 실수 $1+3\cdot2^{-53}$을 나타낸다. $\ulp(1)=2^{-52}=2\cdot2^{-53}$이므로 입력 쌍은 $\abs{v_1}=3\cdot2^{-53}>\ulp(v_0)$이라 ulp-nonoverlapping이 아니다. 출력 쌍은 $\abs{v_1}=2^{-53}\le\ulp(1+2^{-51})=2^{-52}$이므로 ulp-nonoverlapping이다. 일반적으로 Theorem~\ref{b:thm:twosum}의 $\abs e\le\ulp(s)/2$ 때문에 TwoSum의 출력 쌍은 ($e\ne0$이면) 언제나 ulp-nonoverlapping이다. 이것이 \fastid{renorm}이 TwoSum sweep을 쓰는 이유이다(\S\ref{b:sec:renorm-algo}).
+
+\ahead{Exercise~\ref{b:ex:eft-4}.}
+$s=\RN(a+b)$가 유한하다고 하고, 대칭성으로 $a>0$, $b\ne0$, $a+b\notin\F$라 하자($a+b\in\F$이면 $s-a=b$이다). Sterbenz lemma(Lemma~\ref{b:lem:sterbenz})는 binary64에서도 성립한다.
+\begin{itemize}
+ \item $b>0$: $a<a+b\le2a$이다. $s\ge a$이고, $s\le\max\F$이며 $\RN$의 단조성으로 $s\le\RN(2a)$이다. $2a$가 overflow하지 않으면 $\RN(2a)=2a$이고, overflow하면 $s\le\max\F<2a$이다. 어느 경우든 $a\le s\le2a$이므로 Sterbenz lemma로 $s-a\in\F$이다.
+ \item $b<0$, $-b\ge a/2$: $a/2\le-b\le a$이므로 Sterbenz lemma로 $a+b\in\F$이고, 가정에 어긋난다.
+ \item $b<0$, $-b<a/2$: $a/2<a+b<a$이다. $a/2\in\F$이면 단조성으로 $a/2\le s\le a$이고 Sterbenz lemma로 $s-a\in\F$이다. $a/2\notin\F$인 경우를 따로 다루어야 한다. $a=M2^{E-52}$($E=E_a$)가 normal number이고 $E\ge-1021$이면 $a/2=M2^{E-53}$은 Lemma~\ref{b:lem:eft-grid}(b)로 $\F$에 있다. 따라서 $a/2\notin\F$이면 $a<2^{-1021}$이다. 이때 $a+b$는 $2^{-1074}$의 정수배이고 $(0,2^{-1021})$에 있다. 이 구간에서 $2^{-1074}$의 정수배는 모두 binary64 수이다($2^{-1022}$ 미만은 subnormal number, $[2^{-1022},2^{-1021})$은 간격이 $2^{-1074}$인 normal binade). 따라서 $a+b\in\F$이고 가정에 어긋난다.
+\end{itemize}
+Subnormal number를 따로 다룬 곳은 마지막 경우뿐이다. $\F_\infty$에서는 $x/2$가 언제나 원소이므로 이 경우가 생기지 않는다. 이것이 \S\ref{b:sec:eft-unbounded}의 unbounded model이 증명을 짧게 하는 이유이다.
+
+\ahead{Exercise~\ref{b:ex:eft-5}.}
+$a=(2^{27}-1)2^{485}$, $E=511$이다. $Ca=(2^{54}-1)2^{485}=2^{539}-2^{485}$이고, $[2^{538},2^{539})$의 간격은 $2^{486}$이므로 이 값은 $2^{539}-2^{486}$과 $2^{539}$의 midpoint이다. Significand는 각각 $2^{53}-1$(홀수)과 $2^{52}$(짝수, $2^{539}=2^{52}\cdot2^{487}$)이므로 $c=2^{539}$이다. $c-a=2^{539}-2^{512}+2^{485}$도 $2^{539}-2^{512}$과 $2^{539}-2^{512}+2^{486}$의 midpoint이고, 간격 $2^{486}$ 단위의 significand가 각각 $2^{53}-2^{26}$(짝수), $2^{53}-2^{26}+1$(홀수)이므로 $d=2^{539}-2^{512}$이다. 따라서 $\mathrm{hi}=c-d=2^{512}=2^{E+1}$, $\mathrm{lo}=a-\mathrm{hi}=-2^{485}$이다. $\abs{\mathrm{lo}}=2^{485}\le2^{E-26}=2^{485}$도 등호이다.
+
+$b=2^{400}$이면 $p=\RN(ab)=ab=(2^{27}-1)2^{885}$이고 $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs p\le2^{1000}$이므로 Theorem~\ref{b:thm:dekker}로 정확하다. 실제로 \fastid{split}$(2^{400})=(2^{400},0)$이고 $t_2=2^{912}-p=2^{885}$, $t_4=2^{885}+0$, $t_6=2^{885}-2^{885}=0$, $e=0=ab-p$이다. 문제가 되는 것은 $\mathrm{hi}$가 $2^{E+1}$까지 커지는 것 자체가 아니라, 그 결과 $a_hb_h$가 $2^{1024}$에 닿는 경우뿐이다.

@@ -1,0 +1,26 @@
+\begin{annot}[Lemma~\ref{lem:cf-loop}을 읽기 전에]
+\ahead{다섯 항목을 한 문장씩.}
+\begin{enumerate}[label=(\alph*)]
+ \item \emph{단조성.} $Q_i(t)$는 계수가 nonnegative 정수인 다항식이다(예: $Q_2=t^2+1$, $Q_3=t^3+3t$, $Q_4=t^4+6t^2+3$). 그래서 $t$가 커지면 $Q_i$가 커지고 폭 $G_i(t)=(i-1)!/(Q_iQ_{i-1})$는 작아진다. 한 binade 안에서는 가장 작은 $t$가 최악이다.
+ \item \emph{멈춤 규칙은 안전하다.} Test가 통과하면 정말로 $G_i\le2^{-330-e_t}$이다. Hull의 폭에 대한 보장이고, Lemma~\ref{lem:cf}의 Hull 단락이 쓴다.
+ \item \emph{멈춤 규칙은 너무 늦지 않다.} $G_i$가 목표의 절반보다 조금 작아지면($G_i\le2^{-331-e_t}(1-2^{-30})$) test가 반드시 통과한다. 정수 $X$로 반올림하면서 잃는 것은 2배 정도뿐이라는 뜻이다.
+ \item \emph{횟수.} (a)와 (c)를 합치면 각 binade의 가장 작은 $t$에서 정확한 정수 계산 한 번으로 step 수의 상한이 나온다. $e_t=3,4,5,6$에 대해 435, 271, 108, 61이다. 따라서 code 167행의 ``continued fraction did not converge''($i>200000$)는 일어나지 않는다.
+ \item \emph{저장된 ball.} 저장된 \fastid{p}, \fastid{q}, \fastid{p_old}, \fastid{q_old}는 $2^{-\mathrm{scale}}P_i$, $2^{-\mathrm{scale}}Q_i$, $2^{-\mathrm{scale}}P_{i-1}$, $2^{-\mathrm{scale}}Q_{i-1}$을 담는다. Center는 $[2^{-16},2^{210}]$에 있고 relative radius는 $\mathrm{RR}_i$ 이하이다.
+\end{enumerate}
+
+\ahead{$\mathrm{RR}_i$ 읽기.} 한 step은 \fastid{lin2} 하나이다. 모든 값이 양수이므로 (R5)로 $(1+\lambda)\max(\rho_a,\rho_b)+\theta$이다. Rescaling이 있는 step은 \fastid{scale2}가 $(1+\lambda)$를 한 번 더 곱할 수 있다. 두 경우를 함께 덮으려고 $\mathrm{RR}_i=(1+\lambda)^2\mathrm{RR}_{i-1}+\theta$로 둔다. 그러면 $\mathrm{RR}_i\approx i\theta$이고, $\mathrm{RR}_{435}=2^{-303.235}$로 $435\theta=2^{-303.235}$와 거의 같다. Series의 $\mathrm{RT}_n$과 달리 나눗셈이 없어서 $\theta_D$가 붙지 않는다. 그래서 step이 2.5배 많은데도 bound는 series보다 작다.
+
+\ahead{(d)의 수를 미리 보면.} 각 binade의 가장 작은 $t_{\mathrm{lo}}$에서 $G_i$가 $2^{-331-e_t}(1-2^{-30})$ 아래로 처음 내려가는 $i$가 $i^*$이다.
+\begin{center}\small
+\begin{tabular}{rrrrr}\toprule
+$e_t$ & binade & $t_{\mathrm{lo}}$ & $i^*(e_t)$ & $\log_2G_{i^*}(t_{\mathrm{lo}})$\\\midrule
+3 & $[4,8)$ & 6 & 435 & $-334.010$\\
+4 & $[8,16)$ & 8 & 271 & $-335.170$\\
+5 & $[16,32)$ & 16 & 108 & $-336.319$\\
+6 & $[32,64)$ & 32 & 61 & $-337.672$\\\bottomrule
+\end{tabular}
+\end{center}
+$e_t=3$의 binade는 $[4,8)$이지만 continued fraction은 $t\ge6$에서만 쓰므로 $t_{\mathrm{lo}}=6$이다. $e_t=6$도 실제로는 $[32,38.25)$만 쓴다.
+
+\ahead{(e)의 작은 예외.} (e)는 ``$i\le i_s$에서 center가 $[2^{-16},2^{210}]$에 있다''고 말하지만, $i=1$ 직후의 \fastid{p_old}는 $P_0=0$이고, 시작 상태의 \fastid{q_old}는 $Q_{-1}=0$이다. 증명은 이들을 ``radius 0의 정확한 ball''로 따로 다루고, (R5)는 $A,B\ge0$만 요구하므로 결론에는 영향이 없다. Center 범위의 주장은 $i\ge2$에서 읽으면 정확하다.
+\end{annot}

@@ -1,0 +1,621 @@
+\chapter{평가기 코드 읽기}\label{b:ch:code}
+
+\begin{annot}[이 장의 역할]
+\ahead{무엇을 배우는가.} 증명은 \repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}, \repo{src/normal_tail_table.hpp}의 소스를 한 줄씩 따른다((G6), \S\ref{sec:assumptions}). 이 장은 평가기 \repo{src/normal_cr64.cpp}와 tail table의 조회 함수를 함수 단위로 읽는다. 함수마다 네 가지를 정리한다. (i) 수학적으로 무엇을 계산하는가. (ii) Loop는 몇 번 돌고 언제 멈추는가. (iii) 어떤 exception을 던질 수 있는가. (iv) 그 함수에 대한 lemma는 무엇인가. Lemma는 세 종류이다. Soundness lemma(``반환한 ball은 참값을 담는다'', \ref{ch:ballsound}, \ref{ch:enclosure}, \ref{ch:soundness}장), range lemma(``overflow가 없고 loop가 유한하다'', \ref{ch:range}장), 정량적 lemma(``6-word phase의 radius가 얼마나 작은가'', \ref{ch:kernels}, \ref{ch:assembly}장)이다. 마지막으로 입력 $x=-1.5$를 처음부터 끝까지 손으로 따라간다.
+
+\ahead{어디에 쓰이는가.} 증명의 문장은 ``\fastid{lin2(p, t, p_old, a_i)}는 $2^{-\sigma}P_i$를 담는다''처럼 code의 변수 이름으로 말한다. 이 장을 읽으면 그런 문장이 어느 줄을 가리키는지 바로 찾을 수 있다. 부록~\ref{app:map}의 대응표는 이 장의 표~\ref{b:tab:code-map}을 줄인 것이다.
+
+\ahead{처음 읽을 때.} \S\ref{b:sec:code-map}, \S\ref{b:sec:code-entry}, \S\ref{b:sec:code-phase}, \S\ref{b:sec:code-trace}를 먼저 읽는다. Kernel의 절(\S\ref{b:sec:code-constants}--\S\ref{b:sec:code-cf})은 해당 증명 장(\ref{ch:enclosure}, \ref{ch:range}, \ref{ch:kernels}장)을 읽을 때 옆에 펴 두면 된다. Ball 연산(\fastid{add}, \fastid{mul}, \fastid{div_d}, \fastid{inv} 등)의 내부는 \ref{b:ch:ball}장이 다루므로 여기서는 결과의 의미만 쓴다.
+\end{annot}
+
+\lstdefinestyle{bcode}{language=C++,basicstyle=\ttfamily\fontsize{7.5}{8.6}\selectfont,numbers=left,numberstyle=\tiny,numbersep=4pt,xleftmargin=20pt}
+
+\section{읽기 전에: 파일, 기호, 호출 구조}\label{b:sec:code-map}
+
+\ahead{파일.} 평가기는 네 파일로 이루어진다. \repo{src/normal_cr64.hpp}는 공개 함수 다섯 개와 진단용 구조체 \fastid{NormalCr64Info}(field \fastid{path}, \fastid{words}, \fastid{method}, \fastid{terms}, \fastid{log2_rel_radius}, \fastid{slack_bits})를 선언한다. \repo{src/normal_cr64.cpp}(418행)가 평가기이다. 익명 namespace(15--332행) 안에 kernel과 decision procedure가 있고, 그 뒤에 공개 함수가 있다. \repo{src/multiword_ball.hpp}(453행)는 namespace \fastid{mw}의 $N$-word ball 산술이다(\ref{b:ch:ball}장). \repo{src/normal_tail_table.hpp}(4{,}526행)는 \repo{scripts/certify_normal_tails.py}가 생성한 tail table과 조회 함수이다. Kernel은 모두 \fastid{template <int N>}이다. \fastid{normal_cdf_cr64}는 $N=2,3,6$을 쓰고, 시험용 공개 함수는 $N=4,5$도 쓴다. 증명은 $N\in\{2,3,6\}$만 다룬다.
+
+\ahead{기호.} 증명과 같은 기호를 쓴다(\ref{ch:model}장).
+\begin{itemize}
+ \item \fastid{Ball<N>} $b$는 component $c_0,\dots,c_{N-1}$(\fastid{b.c[i]})와 radius $r\ge0$(\fastid{b.r})으로 이루어진다. Center는 정확한 합 $M=\sum_ic_i$이고, $b$가 나타내는 집합은 $\langle b\rangle=\langle M,r\rangle=[M-r,M+r]$이다(Definition~\ref{def:ball}). ``$b$가 $v$를 담는다''는 $v\in\langle b\rangle$라는 뜻이다. $\Mag(b)=\sum_i\abs{c_i}+r$이다.
+ \item $\up$, $\down$은 \repo{src/multiword_ball.hpp} 65--69행의 함수이다. $v$가 실수 $w\ge0$을 한 번 rounding한 값이면 $\down(v)\le w\le\up(v)$이다(Lemma~\ref{lem:upsound}, \ref{lem:updown}, \S\ref{b:sec:updown}). \fastid{abs_upper(b)}는 $\langle b\rangle$의 모든 원소의 절댓값 이상이고 \fastid{abs_lower(b)}는 이하인 binary64 수이다(Lemma~\ref{lem:abssound}).
+ \item $A=\{x\in\F:\ -40<x<9,\ \abs x>2^{-55}\}$, $D=\{x:\ x\ge7.5\text{ 또는 }x\le-38.25\}$이다. Phase는 $x\in A\setminus D$에서만 실행된다(\ref{ch:statement}장).
+\end{itemize}
+
+\ahead{호출 구조.} 그림~\ref{b:fig:code-calls}는 \fastid{normal_cdf_cr64}에서 시작하는 호출 관계이다. 모든 kernel은 ball 연산(\fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2}, \fastid{div_d}, \fastid{div}, \fastid{inv}, \fastid{inv_sqrt}, \fastid{hull})을 부르지만 그림에는 일부만 그렸다. 표~\ref{b:tab:code-map}은 함수마다 계산하는 것과 그 함수에 대한 lemma를 모은 것이다. Range의 열은 Lemma~\ref{lem:range}의 증명에서 그 함수를 다루는 부분의 번호이다.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  fn/.style={draw,rounded corners=1.5pt,inner sep=2.5pt,fill=gray!7,font=\scriptsize},
+  ar/.style={-{Stealth[length=1.5mm]},semithick}]
+\node[fn] (main) at (0,0) {\fastid{normal_cdf_cr64}};
+\node[fn] (tail) at (-4.6,-1.1) {\fastid{normal_tail_certified}};
+\node[fn] (phase) at (0,-1.1) {\fastid{run_phase<N>}, $N=2,3,6$};
+\node[fn] (env) at (4.6,-1.1) {\fastid{normal_cr64_check_environment}};
+\node[fn] (ser) at (-3.6,-2.3) {\fastid{phi_series}};
+\node[fn] (cf) at (-0.6,-2.3) {\fastid{phi_cf}};
+\node[fn] (dec) at (3.4,-2.3) {\fastid{decide}};
+\node[fn] (hs) at (-5.6,-3.5) {\fastid{half_square}};
+\node[fn] (exp) at (-3.0,-3.5) {\fastid{exp_neg}};
+\node[fn] (mills) at (-0.2,-3.5) {\fastid{mills_cf}};
+\node[fn] (smid) at (2.4,-3.5) {\fastid{scaled_mid}};
+\node[fn] (cmp) at (4.6,-3.5) {\fastid{compare_edge}};
+\node[fn] (const) at (-3.0,-4.7) {\fastid{constants<N>()}};
+\node[fn] (ops) at (-0.2,-4.7) {\fastid{lin2}, \fastid{div}, \fastid{hull}};
+\node[fn] (sos) at (4.6,-4.7) {\fastid{sign_of_sum}};
+\node[fn] (atan) at (-4.6,-5.9) {\fastid{arctan_inverse}};
+\node[fn] (isq) at (-1.5,-5.9) {\fastid{inv_sqrt}};
+\draw[ar] (main) -- (tail);
+\draw[ar] (main) -- (phase);
+\draw[ar] (main) -- (env);
+\draw[ar] (phase) -- (ser);
+\draw[ar] (phase) -- (cf);
+\draw[ar] (phase) -- (dec);
+\draw[ar] (ser) -- (hs);
+\draw[ar] (ser) -- (exp);
+\draw[ar] (cf) -- (exp);
+\draw[ar] (cf) -- (mills);
+\draw[ar] (dec) -- (smid);
+\draw[ar] (dec) -- (cmp);
+\draw[ar] (cmp) -- (sos);
+\draw[ar] (exp) -- (const);
+\draw[ar] (mills) -- (ops);
+\draw[ar] (const) -- (atan);
+\draw[ar] (const) -- (isq);
+\end{tikzpicture}
+\caption{평가기의 호출 구조. 화살표는 ``부른다''이다. 그림에 그리지 않은 호출도 있다. \texttt{phi\_cf}도 \texttt{half\_square}를 부르고, \texttt{phi\_series}와 \texttt{phi\_cf}는 \texttt{constants<N>()}의 $1/\sqrt{2\pi}$ ball을 직접 읽는다.}
+\label{b:fig:code-calls}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\caption{함수와 lemma의 대응. 행 번호는 따로 적지 않으면 \texttt{src/normal\_cr64.cpp}의 것이다. 번호만 적은 것은 Lemma이다.}
+\label{b:tab:code-map}
+\begin{tabularx}{\linewidth}{L{0.25\linewidth} Y L{0.15\linewidth} L{0.08\linewidth} L{0.17\linewidth}}\toprule
+함수(행) & 계산하는 것 & soundness & range & 정량\\\midrule
+\fastid{normal_cdf_cr64} (369--398) & $\RN(\Phi(x))$ & Thm~\ref{thm:sound} & 전체 & Thm~\ref{thm:main}, Cor~\ref{cor:total}, Thm~\ref{thm:cr}\\
+\fastid{normal_tail_certified} (tail table 파일 4516--4525) & $x\in D$에서 $\RN(\Phi(x))$ & \ref{lem:tailtable} & --- & ---\\
+\fastid{run_phase} (304--326) & phase 하나 & \ref{lem:enclosure} & 전체 & Thm~\ref{thm:main}\\
+\fastid{arctan_inverse}, \fastid{make_constants} (25--63) & $\ln2$, $1/\sqrt{2\pi}$의 ball & \ref{lem:constsound} & (1) & \ref{lem:constants}\\
+\fastid{exp_neg} (66--95), \fastid{half_square} (104--114) & $2^ke^{-y}$와 $k$, 정확한 $a^2/2$ & \ref{lem:expsound} & (2) & \ref{lem:horner-values}, \ref{lem:taylor}, \ref{lem:exp}\\
+\fastid{phi_series} (120--147) & $\tfrac12\pm\phi(a)S(a)$ & \ref{lem:seriesid}, \ref{lem:seriestail}, \ref{lem:seriessound} & (3) & \ref{lem:series-loop}, \ref{lem:series}\\
+\fastid{mills_cf}, \fastid{phi_cf} (157--214) & $R(t)$, $2^K\Phi(x)$ & \ref{lem:mills}, \ref{lem:cfsound} & (4) & \ref{lem:cf-loop}, \ref{lem:cf}\\
+\fastid{scaled_mid}, \fastid{compare_edge}, \fastid{decide} (233--291) & enclosure가 한 rounding cell 안에 있는지 정확히 비교 & \ref{lem:scaledmid}, \ref{lem:decide-sound} & (5) & \ref{lem:decide}\\
+\fastid{log2_allowed_radius} (293--302) & 허용되는 radius의 $\log_2$(진단용) & --- & 제외 & \ref{lem:nomid}, \S\ref{sec:proof-main}\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{입구 함수}\label{b:sec:code-entry}
+
+\fastid{normal_cdf_cr64}는 \repo{src/normal_cr64.cpp} 369--398행이다.
+\begin{lstlisting}[style=bcode,firstnumber=369]
+double normal_cdf_cr64(double x, NormalCr64Info* info) {
+  static const bool environment_checked = (normal_cr64_check_environment(), true);
+  (void)environment_checked;
+  if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("round-to-nearest required");
+  if (info) *info = NormalCr64Info{};
+  double value;
+  if (normal_tail_certified(x, value)) {  // x >= 7.5 or x <= -38.25 (pure table)
+    if (info) info->path = 1;
+    return value;
+  }
+  // The same proved shortcuts as normal_round_checked.
+  if (std::isnan(x)) return std::numeric_limits<double>::quiet_NaN();
+  if (x <= -40) return 0.0;
+  if (x >= 9) return 1.0;
+  if (std::fabs(x) <= 0x1p-55) return 0.5;
+  if (info) info->path = 2;
+  // An exception in an early phase only means that phase did not decide; the
+  // 6-word phase is the one whose success is proved for every input
+  // (docs/NORMAL_CR64_TERMINATION_KO.pdf).
+  try {
+    if (run_phase<2>(x, value, info, false)) return value;
+  } catch (const std::runtime_error&) {
+  }
+  try {
+    if (run_phase<3>(x, value, info, false)) return value;
+  } catch (const std::runtime_error&) {
+  }
+  run_phase<6>(x, value, info, true);  // throws unless decided
+  return value;
+}
+\end{lstlisting}
+
+\ahead{370--372행: 환경 검사.} 370행은 함수 안의 static 변수이다. C++에서 이런 변수의 초기화는 실행이 처음 그 선언에 도달할 때 한 번만 일어난다. 초기화 식은 comma 연산자이므로 검사 함수를 부른 뒤 \fastid{true}가 된다. 따라서 검사는 첫 호출에서만 실행된다. 초기화가 exception으로 끝나면 완료되지 않은 것으로 보고 다음 호출에서 다시 시도한다. 여러 thread가 동시에 도달하면 한 thread만 초기화하고 나머지는 기다린다. 이 대기에 쓰이는 것이 (G6)이 말하는 static 초기화 guard이다. 372행은 rounding mode를 매 호출에서 검사한다. Rounding mode는 실행 중에 바뀔 수 있는 thread별 상태이기 때문이다. 이 검사들은 가정을 대신하지 않는다((G1)). 예를 들어 캐시되는 \fastid{constants<N>()}는 검사가 없는 시험용 함수에서 먼저 계산될 수 있다.
+
+\ahead{375--383행: 표와 특수 경우.} $x\in D$($\pm\infty$ 포함)이면 tail table이 값을 준다(\S\ref{b:sec:code-tail}, Lemma~\ref{lem:tailtable}). 표는 NaN에 \fastid{false}를 반환하므로 380행이 quiet NaN을 반환한다. 381행과 382행은 실제로 실행되지 않는다. $x\le-40$과 $x\ge9$는 $D$에 속해 표가 먼저 처리하기 때문이다. 383행은 $\pm0$을 포함한 $\abs x\le2^{-55}$에서 $\tfrac12$를 반환한다. 이 shortcut들은 Lemma~\ref{lem:shortcut}이 증명한다. 384행에 도달한 입력은 정확히 $A\setminus D$이다.
+
+\ahead{388--397행: 세 phase.} 2-word와 3-word phase는 \code{try}/\code{catch} 안에서 실행된다. Phase가 \fastid{true}를 반환하면 그 값을 바로 반환한다. \fastid{false}를 반환하거나 \fastid{std::runtime_error}를 던지면 다음 phase로 넘어간다. 마지막 6-word phase는 \code{try} 밖에 있다. 넷째 인수 \fastid{last}가 \fastid{true}이므로 decision에 실패하면 exception을 던지고(\S\ref{b:sec:code-phase}), 그 exception은 호출자에게 전해진다. 반환했다면 decision에 성공한 것이다. 세 phase를 두는 이유는 비용뿐이다. 2-word phase는 싸고, enclosure의 relative radius가 $2^{-97}$ 근처이므로 $\Phi(x)$가 midpoint에서 대략 $2^{-44}$ ulp보다 먼 입력은 모두 결정한다. 6-word phase는 모든 입력에서 성공한다는 증명이 있는 phase이다(Theorem~\ref{thm:main}). 어느 phase가 값을 내든 그 값은 $\RN(\Phi(x))$이다(Theorem~\ref{thm:sound}). \fastid{info}에는 마지막으로 실행된 phase의 진단값이 남는다.
+
+\ahead{환경 검사 함수.} 370행이 부르는 함수는 334--355행이다. 앞부분은 다음과 같다.
+\begin{lstlisting}[style=bcode,firstnumber=334]
+void normal_cr64_check_environment() {
+  if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("round-to-nearest required");
+  volatile double minimum = std::numeric_limits<double>::min(), half = 0.5;
+  volatile double tiny = std::numeric_limits<double>::denorm_min(), two = 2.0;
+  if (!(minimum * half > 0.0) || !(tiny * two > tiny))
+    throw std::runtime_error("gradual underflow required (disable FTZ/DAZ)");
+\end{lstlisting}
+338행은 gradual underflow를 시험한다. $\fl(2^{-1022}\cdot\tfrac12)=2^{-1023}$은 subnormal number이므로 flush-to-zero(FTZ)가 켜져 있으면 0이 된다. Subnormal 입력을 0으로 읽는 DAZ가 켜져 있으면 $2^{-1074}\cdot2$와 $2^{-1074}$가 모두 0으로 읽혀 \code{tiny * two > tiny}가 거짓이 된다. \fastid{volatile}은 compiler가 이 식을 미리 계산하지 못하게 한다. 340--354행은 TwoProd를 세 test vector $(a,b,s,e)$에 실행해 결과가 $(s,e)$와 같은지 확인하고, 다르면 353행에서 exception을 던진다. 각 vector는 $\fl(ab)=s$, $ab-s=e$를 만족한다. 예를 들어 $(1+2^{-30})(1-2^{-30})=1-2^{-60}$이므로 $(s,e)=(1,-2^{-60})$이다. $(1-2^{-53})(1+2^{-52})=1+2^{-53}-2^{-105}$는 1과 $1+2^{-52}$의 midpoint보다 조금 작아 $(s,e)=(1,\,2^{-53}-2^{-105})$이다. 셋째 vector는 MinGW-w64의 잘못된 software \fastid{fma}를 잡는다(341행 주석). 세 vector 모두 이 책에서 정확한 유리수로 다시 확인했다.
+
+\begin{sloppypar}
+\ahead{시험용 함수.} 공개 함수 \fastid{normal_cr64_phase}(357--367행)는 phase 하나를 직접 실행한다. \fastid{normal_cr64_constant}(402--416행)는 상수 ball을 꺼낸다. 둘 다 환경 검사를 하지 않고, \fastid{words}가 2--6이 아니면 \fastid{std::invalid_argument}를 던진다. \fastid{normal_cr64_phase}는 \fastid{in_phase_domain}(328--330행)으로 $-40<x<9$, $\abs x>2^{-55}$인 유한한 $x$만 받으므로 $D$의 입력도 받는다. 주 정리(Theorem~\ref{thm:cr})는 \fastid{normal_cdf_cr64}에 대한 것이고 이 두 함수는 증명의 대상이 아니다.
+\end{sloppypar}
+
+\section{Tail table 조회}\label{b:sec:code-tail}
+
+$x\ge7.5$이면 $1-\Phi(x)\le1-\Phi(7.5)\approx3.19\times10^{-14}$이므로 $\RN(\Phi(x))$는 1 바로 아래의 binary64 수 288개(1 포함) 중 하나이다. $x\le-38.25$이면 $\Phi(x)<2^{-1061}$이므로 답은 subnormal number $k\cdot2^{-1074}$($0\le k\le4209$)이다. $\Phi$와 $\RN$은 nondecreasing이므로(\S\ref{b:sec:rounding}) 답이 같은 입력은 연속한 interval을 이룬다. 생성기는 이 interval을 block으로 저장했다. 이 입력들에 series나 continued fraction을 쓰지 않는 이유는 \S\ref{b:sec:tail-table}에 있다.
+
+\ahead{자료.} 12행의 \fastid{Block}은 64비트 정수 field \fastid{first}, \fastid{end}, \fastid{value} 세 개로 이루어진다. $\abs x$의 bit pattern이 반열린 interval $[\mathrm{first},\mathrm{end})$에 있으면 답은 bit pattern이 \fastid{value}인 binary64라는 뜻이다. 양수 쪽 표 \fastid{right}(13--302행)는 288개, 음수 쪽 표 \fastid{left}(303--4514행)는 4{,}210개 block이다. 이 책을 쓰면서 표를 읽어 다음을 확인했다. 두 표 모두 block이 비어 있지 않고 연속이다($\mathrm{end}_j=\mathrm{first}_{j+1}$). 첫 block은 7.5(\hex{0x401e000000000000})와 38.25(\hex{0x4043200000000000})에서 시작하고, 마지막 block은 $+\infty$의 pattern \hex{0x7ff0000000000000} 바로 다음인 \hex{0x7ff0000000000001}에서 끝난다. \fastid{right}의 값은 $1-287\cdot2^{-53}$(\hex{0x3feffffffffffee1})에서 1까지, \fastid{left}의 값은 $4209\cdot2^{-1074}$(\hex{0x1071})에서 0까지이다. 마지막 block은 $x\ge8.292361\ldots$에서 1, $x\le-38.485408\ldots$에서 0을 준다.
+
+\ahead{조회 함수.} 4516--4525행이다.
+\begin{lstlisting}[style=bcode,firstnumber=4516]
+inline bool normal_tail_certified(double x,double& value) noexcept {
+  using namespace normal_tail_detail;
+  std::uint64_t raw;std::memcpy(&raw,&x,8);const auto magnitude=raw&0x7fffffffffffffffULL;
+  const bool negative=(raw>>63)!=0;const Block* table=negative?left:right;
+  std::size_t lo=0,hi=negative?sizeof(left)/sizeof(left[0]):sizeof(right)/sizeof(right[0]);
+  const auto size=hi;
+  while(lo<hi){const auto mid=lo+(hi-lo)/2;if(table[mid].end<=magnitude)lo=mid+1;else hi=mid;}
+  if(lo==size||magnitude<table[lo].first)return false;
+  std::memcpy(&value,&table[lo].value,8);return true;
+}
+\end{lstlisting}
+4518행은 $x$의 64비트 pattern을 정수 \fastid{raw}로 복사하고 sign bit를 지워 $\abs x$의 pattern \fastid{magnitude}를 얻는다. 4519행은 sign bit로 표를 고른다. 크기 비교를 정수 비교로 할 수 있는 것은 다음 lemma 때문이다.
+
+\begin{lemma}\label{b:lem:code-bitorder}
+$x,y$가 NaN이 아닌 nonnegative binary64 수($+\infty$ 포함)이고 $\beta(x)$가 $x$의 bit pattern을 부호 없는 64비트 정수로 읽은 값이면, $x<y$와 $\beta(x)<\beta(y)$는 동치이다. NaN의 pattern은 $\beta(+\infty)$보다 크다.
+\end{lemma}
+\begin{proof}
+Sign bit가 0이므로 $\beta(x)=E\cdot2^{52}+F$이다. 여기서 $E\in[0,2047]$은 biased exponent field, $F\in[0,2^{52})$은 fraction field이다. $E=0$이면 $x=F\cdot2^{-1074}$이고, $1\le E\le2046$이면 $x=(2^{52}+F)2^{E-1075}$이며, $E=2047$이면 $F=0$일 때 $+\infty$, $F\ne0$일 때 NaN이다(\S\ref{b:sec:format}). 같은 $E$ 안에서 $x$는 $F$에 대해 증가한다. $E<E'\le2046$이면 $E$의 가장 큰 값 $(2^{53}-1)2^{E-1075}$(또는 $E=0$일 때 $(2^{52}-1)2^{-1074}$)는 $E'$의 가장 작은 값 $2^{52}\cdot2^{E'-1075}\ge2^{53}2^{E-1075}$보다 작다. 따라서 $x$는 $(E,F)$의 사전식 순서, 곧 $\beta(x)$의 순서에 대해 증가한다. $+\infty$는 $E=2047$, $F=0$이라 모든 유한한 수보다 pattern이 크고, NaN은 $E=2047$, $F\ge1$이다.
+\end{proof}
+
+4522행은 binary search이다. 표의 $\mathrm{end}$는 증가하므로 술어 ``$\mathrm{end}_j\le\mathrm{magnitude}$''는 앞쪽 index에서 참이고 뒤쪽에서 거짓이다. Loop의 불변식은 ``$j<\mathrm{lo}$이면 $\mathrm{end}_j\le\mathrm{magnitude}$이고, $j\ge\mathrm{hi}$이면 $\mathrm{end}_j>\mathrm{magnitude}$''이다. 처음에는 $\mathrm{lo}=0$, $\mathrm{hi}=\mathrm{size}$라 자명하다. $\mathrm{mid}\in[\mathrm{lo},\mathrm{hi})$에서 술어가 참이면 $\mathrm{lo}=\mathrm{mid}+1$로, 거짓이면 $\mathrm{hi}=\mathrm{mid}$로 두므로 불변식이 유지되고 $\mathrm{hi}-\mathrm{lo}$는 절반 이하로 준다. 끝나면 $\mathrm{lo}=\mathrm{hi}$는 $\mathrm{end}_j>\mathrm{magnitude}$인 첫 index이다(없으면 $\mathrm{size}$). 반복은 $\lceil\log_2(\mathrm{size}+1)\rceil$번 이하, 곧 \fastid{right}에서 9번, \fastid{left}에서 13번 이하이다. 4523행은 그 block의 아래쪽 끝을 확인한다. Block이 연속이므로 $\abs x\in[\mathrm{first}_0,\mathrm{end}_{\mathrm{last}})$일 때 정확히 그 block에서 \fastid{true}가 된다. 함수는 \fastid{noexcept}이다. 값이 맞다는 것은 (G4a)이고, 나머지는 Lemma~\ref{lem:tailtable}의 증명이다.
+
+\begin{example}\label{b:ex:code-tail}
+$x=8$이면 \fastid{right}의 block 281, 곧 $[7.98170\ldots,\,8.00229\ldots)$에서 \hex{0x3feffffffffffffa}$=1-6\cdot2^{-53}$을 반환한다. 실제로 $1-\Phi(8)=6.2210\times10^{-16}=5.603\cdot2^{-53}$이므로 $\Phi(8)$에 가장 가까운 binary64는 $1-6\cdot2^{-53}$이다. $x=-38.3$이면 \fastid{left}의 block 3589에서 \hex{0x26c}$=620\cdot2^{-1074}$을 반환하고, $\Phi(-38.3)=620.18\cdot2^{-1074}$이다. $x=7.49$와 $x=-38$은 첫 block의 $\mathrm{first}$보다 작으므로 \fastid{false}이다. $x=9$, $x=-40$, $\pm\infty$는 마지막 block에서 1과 0을 받는다.
+\end{example}
+
+\section{Phase 하나의 실행}\label{b:sec:code-phase}
+
+Phase는 두 단계이다. Kernel이 $2^K\Phi(x)$를 담는 ball $m$과 정수 $K\ge0$을 만들고, \fastid{decide}가 enclosure $2^{-K}[M-r,M+r]$가 한 rounding cell 안에 있는지 정확히 비교한다. 결과의 형식은 97--102행의 구조체 \fastid{Scaled<N>}(field \fastid{m}, \fastid{k})이고, 주석 \code{// Phi(x) lies in 2^{-k} m.}이 뜻을 말한다. Kernel은 \fastid{series_limit<N>()}(227--230행)이 주는 경계 $L_N$으로 고른다. 이 함수는 macro \fastid{NORMAL_CR64_SERIES_LIMIT_2} 등의 값을 반환하고, 기본값(218--226행)은 $L_2=5$, $L_3=L_6=6$이다. 주석(216--217행)대로 경계는 비용에만 영향을 준다. 두 kernel 모두 sound한 enclosure를 만들기 때문이다. 다만 정량적 bound(Lemma~\ref{lem:series-loop}의 $n\le176$ 등)는 기본값 $L_6=6$에서 계산한 것이다.
+\begin{lstlisting}[style=bcode,firstnumber=304]
+template <int N>
+bool run_phase(double x, double& answer, NormalCr64Info* info, bool last) {
+  const bool series = std::fabs(x) < series_limit<N>();
+  int terms = 0;
+  const Scaled<N> f = series ? phi_series<N>(x, terms) : phi_cf<N>(x, terms);
+  const bool ok = decide(f, answer);
+  const double rel = rel_radius(f.m);
+  const double slack = f.m.r > 0 ? log2_allowed_radius(f.m, f.k) - std::log2(f.m.r) : INFINITY;
+\end{lstlisting}
+312--318행은 \fastid{info}에 \fastid{words}, \fastid{method}, \fastid{terms}, \fastid{log2_rel_radius}, \fastid{slack_bits}를 적는다.
+\begin{lstlisting}[style=bcode,firstnumber=319]
+  if (!ok && last) {
+    if (slack >= 0)
+      throw std::runtime_error("normal_cr64: undecided although the enclosure is within the "
+                               "certified 2^-180 ulp bound (certificate contradiction)");
+    throw std::runtime_error("normal_cr64: final enclosure wider than the certified bound");
+  }
+  return ok;
+}
+\end{lstlisting}
+306--308행은 $\abs x<L_N$이면 series, 아니면 continued fraction을 고른다. 309행이 decision이다. 310--311행의 relative radius와 slack은 진단값이다. Range condition(Definition~\ref{def:range})에서 제외되며 $\pm\infty$일 수 있지만 반환값에 영향을 주지 않는다. 319--324행은 마지막 phase에서만 실행된다. Decision에 실패하면 slack의 sign에 따라 두 message 중 하나로 exception을 던진다. Slack이 0 이상이면 enclosure의 폭이 certificate가 보장하는 $2^{-180}$ ulp 이하인데도 결정하지 못한 것이다. (G4b) 아래에서는 그런 enclosure에 midpoint가 없으므로(Lemma~\ref{lem:nomid}) message는 certificate와의 모순을 알린다. Slack이 음수이면 enclosure가 증명된 bound보다 넓은 것이다. Theorem~\ref{thm:main}은 (G1)--(G6) 아래에서 둘 다 일어나지 않음을 보인다.
+
+\ahead{허용 radius.} Slack은 293--302행의 함수로 계산한다. 주석(293--294행)은 이 함수가 ``모든 $F\in2^{-K}\langle m\rangle$에서 $2^{-K}\cdot2r\le2^{-180}g(F)$가 성립하는 가장 큰 $r$''의 $\log_2$를 준다고 말한다.
+\begin{lstlisting}[style=bcode,firstnumber=295]
+template <int N>
+double log2_allowed_radius(const Ball<N>& m, int K) {
+  const double lb = abs_lower(m);
+  if (!(lb > 0)) return -INFINITY;
+  int e;
+  std::frexp(lb, &e);  // F >= 2^{-K} lb >= 2^(e-1-K)
+  return std::max(static_cast<double>(K) - 1255.0, static_cast<double>(e) - 234.0);
+}
+\end{lstlisting}
+$g$는 Definition~\ref{def:gap}의 gap function, 곧 $F$ 근처의 ulp이다. \fastid{frexp}는 $2^{e-1}\le\mathrm{lb}<2^e$인 $e$를 준다. $r\le\max(2^{K-1255},2^{e-234})$이면 enclosure의 폭은 $2^{-180}g(F)$ 이하이다(Exercise~\ref{b:ex:code-2}). 이것은 Lemma~\ref{lem:nomid}의 조건과 같은 식이다. Slack은 이 허용 radius와 실제 radius의 $\log_2$ 차이, 곧 radius가 certificate가 요구하는 것보다 몇 비트 작은가이다. 예를 들어 $x=-1.5$에서 $\mathrm{lb}\approx0.0668\in[2^{-4},2^{-3})$이므로 $e=-3$이고 허용 radius는 $2^{-237}$이다. 2-word phase의 radius는 $2^{-101.1}$이라 slack은 $-135.9$이지만 decision은 성공한다(\S\ref{b:sec:code-trace}). Slack은 마지막 phase의 exception message를 고를 때만 쓰인다.
+
+\ahead{Lemma.} \fastid{run_phase}가 만드는 $(m,K)$가 $2^K\Phi(x)$를 담는다는 것은 Lemma~\ref{lem:enclosure}, 모든 값이 $2^{400}$ 미만이고 loop가 유한하다는 것은 Lemma~\ref{lem:range}, 6-word phase가 exception 없이 \fastid{true}를 반환한다는 것은 Theorem~\ref{thm:main}이다.
+
+\section{Constants: \texorpdfstring{$\ln2$}{ln 2}와 \texorpdfstring{$1/\sqrt{2\pi}$}{1/sqrt(2 pi)}}\label{b:sec:code-constants}
+
+\begin{lstlisting}[style=bcode,firstnumber=25]
+template <int N>
+Ball<N> arctan_inverse(double m, int sgn) {
+  const double m2 = m * m;  // exact for the integers used here
+  Ball<N> power = div_d(ball<N>(1.0), m);
+  Ball<N> sum = power;
+  const double tiny = std::ldexp(1.0, -(53 * N + 24));
+  int k = 0;
+  for (;;) {
+    ++k;
+    power = div_d(power, m2);
+    const Ball<N> term = div_d(power, 2.0 * k + 1);
+    sum = (sgn < 0 && (k & 1)) ? sub(sum, term) : add(sum, term);
+    if (abs_upper(term) < tiny * sum.c[0]) break;
+  }
+  const double next = up(up(abs_upper(power) / m2) / (2.0 * k + 3));
+  sum.r = up(sum.r + 2 * next);
+  return sum;
+}
+\end{lstlisting}
+\ahead{계산하는 것.} $T_k=m^{-(2k+1)}/(2k+1)$로 두면 \code{sgn = +1}일 때 $\operatorname{atanh}(1/m)=\sum_{k\ge0}T_k$, \code{sgn = -1}일 때 $\arctan(1/m)=\sum_{k\ge0}(-1)^kT_k$이다(22--24행의 주석). Step $k$ 뒤에 \fastid{power}는 $m^{-(2k+1)}$을, \fastid{term}은 $T_k$를, \fastid{sum}은 부분합 $s_k$를 담는다. \fastid{m2}$=m^2\in\{9,25,57121\}$은 정확하다. 37행은 \fastid{term}이 \fastid{sum}의 $2^{-(53N+24)}$배보다 작아지면 멈춘다. \fastid{sum.c[0]}은 leading component이고 \fastid{sum}의 center와 거의 같다. 39--40행은 tail을 radius에 더한다. \fastid{next}는 $\up$ 두 번으로 $m^{-(2k+3)}/(2k+3)=T_{k+1}$ 이상이 되고, tail은 atanh에서 $T_{k+1}/(1-m^{-2})\le2T_{k+1}$, arctan에서는 alternating series라 $T_{k+1}$ 이하이다. 그래서 radius에 $2\,\mathrm{next}$를 더한 \fastid{sum}은 극한을 담는다(Lemma~\ref{lem:constsound}).
+
+\ahead{Loop.} 이 loop에는 code에 상한이 없다. 유한하다는 것은 Lemma~\ref{lem:range}의 (1)이 보인다. 그 증명은 $m=3,5,239$에서 $k$가 각각 106, 73, 22 이하임을 모든 $N\in\{2,3,6\}$에 대해 보인다. 이 책에서 같은 loop를 복사해 횟수를 세어 보면 $N=2$에서 40, 27, 8번, $N=3$에서 56, 39, 12번, $N=6$에서 106, 73, 22번이다. 6-word에서는 증명의 상한과 같다.
+
+\begin{lstlisting}[style=bcode,firstnumber=49]
+template <int N>
+Constants<N> make_constants() {
+  Constants<N> c;
+  c.ln2 = scale2(arctan_inverse<N>(3, +1), 1);  // ln 2 = 2 atanh(1/3)
+  const Ball<N> pi = sub(scale2(arctan_inverse<N>(5, -1), 4),  // Machin
+                         scale2(arctan_inverse<N>(239, -1), 2));
+  c.inv_sqrt_2pi = inv_sqrt(scale2(pi, 1));
+  return c;
+}
+\end{lstlisting}
+\ahead{세 상수.} $\operatorname{atanh}(1/3)=\tfrac12\ln\frac{1+1/3}{1-1/3}=\tfrac12\ln2$이므로 \fastid{scale2(., 1)}이 $\ln2$를 준다. Machin의 공식 $\pi=16\arctan(1/5)-4\arctan(1/239)$(Theorem~\ref{b:thm:machin})로 \fastid{pi}를 만들고, $2\pi$ ball에 \fastid{inv_sqrt}(Newton iteration, \S\ref{b:sec:newton})를 써서 $1/\sqrt{2\pi}$를 얻는다. 59--63행의 \fastid{constants<N>()}는 \code{static const Constants<N> c = make_constants<N>();}로 값을 저장한다. 따라서 $N$마다 첫 호출에서 한 번 계산되고 그 뒤로는 저장된 값을 반환한다. 상수는 $x$와 무관하다. 계산이 exception으로 끝나면 다음 호출에서 다시 계산한다.
+
+\ahead{Exception.} \fastid{div_d}의 divisor는 양수이다. \fastid{inv_sqrt}는 입력 ball이 양수가 아니거나 Newton iteration의 residual이 $1/2$ 이상이면 exception을 던진다(\repo{src/multiword_ball.hpp} 431, 442행). Lemma~\ref{lem:constsound}의 증명은 그래도 반환된 center가 양수임을 보이고, Lemma~\ref{lem:constants}는 실제 실행에서 성공했음을 기록한다.
+
+\ahead{실제 값.} 2-word에서 $\ln2$ ball은 component $(\hex{0x1.62e42fefa39efp-1},\ \hex{0x1.abc9e3b39803ep-56})$와 radius $2.91\times10^{-32}$이고, $1/\sqrt{2\pi}$ ball은 $c_0=\hex{0x1.9884533d43651p-2}$, $r=2.23\times10^{-32}$이다. 6-word에서 radius는 각각 $1.599\times10^{-97}\approx2^{-321.55}$, $1.224\times10^{-97}\approx2^{-321.94}$이고, Lemma~\ref{lem:constants}의 값과 같다.
+
+\section{Exponential}\label{b:sec:code-exp}
+
+66행은 \code{constexpr int kExpHalvings = 8;}이고, 68--70행의 주석이 아래 함수의 수학을 요약한다.
+\begin{lstlisting}[style=bcode,firstnumber=71]
+template <int N>
+Ball<N> exp_neg(const Ball<N>& y, int& k) {
+  const Constants<N>& K = constants<N>();
+  const double kd = std::nearbyint(y.c[0] * 1.4426950408889634);
+  k = static_cast<int>(kd);
+  const Ball<N> r = sub(y, mul_d(K.ln2, kd));
+  const Ball<N> u = scale2(neg(r), -kExpHalvings);
+  const double ub = abs_upper(u);
+  if (!(ub <= 0.25)) throw std::runtime_error("normal_cr64: exp argument reduction failed");
+  const double target = std::ldexp(1.0, -(53 * N + 16));
+  double term = 1.0, next;  // term = ub^M / M!, next = ub^(M+1)/(M+1)!
+  int M = 0;
+  for (;;) {
+    next = up(up(term * ub) / (M + 1));
+    if (next < target) break;
+    term = next;
+    ++M;
+  }
+  const Ball<N> one = ball<N>(1.0);
+  Ball<N> e = one;
+  for (int n = M; n >= 1; --n) e = add(one, div_d(mul(u, e), n));
+  e.r = up(e.r + 2 * next);
+  for (int i = 0; i < kExpHalvings; ++i) e = mul(e, e);
+  return e;
+}
+\end{lstlisting}
+\ahead{계산하는 것.} 입력은 radius 0인 ball $y$이고 center는 $Y\ge0$이다. 함수는 정수 $k$와 $2^ke^{-Y}$를 담는 ball $E$를 반환한다(Lemma~\ref{lem:expsound}). $e^{-Y}$ 자체가 아니라 $2^k$배를 반환하는 이유는 underflow를 피하기 위해서이다. $Y=731$이면 $e^{-Y}\approx2^{-1055}$는 subnormal number이지만 $2^ke^{-Y}$는 1 근처이다. 단계는 다음과 같다(\S\ref{b:sec:exp}).
+\begin{enumerate}
+ \item 74--76행(range reduction): $c_e=\code{1.4426950408889634}$는 $\fl(1/\ln2)$이다. $k$는 $\fl(y.c_0\,c_e)$에 가장 가까운 정수, 곧 $Y/\ln2$에 가까운 정수이다. 76행의 $r$은 $R=Y-k\ln2$를 담고, $\abs R$는 대략 $\ln2/2$ 이하이다.
+ \item 77--79행: $u=-R/256$을 담는 ball과 그 절댓값의 상한 \fastid{ub}를 만든다. $\mathrm{ub}\le1/4$가 아니면(NaN 포함) exception이다.
+ \item 80--88행(Taylor 차수): scalar만 쓰는 loop이다. \fastid{term}과 \fastid{next}는 $\mathrm{ub}^M/M!$과 $\mathrm{ub}^{M+1}/(M+1)!$의 상한이고, $\mathrm{next}<2^{-(53N+16)}$이 되는 첫 $M$에서 멈춘다.
+ \item 89--91행(Horner): $e_{M+1}=1$, $e_n=1+u\,e_{n+1}/n$을 $n=M,\dots,1$의 순서로 계산한다. 정확히 계산하면 $e_1=\sum_{j\le M}u^j/j!$이다.
+ \item 92행: Taylor 나머지 $\abs{e^u-e_1}\le2\abs u^{M+1}/(M+1)!\le2\,\mathrm{next}$(Lemma~\ref{b:lem:exp-remainder})를 radius에 더한다.
+ \item 93행: 8번 제곱해 $(e^u)^{256}=e^{-R}=2^ke^{-Y}$를 얻는다.
+\end{enumerate}
+
+\ahead{Loop와 exception.} Taylor loop에는 code에 상한이 없다. Lemma~\ref{lem:range}의 (2)가 모든 $N$에서 $M\le52$를, Lemma~\ref{lem:taylor}가 6-word에서 $M\le25$를 보인다. Horner는 $M$번, 제곱은 8번이다. 79행의 exception은 6-word phase에서 일어나지 않는다. Lemma~\ref{lem:horner-values}가 $\mathrm{ub}\le0.0014$를 보이기 때문이다.
+
+\ahead{정확한 입력.} 입력 $y$는 104--114행의 \fastid{half_square(a)}가 만든다. 이 함수는 \code{two_prod(a, a)}의 두 항 $(s,e)$를 각각 반으로 나누어 component로 두고 radius를 0으로 둔다. $a>2^{-55}$이면 $a^2>2^{-110}\ge2^{-960}$이고 $a\le40$이면 overflow가 없으므로 TwoProd는 정확하다(G3). $a$는 $2^{-107}$의 배수이므로 $s$와 $e$는 0이거나 절댓값이 $2^{-214}$ 이상이고, 반으로 나누어도 정확하다. 따라서 $y$는 radius 0으로 $a^2/2$를 정확히 나타낸다. 이 논증은 \ref{ch:enclosure}장의 ``Series와 continued fraction'' 절 첫 단락에 있다.
+
+\begin{example}\label{b:ex:code-exp}
+$x=-1.5$, $N=2$이다. $a^2=2.25$이므로 $y=(1.125,\,0)$이다. $\fl(1.125\,c_e)=1.6230319210000839$이므로 $k=2$이다. $R=1.125-2\ln2=-0.26129436111989\ldots$이고, $r$의 component는 $(-\hex{0x1.0b90bfbe8e7bcp-2},\ -\hex{0x1.abc9e3b39803ep-55})$, radius는 $5.83\times10^{-32}$이다. $u$는 $-R/256=0.0010206810981245\ldots$를 담고 $\mathrm{ub}=0.0010206810981245838\approx2^{-9.936}$이다. 목표는 $2^{-122}$이다. $\mathrm{next}_M\approx\mathrm{ub}^{M+1}/(M+1)!$은 $M=9$에서 $2^{-99.36}/10!\approx2^{-121.15}$로 아직 목표 이상이고, $M=10$에서 $2^{-109.30}/11!\approx2^{-134.55}$가 되어 loop가 멈춘다. 따라서 Horner 차수는 $M=10$이다. 결과 $E$는 $4e^{-1.125}=1.2986098694334\ldots$를 담는다. 같은 입력에서 3-word는 $M=13$, 6-word는 $M=25$이다. 6-word의 값은 Lemma~\ref{lem:taylor}의 상한과 같다.
+\end{example}
+
+\section{Series}\label{b:sec:code-series}
+
+\begin{lstlisting}[style=bcode,firstnumber=120]
+template <int N>
+Scaled<N> phi_series(double x, int& terms) {
+  const double a = std::fabs(x);
+  const TwoTerm sq = two_prod(a, a);
+  Ball<N> a2{};
+  a2.c[0] = sq.s;
+  a2.c[1] = sq.e;
+  a2.r = 0;
+  const double a2u = up(sq.s + std::fabs(sq.e));
+  const double target = std::ldexp(1.0, -(53 * N + 16));
+  Ball<N> term = ball<N>(a), sum = term;
+  int n = 0;
+  for (;;) {
+    ++n;
+    term = div_d(mul(term, a2), 2.0 * n + 1);
+    sum = add(sum, term);
+    if (2.0 * n + 5 >= 2 * a2u && abs_upper(term) < target * sum.c[0]) break;
+    if (n > 100000) throw std::runtime_error("normal_cr64: series did not converge");
+  }
+  const double next = up(up(abs_upper(term) * a2u) / (2.0 * n + 3));
+  sum.r = up(sum.r + 2 * next);
+  terms = n;
+  int k;
+  const Ball<N> e = exp_neg(half_square<N>(a), k);
+  const Ball<N> p = scale2(mul(mul(constants<N>().inv_sqrt_2pi, e), sum), -k);
+  const Ball<N> half = ball<N>(0.5);
+  return {x > 0 ? add(half, p) : sub(half, p), 0};
+}
+\end{lstlisting}
+\ahead{계산하는 것.} $a=\abs x$, $t_n=a^{2n+1}/(2n+1)!!$, $S(a)=\sum_{n\ge0}t_n$이면 $\Phi(x)=\tfrac12+\sgn(x)\phi(a)S(a)$이다(Lemma~\ref{lem:seriesid}, \S\ref{b:sec:series-identity}, 117--119행의 주석). 이웃한 항의 비는 $t_n/t_{n-1}=a^2/(2n+1)$이다.
+\begin{itemize}
+ \item 123--128행: \fastid{a2}는 $a^2$를 정확히 나타내는 2-word ball이고, scalar $\mathrm{a2u}=\up(\fl(s+\abs e))$는 $a^2$ 이상이다.
+ \item 130--138행: $\mathrm{term}_0=a$이고 $\mathrm{term}_n=\mathrm{div\_d}(\mathrm{mul}(\mathrm{term}_{n-1},\mathrm{a2}),2n+1)$은 $t_n$을, \fastid{sum}은 부분합을 담는다. 모든 항이 양수이므로 합에 cancellation이 없다.
+ \item 136행의 멈춤 조건은 두 부분이다. 첫째 $2n+5\ge2\,\mathrm{a2u}$는 $k\ge n+1$에서 비 $a^2/(2k+3)$가 $\tfrac12$ 이하임을 보장한다. 그러면 tail은 $2t_{n+1}$ 이하이다(Lemma~\ref{lem:seriestail}). 둘째는 마지막 항이 합의 $2^{-(53N+16)}$배보다 작다는 것으로, width에만 관계한다. 137행: $n>100000$이면 exception이다.
+ \item 139--140행: $\mathrm{next}\ge t_na^2/(2n+3)=t_{n+1}$이므로 radius에 $2\,\mathrm{next}$를 더한 \fastid{sum}은 $S(a)$를 담는다.
+ \item 143--146행: $E\ni2^ke^{-a^2/2}$이고 \fastid{inv_sqrt_2pi}가 $1/\sqrt{2\pi}$를 담으므로 $p$는 $\phi(a)S(a)$를 담는다. $x>0$이면 $\tfrac12+p$, $x<0$이면 $\tfrac12-p$를 $K=0$과 함께 반환한다. $x<0$에서 $a$가 6에 가까우면 $p\approx\tfrac12$라 뺄셈에서 cancellation이 생긴다. 이것이 최종 bound의 최악 경우 $2^{-271.58}$의 원인이다(\S\ref{b:sec:cancellation}, Lemma~\ref{lem:series}).
+\end{itemize}
+
+\ahead{Loop와 lemma.} 137행 때문에 마지막으로 계산하는 $n$은 100{,}001 이하이다(Lemma~\ref{lem:range}의 (3)). 6-word에서는 $n\le176$이다(Lemma~\ref{lem:series-loop}). Soundness는 Lemma~\ref{lem:seriessound}, relative radius는 Lemma~\ref{lem:series}이다.
+
+\begin{example}\label{b:ex:code-series}
+$x=-1.5$, $N=2$이다. $a^2=2.25$는 TwoProd에서 $e=0$이고 $\mathrm{a2u}=2.25(1+2^{-48})$이다. $2n+5\ge5>4.5$이므로 멈춤 조건의 첫 부분은 처음부터 참이다. 항은 $t_0=1.5$, $t_1=1.125$, $t_2=0.50625,\ldots$이고 합은 $S(1.5)=3.3446636845\ldots$로 간다. 둘째 부분은 $t_n<2^{-122}\cdot3.34\approx2^{-120.3}$일 때 참이다. $t_{33}\approx2^{-119.2}$, $t_{34}\approx2^{-124.2}$이므로 loop는 $n=34$에서 멈춘다. 3-word와 6-word에서는 44와 72이다. 그다음 $\phi(1.5)=0.1295175956\ldots$, $p=\phi(1.5)S(1.5)=0.4331927987\ldots$이고, 결과는 $\tfrac12-p=0.0668072012688580660\ldots=\Phi(-1.5)$를 담는다.
+\end{example}
+
+\section{Continued fraction}\label{b:sec:code-cf}
+
+$\abs x\ge L_N$이면 Mills ratio $R(t)=(1-\Phi(t))/\phi(t)$($t=\abs x$)의 Laplace continued fraction을 쓴다(\S\ref{b:sec:cf-basics}, \S\ref{b:sec:mills}).
+\[
+ R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}},\qquad P_i=tP_{i-1}+a_iP_{i-2},\quad Q_i=tQ_{i-1}+a_iQ_{i-2}
+\]
+이고 $P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$, $a_1=1$, $a_i=i-1$($i\ge2$)이다. Lemma~\ref{lem:mills}에 따라 $R(t)$는 연속한 두 convergent $f_{i-1}=P_{i-1}/Q_{i-1}$과 $f_i=P_i/Q_i$ 사이에 있고, $\abs{f_i-f_{i-1}}=a_1\cdots a_i/(Q_iQ_{i-1})$이다.
+\begin{lstlisting}[style=bcode,firstnumber=157]
+template <int N>
+Ball<N> mills_cf(double t, int& steps) {
+  Ball<N> p_old = ball<N>(1.0), p = ball<N>(0.0), q_old = ball<N>(0.0), q = ball<N>(1.0);
+  double num_m = 1.0;  // a_1 ... a_i <= num_m 2^num_e
+  long num_e = 0;
+  long scale = 0;      // the true P_i, Q_i are 2^scale times the stored balls
+  int et;
+  std::frexp(t, &et);  // t < 2^et
+  const long goal = -(53L * N + 12) - et;
+  for (int i = 1;; ++i) {
+    if (i > 200000) throw std::runtime_error("normal_cr64: continued fraction did not converge");
+    const double a_i = i == 1 ? 1.0 : i - 1.0;
+    const Ball<N> p_new = lin2(p, t, p_old, a_i);
+    const Ball<N> q_new = lin2(q, t, q_old, a_i);
+    p_old = p;
+    p = p_new;
+    q_old = q;
+    q = q_new;
+    {
+      int ex;
+      num_m = std::frexp(up(num_m * a_i), &ex);
+      num_e += ex;
+    }
+    if (q.c[0] > 0x1p200) {
+      p = scale2(p, -200);
+      p_old = scale2(p_old, -200);
+      q = scale2(q, -200);
+      q_old = scale2(q_old, -200);
+      scale += 200;
+    }
+    if (i >= 2) {
+      const double ql = abs_lower(q), qol = abs_lower(q_old);  // <= Q_i, Q_{i-1} times 2^-scale
+      if (ql > 0 && qol > 0) {
+        int e1, e2, eb;
+        const double m1 = std::frexp(ql, &e1), m2 = std::frexp(qol, &e2);
+        const double b = up(num_m / down(m1 * m2));  // >= num_m / (m1 m2)
+        std::frexp(b, &eb);                          // b < 2^eb
+        // |f_i - f_{i-1}| <= b 2^(num_e - e1 - e2 - 2 scale) < 2^(eb + num_e - e1 - e2 - 2 scale)
+        if (eb + num_e - e1 - e2 - 2 * scale <= goal) {
+          steps = i;
+          break;
+        }
+      }
+    }
+  }
+  return hull(div(p, q), div(p_old, q_old));
+}
+\end{lstlisting}
+\ahead{변수의 뜻.} $\sigma_i$를 step $i$ 뒤의 \fastid{scale}이라 하면, step $i$ 뒤에 \fastid{p}, \fastid{q}, \fastid{p_old}, \fastid{q_old}는 각각 $2^{-\sigma_i}P_i$, $2^{-\sigma_i}Q_i$, $2^{-\sigma_i}P_{i-1}$, $2^{-\sigma_i}Q_{i-1}$을 담는다(Lemma~\ref{lem:cfsound}). 159행의 초기값이 $P_{-1},P_0,Q_{-1},Q_0$이고, 169--174행이 점화식 한 step이다. \code{lin2(p, t, p_old, a_i)}는 $t\cdot p+a_i\cdot p_{\mathrm{old}}$를 한 번의 accumulation으로 계산한다. 180--186행은 rescaling이다. $q$의 leading component가 $2^{200}$을 넘으면 네 ball을 모두 $2^{-200}$배 하고 \fastid{scale}에 200을 더한다. 공통 배율은 비 $P/Q$를 바꾸지 않으므로 convergent는 그대로이고, 저장된 값은 $2^{202}$ 근처 아래에 머문다(Lemma~\ref{lem:range}의 (4)). 202행은 $f_i$와 $f_{i-1}$을 담는 두 ball의 hull을 반환하고, 그 hull은 $R(t)$를 담는다(Lemma~\ref{lem:hullsound}).
+
+\ahead{멈춤 규칙.} Library의 $\log$ 없이 \fastid{frexp}의 exponent와 $\up$, $\down$만으로 $\abs{f_i-f_{i-1}}$의 상한을 만든다. 주석(149--156행)대로 이 규칙은 width에만 영향을 주고 soundness와는 무관하다.
+
+\begin{lemma}\label{b:lem:code-cfstop}
+Step $i$ 뒤에 $\mathrm{num\_m}\in[\tfrac12,1)$이고 $a_1\cdots a_i\le\mathrm{num\_m}\cdot2^{\mathrm{num\_e}}$이다. Range condition 아래에서 195행의 검사가 통과하면 $\abs{f_i-f_{i-1}}<2^{\mathrm{goal}}$이다.
+\end{lemma}
+\begin{proof}
+처음에는 $\mathrm{num\_m}\cdot2^{\mathrm{num\_e}}=1$이고 곱은 빈 곱 1이다. 177행에서 $\fl(\mathrm{num\_m}\cdot a_i)$는 정확한 곱을 한 번 rounding한 값이므로 $\up$을 쓰면 $\mathrm{num\_m}\,a_i$ 이상이 된다(Lemma~\ref{lem:updown}(a)). \fastid{frexp}는 그 값을 정확하게 $\mathrm{num\_m}'2^{\mathrm{ex}}$, $\mathrm{num\_m}'\in[\tfrac12,1)$로 나눈다. 따라서 $a_1\cdots a_i\le\mathrm{num\_m}\,2^{\mathrm{num\_e}}a_i\le\mathrm{num\_m}'2^{\mathrm{num\_e}+\mathrm{ex}}$이고, 첫 주장이 귀납으로 성립한다.
+
+검사가 통과했다고 하자. \fastid{q}가 $2^{-\sigma}Q_i$를 담으므로 $\mathrm{ql}=\mathrm{abs\_lower}(q)\le2^{-\sigma}Q_i$이다(Lemma~\ref{lem:abssound}). 같은 방법으로 $\mathrm{qol}\le2^{-\sigma}Q_{i-1}$이다. \fastid{frexp}로 $\mathrm{ql}=m_12^{e_1}$, $\mathrm{qol}=m_22^{e_2}$이므로 $Q_iQ_{i-1}\ge m_1m_2\,2^{e_1+e_2+2\sigma}$이다. $\down(\fl(m_1m_2))\le m_1m_2$(Lemma~\ref{lem:updown}(c))이므로 $b=\up(\fl(\mathrm{num\_m}/\down(\cdots)))\ge\mathrm{num\_m}/(m_1m_2)$이고, \fastid{frexp}의 $e_b$는 $b<2^{e_b}$를 만족한다. 따라서
+\[
+ \abs{f_i-f_{i-1}}=\frac{a_1\cdots a_i}{Q_iQ_{i-1}}\le\frac{\mathrm{num\_m}\,2^{\mathrm{num\_e}}}{m_1m_2\,2^{e_1+e_2+2\sigma}}\le b\,2^{\mathrm{num\_e}-e_1-e_2-2\sigma}<2^{e_b+\mathrm{num\_e}-e_1-e_2-2\sigma}\le2^{\mathrm{goal}}
+\]
+이다.
+\end{proof}
+$\mathrm{goal}=-(53N+12)-e_t$이고 $t<2^{e_t}$이다. $R(t)\ge f_2=t/(t^2+1)$은 $1/t$ 근처이므로, 이 조건은 hull의 폭이 $R(t)$의 대략 $2^{-(53N+12)}$배 이하라는 뜻이다. 이것이 Lemma~\ref{lem:cf-loop}(b)이다.
+
+\ahead{Loop와 exception.} 167행 때문에 $i\le200000$이다(Lemma~\ref{lem:range}의 (4)). 6-word에서는 $i\le435$이다(Lemma~\ref{lem:cf-loop}(d)). 202행의 \fastid{div}는 \fastid{inv}를 부르고, \fastid{inv}는 ball이 0을 담거나 Newton iteration이 수렴하지 않으면 exception을 던진다(\repo{src/multiword_ball.hpp} 402, 414행). 6-word에서는 Lemma~\ref{lem:inv}가 둘 다 배제한다.
+
+\begin{lstlisting}[style=bcode,firstnumber=205]
+// Phi(-t) = phi(t) R(t);  Phi(t) = 1 - phi(t) R(t).
+template <int N>
+Scaled<N> phi_cf(double x, int& terms) {
+  const double t = std::fabs(x);
+  int k;
+  const Ball<N> e = exp_neg(half_square<N>(t), k);
+  const Ball<N> m = mul(mul(constants<N>().inv_sqrt_2pi, e), mills_cf<N>(t, terms));
+  if (x < 0) return {m, k};
+  return {sub(ball<N>(1.0), scale2(m, -k)), 0};
+}
+\end{lstlisting}
+\ahead{Scale $K$.} $m$은 $2^k\phi(t)R(t)=2^k\Phi(-t)$를 담는다. $x<0$이면 $(m,k)$를 그대로 반환한다. 곧 $K=k$이다. $\Phi(-38.25)\approx2^{-1062}$처럼 답이 subnormal range에 있을 수 있으므로, ball은 $2^K\Phi(x)$를 $2^{-7.2}$에서 $2^{-3.4}$ 사이의 normal number 크기로 담고 \fastid{decide}는 midpoint 쪽을 $2^K$배 해서 비교한다(\S\ref{b:sec:code-decide}). $x>0$이면 $\Phi(t)=1-2^{-k}M$을 계산하고 $K=0$이다.
+
+\begin{example}\label{b:ex:code-cf}
+$x=-10$이다. $t=10=0.625\cdot2^4$이므로 $e_t=4$이고, $N=2$에서 $\mathrm{goal}=-118-4=-122$이다. $y=50$, $k=\mathrm{nearbyint}(72.1347\ldots)=72$이다. Loop는 $N=2,3,6$에서 각각 39, 67, 193 step에 멈춘다. 2-word의 결과는 $m$의 leading component가 \hex{0x1.26c75e84fb10dp-5}$\approx0.036$, $K=72$이고, \fastid{decide}가 \hex{0x1.26c75e84fb10dp-77}$=7.6198530241605255\times10^{-24}$을 반환한다. $\Phi(-10)=7.619853024160526\ldots\times10^{-24}$이다. $x=-38$에서는 $K=1042$이고 답은 subnormal number $2.8854283510039645\times10^{-316}$이다.
+\end{example}
+
+\section{Decision}\label{b:sec:code-decide}
+
+\fastid{decide}는 $\Phi(x)\in2^{-K}\langle M,r\rangle$에서 $\RN(\Phi(x))$를 확정한다. Binary64 $y$의 두 midpoint를 $\mu^-(y)=(\predf(y)+y)/2$, $\mu^+(y)=(y+\succf(y))/2$라 하자. Enclosure가 open rounding cell $(\mu^-(y),\mu^+(y))$ 안에 있으면 $\RN(\Phi(x))=y$이다(Lemma~\ref{lem:cell}, \S\ref{b:sec:decide-algo}). 이 비교를 정확히 하려면 midpoint를 정확히 나타내야 한다.
+\begin{lstlisting}[style=bcode,firstnumber=233]
+struct Mid {
+  double a, b;  // 2^K (y + z)/2 = a + b exactly
+};
+
+Mid scaled_mid(double y, double z, int K) {
+  const double ys = std::ldexp(y, K), zs = std::ldexp(z, K);
+  const Mid mid{ys * 0.5, zs * 0.5};
+  if (std::ldexp(ys, -K) != y || std::ldexp(zs, -K) != z || mid.a * 2 != ys || mid.b * 2 != zs)
+    throw std::runtime_error("normal_cr64: inexact midpoint scaling");
+  return mid;
+}
+\end{lstlisting}
+\fastid{scaled_mid}는 $2^K(y+z)/2$를 두 binary64 $2^Ky/2$와 $2^Kz/2$의 합으로 나타낸다. Midpoint 자체는 binary64가 아닐 수 있지만 두 수의 합으로는 정확하다. 240행은 scaling과 halving이 정확했는지 거꾸로 계산해 확인하고, 아니면 exception을 던진다(Lemma~\ref{lem:scaledmid}). 245--256행의 \fastid{compare_edge(m, s, mid)}는 배열 $(c_0,\dots,c_{N-1},\ s\,r,\ -\mathrm{mid}.a,\ -\mathrm{mid}.b)$를 만들어 \fastid{sign_of_sum}(\S\ref{b:sec:sign}, Lemma~\ref{lem:sign})에 넘기고, 정확한 합 $M+sr-2^K\mu$의 sign을 반환한다. $s=\pm1$이므로 $sr$도 정확하다. 배열 크기 \code{N + 3 + kNormMax}는 renormalization이 요구하는 여유를 포함한다.
+
+\begin{lstlisting}[style=bcode,firstnumber=260]
+template <int N>
+bool decide(const Scaled<N>& f, double& answer) {
+  const Ball<N>& m = f.m;
+  const int K = f.k;
+  if (!(m.c[0] > 0) || !(abs_lower(m) > 0)) return false;
+  double y = std::ldexp(m.c[0], -K);
+  if (y == 0) y = std::numeric_limits<double>::denorm_min();
+  for (int iter = 0; iter < 8; ++iter) {
+    if (!(y > 0) || !(y < 1)) return false;
+    const double below = std::nextafter(y, 0.0), above = std::nextafter(y, 2.0);
+    const Mid lo = scaled_mid(y, below, K), hi = scaled_mid(y, above, K);
+    const int above_lo = compare_edge(m, -1.0, lo);   // sign(M - r - mu_lo)
+    const int below_hi = -compare_edge(m, 1.0, hi);   // sign(mu_hi - M - r)
+    if (above_lo > 0 && below_hi > 0) {
+      answer = y;
+      return true;
+    }
+    if (above_lo <= 0) {
+      if (compare_edge(m, 1.0, lo) < 0) {  // whole enclosure below mu_lo
+        y = below;
+        continue;
+      }
+      return false;  // the enclosure meets mu_lo
+    }
+    if (compare_edge(m, -1.0, hi) > 0) {  // whole enclosure above mu_hi
+      y = above;
+      continue;
+    }
+    return false;  // the enclosure meets mu_hi
+  }
+  return false;
+}
+\end{lstlisting}
+264행은 ball이 양수 쪽에 있는지 확인한다. 265--266행의 첫 candidate는 $y=\RN(2^{-K}c_0)$이고, 0이면 가장 작은 양수 $2^{-1074}$로 바꾼다. 268행은 $0<y<1$을 확인하고, 269--270행은 $\mathrm{below}=\predf(y)$, $\mathrm{above}=\succf(y)$, $\mathrm{lo}=2^K\mu^-(y)$, $\mathrm{hi}=2^K\mu^+(y)$를 만든다. 271--276행은 $M-r>2^K\mu^-(y)$이고 $M+r<2^K\mu^+(y)$이면 $y$를 반환한다. 값을 내는 분기는 이것뿐이고, 그 값이 맞다는 것이 Lemma~\ref{lem:decide-sound}이다. 277--288행은 아래 edge가 $\mu^-$ 위에 있지 않을 때 enclosure 전체가 $\mu^-$ 아래이면($M+r<2^K\mu^-$) candidate를 한 칸 내리고, $\mu^-$와 겹치면 \fastid{false}를 반환한다. 위쪽도 대칭이다. 8번 안에 결정하지 못하면 \fastid{false}이다(290행).
+
+Candidate를 옮기는 분기가 필요한 이유는 leading component가 $\RN(M)$과 다를 수 있기 때문이다. Renormalization은 $\abs{c_1}\le\ulp(c_0)$만 보장하므로 $c_0$는 $M$에서 1 ulp 가까이 떨어질 수 있고(\S\ref{b:sec:renorm-algo}), $2^{-K}c_0$가 subnormal range에 있으면 \fastid{ldexp}의 rounding도 더해진다. Lemma~\ref{lem:decide}는 6-word phase에서 이동이 4번 이하이고 \fastid{scaled_mid}가 exception을 던지지 않음을 보인다. Range는 Lemma~\ref{lem:range}의 (5)이다.
+
+\begin{example}[$x=-1.5$, $N=2$의 decision]\label{b:ex:code-decide}
+Series가 반환한 ball은 $K=0$이고
+\[
+\begin{gathered}
+ c_0=\hex{0x1.11a46d89647efp-4},\qquad c_1=-\hex{0x1.8754956d3134p-58},\\
+ r=\hex{0x1.dc71dc4f4b648p-102}\approx3.67\times10^{-31}
+\end{gathered}
+\]
+이다. $c_0\in[2^{-4},2^{-3})$이므로 $\ulp(c_0)=2^{-56}$이고, $c_1\approx-0.7643\cdot2^{-57}$이므로 $M=c_0-0.3822\,\ulp$이다. $r\approx2^{-101.1}=2^{-45.1}\,\ulp$로 아주 작다. 첫 candidate는 $y=c_0$이고
+\[
+\begin{gathered}
+ \mathrm{below}=\hex{0x1.11a46d89647eep-4},\qquad \mathrm{above}=\hex{0x1.11a46d89647f0p-4},\\
+ \mathrm{lo}=(\hex{0x1.11a46d89647efp-5},\ \hex{0x1.11a46d89647eep-5}),\\
+ \mathrm{hi}=(\hex{0x1.11a46d89647efp-5},\ \hex{0x1.11a46d89647f0p-5})
+\end{gathered}
+\]
+이다. \fastid{lo}의 두 수의 합은 $y-2^{-57}=\mu^-(y)$이다. \fastid{above_lo}의 배열은 $(c_0,\ c_1,\ -r,\ -\mathrm{lo}.a,\ -\mathrm{lo}.b)$이고 정확한 합은 $c_1+2^{-57}-r=0.2357\cdot2^{-57}-r>0$이다. 곧 $M-r$은 $\mu^-$보다 약 $0.118$ ulp 위에 있다. 같은 방법으로 $\mu^+-M-r=1.7643\cdot2^{-57}-r>0$이다. 두 edge가 모두 양수이므로 첫 iteration에서 $y=\hex{0x1.11a46d89647efp-4}=0.066807201268858071\ldots$을 반환한다.
+\end{example}
+
+\begin{example}[candidate의 이동]\label{b:ex:code-move}
+손으로 만든 2-word ball $K=0$, $c_0=\hex{0x1.1000000000001p-4}$, $c_1=-\hex{0x1.8p-57}$, $r=2^{-70}$을 보자. $y^\ast=\hex{0x1.1p-4}$라 하면 $\ulp=2^{-56}$에 대해 $c_0=y^\ast+\ulp$, $c_1=-0.75\,\ulp$이므로 $M=y^\ast+0.25\,\ulp$이다. $\abs{c_1}\le\ulp(c_0)$이므로 renormalization의 출력 형식이다. 첫 iteration의 candidate는 $c_0$이고 $\mu^-(c_0)=y^\ast+0.5\,\ulp$이다. $M-r<\mu^-$이므로 \fastid{above_lo}$=-1$이고, $M+r<\mu^-$이므로 candidate를 $y^\ast$로 내린다. 둘째 iteration에서 $\mu^-(y^\ast)=y^\ast-0.5\,\ulp<M-r$이고 $M+r<y^\ast+0.5\,\ulp=\mu^+(y^\ast)$이므로 $y^\ast$를 반환한다. 이 책에서 같은 ball로 \fastid{decide}를 실행해 이 과정을 확인했다.
+\end{example}
+
+\section{손으로 따라가기: \texorpdfstring{$x=-1.5$}{x = -1.5}}\label{b:sec:code-trace}
+
+\fastid{normal_cdf_cr64(-1.5)}의 실행을 처음부터 따라간다. 수치는 이 책에서 code를 실행하고 mpmath로 검산한 것이다.
+\begin{enumerate}
+ \item 첫 호출이면 환경 검사가 통과하고, rounding mode 검사도 통과한다. \fastid{info}를 초기화한다.
+ \item \fastid{normal_tail_certified(-1.5)}: $\mathrm{raw}=\hex{0xbff8000000000000}$이고 sign bit가 1이므로 \fastid{left}를 고른다. $\mathrm{magnitude}=\hex{0x3ff8000000000000}$은 모든 $\mathrm{end}$보다 작아 binary search가 $\mathrm{lo}=0$을 주고, $\mathrm{magnitude}<\mathrm{first}_0$이므로 \fastid{false}이다.
+ \item NaN이 아니고 $-40<-1.5<9$, $\abs x>2^{-55}$이므로 shortcut이 아니다. $\mathrm{path}=2$이다.
+ \item \fastid{run_phase<2>}: $1.5<L_2=5$이므로 \fastid{phi_series<2>}를 부른다. 이 함수는 34개의 항으로 $S(1.5)$를 담는 \fastid{sum}을 만들고(Example~\ref{b:ex:code-series}), \fastid{exp_neg}는 $k=2$, Taylor 차수 10으로 $E\ni4e^{-1.125}$를 만든다(Example~\ref{b:ex:code-exp}). 첫 호출이면 이때 \fastid{constants<2>()}가 계산된다. 결과는 $(\mathrm{sub}(\tfrac12,p),\,0)$, $p=\mathrm{scale2}(\mathrm{mul}(\mathrm{mul}(c,E),\mathrm{sum}),-2)$이다.
+ \item \fastid{decide}가 첫 iteration에서 성공한다(Example~\ref{b:ex:code-decide}). \fastid{run_phase<2>}는 진단값을 적고 \fastid{true}를 반환하며, \fastid{normal_cdf_cr64}는 \hex{0x1.11a46d89647efp-4}를 반환한다. \fastid{info}는 $\mathrm{path}=2$, $\mathrm{words}=2$, $\mathrm{method}=1$, $\mathrm{terms}=34$이다.
+\end{enumerate}
+검산하면 $\Phi(-1.5)=0.06680720126885806600\ldots$이고 반환값과의 차이는 $0.382$ ulp로 $\tfrac12$ ulp보다 작으므로 반환값이 $\RN(\Phi(-1.5))$이다. 실제 호출은 2-word phase에서 끝나지만, 비교를 위해 세 phase를 따로 실행한 값은 다음과 같다.
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+ & $N=2$ & $N=3$ & $N=6$\\\midrule
+kernel ($L_N$) & series (5) & series (6) & series (6)\\
+$k$, Taylor 차수 $M$ & 2, 10 & 2, 13 & 2, 25\\
+목표 $2^{-(53N+16)}$ & $2^{-122}$ & $2^{-175}$ & $2^{-334}$\\
+series 항 수 $n$ & 34 & 44 & 72\\
+relative radius & $2^{-97.20}$ & $2^{-151.66}$ & $2^{-314.88}$\\
+허용 radius, slack & $2^{-237}$, $-135.9$ & $2^{-237}$, $-81.4$ & $2^{-237}$, $81.8$\\
+\fastid{decide} & 첫 iteration & 첫 iteration & 첫 iteration\\\bottomrule
+\end{tabular}
+\end{center}
+6-word의 relative radius $2^{-314.88}$은 Theorem~\ref{thm:final}의 최악 bound $2^{-271.58}$보다 훨씬 작다. 최악 경우는 $x$가 $-6$에 가까울 때이다. 같은 방식으로 $x=0.5$를 따라가면 $k=0$, 2-word에서 Taylor 차수 9(Exercise~\ref{b:ex:code-3}), series 20항이고 답은 \hex{0x1.62075e232ac77p-1}$=0.69146246127401312\ldots$이다.
+
+\section{Exception과 loop의 정리}\label{b:sec:code-exceptions}
+
+\ahead{던지는 곳.} 소스의 모든 \fastid{throw}는 다음과 같다. 행 번호 앞의 ``ball''은 \repo{src/multiword_ball.hpp}, 나머지는 \repo{src/normal_cr64.cpp}이다. 마지막 열은 6-word phase에서 그 exception이 일어나지 않는 근거이다.
+{\small
+\begin{longtable}{L{0.11\linewidth} L{0.37\linewidth} L{0.42\linewidth}}\toprule
+행 & message(요약)와 조건 & 6-word phase에서 일어나지 않는 근거\\\midrule\endhead
+79 & \code{exp argument reduction failed}: $\mathrm{ub}\le1/4$가 아님 & $\mathrm{ub}\le0.0014$(Lemma~\ref{lem:horner-values})\\
+137 & \code{series did not converge}: $n>100000$ & $n\le176$(Lemma~\ref{lem:series-loop})\\
+167 & \code{continued fraction did not converge}: $i>200000$ & $i\le435$(Lemma~\ref{lem:cf-loop})\\
+241 & \code{inexact midpoint scaling} & Lemma~\ref{lem:decide}\\
+321, 323 & 마지막 phase의 decision 실패(certificate contradiction, 넓은 enclosure) & Theorem~\ref{thm:main}\\
+ball 145, 150 & \code{mw: exact_renorm out of range}, \code{capacity} & 배열의 합이 $2^{1000}$ 미만이고 크기가 40 이상(Lemma~\ref{lem:renorm}, \S\ref{sec:proof-main})\\
+ball 272 & \code{mw: accumulator overflow} & Lemma~\ref{lem:acc}, \ref{lem:renorm}\\
+ball 364 & \code{mw: div_d needs a positive divisor} & divisor는 $m$, $m^2$, $2k+1$, $n$, $2n+1$로 양수\\
+ball 402, 414 & \fastid{inv}: ball이 0을 담음, Newton 실패 & Lemma~\ref{lem:inv}\\
+ball 431, 442 & \fastid{inv_sqrt}: 양수가 아님, Newton 실패 & 상수 계산은 한 번 성공했다(Lemma~\ref{lem:constants})\\
+335, 339, 353, 372 & 환경 검사와 매 호출의 rounding mode 검사 & (G1), (G3)이면 통과\\
+365, 414 & \fastid{std::invalid_argument}: \fastid{words}가 2--6이 아님 & \fastid{normal_cdf_cr64}에서는 부르지 않음\\\bottomrule
+\end{longtable}}
+\fastid{std::invalid_argument}를 빼면 모두 \fastid{std::runtime_error}이다. Message는 실패 이유를 구분하는 진단용이다.
+
+\ahead{어디서 잡히는가.} Phase 안에서 던져진 \fastid{std::runtime_error}는 kernel과 ball 연산을 거슬러 올라와 \fastid{run_phase}를 빠져나간다. 이 경로에는 \code{catch}가 없다. 2-word와 3-word phase의 것은 \fastid{normal_cdf_cr64}의 390, 394행에서 잡혀 버려지고 다음 phase가 실행된다. 6-word phase와 환경 검사의 것은 호출자에게 전해진다. \fastid{normal_tail_certified}는 \fastid{noexcept}이다. Exception이 값을 틀리게 만들 수는 없다. 값을 반환하는 곳은 표, shortcut, 그리고 \fastid{decide}가 \fastid{true}인 phase뿐이기 때문이다(Theorem~\ref{thm:sound}). \fastid{std::runtime_error}가 아닌 exception(\fastid{std::bad_alloc} 등)은 runtime의 자원 할당에서만 생길 수 있고, (G6)의 자원 가정이 배제한다(\S\ref{sec:proof-main}, \S\ref{sec:limits}).
+
+\ahead{Loop.} 모든 loop의 횟수를 모으면 다음과 같다. ``range''는 Lemma~\ref{lem:range}가 $N\in\{2,3,6\}$ 모두에서 보이는 상한이고, ``6-word''는 \ref{ch:kernels}, \ref{ch:assembly}장의 정밀한 상한이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} L{0.24\linewidth} Y L{0.17\linewidth}}\toprule
+loop(행) & code의 상한 & range & 6-word\\\midrule
+arctan series(32--38) & 없음 & 106, 73, 22($m=3,5,239$) & 실제 106, 73, 22\\
+Taylor 차수(83--88) & 없음 & $M\le52$ & $M\le25$(\ref{lem:taylor})\\
+Horner(91), 제곱(93) & $M$번, 8번 & 같음 & 같음\\
+series(132--138) & $n>100000$이면 throw & $n\le100{,}001$ & $n\le176$(\ref{lem:series-loop})\\
+continued fraction(166--201) & $i>200000$이면 throw & $i\le200{,}000$ & $i\le435$(\ref{lem:cf-loop})\\
+Newton(ball 407, 436) & \fastid{bits}가 $53N+8$에 이를 때까지 두 배 & 2, 2, 3번($N=2,3,6$) & 3번\\
+\fastid{decide}(267--289) & 8번 & 8번 & 5번(\ref{lem:decide})\\
+renormalization(ball 184--211) & 16 passes와 fallback 한 번 & 같음 & 같음\\
+\fastid{div_d}(ball 371--380) & $N$번 & 같음 & 같음\\
+tail table 조회(4522) & 표 크기 & 9번, 13번 & ---\\\bottomrule
+\end{tabularx}
+\end{center}
+Code에 상한이 없는 loop는 arctan series와 Taylor 차수 두 개뿐이다. 둘 다 Lemma~\ref{lem:range}가 유한성을 증명한다. 나머지 loop는 code의 상한 때문에 유한하다. Exception으로 끝날 수는 있지만 무한히 돌지는 않는다. 이것이 Theorem~\ref{thm:sound}(b)의 내용이다.
+
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:code-1}
+$x=-0.0$, $x=$ quiet NaN(pattern \hex{0x7ff8000000000000}), $x=7.5$에 대해 \fastid{normal_tail_certified}를 한 줄씩 따라가고, \fastid{normal_cdf_cr64}가 반환하는 값과 \fastid{info.path}를 구하라. 반환값이 $\RN(\Phi(x))$인지 확인하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:code-2}
+\fastid{log2_allowed_radius}의 주석을 증명하라. 곧 $\mathrm{lb}=\mathrm{abs\_lower}(m)>0$, $2^{e-1}\le\mathrm{lb}<2^e$이고 $r\le\max(2^{K-1255},2^{e-234})$이면, $2^KF\in\langle M,r\rangle$인 모든 $F>0$에서 $2^{-K}\cdot2r\le2^{-180}g(F)$임을 보여라. 또 $x=-1.5$, $N=6$에서 $r\approx1.088\times10^{-96}$일 때 slack을 계산하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:code-3}
+$x=0.5$, $N=2$에 대해 \fastid{exp_neg}의 $k$, $u$, Taylor 차수 $M$을 구하라. $\mathrm{ub}=2^{-11}(1+\epsilon)$, $0\le\epsilon<2^{-40}$이라 해도 된다.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:code-4}
+\fastid{mills_cf}의 177행을 \code{num_m = std::frexp(num_m * a_i, &ex);}로 바꾸면 Lemma~\ref{b:lem:code-cfstop}의 어느 부분이 깨지는가? 그 결과 반환된 ball이 $R(t)$를 담지 않게 될 수 있는가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:code-5}
+Example~\ref{b:ex:code-move}의 ball에서 $c_1$만 $-2^{-57}$로 바꾸어 $M=\mu^-(c_0)$가 되게 하라($r=2^{-70}$). \fastid{decide}가 어떻게 끝나는지 따라가고, 이 결과가 Lemma~\ref{lem:decide-sound}와 모순되지 않는 이유를 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:code-6}
+처음 부른 \fastid{normal_cdf_cr64(x)}($x\in A\setminus D$)에서 \fastid{constants<2>()}의 계산이 \fastid{std::runtime_error}를 던졌다고 하자. 그 exception은 어디서 잡히고 다음에 무엇이 실행되는가? 같은 프로그램에서 \fastid{normal_cdf_cr64}를 다시 부르면 \fastid{constants<2>()}는 어떻게 되는가?
+\end{exercise}

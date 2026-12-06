@@ -1,0 +1,22 @@
+\begin{annot}[Definition~\ref{def:cell} 풀어 읽기]
+\ahead{세 가지를 정의한다.} $\RN$(round-to-nearest, ties-to-even), 양수 $y\in\F$의 두 midpoint $\mu^-(y)$와 $\mu^+(y)$, 그리고 open rounding cell $(\mu^-(y),\mu^+(y))$이다. 배경은 \S\ref{b:sec:rounding}(Definition~\ref{b:def:rounding})과 \S\ref{b:sec:neighbors}에 있다.
+
+\ahead{``Overflow 범위 밖''.} $\abs w<\Omega=2^{1024}-2^{970}$이라는 뜻이다. $\Omega$ 이상이면 $\RN(w)=\pm\infty$이다. 평가기의 계산에서는 값이 $2^{400}$ 미만이므로(range condition, Definition~\ref{def:range}와 \ref{ch:range}장) 이 경우가 생기지 않는다.
+
+\ahead{``Significand가 짝수''.} $x=\pm m2^q$로 쓸 때의 정수 $m$이 짝수라는 뜻이다(Definition~\ref{b:def:F}). 이웃한 두 원소 중 significand가 짝수인 것은 정확히 하나이므로 $\RN$은 함수로 잘 정의된다. Bit pattern으로는 마지막 bit가 0인 쪽이다(Lemma~\ref{b:lem:rn-basic}(b)).
+
+\ahead{$y<\max\F$라는 조건.} $\mu^+(y)$를 정의하려면 $\succf(y)$가 있어야 한다. 증명에서 $y$는 언제나 $(0,1)$에 있으므로 이 조건은 저절로 성립한다.
+
+\ahead{예.} 표~\ref{b:tab:cells}에서 몇 개를 다시 적는다.
+\begin{center}\small
+\begin{tabular}{l l l}\toprule
+$y$ & open rounding cell & 모양\\\midrule
+$1$ & $(1-2^{-54},\ 1+2^{-53})$ & 비대칭(아래로 $2^{-54}$, 위로 $2^{-53}$)\\
+$0.75$ & $(0.75-2^{-54},\ 0.75+2^{-54})$ & 대칭\\
+$2^{-1074}$ & $(2^{-1075},\ 3\cdot2^{-1075})$ & 대칭, 아래 이웃은 0\\\bottomrule
+\end{tabular}
+\end{center}
+2의 거듭제곱에서 cell이 비대칭인 이유는 그림~\ref{b:fig:cell}에 있다. 아래 binade의 간격이 위 binade의 간격의 절반이기 때문이다.
+
+\ahead{Midpoint는 binary64 수가 아니다.} 이웃한 두 원소의 midpoint는 $\F$에 없다(Lemma~\ref{b:lem:midpoint}). 따라서 $w\in\F$이면 tie가 없고, tie는 $w$가 정확히 midpoint일 때만 일어난다. Certificate는 $\Phi(x)$가 모든 midpoint(집합 $\mathcal M$, Definition~\ref{def:hard})에서 충분히 멀다는 것을 보이므로, 증명은 tie 규칙에 기대지 않는다.
+\end{annot}

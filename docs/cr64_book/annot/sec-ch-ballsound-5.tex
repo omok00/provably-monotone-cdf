@@ -1,0 +1,3 @@
+\begin{annot}[이 절의 code]
+\repo{src/multiword_ball.hpp} 386--445행의 \fastid{hull}, \fastid{inv}, \fastid{div}, \fastid{inv_sqrt}이다(\S\ref{b:sec:hull}, \S\ref{b:sec:newton}). 셋 다 앞 절의 연산을 합성한 것이라 accumulator를 직접 쓰지 않는다. 공통된 기법은 dependency problem(\S\ref{b:sec:interval})을 피하려고 radius를 0으로 둔 복사본으로 center만 계산하고, radius는 끝에서 한 번에 rigorous하게 더하는 것이다. 그래서 증명은 ``center를 어떻게 얻었는지와 무관하게 마지막 radius가 오차를 덮는다''는 꼴이 된다.
+\end{annot}

@@ -1,0 +1,34 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 12장이고, termination 증명의 마지막 장이다. \ref{ch:ops}장(연산 하나)과 \ref{ch:kernels}장(kernel 하나)이 만든 식을 조립해서 Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}을 증명한다.
+
+\ahead{목표.} 증명해야 할 것은 ``6-word phase는 exception 없이 \texttt{true}와 $\RN(\Phi(x))$를 반환한다''이다. 이것을 네 조각으로 나눈다.
+\begin{enumerate}
+ \item \emph{숫자.} \ref{ch:kernels}장의 식은 상수 ball의 정밀도 $r_l$, $\rho_c$에 의존한다. 이 값을 평가기 출력에서 읽는다(Lemma~\ref{lem:constants}).
+ \item \emph{최종 bound.} 식에 숫자를 넣으면 네 경우(series/continued fraction, $x<0$/$x>0$)의 마지막 relative radius가 모두 $2^{-271.58}$ 이하이다(Theorem~\ref{thm:final}). 필요한 것은 $2^{-235}$이므로 36비트 이상 여유가 있다.
+ \item \emph{Decide.} Enclosure가 좁고 midpoint를 담지 않으면 \fastid{decide}는 5번 안에 $\RN(\Phi(x))$를 찾는다(Lemma~\ref{lem:decide}).
+ \item \emph{조립.} Exception이 나는 모든 곳을 하나씩 막고, relative radius에서 Lemma~\ref{lem:nomid}의 width 조건을 이끌어 낸다(\S\ref{sec:proof-main}).
+\end{enumerate}
+
+\ahead{2와 3을 잇는 것은 certificate이다.} Relative radius가 작다는 것만으로는 enclosure에 midpoint가 없다고 할 수 없다. $\Phi(x)$가 midpoint에 아주 가까우면 아무리 좁은 enclosure도 midpoint를 담을 수 있기 때문이다(table maker's dilemma, \S\ref{b:sec:tmd}). Certificate (G4b) $H_{180}\setminus D=\varnothing$은 그런 $x$가 없다는 것, 곧 $\Phi(x)$가 모든 midpoint에서 $2^{-180}$ ulp보다 멀다는 것을 보장한다. 그래서 width가 $2^{-180}$ ulp 이하이면 midpoint가 없다(Lemma~\ref{lem:nomid}, \S\ref{b:sec:width}). Relative radius $2^{-235}$은 이 width 조건을 relative로 바꾼 값이다. Width 조건은 $2^{-K}\cdot2r\le2^{-180}g(F)$이고, gap $g(F)$(Definition~\ref{def:gap})는 언제나 $2^{-53}F$보다 크다. 그래서 relative radius가 $2^{-234}$ 정도면 충분하다. 증명은 $F$ 대신 \fastid{abs_lower}의 exponent $e$로 판정하는 보수적인 조건 $r\le2^{e-234}$를 쓰므로(\S\ref{sec:proof-main}의 width 단락), 2배 여유를 더 두어 $2^{-235}$를 요구한다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item Binary64의 이웃, midpoint, rounding cell: \S\ref{b:sec:neighbors}, \S\ref{b:sec:rounding}.
+ \item \fastid{decide}의 알고리즘과 code: \S\ref{b:sec:decide-algo}, \S\ref{b:sec:code-decide}.
+ \item Width 조건과 certificate: \S\ref{b:sec:width}, \S\ref{b:sec:tmd}, \S\ref{b:sec:slz}.
+ \item 상수 $\ln2$, $1/\sqrt{2\pi}$의 계산: \S\ref{b:sec:constants}, \S\ref{b:sec:code-constants}.
+ \item Exception이 나는 곳의 목록: \S\ref{b:sec:code-exceptions}. $\log_2$로 bound를 읽는 법과 bound의 흐름: \S\ref{b:sec:log2}, \S\ref{b:sec:dataflow}.
+\end{itemize}
+
+\ahead{이 장의 구성.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.25\linewidth} Y}\toprule
+statement & 내용\\\midrule
+Lemma~\ref{lem:constants} & $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$. 평가기의 출력을 정확히 읽은 값이다.\\
+Theorem~\ref{thm:final} & 네 경우의 최종 relative radius. 최악은 $x<0$인 series의 $2^{-271.583}$이다.\\
+Lemma~\ref{lem:decide} & Candidate는 답에서 4칸 이내에서 시작하고, 한 칸씩 답으로 다가간다. Exception도 실패 분기도 없다.\\
+Theorem~\ref{thm:main}의 증명 & Exception이 없다, enclosure, width, decide의 네 단락.\\
+Corollary~\ref{cor:total}의 증명 & NaN이 아닌 모든 $x$를 경우로 나누어 덮는다.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

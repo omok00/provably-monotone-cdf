@@ -1,0 +1,52 @@
+\begin{annot}[증명 풀어 읽기: Corollary~\ref{cor:total}]
+\ahead{1. 증명의 모양.} 이 증명은 입구 함수 \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 369--398행)를 위에서 아래로 따라가는 경우 나누기이다. 각 줄에서 ``exception이 나지 않는다''와 ``반환값이 $\RN(\Phi(x))$이다''를 확인한다. 여기서 ``exception 없이''는 호출자에게 exception이 나오지 않는다는 뜻이다. 2-word와 3-word phase 안에서는 exception이 날 수 있지만 함수 안에서 잡힌다.
+
+\ahead{2. 첫 호출의 environment check(370행).} 370행은 다음과 같다.
+\begin{lstlisting}[language=C++]
+static const bool environment_checked =
+    (normal_cr64_check_environment(), true);
+\end{lstlisting}
+Static 변수의 초기화이므로 첫 호출에서 한 번만 334--355행의 check를 실행한다. 이 함수의 세 검사는 다음 이유로 통과한다.
+\begin{itemize}
+ \item Rounding mode(335행): (G1)에 따라 process 전체에서 round-to-nearest이다.
+ \item Gradual underflow(336--339행): $2^{-1022}\cdot0.5=2^{-1023}$은 0이 아닌 subnormal number이고, $2^{-1074}\cdot2=2^{-1073}>2^{-1074}$이다. FTZ나 DAZ가 있으면 각각 0이 되거나 0으로 읽혀 실패하는데, (G1)이 그것을 배제한다.
+ \item TwoProd test vector(340--354행): (G3)에 따라 TwoProd는 정확하므로 결과는 기대값 $(s,e)=(\RN(ab),\,ab-\RN(ab))$와 같다. 기대값 자체가 맞는지는 이 책에서 세 곱을 \fastid{Fraction}으로 정확히 계산해 확인했다.
+ \begin{enumerate}
+  \item $(1+2^{-30})(1-2^{-30})=1-2^{-60}$이므로 $s=1$, $e=-2^{-60}$이다.
+  \item $(1-2^{-53})(1+2^{-52})=1+2^{-53}-2^{-105}$는 1과 $1+2^{-52}$의 midpoint $1+2^{-53}$보다 $2^{-105}$만 아래에 있다. Tie에 아주 가까운 곱이다. 따라서 $s=1$이고 $e=2^{-53}-2^{-105}$, 곧 $0.4999999999999999\,\ulp(s)$이다. 16진으로는 $e=\hex{0x1.ffffffffffffep-54}$이다.
+  \item 세 번째 vector는 다음과 같다($e\approx0.16\,\ulp(s)$).
+  \begin{gather*}
+   a=\hex{0x1.123456789abcdp+0},\qquad b=\hex{0x1.fedcba9876543p+0},\\
+   s=\hex{0x1.1198588df4473p+1},\qquad e=\hex{0x1.476595fab5e9cp-54}
+  \end{gather*}
+  Code 주석에 따르면 잘못된 MinGW-w64 software \fastid{fma}를 걸러내는 vector이다.
+ \end{enumerate}
+\end{itemize}
+Check는 static 변수의 초기화 안에서 실행되므로, 초기화 guard가 하는 할당(\fastid{constants<N>()}의 guard와 같은 mutex)이 필요하다. 그 성공은 (G6)의 자원 가정이다. 참고로 초기화가 exception으로 끝나면 C++에서는 변수가 초기화되지 않은 것으로 남고 다음 호출이 다시 시도한다. 위 세 검사가 통과하므로 그런 일은 없다.
+
+\ahead{3. 매 호출의 rounding mode 검사(372행).} 같은 \fastid{fegetround} 검사를 매 호출 반복한다. Rounding mode는 실행 중에 \fastid{fesetround}로 바뀔 수 있는 상태이기 때문이다. (G1)에 따라 통과한다. 이 검사들은 가정을 대신하지 않고, 가정이 깨진 것을 일부 exception으로 알리는 장치일 뿐이다. 예를 들어 캐시되는 \fastid{constants<N>()}는 검사가 없는 진단 함수에서 먼저 계산될 수 있다(\S\ref{sec:assumptions}의 (G1)).
+
+\ahead{4. 입력의 분류.} 370--372행을 통과한 뒤 NaN이 아닌 $x$는 다음 다섯 줄 중 정확히 하나로 간다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.30\linewidth} L{0.11\linewidth} L{0.18\linewidth} Y}\toprule
+입력 & 행 & 결과 & 근거\\\midrule
+$x\ge7.5$ 또는 $x\le-38.25$($\pm\infty$ 포함) & 375 & 표의 값 & Lemma~\ref{lem:tailtable}과 (G4a). 값은 $\RN(\Phi(x))$\\
+NaN & 380 & quiet NaN & 이 corollary 밖. Theorem~\ref{thm:cr}이 다룬다\\
+$x\le-40$, $x\ge9$ & 381, 382 & 닿지 않음 & 모두 $D$에 속해 375행에서 이미 반환했다\\
+$\abs x\le2^{-55}$($\pm0$ 포함) & 383 & $\tfrac12$ & Lemma~\ref{lem:shortcut}\\
+그 밖, 곧 $A\setminus D$ & 388--397 & phase의 값 & 아래 5절\\\bottomrule
+\end{tabularx}
+\end{center}
+마지막 줄이 정확히 $A\setminus D$라는 것을 확인하자. 375행을 지나쳤으므로 Lemma~\ref{lem:tailtable}에 따라 $-38.25<x<7.5$이고(NaN은 380행에서 끝났다), 383행을 지나쳤으므로 $\abs x>2^{-55}$이다. 이것이 $A\setminus D=\{x\in\F:\ 2^{-55}<\abs x,\ -38.25<x<7.5\}$이다. 381, 382행은 code 주석의 말대로 \fastid{normal_round_checked}와 같은 shortcut을 둔 것이고, 이 함수에서는 실행되지 않는다. 실행되더라도 값은 Lemma~\ref{lem:shortcut}으로 맞다.
+
+\ahead{5. $A\setminus D$의 세 phase(388--397행).}
+\begin{itemize}
+ \item \emph{2-word, 3-word phase.} \fastid{run_phase<2>}, \fastid{run_phase<3>}은 \code{last = false}로 불리므로 decision에 실패해도 321, 323행의 \fastid{throw}에 가지 않고 \texttt{false}를 반환한다. 다른 \fastid{throw}(예: kernel 안의 것)는 날 수 있고, 그것은 390, 394행의 \code{catch (const std::runtime_error&)}가 잡는다. 증명 안의 긴 문장(``Lemma~\ref{lem:range}와 Theorem~\ref{thm:sound}(b)에 따라 2-word와 3-word phase는 in range이고''로 시작하는 문장)이 바로 이 점을 보인다. 이 phase들은 유한 번에 끝나고, 소스의 모든 \fastid{throw}는 \fastid{std::runtime_error}이며, 그 밖의 exception은 runtime의 할당에서만 생길 수 있는데 (G6)이 배제한다. 그래서 \code{catch}를 빠져나가는 exception이 없다. Phase가 \texttt{true}를 반환하면 그 값은 Theorem~\ref{thm:sound}(곧 Lemma~\ref{lem:decide-sound})로 $\RN(\Phi(x))$이다.
+ \item \emph{6-word phase.} 앞의 두 phase가 결정하지 못하면 396행의 \fastid{run_phase<6>}가 실행되고, Theorem~\ref{thm:main}에 따라 exception 없이 \texttt{true}와 $\RN(\Phi(x))$를 \fastid{value}에 남긴다. 397행이 그 값을 반환한다.
+\end{itemize}
+실제로는 거의 모든 입력이 2-word phase에서 결정된다(\S\ref{b:sec:width}의 표). 증명은 그 사실을 쓰지 않는다.
+
+\ahead{6. 유한성.} 각 phase는 Theorem~\ref{thm:sound}(b)(곧 Lemma~\ref{lem:range})에 따라 유한 번의 연산 뒤 끝난다. Tail table 조회는 binary search이고, block 288개인 오른쪽 표에서 많아야 9번, 4{,}210개인 왼쪽 표에서 많아야 13번 비교한다. 나머지 줄은 loop가 없다. 따라서 모든 호출은 유한 번의 연산 뒤 끝난다.
+
+\ahead{7. 정리.} NaN이 아닌 binary64 입력은 tail table($D$), shortcut($\abs x\le2^{-55}$), 세 phase($A\setminus D$)로 빠짐없이 나뉜다. 각 경우의 반환값은 Lemma~\ref{lem:tailtable}, Lemma~\ref{lem:shortcut}, Theorem~\ref{thm:sound}와 \ref{thm:main}으로 $\RN(\Phi(x))$이다. 쓰인 가정은 (G1)--(G3)(환경 검사와 phase 안의 연산), (G4a)(표), (G4b)(Theorem~\ref{thm:main}의 width 단락), (G5)(continued fraction이 Mills ratio를 담는다는 것), (G6)(소스와 binary의 대응, 자원)으로 전부이다.
+\end{annot}

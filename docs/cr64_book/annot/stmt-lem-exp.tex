@@ -1,0 +1,39 @@
+\begin{annot}[Lemma~\ref{lem:exp}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{exp_neg}의 결과 $E$는 center가 $[0.707,1.415]$에 있고 relative radius가 $\rho_E(kd)$ 이하이다. $\rho_E(kd)$는 계산 과정을 그대로 따라 만든 식이다. 식의 각 부분은 code의 한 부분에 대응한다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l L{0.28\linewidth} Y}\toprule
+기호 & code & 뜻\\\midrule
+$q$ & Horner 한 step & 앞 step의 radius $r_{n+1}$에 곱해지는 계수. $\mathrm{mul}(u,e)$가 $\abs U\le\mathrm{ub}^+$를 곱하고, $1/n\le1$이며, 연산 세 개가 $(1+\lambda)$를 하나씩 곱한다. 약 $2^{-9.5}$이다.\\
+$c$ & Horner 한 step & 한 step이 새로 만드는 radius. $h_{\max}r_u$는 $u$의 radius가 $\abs{E_{n+1}}\le h_{\max}$배로 들어온 것, $\mathrm{ub}^+h_{\max}(\theta_D+2\theta_a)$는 \fastid{mul}과 \fastid{div_d}의 truncation, $\theta_ah_{\max}(1+\lambda)$는 \fastid{add(1, ...)}의 truncation, $4\eta_a$는 absolute 항이다.\\
+$\varepsilon_t$ & 92행 & Horner의 radius $c/(1-q)$에 Taylor tail $2\,\mathrm{next}<2\cdot2^{-334}$을 더하고 \fastid{up}으로 올린 값.\\
+$\rho^{(0)}$ & 92행 직후 & $e_1$의 relative radius. Center가 $h_{\min}$ 이상이므로 $\varepsilon_t/h_{\min}$이다.\\
+$\rho^{(j)}$ & 93행 & Squaring $j$번 뒤. (R3)에 $\rho_a=\rho_b=\rho^{(j)}$를 넣은 점화식이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{왜 $kd$의 함수인가.} 입력에 따라 달라지는 것은 $kd$뿐이다. $r_r$은 $kd\,r_l$과 $\theta_akd\cdot0.69315$를 통해 $kd$에 대해 증가하고, $r_u$, $q$, $c$, $\rho^{(j)}$도 차례로 증가한다. 그래서 series($kd\le27$)는 $\rho_E(27)$을, continued fraction($kd\le1056$)은 $\rho_E(1056)$을 쓴다.
+
+\ahead{수치.} 이 책에서 \fastid{Fraction}으로 다시 계산한 값의 $\log_2$를 소수 둘째 자리로 반올림해 보인다. 정확한 값은 $\log_2\rho_E(27)=-302.932$, $\log_2\rho_E(1056)=-301.679$이다. Lemma의 $2^{-302.93}$, $2^{-301.67}$은 이 값을 bound가 되도록 \emph{위로} 올린 것이다.
+\begin{center}\small
+\begin{tabular}{lrrrrrrr}\toprule
+$kd$ & $r_r$ & $r_u$ & $q$ & $c$ & $\varepsilon_t$ & $\rho^{(0)}$ & $\rho^{(8)}=\rho_E$\\\midrule
+27 & $-307.70$ & $-315.70$ & $-9.50$ & $-311.87$ & $-311.86$ & $-311.86$ & $-302.93$\\
+1056 & $-302.43$ & $-310.43$ & $-9.50$ & $-310.00$ & $-310.00$ & $-310.00$ & $-301.68$\\\bottomrule
+\end{tabular}
+\end{center}
+$kd=27$이면 $c$는 \fastid{add}의 truncation $\theta_ah_{\max}(1+\lambda)\approx2^{-312.0}$이 대부분이고, $kd=1056$이면 $\ln2$ ball의 radius에서 온 $h_{\max}r_u\approx2^{-310.4}$이 가장 크다. 곧 큰 $kd$에서는 상수 $\ln2$의 정밀도가 exponential의 정밀도를 정한다.
+
+\ahead{Squaring 8번의 감각.} $\rho\mapsto(1+\lambda)(2\rho+\rho^2)+\theta$에서 $\rho^2$와 $\lambda$를 무시하면 $\rho^{(8)}\approx2^8\rho^{(0)}+(2^8-1)\theta$이다. $kd=27$이면 $2^{-303.86}+2^{-304.0}\approx2^{-302.93}$, $kd=1056$이면 $2^{-302.0}+2^{-304.0}\approx2^{-301.68}$으로 표의 값과 맞는다. 한 번 squaring할 때마다 약 1비트를 잃는다.
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+$j$ & 0 & 1 & 2 & 3 & 4\\\midrule
+$\log_2\rho^{(j)}$, $kd=27$ & $-311.86$ & $-310.32$ & $-309.11$ & $-308.02$ & $-306.97$\\
+$\log_2\rho^{(j)}$, $kd=1056$ & $-310.00$ & $-308.83$ & $-307.75$ & $-306.71$ & $-305.70$\\\midrule
+$j$ & 5 & 6 & 7 & 8 & \\\midrule
+$\log_2\rho^{(j)}$, $kd=27$ & $-305.95$ & $-304.94$ & $-303.94$ & $-302.93$ & \\
+$\log_2\rho^{(j)}$, $kd=1056$ & $-304.69$ & $-303.68$ & $-302.68$ & $-301.68$ & \\\bottomrule
+\end{tabular}
+\end{center}
+
+\ahead{어디에 쓰이는가.} $\rho_E(27)$은 Lemma~\ref{lem:series}의 $\rho_1$에, $\rho_E(1056)$은 Lemma~\ref{lem:cf}의 $\rho_1'$에 들어간다. Center의 범위 $[0.707,1.415]$는 $c\cdot E\in[0.282,0.565]$를 거쳐 두 kernel의 크기 조건에 쓰인다.
+\end{annot}

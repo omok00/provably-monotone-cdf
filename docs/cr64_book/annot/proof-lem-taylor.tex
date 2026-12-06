@@ -1,0 +1,33 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:taylor}]
+\ahead{아이디어.} Computed \fastid{next}를 직접 따라가지 않고, 그보다 항상 큰 \emph{비교 수열} $T_M$을 정확한 유리수로 만든다. 비교 수열이 $M=25$에서 $2^{-334}$ 아래로 내려가면, 그 아래에 있는 computed 값도 그때까지는 내려간다.
+
+\ahead{1단계: 한 step의 bound.} Lemma~\ref{lem:updown}(b)는 $v=\fl(w)$이면 $\up(v)\le\omega w+2^{-1068}$이라는 것이다. Code의 \fastid{next = up(up(term * ub) / (M + 1))}에 두 번 쓰면
+\[
+ \mathrm{next}\le\omega\Bigl(\frac{\omega\,\mathrm{term}\cdot\mathrm{ub}+2^{-1068}}{M+1}\Bigr)+2^{-1068}\le\omega^2\frac{\mathrm{term}\cdot\mathrm{ub}}{M+1}+2^{-1067}
+\]
+이다. $\omega^2=1+2^{-45}+2^{-92}$이다.
+
+\ahead{2단계: 비교 수열.} $T_0=1$, $T_{M+1}=T_M\,\mathrm{ub}^+/(M+1)\cdot(1+2^{-40})$로 둔다. 귀납으로 computed $\mathrm{term}_M\le T_M$이면
+\[
+ \mathrm{next}_M\le\omega^2\frac{T_M\,\mathrm{ub}^+}{M+1}+2^{-1067}\le(1+2^{-40})\frac{T_M\,\mathrm{ub}^+}{M+1}=T_{M+1}
+\]
+이다. 두 번째 부등식에는 $\omega^2-1\approx2^{-45}$과 absolute 항을 합쳐도 $2^{-40}$에 못 미친다는 것이 필요하다. $M\le25$에서 $T_M\ge T_{25}\approx2^{-321.2}$이고 $\mathrm{ub}^+/(M+1)\ge2^{-9.5}/26$이므로 $T_M\mathrm{ub}^+/(M+1)\ge2^{-335.4}$이다. 따라서 $2^{-1067}$은 그 $2^{-731}$배 이하이고, $\omega^2+2^{-731}\le1+2^{-40}$이다. 다음 step에서 $\mathrm{term}_{M+1}=\mathrm{next}_M\le T_{M+1}$이므로 귀납이 이어진다.
+
+증명 본문의 괄호 ``absolute 항 $2^{-1067}$은 $\mathrm{term}\ge2^{-334}$에 비해 무시할 수 있다''는 이 비교를 줄여 쓴 것이다. 엄밀히는 $2^{-1067}$을 $\mathrm{term}$이 아니라 $\mathrm{term}\cdot\mathrm{ub}/(M+1)$과 비교해야 하는데, 실제 $\mathrm{ub}$는 아주 작을 수도 있다. 위처럼 $\mathrm{ub}^+$를 쓴 비교 수열과 비교하면 실제 $\mathrm{ub}$가 얼마나 작든 이 문제가 생기지 않는다. 결론은 그대로 성립한다.
+
+\ahead{3단계: 정확한 계산.} \repo{scripts/check_cr64_termination.py}의 \fastid{taylor_bound(ub)}가 이 수열을 \fastid{Fraction}으로 계산한다. 이 책에서도 따로 계산했고 결과는 같다. 마지막 몇 step은 다음과 같다.
+\begin{center}\small
+\begin{tabular}{rrr}\toprule
+$M$ & $\log_2T_M$ & $\log_2T_{M+1}$\\\midrule
+22 & $-278.93$ & $-292.95$\\
+23 & $-292.95$ & $-307.04$\\
+24 & $-307.04$ & $-321.18$\\
+25 & $-321.18$ & $-335.38$\\\bottomrule
+\end{tabular}
+\end{center}
+$T_{M+1}<2^{-334}$이 처음 성립하는 것은 $M=25$이다. JSON의 \fastid{taylor_M_star}도 25이다.
+
+\ahead{4단계: 결론.} Loop가 $M=25$까지 왔다면 $\mathrm{next}_{25}\le T_{26}<2^{-334}$이므로 그 자리에서 멈춘다. 더 일찍 멈출 수도 있다. 어느 경우든 멈춘 $M$은 25 이하이고, 멈춤 조건 자체가 $\mathrm{next}<2^{-334}$이다.
+
+\ahead{참고: range chapter의 $M\le52$.} Lemma~\ref{lem:range}는 2-word와 3-word phase까지 덮기 위해 훨씬 거친 $\mathrm{ub}$ bound를 쓰고, 차수 52를 얻는다(\S\ref{sec:computation}). 그것은 ``loop가 유한하다''만 보이면 되는 soundness 쪽 계산이고, 여기의 25는 6-word phase의 정량 분석에 쓰는 값이다.
+\end{annot}

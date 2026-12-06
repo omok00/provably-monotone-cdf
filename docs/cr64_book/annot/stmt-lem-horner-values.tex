@@ -1,0 +1,22 @@
+\begin{annot}[Lemma~\ref{lem:horner-values}을 읽기 전에]
+\ahead{무엇을 말하는가.} \fastid{exp_neg}의 앞부분(range reduction)과 Horner가 다루는 값의 크기를 정한다. 네 항목을 한 문장씩 풀면 다음과 같다.
+\begin{enumerate}[label=(\alph*)]
+ \item 정수 $kd$는 0 이상 1056 이하이고, series 입력($a<6$)이면 27 이하이다. Reduced argument $R=y-kd\ln2$는 $\abs R\le r_{\max}=0.346574$이다. $\ln2/2=0.3465735903$이므로 $r_{\max}$는 ``$\ln2/2$보다 아주 조금 큰 유리수''이다.
+ \item Ball $r$(center는 $R$ 근처)의 radius $r_r$는 $kd$에 대한 일차식으로 bound된다. 이 장의 수치로는 $kd=27$이면 $r_r\le2^{-307.70}$, $kd=1056$이면 $r_r\le2^{-302.43}$이다.
+ \item Ball $u$의 radius는 $r_r/256$ 정도이고, $\mathrm{ub}=\mathrm{abs\_upper}(u)$는 $\mathrm{ub}^+=0.0013811$ 이하이다.
+ \item Horner의 모든 중간 ball $e_n$은 참값과 center가 모두 $[0.9986,\,1.0014]$에 있다.
+\end{enumerate}
+
+\ahead{왜 필요한가.} 이 네 값은 다음 두 lemma의 입력이다.
+\begin{itemize}
+ \item (a)의 $kd$ 상한은 (b)의 $r_r$에 들어가고, Lemma~\ref{lem:exp}에서 $\rho_E(27)$과 $\rho_E(1056)$ 중 어느 것을 쓸지 정한다. Lemma~\ref{lem:series}의 증명은 $k\le26$을 써서 \fastid{scale2(..., -k)} 뒤의 값이 $2^{-83}$ 이상임을 보인다.
+ \item (c)의 $\mathrm{ub}^+$는 Lemma~\ref{lem:taylor}의 차수 계산과 Lemma~\ref{lem:exp}의 contraction 계수 $q$에 들어간다. $\mathrm{ub}\le0.0014<0.25$는 code 79행의 ``exp argument reduction failed''가 일어나지 않는다는 근거이다(\S\ref{sec:proof-main}).
+ \item (d)의 $h_{\min}=0.9986$, $h_{\max}=1.0014$는 Lemma~\ref{lem:exp}의 상수 $c$와 $\rho^{(0)}=\varepsilon_t/h_{\min}$에 들어간다.
+\end{itemize}
+
+\ahead{가정의 역할.} $2^{-55}<a<38.25$는 이 장의 입력 범위이다. 위쪽 38.25에서 $y<731.53125$가 나오고, 이것이 $kd\le1055$의 근거이다. 아래쪽 $2^{-55}$는 \fastid{half_square}가 $y=a^2/2$를 정확한 두 word로 만들기 위한 조건이다. TwoProd가 (G3)의 범위 $\abs{\fl(a^2)}\ge2^{-960}$ 안에 있다. $L$과 $r_l$은 6-word $\ln2$ ball의 center와 radius이다. $r_l\le2^{-317.28}$은 Lemma~\ref{lem:constants}가 준다.
+
+\ahead{예.} $x=-3$이면 $y=4.5$, $y/\ln2=6.4921$이므로 $kd=6$, $R=0.3411169166$이다. $\abs R$은 $r_{\max}$에 가깝지만 넘지 않는다. $x=-38$이면 $kd=1042$, $R=-0.2593621435$이다. $\mathrm{ub}$의 참값은 $\abs{u^*}=\abs R/256$보다 아주 조금 클 뿐이므로 $x=-3$에서 약 $0.0013325$이다. 모든 입력에서 $\mathrm{ub}<0.0013540$이고(증명의 (c)), $\mathrm{ub}^+=0.0013811$은 이것보다 조금 넉넉하게 잡은 값이다.
+
+\ahead{$\mathrm{ub}^+$의 괄호 ``$\ge2^{-9.5}$''.} $2^{-9.5}=0.0013810679$이고 $\mathrm{ub}^+=0.0013811$은 그보다 크다($\log_2\mathrm{ub}^+=-9.49997$). 곧 $\mathrm{ub}^+$는 $2^{-9.5}$를 위에서 누르는 유리수이다. 실제로 필요한 것은 $\mathrm{ub}\le\mathrm{ub}^+$뿐이다. \repo{scripts/check_cr64_termination.py}도 \fastid{ub = Fr(13811, 10 ** 7)}에 같은 주석(\fastid{>= 2^-9.5 >= abs_upper(u)})을 달아 두었다. 더 작은 $0.0013540$을 써도 Taylor 차수는 똑같이 25이다(이 책에서 확인).
+\end{annot}

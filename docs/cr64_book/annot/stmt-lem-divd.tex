@@ -1,0 +1,35 @@
+\begin{annot}[Lemma~\ref{lem:divd}의 문장 읽기]
+\ahead{기호.} \fastid{div_d(a,d)}는 초등학교의 나눗셈처럼 몫을 한 digit씩 구한다(code와 그림은 \S\ref{b:sec:div-d}). Digit $q_i$는 binary64 수이고, step마다 remainder 배열에서 $q_id$를 정확히 뺀다. 그래서 Lemma~\ref{b:lem:longdiv}의 불변식
+\[
+ A=d\,(q_0+q_1+\dots)+\mathrm{Rem}
+\]
+이 \emph{정확히} 성립한다. $\mathrm{Rem}$은 loop가 끝났을 때 remainder 배열의 정확한 합이다. $S=\sum q_i$는 accumulator에 모인 몫의 합이고 $T=A/d$는 정확한 몫이므로 $S-T=-\mathrm{Rem}/d$이다.
+
+\ahead{첫 결론: remainder가 얼마나 작은가.} $c:=3u(1+2^{-50})=2^{-51.415}$로 두면
+\[
+ \abs{\mathrm{Rem}}\le c^6\abs A+2^{-899}d,\qquad c^6=(3u)^6(1+2^{-50})^6=729\cdot2^{-318}(1+2^{-50})^6\approx2^{-308.49}.
+\]
+두 항은 loop가 끝나는 두 가지 방식에 대응한다.
+\begin{itemize}
+ \item 6 digit를 모두 구한 경우. Digit 하나마다 remainder가 $c$배 이하로 줄어든다. $c\approx3u$의 $u$는 digit $q=\fl(r_0/d)$의 rounding에서, $2u$는 remainder의 첫 component $r_0$ 뒤에 남은 꼬리에서 온다(꼬리는 $\abs{r_0}$의 $2^{-52}/(1-2^{-52})\approx2u$배 이하이다).
+ \item 중간에 멈춘 경우. Remainder가 정확히 0이 되었거나, 다음 digit이 $\abs q<2^{-900}$으로 너무 작아서 멈춘다. 앞의 경우는 $\mathrm{Rem}=0$이고, 뒤의 경우는 $\abs{\mathrm{Rem}}\le2^{-899}d$이다. $2^{-900}$ 아래에서는 $qd$를 TwoProd로 정확히 뺄 수 있다는 보장이 없어서 멈춘다(\S\ref{b:sec:div-d}).
+\end{itemize}
+
+\ahead{둘째 결론: 출력 ball.} Lemma~\ref{lem:ops}의 결론에 remainder 항이 붙은 꼴이다.
+\[
+ \abs{M-T}\le\theta_0\abs T+\frac{\abs{\mathrm{Rem}}}d+\eta,\qquad
+ r\le(1+\lambda_1)\frac{r_a+\abs{\mathrm{Rem}}}d+\theta_0\Bigl(\abs T+\frac{\abs{\mathrm{Rem}}}d\Bigr)+\eta.
+\]
+Center는 $T$가 아니라 $S=(A-\mathrm{Rem})/d$를 6 word로 자른 것이므로 center의 오차에 $\abs{\mathrm{Rem}}/d$가 들어간다. Radius에는 입력 radius의 몫 $r_a/d$(정확한 산술의 $R$, Lemma~\ref{b:lem:relrules-exact}(b))와 함께 $\abs{\mathrm{Rem}}/d$가 들어간다. Remainder를 몫에 넣지 못한 만큼 radius로 덮는 것이다. $1+\lambda_1$은 이번에는 \fastid{rest}의 up chain 40번 때문에 거의 꽉 찬다($\omega^{44}(1+2^{-50})=1+2^{-40.54}$).
+
+\ahead{가정.} $1\le d<2^{995}$이고 $a$가 Lemma~\ref{lem:ops}의 조건(well formed, $\abs A\le2^{600}$, $r_a\le1$)을 만족해야 한다. $d<2^{995}$은 TwoProd$(q,d)$의 (G3) 조건이다. $d\ge1$은 두 곳에 쓰인다. $\abs q\ge2^{-900}$이면 $\abs{qd}\ge2^{-900}$이라 TwoProd의 아래쪽 조건이 맞고, $\abs q\le\abs{r_0}(1+u)$라 digit이 커지지 않는다. 실제로 나누는 수는 Horner의 $n\le25$와 series의 $2n+1\le353$로 작은 양의 정수이다.
+
+\ahead{쓰이는 곳.}
+\begin{itemize}
+ \item Lemma~\ref{lem:rules}의 (R4). $\abs{\mathrm{Rem}}/d\le c^6\abs T+2^{-899}$을 넣으면 $\theta_D$가 나온다. $\theta_D=(3u)^6(1+3\nu)^6(1+\lambda)+2^{-370}$의 주요 항이 $c^6$이다.
+ \item Lemma~\ref{lem:exp}의 Horner $\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n)$. 나누는 ball의 center가 0에 가까울 수 있으므로 relative rule이 아니라 이 lemma의 absolute 형태를 쓴다.
+ \item Lemma~\ref{lem:series-loop}의 $\mathrm{div\_d}(\cdot,2n+1)$. 이것은 (R4)를 통해 쓴다.
+\end{itemize}
+
+\ahead{예: 실제 \fastid{div_d}.} \fastid{div_d(ball(1), 3)}을 6 word로 실행하면 digit은 $q_i=\hex{0x1.5555555555555p-2}\cdot2^{-54i}$이고 remainder는 $2^{-54},2^{-108},\dots,2^{-324}$로 step마다 정확히 $2^{-54}$배가 된다(2-word 판은 예~\ref{b:exa:div3}). Bound의 $c=2^{-51.415}$보다 2.6비트 빠르다. Remainder가 component 하나뿐이라 꼬리의 몫 $2u$가 없기 때문이다. 마지막 $\mathrm{Rem}=2^{-324}$은 bound $c^6\approx2^{-308.49}$보다 15.5비트 작다. 출력 radius는 \hex{0x1.55555555555bfp-326}$\;\approx2^{-325.585}$로 $\mathrm{Rem}/3$보다 relative $2^{-45.69}$만 크다. 반대로 remainder가 정확히 0이 되는 예도 있다. $a=\langle(1-2^{-324})/3,\,2^{-300}\rangle$을 5로 나누면 몫 $(1-2^{-324})/15=\sum_{k=1}^{81}2^{-4k}$가 6 word(\hex{0x1.1111111111111p-4}, \dots, \hex{0x1.1111111111p-284})로 정확히 표현되어 $\mathrm{Rem}=0$이고, 출력의 relative radius는 입력과 같은 $2^{-298.415}$이다.
+\end{annot}

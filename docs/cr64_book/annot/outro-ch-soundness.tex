@@ -1,0 +1,40 @@
+\begin{annot}[이 장의 정리와 끝의 remark]
+\ahead{얻은 것.}
+\begin{itemize}
+ \item Lemma~\ref{lem:scaledmid}: \fastid{scaled_mid}는 $2^K(y+z)/2$를 binary64 두 개의 합으로 정확히 만들거나 exception을 던진다. 네 검사는 각각 해당 연산이 정확했는지를 판별한다.
+ \item Lemma~\ref{lem:decide-sound}: \fastid{decide}의 \texttt{true}는 ``enclosure가 open rounding cell 안에 있다''는 정확한 비교의 결과이므로, 그 값은 $\RN(\Phi(x))$이다. Ball이 얼마나 좁은지는 쓰지 않는다.
+ \item Lemma~\ref{lem:shortcut}: $\RN(\Phi(x))$는 $x\le-40$이면 0, $x\ge9$이면 1, $\abs x\le2^{-55}$이면 $\tfrac12$이다.
+ \item Lemma~\ref{lem:tailtable}: 표는 정확히 $D$에서 \texttt{true}이고(code와 표의 구조로 증명), 그 값이 $\RN(\Phi(x))$라는 것은 (G4a)이다.
+ \item Theorem~\ref{thm:sound}: (a) 반환하면 맞다, (b) 무한 loop가 없다. (G4b)를 쓰지 않는다.
+\end{itemize}
+
+\ahead{Remark: certificate가 틀렸다면.} 장 끝의 remark는 ``Theorem~\ref{thm:sound}가 search 결과와 무관하다''가 실제로 무엇을 뜻하는지 말한다. Certificate가 틀렸다고, 곧 어떤 $x\in H_{180}\setminus D$가 있어 $\Phi(x)$가 어떤 midpoint에서 $2^{-180}$ ulp 이내에 있다고 해 보자(Definition~\ref{def:hard}). 이 $x$에서 일어날 수 있는 일은 둘뿐이다.
+\begin{itemize}
+ \item 어느 phase에서 \fastid{decide}가 \texttt{true}를 반환한다. 그러면 그 값은 Lemma~\ref{lem:decide-sound}로 $\RN(\Phi(x))$이다. 이 lemma는 (G4b)를 쓰지 않는다. 예를 들어 가장 가까운 midpoint까지의 거리 $\rho(x)$가 $2^{-200}$ ulp이면 6-word phase의 enclosure는 폭이 $2^{-217}$ ulp보다 작으므로(relative radius $2^{-271.58}$ 이하, Theorem~\ref{thm:final}) midpoint를 하나도 담지 않고, Lemma~\ref{lem:decide}로 결정된다.
+ \item 어느 phase에서도 \fastid{decide}가 \texttt{true}를 반환하지 못한다. 그러면 6-word phase는 \fastid{last}$=$\texttt{true}이므로 319--324행에서 exception을 던진다(\fastid{scaled_mid} 등이 먼저 던질 수도 있다). $\Phi(x)$가 midpoint와 정확히 같은 tie이면 모든 enclosure가 그 midpoint를 담아 어느 open rounding cell에도 들어가지 못하므로 언제나 이 경우이다.
+\end{itemize}
+어느 쪽이든 틀린 값은 나오지 않는다. 그래서 remark의 둘째 문장은 ``틀린 값 대신 기껏해야 exception''으로 읽으면 된다. Certificate가 틀린 입력에서도 첫째 경우처럼 맞는 값이 나올 수 있기 때문이다. Certificate는 ``둘째 경우가 일어나지 않는다''는 termination의 근거일 뿐이다.
+
+\ahead{실행 중의 width 검사.} Remark의 마지막 문장이 말하는 검사는 \fastid{run_phase}의 311행과 319--324행이다(\S\ref{b:sec:code-phase}). 311행은
+\[
+ \mathrm{slack}=\log_2\bigl(\max(2^{K-1255},\,2^{e-234})\bigr)-\log_2r,\qquad 2^{e-1}\le\mathrm{abs\_lower}(m)<2^e
+\]
+을 계산한다($r=0$이면 $+\infty$, 그렇지 않고 $\mathrm{abs\_lower}(m)\le0$이면 $-\infty$로 둔다). 첫 항은 Lemma~\ref{lem:nomid}가 허용하는 radius이고, slack은 radius가 그 허용치보다 몇 비트 작은지이다. 마지막 phase에서 \fastid{decide}가 실패하면 slack의 sign으로 message를 고른다.
+\begin{itemize}
+ \item slack $\ge0$: radius가 Lemma~\ref{lem:nomid}의 조건을 만족하는데도 결정하지 못했다. (G4b) 아래에서는 Lemma~\ref{lem:nomid}로 enclosure에 midpoint가 없고, 그러면 Theorem~\ref{thm:final}의 bound와 Lemma~\ref{lem:decide}로 \fastid{decide}가 성공해야 한다. 그래서 (G4b)를 의심하라는 뜻으로 message에 ``certificate contradiction''이 들어간다.
+ \item slack $<0$: $r>2^{e-234}>2^{-234}\,\mathrm{abs\_lower}(m)$이므로 relative radius가 대략 $2^{-234}$보다 크다. 이것은 Theorem~\ref{thm:final}의 bound $2^{-271.58}$($2^{-235}$이면 충분하다)와 모순이므로, 그 증명이나 code가 증명의 model대로 동작한다는 가정((G1)--(G3), (G6))이 깨졌다는 뜻이다. Message는 ``final enclosure wider than the certified bound''이다.
+\end{itemize}
+이 검사는 값을 정하지 않는다. 어느 message든 exception이고 반환값은 없다. \fastid{std::log2}는 근삿값이므로 slack이 0에 아주 가까우면 message가 뒤바뀔 수도 있지만, 진단일 뿐이라 상관없다. Range condition(Definition~\ref{def:range})이 relative radius, allowed radius, slack을 제외하는 것도 같은 이유이다. 또 message의 해석은 $x\in A\setminus D$를 전제한다. 예를 들어 $D$의 입력 $x=-39$에서 \fastid{normal_cr64_phase}로 6-word phase만 실행하면(이 함수는 \fastid{last}$=$\texttt{false}로 부른다) slack이 $160.17$인데도 \fastid{decide}가 \texttt{false}를 반환한다. $\Phi(-39)\approx2^{-1103.8}<2^{-1075}$이라 $\RN(\Phi(-39))=0$인데, \fastid{decide}는 $0<y<1$만 반환할 수 있기 때문이다. \fastid{last}$=$\texttt{true}였다면 certificate가 맞는데도 ``certificate contradiction''이 나왔을 것이다. \fastid{normal_cdf_cr64}에서는 표가 이 입력을 먼저 처리하므로 이런 일이 없다.
+
+\ahead{역할 분담.} 정리하면 soundness는 \fastid{decide}의 정확한 비교가, termination은 certificate와 width bound가 맡고, slack은 termination의 두 근거 중 어느 쪽이 깨졌는지 알려 주는 진단이다. 그래서 이 문서가 다시 검증하지 않는 가정인 (G4b)(외부 search의 결과)가 틀려도 평가기는 틀린 값을 내지 않는다. 최악의 경우는 exception이다.
+
+\ahead{다음 장.} \ref{ch:cert}장은 Definition~\ref{def:hard}의 hard set과 certificate (G4b), Lemma~\ref{lem:nomid}(enclosure가 충분히 좁으면 midpoint가 없다), Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}의 statement를 다룬다. 이 장이 ``\texttt{true}이면 맞다''였다면, \ref{ch:cert}장부터 \ref{ch:assembly}장까지는 ``6-word phase에서는 반드시 \texttt{true}''를 보인다.
+
+\ahead{스스로 확인하기.} 답은 괄호 안에 있다.
+\begin{enumerate}
+ \item \fastid{decide}가 \fastid{compare_edge}의 0을 ``양수''로 다룬다면 증명의 어디가 깨지는가? (Lemma~\ref{lem:decide-sound}의 두 부등식이 $\ge$, $\le$가 되어 $\Phi(x)=\mu^\pm(y)$일 수 있다. 그러면 Lemma~\ref{lem:cell}(a)를 쓸 수 없고, $\RN(\Phi(x))$는 tie 규칙에 따라 $y$가 아닐 수 있다.)
+ \item \fastid{scaled_mid}에서 round trip 검사를 빼고 절반의 검사만 남기면? ($y=3\cdot2^{-1023}$, $K=-52$에서 $y_s=2\cdot2^{-1074}$, $\alpha=2^{-1074}$이고 $2\alpha=y_s$라 검사를 통과하지만, $\alpha\ne2^Ky/2=3\cdot2^{-1076}$이다. 틀린 midpoint가 조용히 쓰인다. $K\ge0$이면 overflow를 놓친다. $y_s=+\infty$이면 $2\cdot(y_s/2)=y_s$이기 때문이다.)
+ \item 언제나 exception을 던지는 함수는 Theorem~\ref{thm:sound}를 만족하는가? (만족한다. (a)는 반환할 때만 말하고 (b)는 exception을 허용한다. 그래서 Theorem~\ref{thm:cr}에는 termination이 따로 필요하다.)
+ \item 2-word phase가 \texttt{true}를 반환한 값을 6-word phase로 다시 확인할 필요가 있는가? (없다. Lemma~\ref{lem:decide-sound}는 ball의 폭과 무관하므로 2-word phase의 \texttt{true}도 6-word phase의 \texttt{true}와 똑같이 증명된 값이다.)
+\end{enumerate}
+\end{annot}

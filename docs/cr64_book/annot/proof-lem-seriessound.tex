@@ -1,0 +1,24 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:seriessound}]
+증명은 code를 위에서부터 한 줄씩 따라가며 ``이 ball은 무엇을 담는가''를 적는다.
+
+\ahead{1단계: 입력.} $a=\abs x$는 정확하다(\fastid{std::fabs}). $(s,e)=\mathrm{TwoProd}(a,a)$와 ball \fastid{a2}$=(s,e)$, radius 0은 정확히 $a^2$이다(이 절 첫 단락). Scalar $\mathrm{a2u}=\up(\fl(s+\abs e))$는 $s+\abs e\ge s+e=a^2$ 이상이다(Lemma~\ref{lem:updown}(a)). \fastid{a2}는 ball 연산에, \fastid{a2u}는 멈춤 조건과 tail의 scalar 계산에 쓰인다.
+
+\ahead{2단계: loop invariant.} $n$번째 iteration 뒤에 \fastid{term}은 $t_n$을, \fastid{sum}은 $\sum_{k\le n}t_k$를 담는다. 처음 $\mathrm{term}_0=\mathrm{ball}(a)$는 $t_0=a$이다. $\mathrm{term}_{n-1}\ni t_{n-1}$이면 \fastid{mul(term, a2)}는 $t_{n-1}a^2$를, \fastid{div_d(·, 2n+1)}은 $t_{n-1}a^2/(2n+1)=t_n$을 담는다($t_n/t_{n-1}=a^2/(2n+1)$이고 $2n+1$은 정확한 정수). \fastid{add}로 \fastid{sum}도 이어진다(Lemma~\ref{lem:opsound}, \ref{lem:divsound}).
+
+\ahead{3단계: 멈춘 뒤의 tail.} 멈춤 조건은 두 부분의 ``그리고''이다.
+\begin{itemize}
+ \item \code{2.0 * n + 5 >= 2 * a2u}: Lemma~\ref{lem:seriestail}의 가정 $2\alpha\le2n+5$($\alpha=\mathrm{a2u}$)이다. 증명 문서가 ``이 비교는 binary64에서 정확하다''고 덧붙이는 것은, $2n+5$(정수)와 $2\,\mathrm{a2u}$(2배)가 둘 다 rounding 없이 계산되므로 code의 비교 결과가 실수 부등식과 같다는 뜻이다.
+ \item \code{abs_upper(term) < target * sum.c[0]}: width만 정한다. 이 부분 없이 멈추어도 soundness는 그대로이고 ball이 넓을 뿐이다.
+\end{itemize}
+$\tau=\mathrm{abs\_upper}(\mathrm{term})\ge t_n$(Lemma~\ref{lem:abssound})과 $\mathrm{a2u}\ge a^2$로 Lemma~\ref{lem:seriestail}의 세 가정이 모두 성립하므로 tail은 $2\tau\,\mathrm{a2u}/(2n+3)$ 이하이다. $\mathrm{next}=\up(\fl(\up(\fl(\tau\,\mathrm{a2u}))/(2n+3)))$은 \fastid{up} 두 번으로 $\tau\,\mathrm{a2u}/(2n+3)$ 이상이고, 새 radius $\up(\fl(r+2\,\mathrm{next}))$는 $r+2\,\mathrm{next}$ 이상이다. 따라서 \fastid{sum}은 $S(a)$를 담는다. 둘째 부분만으로는 Lemma~\ref{lem:seriestail}을 쓸 수 없다. 항이 커지는 동안에는 ``처음 버린 항의 2배''가 tail을 덮지 못하기 때문이다. 예를 들어 $a=6$이면 비 $t_n/t_{n-1}=36/(2n+1)$이 $n\le17$에서 1보다 커서 $t_0<t_1<\cdots<t_{17}$이다.
+
+\ahead{4단계: 조립.} $a<38.25$이므로 \fastid{exp_neg(half_square(a), k)}는 $2^ke^{-a^2/2}$를 담는다(Lemma~\ref{lem:expsound}. 입력은 radius 0, $Y=a^2/2<731.53$). 상수 ball $c$는 $1/\sqrt{2\pi}$를 담는다(Lemma~\ref{lem:constsound}). 따라서
+\[
+ \mathrm{mul}(\mathrm{mul}(c,E),\mathrm{sum})\ni\frac1{\sqrt{2\pi}}\cdot2^ke^{-a^2/2}\cdot S(a)=2^k\phi(a)S(a)
+\]
+이고, \fastid{scale2(·, -k)}는 $\phi(a)S(a)$를 담는다(Lemma~\ref{lem:opsound}. Subnormal로 떨어지는 component의 보정도 그 lemma에 들어 있다). \fastid{half}는 $\tfrac12$을 정확히 담으므로 $x>0$이면 \fastid{add(half, p)}가 $\tfrac12+\phi(a)S(a)=\Phi(a)=\Phi(x)$를, $x<0$이면 \fastid{sub(half, p)}가 $\tfrac12-\phi(a)S(a)=\Phi(-a)=\Phi(x)$를 담는다(Lemma~\ref{lem:seriesid}). $x=0$은 $\abs x>2^{-55}$이므로 오지 않는다. 반환하는 $K$는 code에 \code{0}으로 적혀 있다.
+
+\ahead{$x<0$의 cancellation.} $\tfrac12-p$에서 큰 두 수를 빼므로 relative radius가 $0.5/\Phi(x)$배쯤 커진다($x=-6$에서 약 $2^{29}$배). Soundness에는 상관없고, termination이 Lemma~\ref{lem:series}의 $\kappa$로 다룬다.
+
+\ahead{빠진 것이 없는가.} 쓰인 것은 연산별 soundness, Lemma~\ref{lem:seriestail}, \ref{lem:expsound}, \ref{lem:constsound}, \ref{lem:seriesid}와 첫 단락의 정확성이다. 증명은 $\abs x$의 크기를 1단계와 4단계에서만 쓰고, 나머지는 어느 $a$에서나 같다. 다만 Lemma 해설에서 본 것처럼 range condition은 $a<6$에서만 보였다.
+\end{annot}

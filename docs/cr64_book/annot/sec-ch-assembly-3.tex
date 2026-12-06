@@ -1,0 +1,20 @@
+\begin{annot}[Decision procedure 절을 읽기 전에]
+\ahead{Soundness와 무엇이 다른가.} \fastid{decide}(\repo{src/normal_cr64.cpp} 260--291행)에 대한 lemma는 둘이다. Lemma~\ref{lem:decide-sound}는 ``\texttt{true}를 반환하면 그 값은 $\RN(\Phi(x))$이다''이고, 이 절의 Lemma~\ref{lem:decide}는 ``6-word phase에서는 \texttt{true}가 반드시 나온다''이다. 앞의 것은 \texttt{true}를 반환하는 분기 하나만 보면 되고 certificate를 쓰지 않는다. 뒤의 것은 \texttt{false}를 반환하거나 exception이 나는 \emph{모든} 분기를 막아야 하고, ``enclosure에 midpoint가 없다''는 가정, 곧 certificate (G4b)가 필요하다. Algorithm과 4비트 toy example은 \S\ref{b:sec:decide-algo}에, code를 한 줄씩 읽는 것은 \S\ref{b:sec:code-decide}에 있다.
+
+\ahead{막아야 할 길.} \fastid{decide}가 \texttt{true}가 아닌 결과로 끝나는 길을 code 순서로 모으면 아래 표와 같다. 둘째 줄(underflow)은 그 자체로 실패는 아니지만, 첫 candidate가 답에서 멀어질 수 있으므로 함께 막는다. 마지막 열은 그 길을 막는 Lemma~\ref{lem:decide}의 증명 단락이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.33\linewidth} L{0.09\linewidth} Y}\toprule
+길 & 행 & 막는 단락과 근거\\\midrule
+처음 검사 실패: $c_0\le0$ 또는 $\mathrm{abs\_lower}(m)\le0$ & 264 & \emph{처음 검사}. $M>0$, $r\le2^{-235}M$과 Lemma~\ref{lem:wellformed}\\
+첫 candidate가 0으로 underflow & 266 & \emph{Candidate의 위치}. $F>2^{-1063}$이므로 $y_0>0$\\
+$y\notin(0,1)$ & 268 & \emph{Candidate의 위치}($y_0,y^*\in(0,1)$)와 \emph{Iteration}(candidate는 언제나 $y_0$와 $y^*$ 사이)\\
+\fastid{scaled_mid}의 exception & 270(241) & \emph{Midpoint의 scaling}. $K=0$이고 $y\ge2^{-31}$이거나, $2^Ky\in[2^{-7.3},2^{-3.3}]$\\
+\fastid{compare_edge} 안의 renormalization exception & 271, 272, 278, 284 & \emph{비교}. 9개 값의 절댓값 합이 4 미만이고 배열 크기가 49\\
+Enclosure가 midpoint와 겹침 & 282, 288 & Statement의 가정. \S\ref{sec:proof-main}의 width 단락이 Lemma~\ref{lem:nomid}로 채운다\\
+8번의 iteration을 다 씀 & 290 & \emph{Candidate의 위치}(index 차이 4 이하)와 \emph{Iteration}(한 번에 한 칸씩 $y^*$ 쪽으로)\\\bottomrule
+\end{tabularx}
+\end{center}
+여기서 $F=\Phi(x)$, $y^*=\RN(F)$, $y_0$는 첫 candidate이다. 표의 넷째와 다섯째 줄은 비교 자체가 정확하고 exception이 없다는 것이고, 나머지 줄은 비교 결과가 언제나 ``반환'' 아니면 ``$y^*$ 쪽으로 한 칸''이라는 것이다.
+
+\ahead{증명의 뼈대.} 핵심은 두 사실이다. (i) 첫 candidate $y_0$는 $y^*$에서 index로 4칸 이내에 있다. (ii) Candidate는 한 번에 한 칸씩 $y^*$ 쪽으로만 움직이고 $y^*$를 지나치지 않는다(Lemma~\ref{b:lem:move}). 그러면 이동은 4번 이하이고 5번째 iteration 안에 $y^*$를 반환한다. 나머지 단락은 그동안의 비교가 정확하고 exception 없이 끝난다는 것을 보인다. 실제로는 이동이 0번이거나 1번이다(Lemma~\ref{lem:decide} 뒤의 해설).
+\end{annot}

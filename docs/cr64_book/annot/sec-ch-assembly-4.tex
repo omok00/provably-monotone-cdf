@@ -1,0 +1,24 @@
+\begin{annot}[Termination 정리의 증명 절을 읽기 전에]
+\ahead{증명할 두 statement.} 둘 다 \ref{ch:cert}장에서 statement만 했다.
+\begin{itemize}
+ \item Theorem~\ref{thm:main}: (G1)--(G6) 아래에서 $x\in A\setminus D$, 곧 $2^{-55}<\abs x$, $-38.25<x<7.5$이면 \fastid{run_phase<6>}는 exception 없이 끝나고 \texttt{true}와 $\RN(\Phi(x))$를 반환한다. 마지막 ball의 relative radius는 $2^{-271.58}$ 이하이다.
+ \item Corollary~\ref{cor:total}: 같은 가정 아래에서 \fastid{normal_cdf_cr64(x)}는 NaN이 아닌 모든 binary64 $x$에 대해 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다.
+\end{itemize}
+앞의 절들이 재료를 모두 만들었으므로 두 증명은 짧다. 아래의 해설은 그 짧은 문장들이 어떤 재료를 어디에 쓰는지 풀어 놓는다.
+
+\ahead{Theorem~\ref{thm:main}의 네 단락.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.17\linewidth} L{0.33\linewidth} Y}\toprule
+단락 & 보이는 것 & 쓰는 것\\\midrule
+Exception이 없다 & \fastid{run_phase<6>} 안의 어느 \fastid{throw}도 실행되지 않는다 & \ref{ch:kernels}장의 횟수와 크기, Lemma~\ref{lem:inv}, \ref{lem:renorm}, \ref{lem:acc}, \ref{lem:constants}, \ref{lem:decide}, (G6)\\
+Enclosure & $K\ge0$, $2^K\Phi(x)\in\langle M,r\rangle$ & Lemma~\ref{lem:range}, \ref{lem:enclosure}(soundness 쪽, certificate 없음)\\
+Width & $M>0$이고 enclosure에 midpoint가 없다 & Theorem~\ref{thm:final}, Lemma~\ref{lem:wellformed}, \ref{lem:abssound}, \ref{lem:nomid}, (G4b)\\
+Decide & \texttt{true}와 $\RN(\Phi(x))$ & Lemma~\ref{lem:decide}\\\bottomrule
+\end{tabularx}
+\end{center}
+단락은 위 순서로 적혀 있지만 논리의 순서는 조금 다르다. Exception 목록 중 두 항목, 곧 \fastid{scaled_mid}의 ``inexact''와 \fastid{run_phase}의 마지막 \fastid{throw}는 Lemma~\ref{lem:decide}로 막고, 그 lemma의 가정은 Enclosure와 Width 단락이 채운다. 나머지 항목은 kernel 안의 것이라 \ref{ch:kernels}장의 lemma만 쓴다. 따라서 실제 순서는 (1) kernel이 exception 없이 마지막 ball $(m,K)$를 만든다, (2) Enclosure, (3) Width, (4) Lemma~\ref{lem:decide}로 \fastid{decide}가 exception 없이 \texttt{true}를 반환한다, (5) \fastid{run_phase<6>}는 던지지 않는다이다. 순환은 없다.
+
+\ahead{Corollary~\ref{cor:total}의 증명.} 입구 함수 \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 369--398행)를 위에서 아래로 따라가며 입력을 나눈다. Tail table과 shortcut이 6-word phase 밖의 입력을 맡고, 나머지 $A\setminus D$를 Theorem~\ref{thm:main}이 맡는다. 2-word와 3-word phase는 실패하거나 \fastid{std::runtime_error}를 던질 수 있지만 그 exception은 함수 안에서 잡힌다. Code를 한 줄씩 읽는 것은 \S\ref{b:sec:code-entry}에 있다.
+
+\ahead{두 정리의 분업.} 반환값이 맞다는 것은 Theorem~\ref{thm:sound}가 certificate 없이 보였다. 이 절은 ``언제나 반환한다''만 보이면 되고, 여기서 처음으로 certificate (G4b)를 쓴다. Corollary~\ref{cor:total}은 둘을 합친다. 2-word와 3-word phase가 반환한 값은 Theorem~\ref{thm:sound}로 맞고, 그렇지 않으면 6-word phase가 Theorem~\ref{thm:main}으로 반드시 반환한다.
+\end{annot}

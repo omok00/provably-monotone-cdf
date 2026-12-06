@@ -1,0 +1,28 @@
+\begin{annot}[목록을 이 책에 겹쳐 보기]
+\ahead{항목별 대응.} 아래 표는 목록의 각 항목이 이 책의 어느 부와 장에 있는지, 그 장보다 먼저 읽을 background가 무엇인지를 적은 것이다. ``증명 $n$장''은 증명 문서의 장 번호이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}c L{0.33\linewidth} Y@{}}\toprule
+항목 & 이 책의 위치 & 먼저 읽을 background\\\midrule
+1 & 제2부, \ref{ch:rounding}장(증명 2장) & \ref{b:ch:binary64}장의 \S\ref{b:sec:format}--\S\ref{b:sec:rounding}, \S\ref{b:sec:stdmodel}, \S\ref{b:sec:updown}\\
+2 & 제2부, \ref{ch:model}장과 \ref{ch:renorm}장(증명 3, 4장) & \ref{b:ch:binary64}장의 나머지, \ref{b:ch:eft}장, \ref{b:ch:expansion}장\\
+3 & 제3부, \ref{ch:ballsound}장(증명 5장) & \ref{b:ch:ball}장\\
+4 & 제4부, \ref{ch:enclosure}장(증명 6장) & \ref{b:ch:analysis}장, \ref{b:ch:code}장\\
+5 & 제4부, \ref{ch:range}장(증명 7장) & \ref{b:ch:code}장, 특히 \S\ref{b:sec:code-exceptions}\\
+6 & 제5부, \ref{ch:soundness}장(증명 8장) & \ref{b:ch:decision}장의 \S\ref{b:sec:cr-def}--\S\ref{b:sec:decide-algo}, \S\ref{b:sec:tail-table}, \S\ref{b:sec:shortcuts}\\
+7 & 제5부, \ref{ch:cert}장(증명 9장) & \ref{b:ch:decision}장의 \S\ref{b:sec:tmd}--\S\ref{b:sec:width}\\
+8 & 제6부, \ref{ch:ops}--\ref{ch:assembly}장(증명 10--12장) & \ref{b:ch:propagation}장\\
+9 & 제7부, \ref{ch:final}장(증명 13장)과 부록~\ref{app:map}(증명 부록 A) & 새 background는 없다. \ref{b:ch:trust}장은 이 장 \emph{뒤에} 읽는다\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{두 갈래.} 항목 1--6은 soundness의 갈래이고 Theorem~\ref{thm:sound}에서 끝난다. 항목 7--8은 termination의 갈래이고 Theorem~\ref{thm:main}에서 끝난다. 항목 9가 둘을 합쳐 Theorem~\ref{thm:cr}을 얻는다. 다만 목록의 순서가 갈래를 깔끔하게 나누지는 않는다.
+\begin{itemize}
+ \item Theorem~\ref{thm:main}의 statement는 \ref{ch:cert}장에 있지만, 그 증명(\S\ref{sec:proof-main})은 제6부의 끝인 \ref{ch:assembly}장에 있다. Corollary~\ref{cor:total}도 같다.
+ \item 항목 2의 \ref{ch:model}장에서 soundness가 쓰는 것은 \fastid{up}/\fastid{down}의 두 lemma(Lemma~\ref{lem:updown}, \ref{lem:chain})와 ball의 정의(Definition~\ref{def:ball}), Lemma~\ref{lem:wellformed}이다. 상수 $\theta,\lambda,\ldots$(Definition~\ref{def:constants})는 항목 8에서야 쓰이므로, 처음에는 그 정의를 훑고 넘어가도 된다.
+ \item 항목 2의 \ref{ch:renorm}장은 두 갈래가 함께 쓴다. Renormalization(Lemma~\ref{lem:renorm})과 exact sign(Lemma~\ref{lem:sign})이 없으면 ball 연산도 \fastid{decide}도 성립하지 않는다.
+\end{itemize}
+
+\ahead{``공유''의 뜻.} 항목 2와 8의 다섯 장(\ref{ch:model}, \ref{ch:renorm}, \ref{ch:ops}--\ref{ch:assembly}장)은 termination 문서 \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}의 2--6장과 같은 source 파일(\repo{docs/cr64_proof/}의 \fastid{t2_model.tex}부터 \fastid{t6_assembly.tex})이다. 두 문서의 이 부분은 다른 장을 가리키는 몇 개의 참조만 다르고 나머지 문장은 같다. 예를 들어 이 책에서 Lemma~\ref{lem:mills}를 가리키는 자리에 termination 문서는 가정 (G5)를 적는다. 그 문서에는 soundness 쪽의 장이 없기 때문이다. Termination 문서는 이 다섯 장 앞에 주 정리의 장을, 뒤에 finite computation의 장, 한계의 장, code 대응표를 붙인 것이다.
+
+\ahead{처음 읽을 때.} 무엇을 건너뛰어도 되는지는 \S\ref{b:sec:howto}에 있다. 요약하면 renormalization의 내부(항목 2의 \ref{ch:renorm}장), range condition의 세부(항목 5), termination의 정량 분석(항목 8)은 결론만 받아들이고 넘어가도 주 정리의 논리를 따라갈 수 있다.
+\end{annot}

@@ -1,0 +1,25 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:hullsound}]
+\ahead{아이디어.} 원하는 ball은 center $(A+B)/2$, radius $\abs{A-B}/2+\max(r_a,r_b)$이다(Lemma~\ref{b:lem:hullgeo}, 그림~\ref{b:fig:hull}). Code는 그 center를 ball 연산으로 계산하므로 center의 오차 $r_{\mathrm{mid}}$를 radius에 더한다. 증명은 세 양 $r_{\mathrm{mid}}$, $\mathrm{half\_gap}$, $\max(r_a,r_b)$가 각자 맡은 몫 이상임을 보이고 기하로 합친다.
+
+\ahead{1단계: center.} $a_0$, $b_0$은 component가 $a$, $b$와 같고 radius가 0이므로 $\langle a_0\rangle=\set A$, $\langle b_0\rangle=\set B$이다. Lemma~\ref{lem:opsound}의 \fastid{add}($v_a=A$, $v_b=B$)로 $\mathrm{add}(a_0,b_0)$은 $A+B$를 담고, \fastid{scale2}($k=-1$)로 \fastid{mid}는 $(A+B)/2$를 담는다. 곧 \fastid{mid}의 center $M$과 radius $r_{\mathrm{mid}}$는 $\abs{M-(A+B)/2}\le r_{\mathrm{mid}}$를 만족한다.
+
+\ahead{2단계: 반폭.} \fastid{sub}로 $\mathrm{sub}(a_0,b_0)$은 $A-B$를 담고, Lemma~\ref{lem:abssound}로 그 \fastid{abs_upper}는 $\abs{A-B}$ 이상이다. $\fl(\mathrm{abs\_upper}\cdot0.5)$는 한 번의 rounding이므로(보통은 정확하다) $\mathrm{half\_gap}=\up(\fl(\mathrm{abs\_upper}\cdot0.5))\ge\abs{A-B}/2$이다.
+
+\ahead{3단계: radius.} \fastid{std::max}는 정확하다. Lemma~\ref{b:lem:uprule}로
+\[
+ R:=\up\bigl(\fl(\up(\fl(r_{\mathrm{mid}}+\mathrm{half\_gap}))+\max(r_a,r_b))\bigr)\ \ge\ r_{\mathrm{mid}}+\frac{\abs{A-B}}2+\max(r_a,r_b)
+\]
+이다. Code는 \fastid{mid}의 radius를 $R$로 바꾸어 반환하므로 결과 ball은 $\langle M,R\rangle$이다.
+
+\ahead{4단계: 기하.} $A\le B$라 하고 $\bar r=\max(r_a,r_b)$로 두자. $f_a\ge A-r_a\ge A-\bar r$이고 $f_b\ge B-r_b\ge A-\bar r$이므로 $w\ge\min(f_a,f_b)\ge A-\bar r$이다. 마찬가지로 $f_a\le A+\bar r\le B+\bar r$, $f_b\le B+\bar r$이므로 $w\le B+\bar r$이다. 따라서 $w$는 $[A-\bar r,\,B+\bar r]$에 있고, 이 interval의 midpoint가 $(A+B)/2$, 반폭이 $(B-A)/2+\bar r$이므로 $\abs{w-(A+B)/2}\le\abs{A-B}/2+\bar r$이다. $A>B$는 이름을 바꾸면 된다.
+
+\ahead{5단계: 합치기.} 증명에는 쓰여 있지 않지만 triangle inequality로
+\[
+ \abs{w-M}\le\Bigl|w-\frac{A+B}2\Bigr|+\Bigl|\frac{A+B}2-M\Bigr|\le\frac{\abs{A-B}}2+\bar r+r_{\mathrm{mid}}\le R
+\]
+이다. Lean \fastid{inBall_hull}은 이 단계까지 포함한다. Hypothesis는 $\min(f_a,f_b)\le w\le\max(f_a,f_b)$, $\abs{M-(A+B)/2}\le m$, $\abs{A-B}\le g$이고 결론은 $w\in\langle M,\,m+g/2+\max(r_a,r_b)\rangle$이다. 1--3단계가 $m=r_{\mathrm{mid}}$, $g=\mathrm{abs\_upper}$로 이 hypothesis를 채운다.
+
+\ahead{Radius 0인 복사본을 쓰는 이유.} $\mathrm{add}(a,b)$를 그대로 쓰면 $r_{\mathrm{mid}}$에 $r_a+r_b$가 들어가고, 거기에 $\max(r_a,r_b)$를 또 더하게 된다. Sound하지만 radius가 두 배 가까이 된다(dependency problem, \S\ref{b:sec:interval}).
+
+\ahead{숫자 확인.} $t=5$의 예에서 1단계의 \fastid{add}와 \fastid{scale2}는 정확하므로 $r_{\mathrm{mid}}$에는 \fastid{up}의 absolute 항만 남아 $r_{\mathrm{mid}}=56\cdot2^{-1074}\approx2^{-1068.2}$이다. $\mathrm{half\_gap}=\hex{0x1.f81f81f81f8a0p-9}$는 정확한 $\abs{f_1-f_2}/2=1/260\approx0.0038461538$보다 조금 크고, 마지막 radius $\hex{0x1.f81f81f81f8e0p-9}$는 $R(5)$를 담는다.
+\end{annot}

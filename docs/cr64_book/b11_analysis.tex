@@ -1,0 +1,825 @@
+\chapter{\texorpdfstring{$\Phi$}{Phi}의 해석학}\label{b:ch:analysis}
+
+\begin{annot}[이 장의 역할]
+이 장은 평가기가 쓰는 \emph{수학}을 모은다. 이 장의 정리는 binary64나 ball이 아니라 실수에 대한 사실이고, 증명은 미적분(product rule, 치환적분, 부분적분, power series)으로 끝난다. Code와의 대응은 각 절의 끝에서 짧게 짚고, code 자체는 \ref{b:ch:code}장에서 읽는다. 평가기는 $\Phi(x)$를 직접 적분하지 않고, $a=t=\abs x$에 대해 다음 식 가운데 하나로 계산한다.
+\begin{gather*}
+ \Phi(x)=\tfrac12+\sgn(x)\,\phi(a)S(a)\qquad(\abs x<L_N),\\
+ \Phi(-t)=\phi(t)R(t),\qquad \Phi(t)=1-\phi(t)R(t)\qquad(\abs x\ge L_N).
+\end{gather*}
+$S$는 양수 항의 series이고(\S\ref{b:sec:series-identity}), $R$는 Mills ratio이다(\S\ref{b:sec:mills}). $\phi(a)=e^{-a^2/2}/\sqrt{2\pi}$는 exponential kernel(\S\ref{b:sec:exp})과 상수 $1/\sqrt{2\pi}$(\S\ref{b:sec:constants})로 만든다. 각 절을 쓰는 곳은 다음과 같다.
+\begin{itemize}
+ \item \S\ref{b:sec:phi-basics}: $\phi$, $\Phi$의 정의와 성질. 모든 장이 쓴다.
+ \item \S\ref{b:sec:series-identity}--\ref{b:sec:cancellation}: series path. Lemma~\ref{lem:seriesid}, \ref{lem:seriestail}, \ref{lem:seriessound}(\ref{ch:enclosure}장), Lemma~\ref{lem:series-loop}, \ref{lem:series}(\ref{ch:kernels}장).
+ \item \S\ref{b:sec:cf-basics}--\ref{b:sec:mills}: continued fraction path. Lemma~\ref{lem:mills}, \ref{lem:cfsound}, Lemma~\ref{lem:range}의 (4), Lemma~\ref{lem:cf-loop}, \ref{lem:cf}, 그리고 \S\ref{sec:computation}의 $\Phi$ 값.
+ \item \S\ref{b:sec:shortcut-bounds}: Lemma~\ref{lem:shortcut}.
+ \item \S\ref{b:sec:exp}: Lemma~\ref{lem:expsound}, \ref{lem:horner-values}, \ref{lem:taylor}, \ref{lem:exp}.
+ \item \S\ref{b:sec:constants}: Lemma~\ref{lem:constsound}, \ref{lem:constants}.
+\end{itemize}
+처음 읽을 때는 Theorem~\ref{b:thm:laplace-tail}과 Theorem~\ref{b:thm:machin}의 증명을 건너뛰어도 된다. 앞의 것은 증명 문서가 가정 (G5)로 두는 내용을 미적분으로 증명하고, 뒤의 것은 잘 알려진 공식을 증명한다. 나머지는 증명 문서가 직접 쓰는 사실이다.
+\end{annot}
+
+%======================================================================
+\section{\texorpdfstring{$\phi$}{phi}와 \texorpdfstring{$\Phi$}{Phi}}\label{b:sec:phi-basics}
+
+\begin{definition}[standard normal density와 CDF]\label{b:def:an-phi}
+실수 $t$에 대해
+\[
+ \phi(t)=\frac{e^{-t^2/2}}{\sqrt{2\pi}},\qquad \Phi(x)=\int_{-\infty}^x\phi(t)\dd t
+\]
+로 둔다. $\phi$를 standard normal density, $\Phi$를 그 CDF라 한다. 평가기는 입력 $\pm\infty$도 받으므로 $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 둔다.
+\end{definition}
+
+$\phi$는 0에서 가장 높은 종 모양의 곡선이고, $\Phi(x)$는 그 곡선 아래에서 $x$의 왼쪽에 있는 넓이이다(그림~\ref{b:fig:an-phi}). 예를 들어 $\phi(0)=1/\sqrt{2\pi}=0.398942\ldots$, $\Phi(1)=0.841344746\ldots$, $\Phi(-6)=9.8658764\ldots\times10^{-10}$이다. 평가기가 반환해야 하는 값은 이 실수 $\Phi(x)$를 binary64로 round-to-nearest(ties-to-even)한 $\RN(\Phi(x))$이다(Theorem~\ref{thm:cr}).
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1.15cm,y=7.5cm]
+ \fill[blue!12] (-3.6,0) -- plot[domain=-3.6:1,samples=70] (\x,{exp(-\x*\x/2)/sqrt(2*pi)}) -- (1,0) -- cycle;
+ \draw[->] (-3.9,0) -- (4.1,0) node[right]{$t$};
+ \draw[->] (0,0) -- (0,0.47);
+ \draw[thick,domain=-3.6:3.6,samples=90] plot (\x,{exp(-\x*\x/2)/sqrt(2*pi)});
+ \foreach \v in {-3,-2,-1,1,2,3} \draw (\v,0) -- (\v,-0.012) node[below]{\small $\v$};
+ \node[below] at (0,-0.004) {\small $0$};
+ \draw (0,0.3989) -- (-0.1,0.3989) node[left]{\small $\phi(0)\approx0.399$};
+ \draw[dashed] (1,0) -- (1,0.242);
+ \node at (-0.75,0.12) {$\Phi(1)$};
+ \node[right] at (1.5,0.21) {$\phi(t)=e^{-t^2/2}/\sqrt{2\pi}$};
+\end{tikzpicture}
+\caption{$\phi$의 그래프. 색칠한 부분의 넓이가 $\Phi(1)\approx0.8413$이다. 곡선 아래 전체의 넓이는 1이다(Lemma~\ref{b:lem:an-gauss}).}\label{b:fig:an-phi}
+\end{figure}
+
+\begin{lemma}[Gauss 적분]\label{b:lem:an-gauss}
+$\int_{-\infty}^{\infty}e^{-t^2/2}\dd t=\sqrt{2\pi}$이다. 따라서 $\int_{-\infty}^\infty\phi=1$이고 $\lim_{x\to\infty}\Phi(x)=1$이다.
+\end{lemma}
+\begin{proof}
+$I(R)=\int_{-R}^Re^{-t^2/2}\dd t$로 두자. One-dimensional 적분 두 개의 곱은 정사각형 위의 이중적분이므로
+\[
+ I(R)^2=\int_{-R}^R\int_{-R}^Re^{-(x^2+y^2)/2}\dd x\dd y
+\]
+이다. 반지름 $\varrho$인 원판 $D_\varrho=\{(x,y):x^2+y^2\le\varrho^2\}$ 위의 같은 적분을 $J(\varrho)$라 하면, polar coordinate($\dd x\dd y=r\dd r\dd\theta$)로
+\[
+ J(\varrho)=\int_0^{2\pi}\int_0^\varrho e^{-r^2/2}\,r\dd r\dd\theta=2\pi\Bigl[-e^{-r^2/2}\Bigr]_0^\varrho=2\pi\bigl(1-e^{-\varrho^2/2}\bigr)
+\]
+이다. $D_R\subset[-R,R]^2\subset D_{R\sqrt2}$이고 피적분함수가 양수이므로 $J(R)\le I(R)^2\le J(R\sqrt2)$이다. $R\to\infty$이면 양쪽이 $2\pi$로 가므로 $I(R)^2\to2\pi$이고, $I(R)>0$이므로 $I(R)\to\sqrt{2\pi}$이다. 나머지는 $\sqrt{2\pi}$로 나누면 나온다.
+\end{proof}
+
+예를 들어 $R=3$이면 $J(3)=6.2134$, $I(3)^2=6.2493$, $J(3\sqrt2)=6.2824$이고 $2\pi=6.2832$이다. 세 값이 $2\pi$ 아래에서 차례로 커진다.
+
+\begin{lemma}[기본 성질]\label{b:lem:an-phi-props}
+\begin{enumerate}[label=(\alph*)]
+ \item $\phi(t)>0$, $\phi(-t)=\phi(t)$, $\phi'(t)=-t\phi(t)$이다. $\phi$의 최댓값은 $\phi(0)=1/\sqrt{2\pi}=0.39894\ldots<\tfrac12$이다.
+ \item $\Phi$는 미분 가능하고 $\Phi'=\phi$이다. 따라서 $\Phi$는 strictly increasing이고 $0<\Phi(x)<1$이다.
+ \item $\Phi(-x)=1-\Phi(x)$이고 $\Phi(0)=\tfrac12$이다. 따라서 $\Phi(x)=\tfrac12+\int_0^x\phi(t)\dd t$이다.
+ \item $\erf(z)=\frac2{\sqrt\pi}\int_0^ze^{-s^2}\dd s$, $\erfc(z)=1-\erf(z)$로 두면 $\Phi(x)=\tfrac12\bigl(1+\erf(x/\sqrt2)\bigr)=\tfrac12\erfc(-x/\sqrt2)$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Chain rule로 $\phi'(t)=-t\phi(t)$이다. 이 값은 $t<0$에서 양수이고 $t>0$에서 음수이므로 최댓값은 $t=0$에서의 값이다.
+(b) $\phi$는 연속이고 $\int_{-\infty}^x\phi$는 수렴한다(Lemma~\ref{b:lem:an-gauss}). Fundamental theorem of calculus로 $\Phi'=\phi>0$이다. $\Phi(x)$는 양수 함수의 적분이므로 양수이고, $1-\Phi(x)=\int_x^\infty\phi>0$이다.
+(c) $t=-s$로 치환하면 $\Phi(-x)=\int_{-\infty}^{-x}\phi(t)\dd t=\int_x^\infty\phi(s)\dd s=1-\Phi(x)$이다. $x=0$을 넣으면 $\Phi(0)=1-\Phi(0)$이다.
+(d) $t=\sqrt2\,s$로 치환하면 $\int_0^x\phi(t)\dd t=\frac{\sqrt2}{\sqrt{2\pi}}\int_0^{x/\sqrt2}e^{-s^2}\dd s=\tfrac12\erf(x/\sqrt2)$이다. $\erf$는 odd이므로 $\erfc(-z)=1+\erf(z)$이다.
+\end{proof}
+
+예를 들어 $\Phi(1.3)=0.9031995154\ldots$이고 $\tfrac12(1+\erf(1.3/\sqrt2))$와 $\tfrac12\erfc(-1.3/\sqrt2)$도 같은 값이다. (c)의 $\Phi(x)-\tfrac12=\int_0^x\phi$가 \S\ref{b:sec:series-identity}의 출발점이다.
+
+\begin{lemma}[tail의 크기]\label{b:lem:an-tail-simple}
+$t>0$이면 $0<1-\Phi(t)=\Phi(-t)<\phi(t)/t$이다.
+\end{lemma}
+\begin{proof}
+$s>t$에서 $s/t>1$이고 $s\phi(s)=-\phi'(s)$이므로
+\[
+ \Phi(-t)=\int_t^\infty\phi(s)\dd s<\int_t^\infty\frac st\,\phi(s)\dd s=\frac1t\Bigl[-\phi(s)\Bigr]_t^\infty=\frac{\phi(t)}t
+\]
+이다.
+\end{proof}
+
+이 upper bound는 Mills ratio의 continued fraction에서 첫 convergent $f_1=1/t$에 해당한다. \S\ref{b:sec:mills}에서 lower bound $\frac t{t^2+1}\phi(t)<\Phi(-t)$도 얻는다(Corollary~\ref{b:cor:an-mills-ineq}). 두 bound의 비는 $1+1/t^2$이므로 $t$가 크면 $\Phi(-t)\approx\phi(t)/t$이고
+\[
+ \log_2\Phi(-t)\approx-\frac{t^2}{2\ln2}-\log_2\bigl(t\sqrt{2\pi}\bigr)=-0.72135\,t^2-\log_2(2.5066\,t)
+\]
+이다. 표~\ref{b:tab:an-tail}은 증명에 나오는 값들이다(mpmath 400비트로 계산했다). 마지막 열은 $\phi(t)/t$가 $\Phi(-t)$보다 몇 배 큰지를 보여 준다.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{r r r r l}\toprule
+$t$ & $\Phi(-t)$ & $\log_2\Phi(-t)$ & $\dfrac{\phi(t)}{t\,\Phi(-t)}$ & 증명에서의 역할\\\midrule
+1 & $0.158655$ & $-2.656$ & $1.525$ & \\
+3 & $1.34990\times10^{-3}$ & $-9.533$ & $1.094$ & \\
+6 & $9.86588\times10^{-10}$ & $-29.917$ & $1.026$ & series와 continued fraction의 경계\\
+7.5 & $3.19089\times10^{-14}$ & $-44.833$ & $1.017$ & tail table의 경계 $x\ge7.5$\\
+9 & $1.12859\times10^{-19}$ & $-62.942$ & $1.012$ & shortcut $x\ge9$\\
+20 & $2.75362\times10^{-89}$ & $-294.190$ & $1.0025$ & \\
+38 & $2.88543\times10^{-316}$ & $-1048.200$ & $1.0007$ & subnormal 결과\\
+38.25 & $2.07968\times10^{-320}$ & $-1061.961$ & $1.0007$ & tail table의 경계 $x\le-38.25$\\
+40 & $3.65589\times10^{-350}$ & $-1160.805$ & $1.0006$ & shortcut $x\le-40$\\\bottomrule
+\end{tabular}
+\caption{$\Phi(-t)=1-\Phi(t)$의 크기.}\label{b:tab:an-tail}
+\end{table}
+
+Binary64로 보면 $\Phi(x)$는 $x\approx-37.519$에서 가장 작은 normal number $2^{-1022}$가 되고, $x\approx-38.467$에서 가장 작은 subnormal number $2^{-1074}$, $x\approx-38.485$에서 $2^{-1075}$가 된다. 따라서 $-38.25<x<-37.52$에서 $\Phi(x)$는 $2^{-1022}$보다 작은 subnormal 범위의 값이다. 평가기는 이 구간을 $2^K$ scaling으로 처리하고(\S\ref{b:sec:exp}), $x\le-38.25$와 $x\ge7.5$는 먼저 tail table이 처리한다(Lemma~\ref{lem:tailtable}).
+
+%======================================================================
+\section{Series identity}\label{b:sec:series-identity}
+
+\subsection{\texorpdfstring{$S$}{S}의 정의와 미분}
+
+Double factorial은 $(2n+1)!!=1\cdot3\cdot5\cdots(2n+1)$($n\ge0$)이고 $(-1)!!=1$로 둔다. 따라서 $n\ge0$에서 $(2n+1)!!=(2n+1)\cdot(2n-1)!!$이다.
+
+\begin{definition}[series $S$]\label{b:def:an-S}
+실수 $a$와 $n\ge0$에 대해
+\[
+ t_n(a)=\frac{a^{2n+1}}{(2n+1)!!},\qquad S(a)=\sum_{n\ge0}t_n(a)=a+\frac{a^3}{3}+\frac{a^5}{3\cdot5}+\frac{a^7}{3\cdot5\cdot7}+\cdots
+\]
+로 둔다.
+\end{definition}
+
+연속한 두 항의 비는 $t_{n+1}(a)/t_n(a)=a^2/(2n+3)$이다. Code는 이 비를 써서 $t_n=t_{n-1}\cdot a^2/(2n+1)$을 하나씩 만든다(\S\ref{b:sec:code-series}).
+
+\begin{lemma}[$S$의 성질]\label{b:lem:an-S-props}
+\begin{enumerate}[label=(\alph*)]
+ \item 모든 실수 $a$에서 series는 absolutely converge한다.
+ \item $S$는 odd이고, $a>0$이면 모든 항이 양수이다.
+ \item $S$는 미분 가능하고 $S'(a)=1+aS(a)$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $a=0$이면 모든 항이 0이다. $a\ne0$이면 $\abs{t_{n+1}/t_n}=a^2/(2n+3)\to0$이므로 ratio test로 수렴한다. 즉 power series $S$의 radius of convergence는 $\infty$이다.
+(b) 각 항이 $a$의 odd power에 양수를 곱한 것이다.
+(c) Radius of convergence가 $\infty$인 power series는 모든 점에서 미분 가능하고, 그 도함수는 항별로 미분한 series이다(power series의 항별 미분 정리. 예: W.~Rudin, \emph{Principles of Mathematical Analysis}, 3rd ed., Theorem~8.1). $(2n+1)/(2n+1)!!=1/(2n-1)!!$이므로
+\[
+ S'(a)=\sum_{n\ge0}\frac{(2n+1)\,a^{2n}}{(2n+1)!!}=\sum_{n\ge0}\frac{a^{2n}}{(2n-1)!!}=1+\sum_{m\ge1}\frac{a^{2m}}{(2m-1)!!}=1+a\sum_{n\ge0}\frac{a^{2n+1}}{(2n+1)!!}
+\]
+이다. 세 번째 등호는 $n=0$ 항 $a^0/(-1)!!=1$을 따로 뺀 것이고, 네 번째 등호는 $m=n+1$로 index를 옮긴 것이다. 마지막 series가 $S(a)$이다.
+\end{proof}
+
+항 하나씩 보면 더 잘 보인다. $t_0'=1$이고, $n\ge1$이면
+\[
+ t_n'(a)=\frac{(2n+1)a^{2n}}{(2n+1)!!}=\frac{a^{2n}}{(2n-1)!!}=a\cdot\frac{a^{2n-1}}{(2n-1)!!}=a\,t_{n-1}(a)
+\]
+이다. 그래서 $S'=1+a(t_0+t_1+\cdots)=1+aS$이다.
+
+\subsection{Series identity와 그 증명}
+
+\begin{theorem}[series identity]\label{b:thm:seriesid}
+모든 실수 $a$에서 $\Phi(a)=\tfrac12+\phi(a)S(a)$이다. 따라서 $x\in\R$, $a=\abs x$이면
+\[
+ \Phi(x)=\tfrac12+\sgn(x)\,\phi(a)S(a)
+\]
+이고, 특히 $x<0$이면 $\Phi(x)=\tfrac12-\phi(a)S(a)$이다. 이것이 증명 문서의 Lemma~\ref{lem:seriesid}이다.
+\end{theorem}
+\begin{proof}
+쓰는 사실은 $\phi'(a)=-a\phi(a)$(Lemma~\ref{b:lem:an-phi-props}(a))와 $S'(a)=1+aS(a)$(Lemma~\ref{b:lem:an-S-props}(c)) 두 개이다. Product rule로
+\[
+ (\phi S)'=\phi'S+\phi S'=-a\phi S+\phi(1+aS)=\phi
+\]
+이다. $-a\phi S$와 $+a\phi S$가 정확히 상쇄되는 것이 이 정리의 핵심이다. 즉 $\phi S$는 $\phi$의 antiderivative이고, $a=0$에서 값이 $\phi(0)S(0)=0$이다. Fundamental theorem of calculus와 Lemma~\ref{b:lem:an-phi-props}(c)로
+\[
+ \phi(a)S(a)=\int_0^a\phi(t)\dd t=\Phi(a)-\Phi(0)=\Phi(a)-\tfrac12
+\]
+이다. 이 식은 $a<0$에서도 그대로 성립한다. 마지막 문장은 $\phi$가 even, $S$가 odd이므로 $\phi(x)S(x)=\sgn(x)\,\phi(\abs x)S(\abs x)$인 데서 나온다.
+\end{proof}
+
+\begin{remark}[항별 미분 없이]\label{b:rem:an-seriesid-finite}
+위 증명은 power series의 항별 미분 정리를 인용한다. 다음 논증은 다항식만 미분하므로 그 정리가 필요 없고, 덤으로 잘린 series의 오차를 정확한 적분으로 준다. $a\ge0$이라 하자($a<0$은 대칭으로 얻는다). 부분합 $S_n=\sum_{k\le n}t_k$는 다항식이고, 위의 항별 계산으로 $S_n'=1+aS_{n-1}$이다($S_{-1}=0$). 따라서
+\[
+ (\phi S_n)'=-a\phi S_n+\phi(1+aS_{n-1})=\phi\,\bigl(1-a\,t_n(a)\bigr)
+\]
+이고, 0부터 $a$까지 적분하면
+\[
+ \Phi(a)-\tfrac12-\phi(a)S_n(a)=\int_0^a s\,t_n(s)\,\phi(s)\dd s
+\]
+이다. $0\le s\le a$에서 $0\le s\,t_n(s)\phi(s)\le a\,t_n(a)\phi(0)$이므로 오른쪽은 0 이상 $a^2t_n(a)\phi(0)$ 이하이고, $t_n(a)\to0$이므로 $n\to\infty$일 때 0으로 간다. 따라서 $\phi(a)S(a)=\lim_n\phi(a)S_n(a)=\Phi(a)-\tfrac12$이다. 예를 들어 $a=1$, $n=3$이면 왼쪽(곧 오른쪽 적분)은 $2.8125\times10^{-4}$이고, bound $a^2t_3(1)\phi(0)=0.39894/105=3.80\times10^{-3}$보다 작다.
+\end{remark}
+
+\subsection{이 식을 찾는 방법}
+
+위 증명은 답을 알고 확인하는 방식이다. 처음 찾을 때는 다음 세 단계를 밟는다.
+
+\ahead{1단계: ODE.} $h(x)=(\Phi(x)-\tfrac12)/\phi(x)$로 두자. $\phi>0$이므로 잘 정의된다. $\Phi'=\phi$, $\phi'=-x\phi$와 quotient rule로
+\[
+ h'=\frac{\Phi'\phi-(\Phi-\tfrac12)\phi'}{\phi^2}=\frac{\phi^2+x\phi\,(\Phi-\tfrac12)}{\phi^2}=1+xh,\qquad h(0)=0
+\]
+이다. 즉 $h$는 linear first-order ODE $y'=1+xy$, $y(0)=0$의 해이다.
+
+\ahead{2단계: power series 계수.} $h=\sum_{n\ge0}c_nx^n$이라 놓고 양변의 계수를 비교한다.
+\[
+ h'=\sum_{n\ge0}(n+1)c_{n+1}x^n,\qquad 1+xh=1+\sum_{n\ge1}c_{n-1}x^n
+\]
+이므로 $x^0$의 계수에서 $c_1=1$이고, $n\ge1$이면 $(n+1)c_{n+1}=c_{n-1}$이다. $c_0=h(0)=0$이므로 $c_2=c_4=\cdots=0$이다. 홀수 계수는 $c_3=c_1/3=1/3$, $c_5=c_3/5=1/15$, $c_7=c_5/7=1/105$이고, 일반적으로 $c_{2n+1}=c_{2n-1}/(2n+1)=1/(2n+1)!!$이다. 따라서 후보는 $S$이다.
+
+\ahead{3단계: 유일성.} 2단계는 $h$가 power series라고 \emph{가정}했으므로 아직 증명이 아니다. 이 빈틈을 integrating factor로 메운다. $h$와 $S$는 둘 다 $y'=1+xy$, $y(0)=0$을 만족한다($S$는 Lemma~\ref{b:lem:an-S-props}(c)와 $S(0)=0$). $d=h-S$로 두면 $d'=xd$, $d(0)=0$이고
+\[
+ \bigl(d(x)\,e^{-x^2/2}\bigr)'=\bigl(d'(x)-x\,d(x)\bigr)e^{-x^2/2}=0
+\]
+이므로 $d\,e^{-x^2/2}$는 상수이고, $x=0$에서 0이므로 $d\equiv0$이다. 곧 $h=S$이고, 이것이 Theorem~\ref{b:thm:seriesid}의 두 번째 증명이다.
+
+\ahead{Closed form.} 같은 integrating factor로 ODE를 직접 풀면 $(h\,e^{-x^2/2})'=e^{-x^2/2}$이므로
+\[
+ S(x)=h(x)=e^{x^2/2}\int_0^xe^{-s^2/2}\dd s=\sqrt{\pi/2}\;e^{x^2/2}\erf(x/\sqrt2)
+\]
+이다(Lemma~\ref{b:lem:an-phi-props}(d)). 예를 들어 $S(1)=\sqrt{\pi/2}\,e^{1/2}\erf(1/\sqrt2)=1.41068613464\ldots$이다.
+
+\begin{example}[$a=1$]\label{b:exm:an-a1}
+$t_n(1)=1/(2n+1)!!$이다. 부분합과 $\tfrac12+\phi(1)S_n(1)$은 다음과 같다($\phi(1)=0.241970724519\ldots$).
+\begin{center}\small
+\begin{tabular}{r l l l}\toprule
+$n$ & $t_n(1)$ & $S_n(1)$ & $\tfrac12+\phi(1)S_n(1)$\\\midrule
+0 & $1$ & $1$ & $0.741970725$\\
+1 & $1/3$ & $1.333333333$ & $0.822627633$\\
+2 & $1/15$ & $1.4$ & $0.838759014$\\
+3 & $1/105$ & $1.409523810$ & $0.841063497$\\
+4 & $1/945$ & $1.410582011$ & $0.841319551$\\
+5 & $1/10395$ & $1.410678211$ & $0.841342829$\\
+7 & $1/2027025$ & $1.410686104$ & $0.841344739$\\\midrule
+$\infty$ & & $1.410686135$ & $0.841344746=\Phi(1)$\\\bottomrule
+\end{tabular}
+\end{center}
+mpmath 400비트로 $a=1,2,6,-1.5$에서 양변을 계산하면 차이는 모두 $2\times10^{-120}$ 이하이다.
+\end{example}
+
+\subsection{왜 이 꼴로 계산하는가}\label{b:sec:an-why-S}
+
+가장 직접적인 방법은 $e^{-s^2/2}=\sum_n(-1)^ns^{2n}/(2^nn!)$을 항별로 적분하는 것이다.
+\[
+ \Phi(x)-\tfrac12=\frac1{\sqrt{2\pi}}\int_0^xe^{-s^2/2}\dd s=\frac1{\sqrt{2\pi}}\sum_{n\ge0}\frac{(-1)^nx^{2n+1}}{2^nn!\,(2n+1)}
+\]
+이것은 alternating series이다. $x=6$이면 $n=14,\dots,19$의 항이 $889528.7$, $-998567.7$, $1055304.5$, $-1053530.9$, $996583.3$, $-895714.5$이고, 가장 큰 항은 $n=16$의 약 $1.0553\times10^6$이다. 그런데 합 $\int_0^6e^{-s^2/2}\dd s$는 $1.25331$이다. 따라서 $\log_2(1.0553\times10^6/1.2533)\approx19.7$비트가 cancellation으로 사라진다. 실제로 이 series를 binary64로 더하면 $1.2533141347044\ldots$를 얻는데, 참값 $1.2533141348425\ldots$와의 relative error가 $1.1\times10^{-10}\approx2^{-33}$이다. Binary64가 줄 수 있는 $2^{-53}$보다 20비트 나쁘다.
+
+Theorem~\ref{b:thm:seriesid}의 꼴은 이 문제를 없앤다.
+\begin{itemize}
+ \item \textbf{$S$의 항은 모두 양수이다}($a>0$). 같은 sign의 수를 더하면 relative error가 커지지 않는다(\S\ref{b:sec:rel-rules}; 증명 문서에서는 Lemma~\ref{lem:rules}의 (R1)). Cancellation은 sign이 다른 수를 더할 때만 생긴다.
+ \item \textbf{Sign을 바꾸던 성분은 밖으로 나간다.} Alternating을 만들던 $e^{-a^2/2}$는 $\phi(a)$로 빠져 exponential kernel이 따로 계산한다(\S\ref{b:sec:exp}).
+ \item \textbf{대가는 $S$가 커지는 것이다.} $S(6)=8.2292567\times10^7\approx2^{26.294}$이고, 여기에 $\phi(6)=6.0758828\times10^{-9}$을 곱해 $\phi(6)S(6)=0.4999999990134$를 얻는다. 곱의 relative error는 두 인수의 relative error의 합 정도이므로(\S\ref{b:sec:rel-rules}; Lemma~\ref{lem:rules}의 (R3)) 크기 자체는 문제가 되지 않는다. Lemma~\ref{lem:range}의 (3)은 $S(6)<2^{26.3}$을 쓴다.
+\end{itemize}
+
+\ahead{항의 크기 변화.} 비 $t_{n+1}/t_n=a^2/(2n+3)$은 $n$에 대해 감소한다. 이 비가 1보다 큰 동안($2n+3<a^2$) 항은 커지고, 그다음부터 작아진다. $a=6$이면 비 $36/(2n+3)$이 $n\le16$에서 1보다 크므로 $t_{17}(6)$이 가장 큰 항이다. 비가 $\tfrac12$ 이하가 되면($n\ge35$) 항은 적어도 비 $\tfrac12$의 geometric series보다 빨리 줄어든다. 이것이 다음 절의 tail bound이다.
+\begin{center}\small
+\begin{tabular}{r r r r}\toprule
+$n$ & $t_n(6)$ & $\log_2t_n(6)$ & $t_{n+1}/t_n=36/(2n+3)$\\\midrule
+0 & $6$ & $2.585$ & $12$\\
+5 & $3.4901\times10^{4}$ & $15.091$ & $2.769$\\
+10 & $1.5955\times10^{6}$ & $20.606$ & $1.565$\\
+16 & $7.5406\times10^{6}$ & $22.846$ & $1.029$\\
+17 & $7.7560\times10^{6}$ & $22.887$ & $0.973$\\
+18 & $7.5464\times10^{6}$ & $22.847$ & $0.923$\\
+30 & $1.6454\times10^{5}$ & $17.328$ & $0.571$\\
+34 & $1.4599\times10^{4}$ & $13.834$ & $0.507$\\
+35 & $7.4022\times10^{3}$ & $12.854$ & $0.493$\\
+60 & $1.6986\times10^{-7}$ & $-22.489$ & $0.293$\\
+100 & $1.9113\times10^{-33}$ & $-108.689$ & $0.177$\\
+176 & $1.7121\times10^{-100}$ & $-331.417$ & $0.101$\\\bottomrule
+\end{tabular}
+\end{center}
+$n=176$은 Lemma~\ref{lem:series-loop}의 iteration bound이다. 6-word phase의 멈춤 조건은 대략 $t_n<2^{-334}S(a)$이고, $a=6$에서는 이 조건이 $n=169$ 근처에서 처음 성립한다(정확한 값으로 계산한 추정이다. 증명은 176 이하라는 것만 쓴다).
+
+%======================================================================
+\section{Series의 tail}\label{b:sec:series-tail}
+
+평가기는 유한 개의 항만 더한다. 남은 항의 합(tail)을 rigorous하게 bound해야 ball이 $S(a)$를 담는다. 아이디어는 간단하다. 어느 index부터 항의 비가 $\tfrac12$ 이하이면 그 뒤의 합은 비 $\tfrac12$의 geometric series, 곧 첫 항의 2배 이하이다. 그런데 code는 $a^2$와 $t_n$을 정확히 모른다. $a^2$는 binary64 두 개의 합이고, $t_n$은 ball 안의 어떤 값일 뿐이다. 그래서 lemma는 binary64로 계산한 upper bound $\alpha\ge a^2$와 $\tau\ge t_n$으로 쓴다.
+
+\begin{lemma}[tail bound]\label{b:lem:an-tail-bound}
+$a\ge0$, $n\ge0$이고 실수 $\alpha$, $\tau$가 $a^2\le\alpha$, $2\alpha\le2n+5$, $\tau\ge t_n(a)$를 만족하면
+\[
+ 0\ \le\ S(a)-\sum_{k\le n}t_k(a)\ \le\ 2\,t_{n+1}(a)\ \le\ \frac{2\tau\alpha}{2n+3}
+\]
+이다. 이것은 증명 문서의 Lemma~\ref{lem:seriestail}에 가운데 항 $2t_{n+1}(a)$를 넣은 것이다.
+\end{lemma}
+\begin{proof}
+$a=0$이면 모든 항이 0이므로 $a>0$이라 하자. 모든 항이 양수이므로 tail은 0 이상이다. $k\ge n+1$이면 $2k+3\ge2n+5\ge2\alpha$이므로
+\[
+ \frac{t_{k+1}}{t_k}=\frac{a^2}{2k+3}\le\frac{\alpha}{2n+5}\le\frac12
+\]
+이다. 따라서 귀납으로 $j\ge0$에서 $t_{n+1+j}\le t_{n+1}2^{-j}$이고
+\[
+ \sum_{k>n}t_k=\sum_{j\ge0}t_{n+1+j}\le t_{n+1}\sum_{j\ge0}2^{-j}=2\,t_{n+1}
+\]
+이다. 끝으로 $t_{n+1}=t_n\cdot a^2/(2n+3)\le\tau\alpha/(2n+3)$이다.
+\end{proof}
+
+\ahead{가정의 역할.} 조건 $2\alpha\le2n+5$는 code의 멈춤 조건 \code{2.0 * n + 5 >= 2 * a2u}(\repo{src/normal_cr64.cpp} 136행)와 같은 꼴이다. $\alpha$는 \fastid{a2u}$=\up(\fl(s+\abs e))$, $\tau$는 $\mathrm{abs\_upper}(\mathrm{term})$이고, bound $2\tau\alpha/(2n+3)$는 code가 radius에 더하는 $2\cdot\mathrm{next}$(139--140행)를 \fastid{up} 없이 쓴 것이다. $\tau=t_n$, $\alpha=a^2$이면 bound는 정확히 $2t_{n+1}$, 곧 ``처음 버린 항의 2배''이다. Lean에서는 \fastid{tail_le_two}, \fastid{phiTerm_geometric}, \fastid{series_enclosure}이다.
+
+\begin{example}[tail bound의 크기]\label{b:exm:an-tail}
+$a=1$이면 $\alpha=1$로 둘 수 있고 조건 $2\le2n+5$는 모든 $n\ge0$에서 성립한다.
+\begin{itemize}
+ \item $n=0$, $\tau=t_0=1$: bound는 $2/3=0.6667$이고 실제 tail은 $S(1)-1=0.41069$이다.
+ \item $n=3$, $\tau=t_3=1/105$: bound는 $2/945=0.0021164$이고 실제 tail은 $0.0011623$이다. 처음 버린 항은 $t_4=1/945=0.0010582$이다.
+\end{itemize}
+$a=6$이고 $\alpha=36$이면 조건 $72\le2n+5$는 $n\ge34$에서 처음 성립한다($n=33$이면 $71<72$이다). $n=34$, $\tau=t_{34}(6)=14598.68$이면 bound는 $2\cdot14598.68\cdot36/71=14804.30=2t_{35}(6)$이고, 실제 tail은 $14286.55$이다. Bound가 실제의 약 1.04배이다.
+\end{example}
+
+%======================================================================
+\section{Cancellation과 series의 사용 범위}\label{b:sec:cancellation}
+
+$p=\phi(a)S(a)$라 하면 Theorem~\ref{b:thm:seriesid}에 따라 $x>0$이면 $\Phi(x)=\tfrac12+p$, $x<0$이면 $\Phi(x)=\tfrac12-p$이다. 평가기는 $p$를 ball로 계산하므로 $p$에는 작은 relative error가 있다. 그 error가 $\Phi(x)$로 어떻게 옮겨 가는지가 이 절의 내용이다.
+
+\begin{lemma}[cancellation의 증폭]\label{b:lem:an-cancel}
+$0<p<\tfrac12$, $\varepsilon\ge0$이고 $\abs{\tilde p-p}\le\varepsilon p$라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $F=\tfrac12+p$이면 $\abs{(\tfrac12+\tilde p)-F}\le\varepsilon p<\varepsilon F$이다.
+ \item $F=\tfrac12-p$이면 $\abs{(\tfrac12-\tilde p)-F}\le\varepsilon p=\dfrac pF\cdot\varepsilon F<\dfrac{0.5}F\cdot\varepsilon F$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+두 경우 모두 $\tfrac12\pm\tilde p$의 absolute error는 $\tilde p$의 absolute error와 같다. (a)는 $p<F$에서, (b)는 $p=\tfrac12-F<\tfrac12$에서 나온다.
+\end{proof}
+
+즉 $x>0$에서는 relative error가 커지지 않고, $x<0$에서는 $p/F<0.5/\Phi(x)$배로 커진다. 남는 값 $\Phi(x)$가 작을수록 증폭이 크다.
+\begin{center}\small
+\begin{tabular}{r r r r}\toprule
+$x$ & $\Phi(x)$ & $0.5/\Phi(x)$ & $\log_2$\\\midrule
+$-1$ & $0.158655$ & $3.15149$ & $1.656$\\
+$-2$ & $0.0227501$ & $21.9779$ & $4.458$\\
+$-3$ & $1.34990\times10^{-3}$ & $370.398$ & $8.533$\\
+$-4$ & $3.16712\times10^{-5}$ & $1.57872\times10^{4}$ & $13.947$\\
+$-5$ & $2.86652\times10^{-7}$ & $1.74428\times10^{6}$ & $20.734$\\
+$-6$ & $9.86588\times10^{-10}$ & $5.06797\times10^{8}$ & $28.917$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\ahead{$\kappa$.} 6-word phase는 $\abs x<6$에서 series를 쓰므로 $x<0$ 쪽에서 $\Phi(x)>\Phi(-6)$이고 증폭은 $0.5/\Phi(-6)$보다 작다. Lemma~\ref{lem:series}는 이 상수를 위로 반올림한
+\[
+ \kappa=\bigl(\lfloor10^6\cdot0.5/\Phi(-6)\rfloor+1\bigr)10^{-6}\,(1+2^{-200})
+\]
+를 쓴다. $\Phi(-6)=9.865876450376981\ldots\times10^{-10}$이고 $0.5/\Phi(-6)=506\,797\,345.897\,124\,7\ldots$이므로 $\lfloor10^6\cdot0.5/\Phi(-6)\rfloor=506\,797\,345\,897\,124$이고 $\kappa=506\,797\,345.897\,125\,(1+2^{-200})\approx2^{28.9168}$이다. 이 증폭이 termination 분석 전체에서 가장 큰 손실이다. Theorem~\ref{thm:final}의 최악 bound $2^{-271.58}$은 series path의 $\rho_p\le2^{-300.49}$에 $\kappa\approx2^{28.92}$를 곱한 것이다. \repo{scripts/check_cr64_range.py}는 $\Phi(-6)$을 continued fraction의 bracketing(\S\ref{b:sec:mills})과 $e^{-1}$, $\pi$의 유리수 bound로 다시 계산해 같은 $\kappa$를 얻는다(\S\ref{sec:computation}). 2-word phase는 $L_2=5$이므로 증폭이 $0.5/\Phi(-5)\approx2^{20.73}$ 이하이다.
+
+\ahead{왜 $\abs x<L_N$에서만 series를 쓰는가.}
+\begin{enumerate}
+ \item 증폭 $0.5/\Phi(x)$는 대략 $e^{x^2/2}$처럼 자란다. $x=-10$이면 $2^{75.8}$, $x=-20$이면 $2^{293.2}$이다. 뒤의 것은 6-word phase가 가진 약 $2^{-300}$의 정밀도를 거의 다 먹는다. $x=-38$이면 $2^{1047}$이다.
+ \item 항의 수도 늘어난다. 항은 $n\approx a^2/2$까지 커지고, 멈추려면 $t_n/S(a)$가 $2^{-(53N+16)}$ 아래로 내려가야 한다.
+ \item $\abs x\ge L_N$에서는 continued fraction이 $\Phi(-t)=\phi(t)R(t)$를 양수의 곱으로 직접 준다. $x<0$이면 뺄셈이 아예 없다. $x>0$이면 $\Phi(x)=1-\phi(t)R(t)$인데 $\phi(t)R(t)=\Phi(-t)\le\Phi(-6)<2^{-29.9}$이므로, 1에서 아주 작은 수를 빼는 것은 relative error를 오히려 줄인다(Lemma~\ref{lem:cf}의 인수 $2^{-29}$).
+ \item 반대로 continued fraction은 $t$가 작으면 느리다. 6-word의 목표에 필요한 step 수는 $t=1,2,3,4,5,6$에서 대략 $13484$, $3435$, $1559$, $908$, $602$, $435$이다(\S\ref{b:sec:mills}의 끝). Series는 $a=1$에서 약 60항이면 된다.
+\end{enumerate}
+그래서 경계는 $L_3=L_6=6$, $L_2=5$이다(\repo{src/normal_cr64.cpp} 216--231행). Code의 주석대로 이 선택은 비용에만 영향을 준다. Soundness의 Lemma~\ref{lem:seriessound}와 \ref{lem:cfsound}는 $2^{-55}<\abs x<38.25$인 모든 $x$에서 성립하고, $L_6=6$을 쓰는 것은 termination의 정량 분석뿐이다.
+
+%======================================================================
+\section{Continued fraction의 기초}\label{b:sec:cf-basics}
+
+이 절의 continued fraction은 모두 같은 꼴이다. $t>0$을 고정하고 양수 partial numerator $a_1,a_2,\dots$를 둔다. Mills ratio에서는 $a_1=1$, $a_i=i-1$($i\ge2$)이므로 $a_1,a_2,a_3,a_4,\ldots=1,1,2,3,\ldots$이고 $a_1a_2\cdots a_i=(i-1)!$이다. Partial denominator는 모두 $t$이다.
+
+\begin{definition}[tail을 붙여 자른 continued fraction, convergent]\label{b:def:an-cf}
+$i\ge0$, $\tau\ge0$에 대해 $F_i(\tau)$를 귀납으로
+\[
+ F_0(\tau)=\tau,\qquad F_i(\tau)=F_{i-1}\Bigl(\frac{a_i}{t+\tau}\Bigr)\quad(i\ge1)
+\]
+로 정의한다. 풀어 쓰면
+\[
+ F_i(\tau)=\cfrac{a_1}{t+\cfrac{a_2}{t+\cfrac{\ddots}{t+\cfrac{a_i}{t+\tau}}}}
+\]
+이다. $\tau$를 \emph{tail}이라 하고, $f_i=F_i(0)$을 $i$번째 \emph{convergent}라 한다.
+\end{definition}
+
+예를 들어 $t=6$이면 $f_1=1/6$, $f_2=1/(6+1/6)=6/37$, $f_3=1/(6+1/(6+2/6))=19/117$이다. 정의에서 $F_i(\tau)$의 맨 안쪽 분모에 $\tau$가 더해진다는 것을 기억하자. Lean에서는 \fastid{cfTail t i}가 $F_i$이다. 아래의 $P_i$, $Q_i$에 해당하는 Lean의 \fastid{cfP}, \fastid{cfQ}는 index가 하나 밀려 있어서 \fastid{cfP t (i+1)}이 $P_i$이다.
+
+\begin{theorem}[fundamental recurrence]\label{b:thm:cf-recurrence}
+$P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$이고 $i\ge1$에서
+\[
+ P_i=tP_{i-1}+a_iP_{i-2},\qquad Q_i=tQ_{i-1}+a_iQ_{i-2}
+\]
+로 두자. 그러면 다음이 성립한다.
+\begin{enumerate}[label=(\alph*)]
+ \item $i\ge-1$에서 $P_i\ge0$, $Q_i\ge0$이고, $i\ge0$에서 $Q_i>0$이다.
+ \item 모든 $i\ge0$와 $\tau\ge0$에서
+ \[
+  F_i(\tau)=\frac{P_i+\tau P_{i-1}}{Q_i+\tau Q_{i-1}}
+ \]
+ 이다. 특히 $f_i=P_i/Q_i$이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) 처음 두 값이 nonnegative이고 점화식의 계수 $t$, $a_i$가 양수이므로 귀납으로 nonnegative이다. $Q_0=1$, $Q_1=t>0$이고 $i\ge2$에서 $Q_i\ge tQ_{i-1}>0$이다.
+(b) $i$에 대한 귀납이다. $i=0$이면 오른쪽은 $(0+\tau\cdot1)/(1+\tau\cdot0)=\tau=F_0(\tau)$이다. $i\ge1$이고 $i-1$에서 성립한다고 하자. $\sigma=a_i/(t+\tau)\ge0$으로 두면
+\[
+ F_i(\tau)=F_{i-1}(\sigma)=\frac{P_{i-1}+\sigma P_{i-2}}{Q_{i-1}+\sigma Q_{i-2}}
+ =\frac{(t+\tau)P_{i-1}+a_iP_{i-2}}{(t+\tau)Q_{i-1}+a_iQ_{i-2}}
+ =\frac{P_i+\tau P_{i-1}}{Q_i+\tau Q_{i-1}}
+\]
+이다. 두 번째 등호는 분자와 분모에 $t+\tau>0$을 곱한 것이고, 세 번째는 점화식이다. 분모는 (a)로 양수이다.
+\end{proof}
+
+이 정리는 $F_i$가 tail $\tau$의 fractional linear function(Möbius 꼴)이라는 것을 말한다. 무한히 이어지는 continued fraction의 ``값''을 정의하지 않고도, tail이 어떤 nonnegative 수이든 그 값이 $P$, $Q$로 표현된다. Lean에서는 \fastid{cfTail_eq}이다.
+
+\begin{lemma}[determinant identity]\label{b:lem:an-determinant}
+$D_i=P_iQ_{i-1}-P_{i-1}Q_i$, $E_i=P_iQ_{i-2}-P_{i-2}Q_i$로 두면
+\[
+ D_i=(-1)^{i-1}a_1a_2\cdots a_i\quad(i\ge0),\qquad E_i=(-1)^i\,t\,a_1\cdots a_{i-1}\quad(i\ge1)
+\]
+이다(빈 곱은 1이다). 따라서 $i\ge1$에서
+\[
+ f_i-f_{i-1}=\frac{(-1)^{i-1}a_1\cdots a_i}{Q_iQ_{i-1}},\qquad
+ G_i:=\abs{f_i-f_{i-1}}=\frac{(i-1)!}{Q_iQ_{i-1}}
+\]
+이고, $i\ge2$에서 $f_i-f_{i-2}=(-1)^i\,t\,a_1\cdots a_{i-1}/(Q_iQ_{i-2})$이다.
+\end{lemma}
+\begin{proof}
+$D_0=P_0Q_{-1}-P_{-1}Q_0=0-1=-1$이다. $i\ge1$이면 점화식을 넣어
+\[
+ D_i=(tP_{i-1}+a_iP_{i-2})Q_{i-1}-P_{i-1}(tQ_{i-1}+a_iQ_{i-2})=a_i(P_{i-2}Q_{i-1}-P_{i-1}Q_{i-2})=-a_iD_{i-1}
+\]
+이다. $tP_{i-1}Q_{i-1}$ 항이 상쇄된다. 따라서 $D_i=(-a_i)(-a_{i-1})\cdots(-a_1)D_0=(-1)^{i+1}a_1\cdots a_i$이다. 같은 방법으로
+\[
+ E_i=(tP_{i-1}+a_iP_{i-2})Q_{i-2}-P_{i-2}(tQ_{i-1}+a_iQ_{i-2})=t(P_{i-1}Q_{i-2}-P_{i-2}Q_{i-1})=tD_{i-1}
+\]
+이고 여기서 $a_iP_{i-2}Q_{i-2}$ 항이 상쇄된다. 나머지는 $Q_iQ_{i-1}>0$, $Q_iQ_{i-2}>0$으로 나눈 것이고, $a_1\cdots a_i=1\cdot1\cdot2\cdots(i-1)=(i-1)!$이다.
+\end{proof}
+
+\begin{lemma}[mediant]\label{b:lem:an-mediant}
+$q_1,q_0>0$, $\tau\ge0$이면 $(p_1+\tau p_0)/(q_1+\tau q_0)$는 $p_1/q_1$과 $p_0/q_0$ 사이에 있다(양 끝 포함). $\tau>0$이고 $p_1/q_1\ne p_0/q_0$이면 엄격히 사이에 있다.
+\end{lemma}
+\begin{proof}
+$w=q_1/(q_1+\tau q_0)\in(0,1]$로 두면
+\[
+ \frac{p_1+\tau p_0}{q_1+\tau q_0}=w\cdot\frac{p_1}{q_1}+(1-w)\cdot\frac{p_0}{q_0}
+\]
+이다. 두 수의 weighted average이므로 둘 사이에 있다. $\tau>0$이면 $0<w<1$이다.
+\end{proof}
+
+예를 들어 $1/3$과 $2/4$의 mediant($\tau=1$)는 $3/7=0.4286$이고 $0.3333$과 $0.5$ 사이에 있다. Lean에서는 \fastid{mediant_between}이다.
+
+\begin{corollary}[bracketing]\label{b:cor:an-bracket}
+실수 $X$와 nonnegative 수열 $\rho_0,\rho_1,\dots$가 모든 $i\ge0$에서 $X=F_i(\rho_i)$를 만족한다고 하자. 그러면 $i\ge1$에서 $X$는 $f_{i-1}$과 $f_i$ 사이에 있고, $\abs{X-f_i}\le G_i$이다. 또 even convergent는 증가하고 odd convergent는 감소하며
+\[
+ f_0=0<f_2<f_4<\cdots\le X\le\cdots<f_5<f_3<f_1
+\]
+이다. $\rho_i>0$이면 위의 $\le$는 $<$이다.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{b:thm:cf-recurrence}(b)로 $X=(P_i+\rho_iP_{i-1})/(Q_i+\rho_iQ_{i-1})$이고, $i\ge1$이면 $Q_i,Q_{i-1}>0$이므로 Lemma~\ref{b:lem:an-mediant}로 $X$는 $f_i=P_i/Q_i$와 $f_{i-1}=P_{i-1}/Q_{i-1}$ 사이에 있다. 따라서 $\abs{X-f_i}\le\abs{f_i-f_{i-1}}=G_i$이다. Lemma~\ref{b:lem:an-determinant}로 $f_i-f_{i-2}$의 sign은 $(-1)^i$이므로 even index의 수열은 증가하고 odd index의 수열은 감소한다. 또 $f_i-f_{i-1}$의 sign은 $(-1)^{i-1}$이므로 연속한 두 convergent 가운데 index가 odd인 쪽이 크다. $X$는 그 사이에 있으므로 모든 even convergent 이상이고 모든 odd convergent 이하이다. $\rho_i>0$이면 Lemma~\ref{b:lem:an-mediant}의 엄격한 경우이다($D_i\ne0$이므로 $f_i\ne f_{i-1}$).
+\end{proof}
+
+이 따름정리는 continued fraction이 \emph{수렴하는지}를 묻지 않는다. 필요한 것은 각 단계에서 $X$를 그 단계의 Möbius 꼴로 쓰게 해 주는 nonnegative tail뿐이다. 다음 절에서 Mills ratio가 그런 tail을 가진다는 것을 증명한다.
+
+\begin{example}[$t=6$의 convergent]\label{b:exm:an-cf6}
+$t=6$이면 $P_i$, $Q_i$는 정수이다. 아래 표의 마지막 열은 다음 절에서 계산하는 $R(6)=0.1623776609\ldots$와의 차이이다.
+\begin{center}\small
+\begin{tabular}{r r r r l r r r}\toprule
+$i$ & $a_i$ & $P_i$ & $Q_i$ & $f_i$ & $D_i$ & $\log_2G_i$ & $f_i-R(6)$\\\midrule
+0 & -- & 0 & 1 & $0$ & $-1$ & -- & \\
+1 & 1 & 1 & 6 & $0.16666667$ & $1$ & $-2.585$ & $+4.29\times10^{-3}$\\
+2 & 1 & 6 & 37 & $0.16216216$ & $-1$ & $-7.794$ & $-2.15\times10^{-4}$\\
+3 & 2 & 38 & 234 & $0.16239316$ & $2$ & $-12.080$ & $+1.55\times10^{-5}$\\
+4 & 3 & 246 & 1515 & $0.16237624$ & $-6$ & $-15.851$ & $-1.42\times10^{-6}$\\
+5 & 4 & 1628 & 10026 & $0.16237782$ & $24$ & $-19.272$ & $+1.57\times10^{-7}$\\
+6 & 5 & 10998 & 67731 & $0.16237764$ & $-120$ & $-22.432$ & $-1.99\times10^{-8}$\\
+7 & 6 & 75756 & 466542 & $0.16237766$ & $720$ & $-25.387$ & $+2.85\times10^{-9}$\\
+8 & 7 & 531522 & 3273369 & $0.16237766$ & $-5040$ & $-28.175$ & $-4.50\times10^{-10}$\\\bottomrule
+\end{tabular}
+\end{center}
+$D_i$의 절댓값은 $(i-1)!$이고 sign이 번갈아 바뀐다. 예를 들어 $D_4=246\cdot234-38\cdot1515=57564-57570=-6$이다. 마지막 열의 sign이 $+,-,+,\dots$로 바뀌는 것이 bracketing이다(그림~\ref{b:fig:an-cf}).
+\end{example}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+ \draw[thick] (-0.4,0) -- (11.4,0);
+ \draw (0,0.12) -- (0,-0.12) node[below]{$f_2$};
+ \draw (3.0,0.12) -- (3.0,-0.12) node[below]{$f_4$};
+ \draw (4.4,0.12) -- (4.4,-0.12) node[below]{$f_6$};
+ \draw (6.2,0.12) -- (6.2,-0.12) node[below]{$f_5$};
+ \draw (7.8,0.12) -- (7.8,-0.12) node[below]{$f_3$};
+ \draw (11,0.12) -- (11,-0.12) node[below]{$f_1$};
+ \draw[red,thick] (5.3,0.22) -- (5.3,-0.22);
+ \node[red,below] at (5.3,-0.22) {$R(6)$};
+ \draw[->,gray] (11,0.2) to[bend right=25] (0,0.2);
+ \draw[->,gray] (0,-0.55) to[bend right=25] (7.8,-0.55);
+ \draw[->,gray] (7.8,0.2) to[bend right=30] (3.0,0.2);
+ \draw[->,gray] (3.0,-0.55) to[bend right=35] (6.2,-0.55);
+ \draw[->,gray] (6.2,0.2) to[bend right=40] (4.4,0.2);
+ \node[left] at (-0.4,0) {\small $0.16216$};
+ \node[right] at (11.4,0) {\small $0.16667$};
+\end{tikzpicture}
+\caption{$t=6$에서 convergent의 위치(축척 무시). 화살표는 $f_1\to f_2\to f_3\to\cdots$의 순서이다. Even convergent는 왼쪽에서, odd convergent는 오른쪽에서 $R(6)$으로 다가가고, $R(6)$은 언제나 연속한 두 convergent 사이에 있다.}\label{b:fig:an-cf}
+\end{figure}
+
+%======================================================================
+\section{Mills ratio와 Laplace의 continued fraction}\label{b:sec:mills}
+
+\begin{definition}[Mills ratio]\label{b:def:an-mills}
+실수 $t$에 대해 $R(t)=\dfrac{1-\Phi(t)}{\phi(t)}=\dfrac{\Phi(-t)}{\phi(t)}$로 둔다.
+\end{definition}
+
+$\Phi(-t)$를 $\phi(t)$로 나눈 것이므로 $\Phi(-t)=\phi(t)R(t)$이다. $t$가 크면 $\Phi(-t)$와 $\phi(t)$는 둘 다 아주 작지만 $R(t)$는 $1/t$ 근처의 보통 크기의 수이다(Lemma~\ref{b:lem:an-tail-simple}). 예를 들어 $R(6)=0.1623776609\ldots$이고 $\Phi(-6)=\phi(6)R(6)=6.0759\times10^{-9}\times0.16238=9.866\times10^{-10}$이다. 평가기는 $\abs x\ge L_N$에서 $R(t)$를 continued fraction으로 담고, $\phi(t)$는 따로 계산해 곱한다(\fastid{phi_cf}).
+
+간단한 성질 두 가지를 적어 둔다. Quotient rule과 $\phi'=-t\phi$로
+\[
+ R'(t)=\frac{-\phi(t)\cdot\phi(t)-(1-\Phi(t))\phi'(t)}{\phi(t)^2}=-1+t\,R(t)
+\]
+이고, Lemma~\ref{b:lem:an-tail-simple}로 $t>0$에서 $0<R(t)<1/t$이다.
+
+Laplace는 $t>0$에서
+\[
+ R(t)=\cfrac{1}{t+\cfrac{1}{t+\cfrac{2}{t+\cfrac{3}{t+\cdots}}}}
+\]
+임을 보였다. 곧 partial numerator가 $a_1=1$, $a_i=i-1$이고 partial denominator가 $t$인 continued fraction이다(\S\ref{b:sec:cf-basics}). 증명이 실제로 쓰는 것은 수렴이 아니라 다음 정리의 (c), (d)이다.
+
+\begin{theorem}[Laplace continued fraction의 tail]\label{b:thm:laplace-tail}
+$t>0$을 고정하고
+\[
+ H_{-1}(t)=\phi(t),\qquad H_n(t)=\int_t^\infty\frac{(s-t)^n}{n!}\,\phi(s)\dd s\quad(n\ge0)
+\]
+로 두자. 그러면 다음이 성립한다.
+\begin{enumerate}[label=(\alph*)]
+ \item $n\ge-1$에서 $0<H_n(t)<\infty$이고 $H_0(t)=1-\Phi(t)$이다.
+ \item $n\ge0$에서 $H_{n-1}(t)=t\,H_n(t)+(n+1)\,H_{n+1}(t)$이다.
+ \item $\rho_0=H_0/H_{-1}$, $\rho_i=i\,H_i/H_{i-1}$($i\ge1$)로 두면 $\rho_0=R(t)$이고 모든 $\rho_i$는 양수이며, $i\ge1$에서
+ \[
+  \rho_{i-1}=\frac{a_i}{t+\rho_i}\qquad(a_1=1,\ a_i=i-1)
+ \]
+ 이다.
+ \item 모든 $i\ge0$에서 $R(t)=F_i(\rho_i)=\dfrac{P_i+\rho_iP_{i-1}}{Q_i+\rho_iQ_{i-1}}$이다.
+ \item $i\ge1$에서 $R(t)$는 $f_{i-1}$과 $f_i$ 사이에 엄격히 있다. 곧 $f_0<f_2<f_4<\cdots<R(t)<\cdots<f_5<f_3<f_1$이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) 피적분함수는 연속이고 $s>t$에서 양수이다. 수렴은 다음에서 나온다. $s\ge0$에서 $s^ne^{-s^2/4}$는 연속이고 $s\to\infty$에서 0으로 가므로 어떤 상수 $C_n$ 이하이고, $s^2/4-s+1=(s/2-1)^2\ge0$이므로 $e^{-s^2/4}\le e^{1-s}$이다. 따라서 $0\le(s-t)^n\phi(s)\le s^ne^{-s^2/2}\le C_ne^{-s^2/4}\le C_ne^{1-s}$이고 $\int_t^\infty e^{1-s}\dd s<\infty$이다. $H_0=\int_t^\infty\phi=1-\Phi(t)$이다.
+
+(b) $s\phi(s)=-\phi'(s)$를 쓴다. $(s-t)^{n+1}=(s-t)^n\bigl(s-t\bigr)$이므로
+\[
+ t\,H_n+(n+1)H_{n+1}=\int_t^\infty\frac{(s-t)^n}{n!}\bigl(t+(s-t)\bigr)\phi(s)\dd s=-\int_t^\infty\frac{(s-t)^n}{n!}\,\phi'(s)\dd s
+\]
+이다. $n=0$이면 오른쪽은 $-[\phi(s)]_t^\infty=\phi(t)=H_{-1}$이다. $n\ge1$이면 부분적분으로
+\[
+ -\int_t^T\frac{(s-t)^n}{n!}\phi'(s)\dd s=-\frac{(T-t)^n}{n!}\phi(T)+\int_t^T\frac{(s-t)^{n-1}}{(n-1)!}\phi(s)\dd s
+\]
+이다($s=t$에서 $(s-t)^n=0$이다). $T\to\infty$이면 첫 항은 0으로 가고 둘째 항은 $H_{n-1}$로 간다.
+
+(c) (a)로 모든 $\rho_i$는 양수이고 $\rho_0=(1-\Phi(t))/\phi(t)=R(t)$이다. $i\ge1$이면 (b)에 $n=i-1$을 넣은 $H_{i-2}=tH_{i-1}+iH_i$를 $H_{i-1}>0$으로 나누어
+\[
+ \frac{H_{i-2}}{H_{i-1}}=t+\frac{iH_i}{H_{i-1}}=t+\rho_i
+\]
+를 얻는다. $i=1$이면 왼쪽의 역수가 $H_0/H_{-1}=\rho_0$이므로 $\rho_0=1/(t+\rho_1)=a_1/(t+\rho_1)$이다. $i\ge2$이면 $\rho_{i-1}=(i-1)H_{i-1}/H_{i-2}=(i-1)/(t+\rho_i)=a_i/(t+\rho_i)$이다.
+
+(d) $R(t)=F_i(\rho_i)$를 귀납으로 보인다. $i=0$이면 $F_0(\rho_0)=\rho_0=R(t)$이다. $R(t)=F_{i-1}(\rho_{i-1})$이면 (c)와 Definition~\ref{b:def:an-cf}로 $R(t)=F_{i-1}(a_i/(t+\rho_i))=F_i(\rho_i)$이다. 나머지 등호는 Theorem~\ref{b:thm:cf-recurrence}(b)이다.
+
+(e) (d)와 $\rho_i>0$에 Corollary~\ref{b:cor:an-bracket}을 쓴다.
+\end{proof}
+
+\begin{remark}[가정 (G5)와의 관계]\label{b:rem:an-g5}
+증명 문서는 (G5)를 가정으로 둔다(\S\ref{sec:assumptions}). Lemma~\ref{lem:mills}의 증명이 (G5)에서 꺼내 쓰는 것은 ``$\rho_0=R(t)$, $\rho_{i-1}=a_i/(t+\rho_i)$를 만족하는 nonnegative tail $\rho_i$가 있다''는 사실뿐이고, Lean에서도 같은 내용이 hypothesis 구조체 \fastid{MillsTails}(필드 \fastid{nonneg}, \fastid{head}, \fastid{step})이다. Theorem~\ref{b:thm:laplace-tail}(c)는 이 내용을 fundamental theorem of calculus와 부분적분만으로 증명한다. 따라서 이 책의 독자에게 (G5)의 그 부분은 가정이 아니라 정리이다. 증명 문서는 그래도 (G5)를 가정 목록에 남겨 둔다.
+
+Continued fraction이 $R(t)$로 \emph{수렴한다}는 것($f_i\to R(t)$)은 증명이 쓰지 않는다. Soundness는 bracketing(Corollary~\ref{b:cor:an-bracket})만 쓰고, 폭은 code가 계산한 gap의 bound로 확인한다(Lemma~\ref{lem:cf-loop}(b)). 수렴 자체는 고전적인 결과이다($\erfc$의 continued fraction을 $z=t/\sqrt2$로 바꾼 꼴이다. 예: NIST DLMF (7.9.1), 곧 Abramowitz--Stegun 7.1.14의 다른 꼴; A.~Cuyt et al., \emph{Handbook of Continued Fractions for Special Functions}, Springer, 2008, pp.~255--260). 이 책 안에서는 bracketing과 $G_i\to0$에서 바로 나온다(Exercise~\ref{b:ex:analysis-4}).
+\end{remark}
+
+\begin{example}[수치 확인]\label{b:exm:an-H}
+$s=t+v$로 치환한 $H_n(t)=\phi(t)\int_0^\infty\frac{v^n}{n!}e^{-tv-v^2/2}\dd v$를 mpmath(60자리)의 수치적분으로 계산했다.
+\begin{itemize}
+ \item $t=6$: $H_{-1}=6.07588284982\times10^{-9}$, $H_0=9.86587645038\times10^{-10}=1-\Phi(6)$이다. $n=0,\dots,7$에서 (b)의 양변의 relative 차이는 $1.5\times10^{-61}$ 이하이다. $\rho_0,\dots,\rho_5=0.1623776609$, $0.1584826045$, $0.3098407732$, $0.4549283791$, $0.5944446153$, $0.7289700291$이고, $\rho_0=R(6)$이며 $\rho_{i-1}=a_i/(6+\rho_i)$의 차이도 $1.3\times10^{-61}$ 이하이다.
+ \item $t=20$: $H_{-1}=5.52094836216\times10^{-88}$, $H_0=2.75362411861\times10^{-89}$이고, (b)의 차이는 $2.3\times10^{-61}$ 이하이다. $\rho_0,\dots,\rho_3=0.04987592598$, $0.04975306853$, $0.0992628111$, $0.1485327467$이다.
+\end{itemize}
+$\rho_i$는 $i$와 함께 자라지만 언제나 양수이다. 양수라는 것이 bracketing에 필요한 전부이다.
+\end{example}
+
+\begin{corollary}[Mills inequality]\label{b:cor:an-mills-ineq}
+$t>0$이면
+\[
+ \frac t{t^2+1}<R(t)<\frac1t,\qquad\text{곧}\qquad \frac t{t^2+1}\phi(t)<\Phi(-t)<\frac{\phi(t)}t
+\]
+이다.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{b:thm:laplace-tail}(e)에서 $f_2<R(t)<f_1$이고, $f_1=P_1/Q_1=1/t$, $f_2=P_2/Q_2=t/(t^2+1)$이다.
+\end{proof}
+
+예를 들어 $R(6)\in(0.162162,\,0.166667)$이고 참값은 $0.162378$이다. 더 좁게는 $f_4<R(6)<f_3$에서 $9.86579\times10^{-10}<\Phi(-6)<9.86682\times10^{-10}$이다. Lemma~\ref{lem:cf}는 $\Phi(-6)\le\phi(6)f_3(6)\le2^{-29.9166}$을 쓴다($f_3(6)=38/234$). Lemma~\ref{lem:shortcut}은 위쪽 bound $R\le1/t$를 쓰고, Lemma~\ref{lem:range}의 (4)는 $f_i\in[f_2,f_1]$과 $P_i\le Q_i/t$를 쓴다.
+
+\subsection{Gap이 줄어드는 속도}\label{b:sec:an-gap}
+
+$R(t)$는 $f_{i-1}$과 $f_i$ 사이에 있으므로 gap $G_i(t)=(i-1)!/(Q_i(t)Q_{i-1}(t))$가 작으면 두 convergent의 hull이 좁은 enclosure이다. 점화식에서 $Q_i(t)$는 nonnegative 정수 계수의 다항식이므로 $t>0$에서 $t$에 대해 증가하고, 분자 $(i-1)!$은 $t$와 무관하다. 따라서 $G_i(t)$는 $t$에 대해 nonincreasing이다(Lemma~\ref{lem:cf-loop}(a)). 6-word phase는 gap의 upper bound가 $2^{-330-e_t}$ 이하이면 멈춘다($t\in[2^{e_t-1},2^{e_t})$). Lemma~\ref{lem:cf-loop}(c)의 충분조건 $G_i\le2^{-331-e_t}(1-2^{-30})$이 처음 성립하는 $i$를 각 binade의 가장 작은 $t$에서 정확한 정수로 계산하면 다음과 같다.
+\begin{center}\small
+\begin{tabular}{r r r r r r r r r}\toprule
+$t$ & $e_t$ & \multicolumn{6}{c}{$\log_2G_i(t)$} & 첫 $i$\\\cmidrule(lr){3-8}
+ & & $i=10$ & $i=50$ & $i=100$ & $i=200$ & $i=300$ & $i=435$ & \\\midrule
+6 & 3 & $-33.35$ & $-97.58$ & $-147.33$ & $-218.33$ & $-273.04$ & $-334.01$ & 435\\
+8 & 4 & $-40.16$ & $-122.86$ & $-188.25$ & $-282.20$ & & & 271\\
+16 & 5 & $-57.97$ & $-199.00$ & $-319.66$ & & & & 108\\
+32 & 6 & $-76.64$ & $-289.67$ & & & & & 61\\\bottomrule
+\end{tabular}
+\end{center}
+마지막 열이 Lemma~\ref{lem:cf-loop}(d)의 $i^*(e_t)=435,271,108,61$이다. 첫 $i$에서의 값은 $t=8$이 $2^{-335.17}$($i=271$), $t=16$이 $2^{-336.32}$($i=108$), $t=32$가 $2^{-337.67}$($i=61$)이다. $t$가 클수록 gap이 빨리 줄어든다. 같은 계산을 작은 $t$에 하면 $t=1,2,3,4,5$에서 각각 약 $13484$, $3435$, $1559$, $908$, $602$ step이 필요하다. 이것이 continued fraction을 $\abs x\ge L_N$에서만 쓰는 이유이다(\S\ref{b:sec:cancellation}). 참고로 $t=38.25$에서는 55 step이면 된다. Code는 $G_i$를 \fastid{frexp}의 exponent와 \fastid{up}/\fastid{down}만으로 위에서 bound한다(\S\ref{b:sec:code-cf}).
+
+%======================================================================
+\section{Shortcut의 bound}\label{b:sec:shortcut-bounds}
+
+\fastid{normal_cdf_cr64}는 먼저 tail table을 보고($x\ge7.5$ 또는 $x\le-38.25$), 그다음 NaN을 걸러 낸 뒤 $x\le-40$이면 0, $x\ge9$이면 1, $\abs x\le2^{-55}$이면 $\tfrac12$을 바로 반환한다(\repo{src/normal_cr64.cpp} 375--383행, Lemma~\ref{lem:shortcut}, \S\ref{b:sec:shortcuts}). 앞의 두 shortcut이 다루는 입력은 table의 범위 안에 있으므로 실제로는 table이 먼저 답한다. 그래도 세 shortcut은 table 없이 증명되는 사실이고, phase가 받는 입력의 범위 $2^{-55}<\abs x$, $-40<x<9$를 정한다. 그 근거는 다음 세 bound이다.
+
+\begin{proposition}[shortcut bound]\label{b:prop:an-shortcut}
+\begin{enumerate}[label=(\alph*)]
+ \item $\Phi(-40)<2^{-1160}$이다.
+ \item $1-\Phi(9)<2^{-62}$이다.
+ \item 모든 $x$에서 $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs x$이다. 특히 $\abs x\le2^{-55}$이면 $\abs{\Phi(x)-\tfrac12}<2^{-56}$이다.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Lemma~\ref{b:lem:an-tail-simple}로 $\Phi(-40)<\phi(40)/40=e^{-800}/(40\sqrt{2\pi})$이다. $\ln2<0.6932$이므로 $e^{-800}=2^{-800/\ln2}<2^{-1154.06}$이고, $40\sqrt{2\pi}>100>2^{6.64}$이다. 따라서 $\Phi(-40)<2^{-1160.70}<2^{-1160}$이다. 정확한 값은 $2^{-1160.80}$이다.
+
+(b) 같은 방법으로 $1-\Phi(9)=\Phi(-9)<e^{-40.5}/(9\sqrt{2\pi})$이고 $40.5/\ln2>40.5/0.6932>58.42$, $9\sqrt{2\pi}>22.5>2^{4.49}$이므로 $1-\Phi(9)<2^{-62.91}<2^{-62}$이다. 정확한 값은 $2^{-62.94}$이다.
+
+(c) Lemma~\ref{b:lem:an-phi-props}(c)로 $\Phi(x)-\tfrac12=\int_0^x\phi$이고 $0<\phi\le\phi(0)$이므로 $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs x$이다. $\phi(0)=0.39894\ldots<\tfrac12$이므로 $\abs x\le2^{-55}$이면 $2^{-56}$보다 작다.
+\end{proof}
+
+이 bound가 rounding으로 어떻게 이어지는지는 다음과 같다(자세한 것은 \S\ref{b:sec:shortcuts}).
+\begin{itemize}
+ \item $x\le-40$이면 $\Phi$가 증가하므로 $0\le\Phi(x)\le\Phi(-40)<2^{-1160}<2^{-1075}$이고, 0과 $2^{-1074}$의 midpoint $2^{-1075}$ 아래이므로 $\RN(\Phi(x))=0$이다(Lemma~\ref{lem:cell}(b)).
+ \item $x\ge9$이면 $1-2^{-62}<\Phi(x)\le1$이다. 1의 아래 이웃은 $1-2^{-53}$, 위 이웃은 $1+2^{-52}$이므로 1의 open rounding cell은 $(1-2^{-54},1+2^{-53})$이고 $\RN(\Phi(x))=1$이다.
+ \item $\abs x\le2^{-55}$이면 $\Phi(x)\in(\tfrac12-2^{-56},\tfrac12+2^{-56})$이다. $\tfrac12$의 아래 이웃은 $\tfrac12-2^{-54}$, 위 이웃은 $\tfrac12+2^{-53}$이므로 open rounding cell은 $(\tfrac12-2^{-55},\tfrac12+2^{-54})$이고 $\RN(\Phi(x))=\tfrac12$이다.
+\end{itemize}
+\repo{scripts/check_cr64_range.py}는 (a), (b)를 $e^{-1}$, $e^{-1/2}$, $\pi$의 증명된 유리수 bound로 정확하게 확인한다(\S\ref{sec:computation}).
+
+%======================================================================
+\section{Exponential kernel의 수학}\label{b:sec:exp}
+
+\fastid{exp_neg(y, k)}는 radius 0인 ball $y$(center $Y=a^2/2\ge0$)에서 $2^ke^{-Y}$를 담는 ball $E$와 정수 $k$를 만든다(Lemma~\ref{lem:expsound}). 계산은 그림~\ref{b:fig:an-exp}의 네 단계이다. 이 절은 각 단계의 수학을 증명한다. Code는 \S\ref{b:sec:code-exp}에서 읽는다.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=3.5mm,
+  box/.style={draw,rounded corners,align=left,text width=11.6cm,inner sep=4pt,font=\small}]
+ \node[box] (a) {입력: $y=a^2/2$. \fastid{half_square}가 만든 radius 0인 ball이고 center는 정확히 $Y=a^2/2$이다.};
+ \node[box,below=of a] (b) {Range reduction: $k=\mathrm{nearbyint}\bigl(\fl(y.c_0\cdot\fl(1/\ln2))\bigr)$, $\varrho=Y-k\ln2$. 그러면 $\abs\varrho\le0.346574$이다.};
+ \node[box,below=of b] (c) {Halving: $u^*=-\varrho/2^8$, $\abs{u^*}<0.0013539$. Taylor 차수 $M$을 정하고 Horner로 $\sum_{j\le M}(u^*)^j/j!$을 담는 ball을 만든 뒤 radius에 tail bound $2\,\mathrm{next}$를 더한다. 이 ball은 $e^{u^*}$를 담는다.};
+ \node[box,below=of c] (d) {Squaring 8번: $(e^{u^*})^{256}=e^{-\varrho}=2^ke^{-Y}$. 결과 $E$는 $[0.707,1.415]$ 안의 값을 담고, 정수 $k$는 따로 반환한다.};
+ \draw[->] (a) -- (b);
+ \draw[->] (b) -- (c);
+ \draw[->] (c) -- (d);
+\end{tikzpicture}
+\caption{Exponential kernel의 단계.}\label{b:fig:an-exp}
+\end{figure}
+
+\begin{lemma}[range reduction]\label{b:lem:an-range-red}
+모든 실수 $Y$, 정수 $k$, 정수 $J\ge0$에서
+\[
+ e^{-Y}=2^{-k}\bigl(e^{u}\bigr)^{2^J},\qquad u=-\frac{Y-k\ln2}{2^J}
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$(e^u)^{2^J}=e^{2^Ju}=e^{-(Y-k\ln2)}=e^{-Y}e^{k\ln2}=2^ke^{-Y}$이다.
+\end{proof}
+
+이 등식은 \emph{어떤} 정수 $k$에서도 성립한다. 그래서 soundness(Lemma~\ref{lem:expsound})는 code가 $k$를 어떻게 고르는지와 무관하다. $k$를 $Y/\ln2$에 가장 가까운 정수로 고르는 것은 $\varrho=Y-k\ln2$를 작게 만들어 Taylor series를 빨리 수렴시키기 위해서이다. Code는 $\fl(1/\ln2)=1.4426950408889634$를 곱하고 \fastid{nearbyint}로 가장 가까운 정수를 잡는다. 곱셈의 오차가 아주 작으므로 $\abs{Y/\ln2-k}\le\tfrac12+2^{-41.5}$이고 $\abs\varrho\le\ln2\,(\tfrac12+2^{-41.5})<0.346574=r_{\max}$이다(Lemma~\ref{lem:horner-values}(a)). $J=8$이면 $\abs u\le r_{\max}/256<0.0013539$이다. 몇 가지 예는 다음과 같다.
+\begin{center}\small
+\begin{tabular}{r r r r r}\toprule
+$a$ & $Y=a^2/2$ & $k$ & $\varrho=Y-k\ln2$ & $2^ke^{-Y}=e^{-\varrho}$\\\midrule
+0.5 & 0.125 & 0 & $0.125$ & $0.88250$\\
+1 & 0.5 & 1 & $-0.19315$ & $1.21306$\\
+6 & 18 & 26 & $-0.021827$ & $1.02207$\\
+20 & 200 & 289 & $-0.31954$ & $1.37649$\\
+38 & 722 & 1042 & $-0.25936$ & $1.29610$\\\bottomrule
+\end{tabular}
+\end{center}
+Lean에서는 \fastid{exp_range_reduction}이다.
+
+\begin{lemma}[Taylor 나머지]\label{b:lem:exp-remainder}
+$\abs z\le1$이고 $M\ge0$이면
+\[
+ \Bigl|e^z-\sum_{j=0}^M\frac{z^j}{j!}\Bigr|\le\frac{2\abs z^{M+1}}{(M+1)!}
+\]
+이다. 특히 code가 요구하는 $\abs z\le1/4$에서 성립한다.
+\end{lemma}
+\begin{proof}
+$e^z=\sum_{j\ge0}z^j/j!$은 모든 $z$에서 absolutely converge하므로 왼쪽은 $\abs{\sum_{j\ge M+1}z^j/j!}$이다. $i\ge0$이면 $(M+1)!/(M+1+i)!=1/\bigl((M+2)(M+3)\cdots(M+1+i)\bigr)\le(M+2)^{-i}$이므로
+\[
+ \Bigl|\sum_{j\ge M+1}\frac{z^j}{j!}\Bigr|\le\frac{\abs z^{M+1}}{(M+1)!}\sum_{i\ge0}\Bigl(\frac{\abs z}{M+2}\Bigr)^i=\frac{\abs z^{M+1}}{(M+1)!}\cdot\frac1{1-\abs z/(M+2)}\le\frac{2\abs z^{M+1}}{(M+1)!}
+\]
+이다. 마지막 부등호는 $\abs z/(M+2)\le\tfrac12$에서 나온다.
+\end{proof}
+
+$\abs z\le1/4$이면 Lagrange 꼴의 나머지 $e^\xi z^{M+1}/(M+1)!$($\xi$는 0과 $z$ 사이)로도 계수 $e^{1/4}<1.3$을 얻는다. Lean의 \fastid{exp_taylor_two}는 $\abs u\le1$에서 위 lemma를 증명한다. 예를 들어 $a=6$이면 $u^*=-\varrho/256=8.526\times10^{-5}$이고, $M=2$에서 bound는 $2\abs{u^*}^3/3!=2.07\times10^{-13}$, 실제 나머지는 $1.03\times10^{-13}$이다.
+
+\ahead{Taylor 차수.} Code는 $\mathrm{term}_0=1$에서 $\mathrm{next}_M=\up(\fl(\up(\fl(\mathrm{term}_M\cdot\mathrm{ub}))/(M+1)))$을 계산하고 $\mathrm{next}_M<2^{-(53N+16)}$이면 멈춘다. 여기서 $\mathrm{ub}\ge\abs{u^*}$는 ball $u$의 \fastid{abs_upper}이다. 귀납으로 $\mathrm{next}_M\ge\mathrm{ub}^{M+1}/(M+1)!$이므로, 멈춘 뒤 radius에 $2\,\mathrm{next}_M$을 더하면 Lemma~\ref{b:lem:exp-remainder}의 나머지가 덮인다. $\mathrm{ub}\le0.0013811$(Lemma~\ref{lem:horner-values}(c))을 정확한 유리수로 넣으면 $M$은 $N=2,3,6$에서 각각 10, 14, 25이다(Lemma~\ref{lem:taylor}는 $N=6$에서 $M\le25$를 증명한다). Halving이 없으면($\abs u\le0.3466$) $N=6$에서 $M=55$가 필요하다. Range lemma는 검사 $\mathrm{ub}\le1/4$만 써서 $M\le52$를 얻는다(Lemma~\ref{lem:range}의 (2)).
+
+\begin{lemma}[Horner 꼴]\label{b:lem:an-horner}
+$M\ge0$과 $z$에 대해 $h_{M+1}(z)=1$, $h_n(z)=1+z\,h_{n+1}(z)/n$($n=M,M-1,\dots,1$)로 두면
+\[
+ h_n(z)=\sum_{j=0}^{M+1-n}\frac{(n-1)!}{(n-1+j)!}\,z^j\qquad(1\le n\le M+1)
+\]
+이다. 특히 $h_1(z)=\sum_{j=0}^Mz^j/j!$은 $e^z$의 $M$차 Taylor polynomial이다.
+\end{lemma}
+\begin{proof}
+$n$에 대한 내림차순 귀납이다. $n=M+1$이면 합은 $j=0$ 항 1뿐이다. $n+1$에서 성립하면
+\[
+ h_n(z)=1+\frac zn\sum_{j=0}^{M-n}\frac{n!}{(n+j)!}z^j=1+\sum_{j=0}^{M-n}\frac{(n-1)!}{(n+j)!}z^{j+1}=1+\sum_{i=1}^{M+1-n}\frac{(n-1)!}{(n-1+i)!}z^i
+\]
+이다. $n=1$을 넣으면 $(n-1)!/(n-1+j)!=1/j!$이다.
+\end{proof}
+
+예를 들어 $M=3$, $z=1/10$이면 $h_4=1$, $h_3=1+\frac1{10}\cdot\frac13=\frac{31}{30}$, $h_2=1+\frac1{10}\cdot\frac{31}{30}\cdot\frac12=\frac{631}{600}$, $h_1=1+\frac1{10}\cdot\frac{631}{600}=\frac{6631}{6000}$이고, 이것은 $1+\frac1{10}+\frac1{200}+\frac1{6000}$과 같다. Horner 꼴은 거듭제곱을 따로 만들지 않고 한 단계에 곱셈 하나, 나눗셈 하나, 덧셈 하나만 쓴다. Code의 한 단계 $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$가 정확히 $h_n=1+zh_{n+1}/n$이다. Lean에서는 \fastid{hornerExp_eq}, \fastid{hornerExp_taylor}이다.
+
+\ahead{Squaring과 relative error.} 값 $e$를 relative error $\varepsilon$로 안다면, 곧 $\tilde e=e(1+\varepsilon)$이면 $\tilde e^2=e^2(1+\varepsilon)^2=e^2(1+2\varepsilon+\varepsilon^2)$이다. 제곱 한 번에 relative error가 약 2배가 되고, 8번이면 $(1+\varepsilon)^{256}\approx1+256\varepsilon$, 곧 약 $2^8$배이다(예: $\varepsilon=2^{-100}$이면 $(1+\varepsilon)^{256}-1=256.0\,\varepsilon$). 따라서 Horner의 결과는 최종 목표보다 8비트쯤 더 정확해야 한다. Termination 분석은 이것을 $\rho^{(j+1)}=(1+\lambda)(2\rho^{(j)}+(\rho^{(j)})^2)+\theta$로 따라간다(Lemma~\ref{lem:exp}). 그래도 halving을 쓰는 것은 $\abs u$가 $2^{-9.5}$ 정도로 작아져 Taylor 항이 55개에서 25개로 줄기 때문이다.
+
+\ahead{왜 $2^k$를 따로 드는가.} $Y=a^2/2$는 $a<38.25$에서 $731.53$까지 커지므로 $e^{-Y}$는 $2^{-1055.38}$까지 작아진다. 가장 작은 normal number는 $2^{-1022}$이므로 이 값은 subnormal 범위이다. 예를 들어 $e^{-722}\approx2^{-1041.63}$($a=38$)이다. Subnormal number는 significand가 짧고(예: $2^{-1055}$ 근처의 수는 20비트 이하), $2^{-1074}$ 아래의 component는 아예 없으므로 그런 값을 담는 6-word ball은 relative radius가 클 수밖에 없다. 그래서 \fastid{exp_neg}는 $E\approx2^ke^{-Y}\in[0.707,1.415]$를 만들고 정수 $k$를 따로 반환한다. Continued fraction path의 $x<0$에서는 결과도 scaling한 채로 둔다. \fastid{phi_cf}는 $2^K\Phi(x)$를 담는 ball $m$과 $K=k$를 반환하고, 6-word phase에서 $m$의 center는 $[2^{-7.2},2^{-3.4}]$에 있다(Lemma~\ref{lem:cf}의 증명). 예를 들어 $\Phi(-38)\approx2^{-1048.20}$이고 $\Phi(-38.2)\approx2^{-1059.20}$은 subnormal 범위이지만, $k=1042$, $1053$을 곱한 $2^k\Phi(x)$는 둘 다 약 $2^{-6.2}$인 보통 크기의 수라서 6-word의 정밀도를 다 쓴다. \fastid{decide}는 midpoint에도 $2^K$를 곱해 정확히 비교한다(Lemma~\ref{lem:scaledmid}). Series path와 $x>0$의 continued fraction path는 결과가 $2^{-30}$보다 크므로 안에서 \fastid{scale2}로 $2^{-k}$를 곱해 되돌리고 $K=0$을 반환한다.
+
+%======================================================================
+\section{Constants: \texorpdfstring{$\ln2$, $\pi$, $1/\sqrt{2\pi}$}{ln 2, pi, 1/sqrt(2 pi)}}\label{b:sec:constants}
+
+평가기는 상수를 소스에 적어 두지 않고 처음 쓸 때 ball로 계산한다. 소스에 적은 binary64 상수는 참값을 담는다는 보장이 없기 때문이다. 필요한 상수는 range reduction의 $\ln2$와 $\phi$의 $1/\sqrt{2\pi}$이고, 둘 다 다음 두 series에서 나온다.
+
+\begin{lemma}[atanh와 arctan의 series]\label{b:lem:an-atan-series}
+$0\le x<1$, $n\ge0$이고 $T_k(x)=x^{2k+1}/(2k+1)$이라 하자. $\operatorname{atanh}x=\tfrac12\ln\frac{1+x}{1-x}$이다.
+\begin{enumerate}[label=(\alph*)]
+ \item $0\le\operatorname{atanh}x-\sum_{k<n}T_k(x)\le\dfrac{T_n(x)}{1-x^2}$이다.
+ \item $\bigl|\arctan x-\sum_{k<n}(-1)^kT_k(x)\bigr|\le T_n(x)$이다($x=1$에서도 성립한다).
+\end{enumerate}
+따라서 $\operatorname{atanh}x=\sum_kT_k(x)$, $\arctan x=\sum_k(-1)^kT_k(x)$이다.
+\end{lemma}
+\begin{proof}
+(a) $\frac{\dd}{\dd s}\tfrac12\ln\frac{1+s}{1-s}=\tfrac12\bigl(\frac1{1+s}+\frac1{1-s}\bigr)=\frac1{1-s^2}$이고 $s=0$에서 값이 0이다. 유한 geometric sum으로
+\[
+ \frac1{1-s^2}=\sum_{k<n}s^{2k}+\frac{s^{2n}}{1-s^2}
+\]
+이므로 0부터 $x$까지 적분하면 $\operatorname{atanh}x=\sum_{k<n}T_k(x)+\int_0^x\frac{s^{2n}}{1-s^2}\dd s$이다. 마지막 적분은 0 이상이고 $\frac1{1-x^2}\int_0^xs^{2n}\dd s=T_n(x)/(1-x^2)$ 이하이다.
+(b) $\arctan'(s)=1/(1+s^2)$이고 $\frac1{1+s^2}=\sum_{k<n}(-s^2)^k+\frac{(-s^2)^n}{1+s^2}$이므로 $\arctan x=\sum_{k<n}(-1)^kT_k(x)+(-1)^n\int_0^x\frac{s^{2n}}{1+s^2}\dd s$이다. 적분은 0 이상 $\int_0^xs^{2n}\dd s=T_n(x)$ 이하이다.
+마지막 문장은 $T_n(x)\to0$에서 나온다.
+\end{proof}
+
+이 증명은 무한 series를 항별로 적분하지 않고 유한합과 나머지 적분만 쓴다. 나머지가 tail bound를 그대로 준다. $x=1/m$($m\ge2$)이고 $T_0,\dots,T_k$까지 더했다면 tail은 atanh에서 $T_{k+1}/(1-m^{-2})\le\tfrac43T_{k+1}$ 이하, arctan에서 $T_{k+1}$ 이하이다. 둘 다 code가 radius에 더하는 $2T_{k+1}$ 이하이다. 예를 들어 $m=3$, $k=0$이면 tail $\operatorname{atanh}(1/3)-1/3=0.013240$은 $T_1=1/81=0.012346$보다 크지만 $T_1\cdot9/8=0.013889$ 이하이다. 이 예처럼 atanh의 tail은 다음 항 하나보다 클 수 있다. Lean의 \fastid{log_two_tail}, \fastid{arctan_tail}은 ``다음 항의 2배'' 꼴의 bound를 증명한다.
+
+\begin{corollary}[$\ln2$]\label{b:cor:an-ln2}
+$\ln2=2\operatorname{atanh}(1/3)=2\sum_{k\ge0}\dfrac1{(2k+1)\,3^{2k+1}}$이다.
+\end{corollary}
+\begin{proof}
+$\frac{1+1/3}{1-1/3}=2$이므로 $\operatorname{atanh}(1/3)=\tfrac12\ln2$이다.
+\end{proof}
+
+$\ln2=0.693147180559945\ldots$이고 항의 비가 $1/9$ 이하이므로 한 항에 약 3.2비트씩 정확해진다. Lean에서는 \fastid{log_two_hasSum}이다.
+
+\begin{theorem}[Machin의 공식]\label{b:thm:machin}
+$\dfrac\pi4=4\arctan\dfrac15-\arctan\dfrac1{239}$이다. 곧 $\pi=16\arctan\frac15-4\arctan\frac1{239}$이다.
+\end{theorem}
+\begin{proof}
+복소수의 argument를 쓴다. $\arg(5+i)=\arctan\frac15$, $\arg(239-i)=-\arctan\frac1{239}$이고, 곱의 argument는 argument의 합($2\pi$의 배수 차이)이다. 직접 곱하면
+\[
+ (5+i)^2=24+10i,\qquad(5+i)^4=(24+10i)^2=476+480i,\qquad(5+i)^4(239-i)=114244+114244\,i
+\]
+이므로 $(5+i)^4(239-i)=114244\,(1+i)$이고 그 argument는 $\pi/4$이다. 따라서 $\theta=4\arctan\frac15-\arctan\frac1{239}$는 $\pi/4$와 $2\pi$의 정수배만큼 다르다. 그런데 $0<\arctan\frac15<\frac15$이고 $0<\arctan\frac1{239}<\frac1{239}$이므로 $-\frac1{239}<\theta<\frac45$이고, $\abs{\theta-\pi/4}<1<2\pi$이다. 따라서 $\theta=\pi/4$이다.
+\end{proof}
+
+같은 결론을 tangent addition formula로도 얻는다. $\alpha=\arctan\frac15$이면 $\tan2\alpha=\frac{2/5}{1-1/25}=\frac5{12}$, $\tan4\alpha=\frac{5/6}{1-25/144}=\frac{120}{119}$, $\tan(4\alpha-\frac\pi4)=\frac{120/119-1}{1+120/119}=\frac1{239}$이다(Exercise~\ref{b:ex:analysis-5}). 수치로는 $4\arctan\frac15=0.7895822394$, $\arctan\frac1{239}=0.0041840760$, 차이 $0.7853981634=\pi/4$이다. Machin의 공식이 좋은 이유는 $1/5$과 $1/239$이 작아서 항의 비가 $1/25$, $1/57121$ 이하라는 것이다. Lemma~\ref{lem:range}의 (1)에 따라 6-word에서 loop는 $m=3,5,239$에 각각 106, 73, 22번 이하로 돈다. 반면 $\pi/4=\arctan1=1-\frac13+\frac15-\cdots$는 tail이 $1/(2k+3)$ 정도라서 쓸모가 없다. Lean에서는 \fastid{pi_machin}이다.
+
+\ahead{$1/\sqrt{2\pi}$: Newton iteration.} $V=2\pi$라 하자. $1/\sqrt V$는 $f(Z)=Z^{-2}-V$의 양의 근이다. Newton iteration은
+\[
+ Z\ \mapsto\ Z-\frac{f(Z)}{f'(Z)}=Z-\frac{Z^{-2}-V}{-2Z^{-3}}=Z+\frac{Z-VZ^3}2=\frac{Z(3-VZ^2)}2=:g(Z)
+\]
+이다. 나눗셈이 없어서 ball 연산(\fastid{mul}, \fastid{sub}, \fastid{add}, \fastid{scale2})만으로 계산된다.
+
+\begin{lemma}[$g$의 크기]\label{b:lem:an-g-newton}
+$V>0$, $g(Z)=Z(3-VZ^2)/2$라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $Z>0$이면 $g(Z)\le1/\sqrt V$이다. 따라서 $Vg(Z)^2\le1$이다(단 $g(Z)\ge0$일 때).
+ \item $Z>0$이고 $VZ^2\le2$이면 $g(Z)\ge Z/2>0$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $g'(Z)=\tfrac32(1-VZ^2)$은 $0<Z<1/\sqrt V$에서 양수, $Z>1/\sqrt V$에서 음수이므로 $Z>0$에서 $g$의 최댓값은 $g(1/\sqrt V)=1/\sqrt V\cdot(3-1)/2=1/\sqrt V$이다. $0\le g(Z)\le1/\sqrt V$이면 제곱해서 $V$를 곱한다.
+(b) $VZ^2\le2$이면 $3-VZ^2\ge1$이므로 $g(Z)=Z(3-VZ^2)/2\ge Z/2$이다.
+\end{proof}
+
+두 성질을 합치면, $Z_j>0$이고 $VZ_j^2\le2$인 동안 정확한 Newton step은 $Z_{j+1}=g(Z_j)\in[Z_j/2,\,1/\sqrt V]$를 주므로 다시 $Z_{j+1}>0$, $VZ_{j+1}^2\le1\le2$이다. 곧 iterate는 양수로 남는다. Lemma~\ref{lem:constsound}의 증명은 이 논증에 rounding 오차를 더한 것이다. 오차가 줄어드는 속도는 \S\ref{b:sec:newton}에서 보았다. $\varepsilon=1-VZ^2$이면 $1-Vg(Z)^2=\tfrac34\varepsilon^2+\tfrac14\varepsilon^3$이므로(quadratic convergence) 오차가 $2^{-50}$이면 한 step 뒤 $2^{-100}$ 정도, 두 step 뒤 $2^{-200}$ 정도가 된다. 그래서 \fastid{inv_sqrt}의 loop는 \fastid{bits}를 $50,100,200,\ldots$로 두 배씩 늘리다 $53N+8$ 이상이 되면 멈춘다. 6-word에서는 3 step, 2-word와 3-word에서는 2 step이다. 예를 들어 $2\pi$ ball의 leading component가 $c_0=\fl(2\pi)=6.283185307179586$이라면 $\fl(\sqrt{c_0})=2.5066282746310002$, $Z_0=\fl(1/\fl(\sqrt{c_0}))=0.3989422804014327$이고 $1-2\pi Z_0^2\approx-1.25\times10^{-16}\approx-2^{-52.8}$이다. 정확한 Newton step을 하면 $\abs{1-2\pi Z^2}$은 $1.2\times10^{-32}\approx2^{-106.1}$, 그다음 $1.0\times10^{-64}\approx2^{-212.6}$이 된다. Loop가 끝난 뒤의 radius는 residual에서 a posteriori로 정한다(\S\ref{b:sec:newton}, Lemma~\ref{lem:invsqrtsound}, Lean \fastid{inBall_inv_sqrt}). 그 bound는 $Z>0$일 때만 맞으므로 위의 양수 논증이 필요하다.
+
+\ahead{Code와의 대응.} \repo{src/normal_cr64.cpp} 25--63행이 상수를 만든다. 먼저 \fastid{arctan_inverse(m, sgn)}(25--42행)은 $x=1/m$에서 \fastid{sgn}$=+1$이면 atanh, $-1$이면 arctan의 series를 더한다.
+\begin{lstlisting}[language=C++]
+  const double m2 = m * m;  // exact for the integers used here
+  Ball<N> power = div_d(ball<N>(1.0), m);
+  Ball<N> sum = power;
+  const double tiny = std::ldexp(1.0, -(53 * N + 24));
+  int k = 0;
+  for (;;) {
+    ++k;
+    power = div_d(power, m2);
+    const Ball<N> term = div_d(power, 2.0 * k + 1);
+    sum = (sgn < 0 && (k & 1)) ? sub(sum, term) : add(sum, term);
+    if (abs_upper(term) < tiny * sum.c[0]) break;
+  }
+  const double next = up(up(abs_upper(power) / m2) / (2.0 * k + 3));
+  sum.r = up(sum.r + 2 * next);
+\end{lstlisting}
+\fastid{power}는 $m^{-(2k+1)}$, \fastid{term}은 $T_k=T_k(1/m)$, \fastid{sum}은 부분합을 담는다. Arctan이면 $k$가 홀수인 항을 뺀다. 멈춘 뒤의 \fastid{next}는 $T_{k+1}=m^{-(2k+3)}/(2k+3)$의 upper bound이고, radius에 $2\,\mathrm{next}$를 더하면 Lemma~\ref{b:lem:an-atan-series}의 tail이 덮인다. \fastid{make_constants}(49--57행)는 이것을 조립한다.
+\begin{lstlisting}[language=C++]
+  c.ln2 = scale2(arctan_inverse<N>(3, +1), 1);  // ln 2 = 2 atanh(1/3)
+  const Ball<N> pi = sub(scale2(arctan_inverse<N>(5, -1), 4),  // Machin
+                         scale2(arctan_inverse<N>(239, -1), 2));
+  c.inv_sqrt_2pi = inv_sqrt(scale2(pi, 1));
+\end{lstlisting}
+\fastid{scale2(b, j)}는 각 component를 $2^j$배 하고(subnormal 범위로 떨어지는 component만 조금 달라진다) radius는 \fastid{up}으로 올려서 $2^j$배 하므로, $b$가 담는 값의 $2^j$배를 담는다(Lemma~\ref{lem:opsound}). 따라서 \fastid{scale2}의 둘째 인수 1, 4, 2는 각각 2배, 16배, 4배이고, 첫 줄은 Corollary~\ref{b:cor:an-ln2}, 둘째 줄은 Theorem~\ref{b:thm:machin}이다. 마지막 줄은 $2\pi$ ball에 \fastid{inv_sqrt}를 쓴다. \fastid{constants<N>()}(59--63행)는 결과를 \fastid{static} 변수에 두므로 상수는 $N$마다 한 번만 계산된다. 두 ball이 $\ln2$와 $1/\sqrt{2\pi}$를 담는다는 것이 Lemma~\ref{lem:constsound}이고, 6-word 상수의 radius 값은 Lemma~\ref{lem:constants}가 평가기의 출력에서 읽는다(\S\ref{sec:computation}).
+
+%======================================================================
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:analysis-1}
+점화식 $(n+1)c_{n+1}=c_{n-1}$, $c_0=0$, $c_1=1$에서 $c_3$, $c_5$, $c_7$을 구하고 $1/3!!$, $1/5!!$, $1/7!!$과 비교하라. 또 $(2n+1)!!=(2n+1)!/(2^nn!)$임을 보이고 $t_n(a)$를 보통의 factorial로 써라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:analysis-2}
+$a=6$이라 하자. (i) $t_n(6)$이 가장 큰 $n$을 구하라. (ii) $\alpha=36$일 때 Lemma~\ref{b:lem:an-tail-bound}를 쓸 수 있는 가장 작은 $n$을 구하라. (iii) 그 $n$과 $\tau=t_n(6)$에서 bound $2\tau\alpha/(2n+3)$가 $2t_{n+1}(6)$과 같음을 보여라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:analysis-3}
+$t=6$에서 $P_3,Q_3,P_4,Q_4$를 구하고 $D_4$, $E_4$가 Lemma~\ref{b:lem:an-determinant}의 값과 같음을 확인하라. Bracketing으로 $\Phi(-6)$이 들어 있는 구간을 $\phi(6)$과 $f_3$, $f_4$로 써라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:analysis-4}
+$i\ge1$에서 $Q_{i+1}\ge(t^2+i)\,Q_{i-1}$이고 $G_{i+1}\le\frac i{t^2+i}\,G_i$임을 보여라. 이것으로 $G_i\to0$이고 $f_i\to R(t)$임을 증명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:analysis-5}
+$\alpha=\arctan\frac15$에 대해 tangent addition formula로 $\tan2\alpha$, $\tan4\alpha$, $\tan(4\alpha-\frac\pi4)$를 계산하고, Theorem~\ref{b:thm:machin}을 다시 증명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:analysis-6}
+$a=20$, $Y=200$이라 하자. $k=\mathrm{nearbyint}(Y/\ln2)$, $\varrho=Y-k\ln2$, $u^*=-\varrho/256$을 구하고 $2^ke^{-Y}=e^{-\varrho}$의 값을 써라. Lemma~\ref{b:lem:exp-remainder}의 bound $2\abs{u^*}^{M+1}/(M+1)!$가 $2^{-334}$보다 작아지는 가장 작은 $M$은 얼마인가?
+\end{exercise}

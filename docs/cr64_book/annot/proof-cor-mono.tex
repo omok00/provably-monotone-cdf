@@ -1,0 +1,17 @@
+\begin{annot}[증명 풀어 읽기: Corollary~\ref{cor:mono}]
+\ahead{세 줄.} 증명은 다음 한 줄의 등호와 부등호를 하나씩 정당화한다.
+\[
+ \mathrm{normal\_cdf\_cr64}(x)=\RN(\Phi(x))\le\RN(\Phi(x'))=\mathrm{normal\_cdf\_cr64}(x').
+\]
+양 끝의 등호는 Theorem~\ref{thm:cr}를 두 호출에 각각 적용한 것이다. 두 호출의 순서나 그 사이에 다른 호출이 있었는지는 상관없다. 첫 호출이 하는 일(environment check, 상수의 계산)이 뒤의 호출에 남기는 상태가 있어도, 반환값은 언제나 $\RN(\Phi(\cdot))$이기 때문이다. 가운데 부등식은 다음 두 단계이다.
+
+\ahead{$\Phi$는 nondecreasing이다.} $\Phi'=\phi>0$이므로 $\Phi$는 유한한 $x$에서 strictly increasing이다(Lemma~\ref{b:lem:an-phi-props}(b)). $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 두었고 유한한 $x$에서 $0<\Phi(x)<1$이므로, $\pm\infty$를 넣어도 순서가 유지된다. 따라서 $x\le x'$이면 $\Phi(x)\le\Phi(x')$이다. $x=-0$, $x'=+0$이면 둘 다 실수 0이므로 $\Phi(x)=\Phi(x')=\tfrac12$이다.
+
+\ahead{$\RN$은 nondecreasing이다.} 실수 $w\le w'$이면 $\RN(w)\le\RN(w')$이다(Lemma~\ref{b:lem:rn-mono}). 그림으로 보면 쉽다. $[0,1]$의 binary64 수 $y_0<y_1<\cdots$의 rounding cell은 왼쪽부터 차례로 붙어 있는 구간이고(표~\ref{b:tab:cells}), $\RN$은 점이 들어 있는 cell의 이름을 돌려준다. 점이 오른쪽으로 가면 cell도 오른쪽으로 간다. 두 cell의 경계인 midpoint에서는 ties-to-even이 둘 중 하나를 고르는데, 이 선택은 그 수 하나에 대한 고정된 규칙이므로 순서를 깨지 않는다. Lemma~\ref{b:lem:rn-mono}의 증명도 같은 생각이다. $\RN(w)>\RN(w')$라면 $w\ge\mu\ge w'$(여기서 $\mu$는 두 값의 midpoint)이어야 하므로 $w=w'$이 되고, 같은 수에 두 값을 줄 수는 없으므로 모순이다. Tie를 깨는 규칙이 무엇이든 같은 수에 같은 값을 주기만 하면 된다.
+
+\ahead{(G4b)가 없을 때.} 마지막 문장은 Theorem~\ref{thm:sound}(a)만 쓴다. 두 호출이 모두 값을 반환하면 각 값은 $\RN(\Phi(\cdot))$이고, 위의 두 단계가 그대로 적용된다. Exception을 던진 호출에는 비교할 값이 없다. 따라서 certificate가 틀렸을 때 생길 수 있는 일은 ``값이 나오지 않는 입력''뿐이고 ``순서가 뒤집힌 출력''은 아니다.
+
+\ahead{무엇이 이 결론을 깰 수 있는가.} Soundness의 가정이 무너질 때뿐이다. 예를 들어 (G4a)가 틀려서 tail table의 어떤 block에 다음 block의 값보다 큰 값이 저장되었다면, 두 block의 경계에서 출력이 내려간다. 표의 값은 아무 계산 없이 반환되므로 이 오류는 실행 중에 드러나지 않는다(Exercise~\ref{b:ex:trust-2}(c)). 반대로 어느 입력이 2-word, 3-word, 6-word phase 중 어디에서 결정되든 반환값은 같은 $\RN(\Phi(x))$이다. 그래서 phase나 kernel(series와 continued fraction)이 바뀌는 경계에서도 monotonicity는 깨지지 않는다. 구간마다 다른 근사식을 이어 붙인 구현에서 흔히 생기는 ``이음매''의 역전이 여기서는 일어날 수 없다.
+
+\ahead{증명과 test의 차이.} 이웃한 입력 몇 쌍의 출력을 비교하는 것은 test이다. 이 corollary는 $2^{64}$개에 가까운 입력의 모든 쌍에 대한 주장이지만, 증명은 어느 입력도 계산하지 않고 위의 세 줄로 끝난다. 계산이 필요한 부분은 모두 Theorem~\ref{thm:cr} 안에 들어 있다.
+\end{annot}

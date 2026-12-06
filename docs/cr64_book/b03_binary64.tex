@@ -1,0 +1,594 @@
+\chapter{Binary64와 rounding}\label{b:ch:binary64}
+
+\begin{annot}[이 장의 역할]
+이 장은 증명이 서 있는 바닥, 곧 binary64 수와 그 rounding을 처음부터 정리한다. 다루는 것은 binary64 수의 집합 $\F$와 bit pattern, binade와 ulp, gap function $g$, 이웃 $\predf$와 $\succf$, midpoint와 rounding cell, 네 가지 rounding, standard model, 정확한 연산(Sterbenz lemma와 2의 거듭제곱 곱하기), 실행 환경의 가정 (G1), (G2), 그리고 code가 radius를 위로 올리는 \fastid{up}과 \fastid{down}이다.
+\begin{itemize}
+ \item \ref{ch:rounding}장(Definition~\ref{def:cell}, Lemma~\ref{lem:cell}, Definition~\ref{def:gap}, Lemma~\ref{lem:upsound})과 \ref{ch:model}장(Lemma~\ref{lem:updown}, \ref{lem:chain}, \ref{lem:wellformed})은 이 장의 내용을 몇 줄로 다시 말한 뒤 바로 쓴다.
+ \item 그 밖에 Lemma~\ref{lem:renorm}(Sterbenz lemma, \fastid{frexp}, \fastid{floor}), Lemma~\ref{lem:opsound}과 Lemma~\ref{lem:scaledmid}(\fastid{ldexp}), Lemma~\ref{lem:decide-sound}(\fastid{nextafter}), Lemma~\ref{lem:shortcut}(rounding cell), Lemma~\ref{lem:tailtable}(bit pattern의 순서), Definition~\ref{def:hard}(gap function), Corollary~\ref{cor:mono}($\RN$의 monotonicity)가 이 장의 사실을 쓴다.
+ \item 처음 읽을 때는 \S\ref{b:sec:format}--\S\ref{b:sec:stdmodel}과 \S\ref{b:sec:updown}을 읽으면 된다. \S\ref{b:sec:exact}의 C library 목록과 \S\ref{b:sec:ieee-env}의 실행 환경은 가정 (G1), (G2)를 읽을 때 돌아와도 된다.
+\end{itemize}
+\end{annot}
+
+%======================================================================
+\section{Binary64 format}\label{b:sec:format}
+
+Binary64는 IEEE 754가 정한 64-bit binary floating-point format이고, C와 C++의 \texttt{double}이다. 생각은 2진법의 과학적 표기법이다. 0이 아닌 수를
+\[
+ x=\pm\,(1.b_1b_2\ldots b_{52})_2\times2^{e}
+\]
+처럼 맨 앞의 bit 1, 그 뒤의 52 bit, 그리고 exponent $e$로 쓴다. 따라서 유효한 bit는 53개이다. 이 53 bit를 정수로 읽은 것이 \emph{significand}이다. Exponent의 범위가 유한하므로 아주 작은 수에서는 맨 앞 bit를 1로 둘 수 없고, 그때 쓰는 것이 subnormal number이다.
+
+\subsection{Bit 배치와 해독}
+
+64 bit는 세 field로 나뉜다(그림~\ref{b:fig:layout}). Bit 63은 sign $s$, bit 62--52는 exponent field $E$($0\le E\le2047$인 11-bit 정수), bit 51--0은 fraction field $T$($0\le T<2^{52}$인 52-bit 정수)이다. 값은 표~\ref{b:tab:decode}처럼 정해진다.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=2.4mm,y=7mm,font=\small]
+ \draw[fill=red!12] (0,0) rectangle (1,1);
+ \draw[fill=blue!10] (1,0) rectangle (12,1);
+ \draw[fill=green!10] (12,0) rectangle (64,1);
+ \node at (0.5,0.5) {$s$};
+ \node at (6.5,0.5) {$E$ (11 bit)};
+ \node at (38,0.5) {$T$ (52 bit)};
+ \node[above] at (0.5,1) {\scriptsize 63};
+ \node[above] at (1.6,1) {\scriptsize 62};
+ \node[above] at (11.4,1) {\scriptsize 52};
+ \node[above] at (12.6,1) {\scriptsize 51};
+ \node[above] at (63.5,1) {\scriptsize 0};
+\end{tikzpicture}
+\caption{Binary64의 bit 배치. 숫자는 bit의 위치이다.}\label{b:fig:layout}
+\end{figure}
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{l l Y l}\toprule
+$E$ & $T$ & 값 & 이름\\\midrule
+$1\le E\le2046$ & 아무 값 & $(-1)^s(2^{52}+T)\,2^{E-1075}=(-1)^s(1+T2^{-52})\,2^{E-1023}$ & normal number\\
+$0$ & $T\ne0$ & $(-1)^s\,T\,2^{-1074}=(-1)^s(T2^{-52})\,2^{-1022}$ & subnormal number\\
+$0$ & $0$ & $+0$, $-0$ & zero\\
+$2047$ & $0$ & $+\infty$, $-\infty$ & infinity\\
+$2047$ & $T\ne0$ & NaN & NaN\\\bottomrule
+\end{tabularx}
+\caption{Binary64 bit pattern의 해독. $s$는 sign bit이다.}\label{b:tab:decode}
+\end{table}
+
+Normal number에서 $E-1023$은 맨 앞 bit의 exponent이고 1023을 \emph{bias}라 한다. 맨 앞의 bit 1은 저장하지 않는다(hidden bit). Subnormal number는 hidden bit가 0이고 exponent가 가장 작은 normal number와 같은 $-1022$로 고정된다. 그래서 subnormal number는 간격 $2^{-1074}$로 고르게 놓여 가장 작은 normal number $2^{-1022}$ 아래를 0까지 채운다. 이것을 \emph{gradual underflow}라 한다.
+
+표의 식을 정수 significand $m$과 exponent $q$로 다시 쓰면 다음 정의가 된다. Normal number에서는 $m=2^{52}+T$, $q=E-1075$이고, $E=1,\dots,2046$이 $q=-1074,\dots,971$에 대응한다. Subnormal number에서는 $m=T$, $q=-1074$이다.
+
+\begin{definition}[$\F$]\label{b:def:F}
+양의 binary64 수는 normal number $m2^q$($2^{52}\le m<2^{53}$, $-1074\le q\le971$, $m,q$는 정수)와 subnormal number $m2^{-1074}$($1\le m<2^{52}$)이다. $\F$는 이들과 그 음수, 그리고 0으로 이루어진 실수의 집합이다. $\pm\infty$와 NaN은 $\F$에 속하지 않고, $+0$과 $-0$은 실수로서 같은 0이다. $x\in\F$를 이렇게 $\pm m2^q$로 쓴 정수 $m\ge0$을 $x$의 \emph{significand}라 한다(0의 significand는 0이다).
+\end{definition}
+
+\ref{ch:rounding}장의 첫 문단은 이 정의를 그대로 쓴다. 증명에서 ``significand가 짝수''라는 말은 이 $m$이 짝수라는 뜻이다.
+
+\begin{example}[bit pattern 읽기]
+\begin{itemize}
+ \item $1=$\hex{0x3FF0000000000000}: $s=0$, $E=$\hex{0x3FF}$=1023$, $T=0$이므로 $m=2^{52}$, $q=-52$, 값은 1이다.
+ \item $0.75=$\hex{0x3FE8000000000000}: $E=1022$, $T=$\hex{0x8000000000000}$=2^{51}$이므로 $m=3\cdot2^{51}$, $q=-53$, 값은 $3/4$이다.
+ \item $7.5=$\hex{0x401E000000000000}: $E=1025$, $T=$\hex{0xE000000000000}$=7\cdot2^{49}$이므로 $m=15\cdot2^{49}$, $q=-50$, 값은 $15/2$이다.
+ \item $-2=$\hex{0xC000000000000000}: $s=1$, $E=1024$, $T=0$이므로 값은 $-2^{52}\cdot2^{-51}=-2$이다.
+ \item $2^{-1074}=$\hex{0x0000000000000001}: $E=0$, $T=1$인 subnormal number이다.
+\end{itemize}
+\end{example}
+
+\begin{lemma}[$\F$의 격자 표현]\label{b:lem:Fgrid}
+$\F=\{m2^q:\ m\in\Z,\ \abs m<2^{53},\ -1074\le q\le971\}$이다. 특히 $\F$의 모든 원소는 $2^{-1074}$의 정수배이다.
+\end{lemma}
+\begin{proof}
+$\subseteq$: normal number와 subnormal number는 이 꼴이고, 0은 $m=0$이다. $\supseteq$: $x=m2^q$, $0<\abs m<2^{53}$이라 하자(음수는 sign만 다르다). $2^{52}\le\abs m2^j<2^{53}$인 정수 $j\ge0$을 잡는다. $q-j\ge-1074$이면 $\abs x=(\abs m2^j)2^{q-j}$이고 $q-j\le971$이므로 normal number이다. $q-j<-1074$이면 $\abs x=(\abs m2^{q+1074})2^{-1074}$로 쓴다. $q\ge-1074$이므로 $\abs m2^{q+1074}$는 정수이고, $q+1074\le j-1$이므로 $\abs m2^{q+1074}\le\abs m2^{j-1}<2^{52}$이다. 따라서 subnormal number이다. 마지막 문장은 $q\ge-1074$에서 나온다.
+\end{proof}
+
+자주 쓰는 값은 다음과 같다(10진 값은 근삿값이다).
+\begin{center}\small
+\begin{tabular}{l l l l}\toprule
+이름 & 값 & 10진 & bit pattern\\\midrule
+$\max\F$ & $(2^{53}-1)2^{971}=2^{1024}-2^{971}$ & $1.7976931348623157\times10^{308}$ & \hex{0x7FEFFFFFFFFFFFFF}\\
+가장 작은 양의 normal number & $2^{-1022}$ & $2.2250738585072014\times10^{-308}$ & \hex{0x0010000000000000}\\
+가장 큰 subnormal number & $2^{-1022}-2^{-1074}$ & & \hex{0x000FFFFFFFFFFFFF}\\
+가장 작은 양의 subnormal number & $2^{-1074}$ & $4.9406564584124654\times10^{-324}$ & \hex{0x0000000000000001}\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{example}[0.1은 $\F$에 없다]
+$\F$의 원소는 $m2^q$ 꼴, 곧 분모가 2의 거듭제곱인 유리수이다. $1/10$은 분모에 5가 있으므로 $\F$에 없고, 2진법으로는 $0.000110011001100\ldots{}_{(2)}$처럼 끝나지 않는다. C의 literal \texttt{0.1}은 $1/10$에 가장 가까운 binary64 수 $\RN(1/10)$이다(\S\ref{b:sec:rounding}). 그 bit pattern은 \hex{0x3FB999999999999A}($E=1019$)이고
+\begin{align*}
+ \RN(1/10)&=3602879701896397\cdot2^{-55}\\
+ &=0.1000000000000000055511151231257827021181583404541015625
+\end{align*}
+이다. $3602879701896397\cdot10=2^{55}+2$이므로 오차는 정확히 $2^{-55}/5$이고 relative error는 정확히 $2^{-54}$이다. 바로 아래 이웃 \hex{0x3FB9999999999999}$=0.09999999999999999167\ldots$는 $1/10$에서 더 멀다.
+\end{example}
+
+\begin{proposition}[정수]\label{b:prop:integers}
+$\abs n\le2^{53}$인 모든 정수 $n$은 $\F$에 속한다. $2^{53}+1$은 $\F$에 속하지 않는다.
+\end{proposition}
+\begin{proof}
+$\abs n<2^{53}$이면 $n=n\cdot2^0$이고, $\pm2^{53}=\pm2^{52}\cdot2^1$이므로 Lemma~\ref{b:lem:Fgrid}로 $\F$에 속한다. $2^{53}+1=m2^q$, $\abs m<2^{53}$이라 하면 $m2^q>\abs m$이므로 $q\ge1$이고 $m2^q$는 짝수이다. 그런데 $2^{53}+1$은 홀수이므로 모순이다.
+\end{proof}
+
+C에서 \texttt{(double)9007199254740993}은 $2^{53}=9007199254740992$가 된다. 이 경계는 \S\ref{b:sec:exact}에서 ``$2^{53}$ 미만의 정수 연산은 정확하다''로 다시 쓰인다.
+
+\subsection{Bit pattern의 순서}
+
+Sign bit가 0인 값 $x$의 bit pattern을 unsigned 64-bit 정수로 읽은 것을 $B(x)=E\cdot2^{52}+T$라 하자.
+
+\begin{lemma}[bit pattern과 수의 순서]\label{b:lem:bitorder}
+Sign bit가 0인 두 binary64 값 $x,y$($+0$, 양의 유한수, $+\infty$)에 대해 $x<y\iff B(x)<B(y)$이다. 또 $\F$의 nonnegative 원소를 작은 것부터 나열하면 그 bit pattern은 $0,1,2,\dots,$\hex{0x7FEFFFFFFFFFFFFF}이다. 따라서 $0<y<\max\F$이면 $B(\succf(y))=B(y)+1$, $B(\predf(y))=B(y)-1$이다($\predf$, $\succf$는 \S\ref{b:sec:neighbors}).
+\end{lemma}
+\begin{proof}
+$0\le T<2^{52}$이므로 $B$의 크기 순서는 $(E,T)$의 사전식 순서와 같다. 따라서 값이 $(E,T)$의 사전식 순서로 순증가함을 보이면 된다. $E$가 같으면 값은 표~\ref{b:tab:decode}의 식에서 $T$에 대해 순증가한다. $E$에서 $E+1$로 넘어갈 때를 보자. $E=0$의 가장 큰 값 $(2^{52}-1)2^{-1074}$은 $E=1$의 가장 작은 값 $2^{52}\cdot2^{-1074}=2^{-1022}$보다 작다. $1\le E\le2045$이면 $E$의 가장 큰 값 $(2^{53}-1)2^{E-1075}$은 $E+1$의 가장 작은 값 $2^{52}\cdot2^{E+1-1075}=2^{53}\cdot2^{E-1075}$보다 작다. $E=2047$, $T=0$인 $+\infty$는 모든 유한수보다 크다. 둘째 주장: $E\le2046$인 모든 pattern이 $\F$의 원소를 나타내므로, 순증가하는 대응 $x\mapsto B(x)$의 상은 정수 구간 $[0,$\hex{0x7FEFFFFFFFFFFFFF}$]$ 전체이다. 따라서 연속한 원소는 연속한 정수에 대응한다.
+\end{proof}
+
+\begin{example}
+$B(7.5)=$\hex{0x401E000000000000}$\,<\,B(38.25)=$\hex{0x4043200000000000}$\,<\,B(+\infty)=$\hex{0x7FF0000000000000}이다. NaN은 $E=2047$, $T\ne0$이므로 sign bit를 지운 pattern이 \hex{0x7FF0000000000001} 이상이다. 음수 $-x$의 pattern은 $B(x)+2^{63}$이다. Lemma~\ref{lem:tailtable}의 증명은 ``양수 binary64의 bit pattern 순서는 수의 순서와 같다''로 시작하는데, 그것이 이 lemma이다. \repo{src/normal_tail_table.hpp}의 \fastid{normal_tail_certified}는 sign bit를 지운 pattern(\fastid{raw & 0x7fffffffffffffffULL})으로 block 표를 binary search하고, sign bit로 두 표 중 하나를 고른다.
+\end{example}
+
+%======================================================================
+\section{Binade, ulp, gap function}\label{b:sec:ulp}
+
+\begin{definition}[binade, ulp]\label{b:def:ulp}
+정수 $e$에 대해 $[2^e,2^{e+1})$을 \emph{binade}라 한다. 0이 아닌 실수 $x$에 대해 $e(x)=\lfloor\log_2\abs x\rfloor$, 곧 $2^{e(x)}\le\abs x<2^{e(x)+1}$인 정수로 두고
+\[
+ \ulp(x)=\max\bigl(2^{e(x)-52},\,2^{-1074}\bigr)
+\]
+로 정의한다. $e(x)\ge-1022$(곧 $\abs x\ge2^{-1022}$)이면 $\ulp(x)=2^{e(x)-52}$이고, $\abs x<2^{-1022}$이면 $\ulp(x)=2^{-1074}$이다.
+\end{definition}
+
+이 정의는 $x$가 binary64 수가 아닌 실수일 때도 쓴다. \ref{ch:rounding}장의 Definition~\ref{def:gap} 바로 뒤 문단이 실수 $F$의 $\ulp(F)$를 말하는 것이 그 예이다.
+
+\begin{lemma}[binade 안의 $\F$]\label{b:lem:grid}
+\begin{enumerate}[label=(\alph*)]
+ \item $-1022\le e\le1023$이면 $\F\cap[2^e,2^{e+1})=\{2^e+k2^{e-52}:\ k=0,1,\dots,2^{52}-1\}$이다. 곧 binade 하나에 원소 $2^{52}$개가 간격 $2^{e-52}$로 고르게 놓인다.
+ \item $\F\cap[0,2^{-1022})=\{k2^{-1074}:\ k=0,1,\dots,2^{52}-1\}$이다.
+ \item $y\in\F$, $0<y<\max\F$이면 $\succf(y)=y+\ulp(y)$이고, $y$는 $\ulp(y)$의 정수배이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) 표~\ref{b:tab:decode}에서 $E=e+1023$인 normal number는 $(2^{52}+T)2^{e-52}=2^e+T2^{e-52}$이고 $[2^e,2^{e+1})$에 있다. 다른 $E$의 원소는 다른 binade에 있다. (b) Subnormal number와 0이다. (c) $y$가 binade(또는 subnormal 범위)의 마지막 원소가 아니면 다음 원소는 같은 격자의 다음 점 $y+\ulp(y)$이다. 마지막 원소 $y=2^{e+1}-2^{e-52}$이면 다음 원소는 다음 binade의 첫 원소 $2^{e+1}=y+2^{e-52}$이다($y<\max\F$이므로 $e+1\le1023$이고 $2^{e+1}\in\F$이다). Subnormal 범위의 마지막 원소 $2^{-1022}-2^{-1074}$ 다음은 $2^{-1022}$이다. 정수배라는 것은 (a), (b)의 식에서 바로 보인다.
+\end{proof}
+
+\begin{lemma}[relative spacing]\label{b:lem:relspacing}
+$\abs x\ge2^{-1022}$인 실수 $x$에 대해
+\[
+ 2^{-53}<\frac{\ulp(x)}{\abs x}\le2^{-52}
+\]
+이고, 오른쪽 등호는 $\abs x$가 2의 거듭제곱일 때만 성립한다. $0<\abs x<2^{-1022}$이면 $\ulp(x)/\abs x=2^{-1074}/\abs x>2^{-52}$이다.
+\end{lemma}
+\begin{proof}
+$e=e(x)\ge-1022$이면 $\ulp(x)=2^{e-52}$이고 $2^e\le\abs x<2^{e+1}$이므로 $2^{e-52}/\abs x\in(2^{-53},2^{-52}]$이다. $\abs x<2^{-1022}$이면 $2^{-1074}/\abs x>2^{-1074}/2^{-1022}=2^{-52}$이다.
+\end{proof}
+
+예를 들어 $\ulp(1)/1=2^{-52}$이고, $\ulp(0.1)=2^{-56}$이므로 $\ulp(0.1)/0.1=0.625\cdot2^{-52}$이며, 2 바로 아래에서는 비가 $2^{-53}$에 가까워진다. 이 lemma가 \ref{ch:model}장의 상수 $\nu=2^{-52}$와 $u=2^{-53}$의 출처이다. $\nu$는 normal number의 relative spacing의 상한이고(``$\ulp(x)\le\nu\abs x$''), $u$는 그 절반, 곧 한 번의 round-to-nearest가 만드는 relative error의 상한이다(Theorem~\ref{b:thm:stdmodel}). Subnormal 범위에서는 relative spacing이 1까지 커지므로($x=2^{-1074}$) relative error만으로는 오차를 말할 수 없고 absolute 항 $2^{-1075}$이 필요하다.
+
+\begin{remark}[code의 \texttt{ulp\_of}]
+\repo{src/multiword_ball.hpp} 71--76행은 같은 값을 계산한다.
+\begin{lstlisting}[language=C++]
+inline double ulp_of(double v) {
+  if (v == 0) return 0x1p-1074;
+  int e;
+  std::frexp(v, &e);  // |v| = m 2^e, m in [1/2, 1)
+  return e - 53 >= -1074 ? std::ldexp(1.0, e - 53) : 0x1p-1074;
+}
+\end{lstlisting}
+\fastid{frexp}가 주는 $e$는 $e(v)+1$이므로 $2^{e-53}=2^{e(v)-52}$이고, $2^{-1074}$보다 작으면 $2^{-1074}$를 쓴다. 이것은 Definition~\ref{b:def:ulp}와 같다. 문헌에는 ulp의 정의가 여럿 있고, 2의 거듭제곱 $x$에서 위쪽 간격을 쓰는지 아래쪽 간격을 쓰는지가 다르다. 이 책과 code는 위쪽 간격($\succf(x)-x$)을 쓴다.
+\end{remark}
+
+\subsection{Gap function \texorpdfstring{$g$}{g}: ``\texorpdfstring{$g$}{g}가 뭐임?''}\label{b:sec:gap}
+
+\ref{ch:rounding}장의 Definition~\ref{def:gap}은 실수 $F>0$에 대해
+\[
+ g(F)=\max\bigl(2^{-1074},\,2^{\lfloor\log_2F\rfloor-52}\bigr)
+\]
+로 둔다. 이름 $g$는 ``gap''에서 왔고 Lean에서는 \fastid{gap}이다. 결론부터 말하면 $g(F)$는 $F$ 자리에서 binary64 수의 간격, 곧 실수 $F$의 ulp이다.
+
+\begin{proposition}[$g$는 ulp이다]\label{b:prop:gap}
+모든 실수 $F>0$에서 $g(F)=\ulp(F)$이다. 특히 $F\in(0,1)$이 binary64 수이면 $g(F)=\ulp(F)=\succf(F)-F$이다.
+\end{proposition}
+\begin{proof}
+$e=\lfloor\log_2F\rfloor=e(F)$로 두면 두 정의는 글자 그대로 같다. 경우로 풀어 쓰면 다음과 같다. $F\ge2^{-1022}$이면 $e\ge-1022$이므로 $2^{e-52}\ge2^{-1074}$이고 $g(F)=2^{e-52}$이다. 이것은 Lemma~\ref{b:lem:grid}(a)의 격자 간격이다. $F<2^{-1022}$이면 $e\le-1023$이므로 $2^{e-52}\le2^{-1075}<2^{-1074}$이고 $g(F)=2^{-1074}$, 곧 subnormal 간격이다. $F\in\F$이고 $F<1\le\max\F$이면 Lemma~\ref{b:lem:grid}(c)로 $\ulp(F)=\succf(F)-F$이다.
+\end{proof}
+
+$g$가 재는 것을 경우별로 보자.
+\begin{itemize}
+ \item $F\in\F$이면 $g(F)=\succf(F)-F$, 곧 바로 위 이웃까지의 거리이다.
+ \item $F\notin\F$이면($\Phi(x)$는 거의 언제나 그렇다) $F$를 사이에 두는 두 이웃 $\RD(F)<F<\RU(F)$(\S\ref{b:sec:rounding})의 거리가 $g(F)$이다. $F$의 binade $[2^e,2^{e+1})$에서 $\RD(F)$와 $\RU(F)$는 간격 $2^{e-52}$인 격자의 이웃한 두 점이기 때문이다($\RU(F)=2^{e+1}$일 수도 있지만 그것도 같은 간격의 다음 점이다).
+ \item \textbf{Binade 경계.} $g$는 2의 거듭제곱에서 두 배로 뛴다. $F$가 $2^q$ 바로 아래이면 $g(F)=2^{q-53}$이고 $g(2^q)=2^{q-52}$이다. 그래서 $y=2^q\in\F$($q\ge-1021$)의 바로 아래 간격 $y-\predf(y)=2^{q-53}$은 위쪽 간격 $g(y)=\succf(y)-y$의 절반이다(Lemma~\ref{b:lem:predsucc}). 예를 들어 $g(1)=2^{-52}$이지만 $g(1-2^{-60})=2^{-53}$이고, 1에서 두 midpoint까지의 거리는 아래쪽 $2^{-54}=g(1)/4$, 위쪽 $2^{-53}=g(1)/2$이다.
+ \item \textbf{Subnormal.} $F<2^{-1021}$인 모든 $F$에서 $g(F)=2^{-1074}$이다. Subnormal 범위뿐 아니라 가장 작은 normal binade $[2^{-1022},2^{-1021})$도 간격이 $2^{-1074}$이기 때문이다.
+\end{itemize}
+
+\begin{center}\small
+\begin{tabular}{l l l}\toprule
+$F$ & $\lfloor\log_2F\rfloor$ & $g(F)$\\\midrule
+$1$ & $0$ & $2^{-52}$\\
+$1-2^{-60}$ & $-1$ & $2^{-53}$\\
+$0.75$ & $-1$ & $2^{-53}$\\
+$0.1$ & $-4$ & $2^{-56}$\\
+$\Phi(-6)\approx9.866\times10^{-10}\approx2^{-29.92}$ & $-30$ & $2^{-82}$\\
+$2^{-1022}$ & $-1022$ & $2^{-1074}$\\
+$\Phi(-38.25)\approx2.080\times10^{-320}\approx2^{-1061.96}$ & $-1062$ & $2^{-1074}$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\ahead{증명이 ulp 대신 $g$를 쓰는 이유.} Certificate(Definition~\ref{def:hard})는 $\Phi(x)$와 가장 가까운 midpoint의 거리를 $2^{-m}g(\Phi(x))$와 비교한다. $\Phi(x)$는 실수이므로 모든 실수 $F>0$에서 하나의 식으로 정의된 $g$가 편하고, Lean에서도 경우 나누기 없이 다룰 수 있다. ``$F$가 모든 midpoint에서 $2^{-180}g(F)$보다 멀다''는 ``그 자리의 간격의 $2^{-180}$배보다 멀다'', 곧 ``$2^{-180}$ ulp보다 멀다''는 뜻이다. 거리를 절대값이 아니라 그 자리의 간격에 대한 비율로 재므로, $\Phi(x)\approx2^{-1062}$처럼 아주 작은 값과 $\Phi(x)\approx1$을 같은 기준으로 다룬다.
+
+%======================================================================
+\section{이웃, midpoint, rounding cell}\label{b:sec:neighbors}
+
+양수 $y\in\F$에 대해 $\predf(y)$는 $y$보다 작은 $\F$의 원소 중 가장 큰 것(0일 수 있다)이고, $\succf(y)$는 $y$보다 큰 원소 중 가장 작은 것이다($y<\max\F$일 때). 정의에 따라 $\predf(y)$와 $y$ 사이, $y$와 $\succf(y)$ 사이에는 $\F$의 원소가 없다.
+
+\begin{lemma}[$\predf$와 $\succf$의 식]\label{b:lem:predsucc}
+$y\in\F$, $y>0$이라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $y<\max\F$이면 $\succf(y)=y+\ulp(y)$이다.
+ \item $y=2^q$이고 $q\ge-1021$이면 $\predf(y)=y-\ulp(y)/2$이다. 그 밖에는 $\predf(y)=y-\ulp(y)$이다.
+ \item 따라서 $\mu^+(y)=y+\ulp(y)/2$이고, $\mu^-(y)$는 (b)의 첫 경우 $y-\ulp(y)/4$, 그 밖에는 $y-\ulp(y)/2$이다. 여기서 $\mu^\pm$는 Definition~\ref{def:cell}의 midpoint $\mu^-(y)=(\predf(y)+y)/2$, $\mu^+(y)=(y+\succf(y))/2$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a)는 Lemma~\ref{b:lem:grid}(c)이다. (b) $y$가 binade의 첫 원소가 아니거나 subnormal number이면, 같은 격자의 앞 점 $y-\ulp(y)$가 $\F$에 있고 그 사이에 다른 원소가 없다($y=2^{-1074}$이면 앞 점은 0이다). $y=2^q$, $q\ge-1021$이면 앞 원소는 binade $[2^{q-1},2^q)$의 마지막 원소 $2^q-2^{q-1-52}=y-\ulp(y)/2$이다($q-1\ge-1022$이므로 이 binade는 normal이다). $y=2^{-1022}$이면 앞 원소는 가장 큰 subnormal number $2^{-1022}-2^{-1074}=y-\ulp(y)$이다. (c)는 (a), (b)를 midpoint의 정의에 넣은 것이다.
+\end{proof}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=9mm,y=10mm]
+ \fill[orange!35] (-1,-0.09) rectangle (2,0.09);
+ \draw[->] (-5,0) -- (9,0);
+ \foreach \p in {-4,-2,0,4,8} \fill (\p,0) circle (2.2pt);
+ \foreach \p in {-3,-1,2,6} \draw (\p,-0.15) -- (\p,0.15);
+ \node[below=4pt] at (-2,0) {$\predf(y)$};
+ \node[below=4pt] at (0,0) {$y=2^q$};
+ \node[below=4pt] at (4,0) {$\succf(y)$};
+ \node[above=4pt] at (-1,0) {$\mu^-(y)$};
+ \node[above=4pt] at (2,0) {$\mu^+(y)$};
+ \draw[<->] (-2,-0.95) -- node[below]{\scriptsize$2^{q-53}$} (0,-0.95);
+ \draw[<->] (0,-0.95) -- node[below]{\scriptsize$2^{q-52}$} (4,-0.95);
+\end{tikzpicture}
+\caption{2의 거듭제곱 $y=2^q$ 근처. 검은 점은 $\F$의 원소, 짧은 세로줄은 midpoint이다. 아래쪽 간격은 위쪽 간격의 절반이므로 open rounding cell(색칠한 부분)은 $y$에 대해 비대칭이다.}\label{b:fig:cell}
+\end{figure}
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{l l l l l}\toprule
+$y$ & $\predf(y)$ & $\succf(y)$ & $\mu^-(y)$ & $\mu^+(y)$\\\midrule
+$1$ & $1-2^{-53}$ & $1+2^{-52}$ & $1-2^{-54}$ & $1+2^{-53}$\\
+$0.75$ & $0.75-2^{-53}$ & $0.75+2^{-53}$ & $0.75-2^{-54}$ & $0.75+2^{-54}$\\
+$1/2$ & $1/2-2^{-54}$ & $1/2+2^{-53}$ & $1/2-2^{-55}$ & $1/2+2^{-54}$\\
+$2^{-1022}$ & $2^{-1022}-2^{-1074}$ & $2^{-1022}+2^{-1074}$ & $2^{-1022}-2^{-1075}$ & $2^{-1022}+2^{-1075}$\\
+$5\cdot2^{-1074}$ & $4\cdot2^{-1074}$ & $6\cdot2^{-1074}$ & $9\cdot2^{-1075}$ & $11\cdot2^{-1075}$\\
+$2^{-1074}$ & $0$ & $2^{-1073}$ & $2^{-1075}$ & $3\cdot2^{-1075}$\\\bottomrule
+\end{tabular}
+\caption{이웃과 midpoint의 예. Open rounding cell은 $(\mu^-(y),\mu^+(y))$이다.}\label{b:tab:cells}
+\end{table}
+
+표~\ref{b:tab:cells}를 읽는 법은 다음과 같다.
+\begin{itemize}
+ \item $y=1$은 binade의 경계라서 cell이 비대칭이다. 아래로 $2^{-54}$, 위로 $2^{-53}$ 뻗는다(그림~\ref{b:fig:cell}). Lemma~\ref{lem:shortcut}은 1의 open rounding cell $(1-2^{-54},1+2^{-53})$을 쓴다.
+ \item $y=0.75$는 binade $[1/2,1)$의 가운데에 있으므로 대칭이다.
+ \item $y=1/2$의 cell $(1/2-2^{-55},1/2+2^{-54})$도 Lemma~\ref{lem:shortcut}에 나온다.
+ \item $y=2^{-1022}$은 2의 거듭제곱이지만 대칭이다. 아래쪽 subnormal 간격 $2^{-1074}$이 $\ulp(2^{-1022})$와 같기 때문이다. Lemma~\ref{b:lem:predsucc}(b)의 조건이 $q\ge-1021$인 이유이다.
+ \item Subnormal number $5\cdot2^{-1074}$의 이웃은 $4\cdot2^{-1074}$와 $6\cdot2^{-1074}$이다. 가장 작은 양수 $2^{-1074}$의 아래 이웃은 0이고 cell은 $(2^{-1075},3\cdot2^{-1075})$이다. $[0,2^{-1075})$은 Lemma~\ref{lem:cell}(b)가 0으로 보낸다.
+\end{itemize}
+
+\begin{lemma}[midpoint는 $\F$에 없다]\label{b:lem:midpoint}
+$a<b$가 이웃한 nonnegative 원소이면(곧 $a>0$이고 $b=\succf(a)$이거나, $a=0$이고 $b=2^{-1074}$이면) $(a+b)/2\notin\F$이다.
+\end{lemma}
+\begin{proof}
+$h=b-a$라 하자. $a>0$이면 Lemma~\ref{b:lem:grid}(c)로 $h=\ulp(a)$이고 $a$는 $h$의 정수배이다. $a=0$이면 $h=2^{-1074}$이다. 어느 경우든 $a=kh$, $b=(k+1)h$인 정수 $k\ge0$이 있고 $(a+b)/2=(2k+1)h/2$이다. $h=2^{-1074}$이면 이 값은 $2^{-1074}$의 정수배가 아니므로 Lemma~\ref{b:lem:Fgrid}로 $\F$에 없다. $h=2^p>2^{-1074}$이면 $a$는 normal number이고 $a\ge2^{p+52}$이므로 $k\ge2^{52}$, 곧 $2k+1>2^{53}$이다. $(2k+1)2^{p-1}=m2^q$, $\abs m<2^{53}$이라 하면 $2k+1$이 홀수이므로 $q\le p-1$이고 $m=(2k+1)2^{p-1-q}\ge2k+1>2^{53}$이 되어 모순이다.
+\end{proof}
+
+따라서 $\RN(w)$를 정할 때 tie(두 원소가 똑같이 가까운 경우)는 $w$가 정확히 midpoint일 때만 일어나고, midpoint는 binary64 수가 아니다. Definition~\ref{def:hard}의 집합 $\mathcal M$은 $[0,1]$의 이런 midpoint 전체($2^{-1075}$ 포함)이다.
+
+\ahead{C의 \texttt{nextafter}.} \fastid{nextafter(x, t)}는 $x$ 다음의 binary64 수를 $t$ 쪽으로 준다. (G2)에 따라 정확하다. $0<y<1$이면 \fastid{nextafter(y, 0.0)}$=\predf(y)$이고 \fastid{nextafter(y, 2.0)}$=\succf(y)$이다. $1\in\F$이고 $y<1$이므로 $\succf(y)\le1$이다. Lemma~\ref{b:lem:bitorder}로 보면 두 함수는 bit pattern에 1을 빼거나 더하는 것이다. \fastid{decide}(\repo{src/normal_cr64.cpp} 269행)는 candidate $y$의 두 이웃을 이렇게 얻는다.
+\begin{lstlisting}[language=C++]
+    const double below = std::nextafter(y, 0.0), above = std::nextafter(y, 2.0);
+\end{lstlisting}
+
+%======================================================================
+\section{Rounding}\label{b:sec:rounding}
+
+$\Omega=2^{1024}-2^{970}$으로 둔다. $\ulp(\max\F)=2^{971}$이므로 $\Omega=\max\F+\ulp(\max\F)/2$이고, $2^{1024}$이 $\F$에 있다고 쳤을 때 $\max\F$와 $2^{1024}$의 midpoint이다.
+
+\begin{definition}[네 가지 rounding]\label{b:def:rounding}
+$\abs w\le\max\F$인 실수 $w$에 대해 $\RD(w)=\max\{f\in\F:f\le w\}$, $\RU(w)=\min\{f\in\F:f\ge w\}$이고, $\RZ(w)$는 $w\ge0$이면 $\RD(w)$, $w<0$이면 $\RU(w)$이다. $\abs w<\Omega$인 실수 $w$에 대해 $\RN(w)$는 $\F$에서 $w$에 가장 가까운 원소이고, 그런 원소가 둘이면 significand가 짝수인 쪽이다(\emph{ties-to-even}). $\abs w\ge\Omega$이면 $\RN(w)=+\infty$ 또는 $-\infty$($w$의 sign)이다(\emph{overflow}).
+\end{definition}
+
+$\RN$이 IEEE 754의 기본 rounding인 round-to-nearest-even이고, \ref{ch:rounding}장의 Definition~\ref{def:cell}과 같다. $\RD$, $\RU$, $\RZ$는 각각 아래, 위, 0 쪽으로의 directed rounding이다. 예를 들어 $\RD(1/10)=$\hex{0x3FB9999999999999}, $\RU(1/10)=\RN(1/10)=$\hex{0x3FB999999999999A}이다.
+
+\begin{lemma}[$\RN$의 기본 성질]\label{b:lem:rn-basic}
+$\abs w<\Omega$라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $\abs w\le\max\F$이면 $\RD(w)\le w\le\RU(w)$이고 $\RN(w)\in\{\RD(w),\RU(w)\}$이다. $w\notin\F$이면 $\RD(w)$와 $\RU(w)$는 이웃한 원소이다.
+ \item 이웃한 두 원소 중 significand가 짝수인 것은 정확히 하나이다. 따라서 $\RN$은 잘 정의된 함수이다.
+ \item $w\in\F$이면 $\RN(w)=w$이다. 또 $\RN(-w)=-\RN(w)$이다.
+ \item $w\ne0$이면 $\abs{\RN(w)-w}\le\ulp(w)/2$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) 정의에서 바로 나온다. $w\notin\F$이면 $\RD(w)$와 $\RU(w)$ 사이에 다른 원소가 없고(있다면 max나 min에 모순), 다른 원소는 이 둘보다 $w$에서 멀다. (b) Lemma~\ref{b:lem:bitorder}로 이웃한 nonnegative 두 원소의 pattern은 $B$와 $B+1$이므로 가장 낮은 bit가 다르다. 가장 낮은 bit는 $T$의 가장 낮은 bit이고, $m=2^{52}+T$ 또는 $m=T$이므로 $m$의 홀짝과 같다. 음수 쪽은 대칭이고, 0의 significand 0은 짝수, $\pm2^{-1074}$의 significand 1은 홀수이다. (c) $w\in\F$이면 거리 0인 원소가 $w$ 하나뿐이다. $\F=-\F$이고 significand의 홀짝은 sign과 무관하므로 대칭이다. (d) $\abs w\le\max\F$이면 $\RD(\abs w)$와 $\RU(\abs w)$는 $\abs w$의 binade의 격자(간격 $\ulp(w)$, Lemma~\ref{b:lem:grid})에서 이웃한 두 점이므로 가까운 쪽까지의 거리는 $\ulp(w)/2$ 이하이다. $\max\F<\abs w<\Omega$이면 $\RN(w)=\pm\max\F$이고 거리는 $2^{970}=\ulp(w)/2$ 미만이다.
+\end{proof}
+
+\begin{example}[tie]
+\begin{itemize}
+ \item $\RN(1+2^{-53})=1$: $1+2^{-53}$은 $1$(significand $2^{52}$, 짝수)과 $1+2^{-52}$(significand $2^{52}+1$, 홀수)의 midpoint이다.
+ \item $\RN(1+3\cdot2^{-53})=1+2^{-51}$: $1+2^{-52}$(홀수)와 $1+2^{-51}$(significand $2^{52}+2$, 짝수)의 midpoint이다. 그래서 midpoint가 위로 가기도 하고 아래로 가기도 한다.
+ \item $\RN(2^{53}+1)=2^{53}$, $\RN(2^{53}+3)=2^{53}+4$이다(이 binade의 간격은 2이다).
+ \item $\RN(2^{-1075})=0$이고 $\RN(3\cdot2^{-1075})=2^{-1073}$이다(Exercise~\ref{b:ex:binary64-2}).
+\end{itemize}
+\end{example}
+
+\begin{example}[\texttt{0.1 + 0.2}]
+C에서 \texttt{0.1 + 0.2}는 \texttt{0.30000000000000004}이고 \texttt{0.3}과 다르다. 저장된 \texttt{0.2}는 저장된 \texttt{0.1}의 정확히 2배($3602879701896397\cdot2^{-54}$)이므로 두 수의 정확한 합은 $3\cdot3602879701896397\cdot2^{-55}=10808639105689191\cdot2^{-55}$이다. 이 값은 binade $[1/4,1/2)$에 있고 그 간격은 $2^{-54}$이다. $10808639105689191$이 홀수이므로 합은 $5404319552844595\cdot2^{-54}$와 $5404319552844596\cdot2^{-54}$의 midpoint, 곧 tie이다. Ties-to-even은 significand가 짝수인 $5404319552844596\cdot2^{-54}$(\hex{0x3FD3333333333334})를 고른다. 한편 $\RN(3/10)$은 \hex{0x3FD3333333333333}이다. 이 덧셈의 relative error는 $2^{-55}/0.3000\ldots\approx0.83u$로 $u=2^{-53}$ 이하이다(Theorem~\ref{b:thm:stdmodel}).
+\end{example}
+
+\ahead{Overflow.} $\abs w\ge\Omega$이면 $\RN(w)=\pm\infty$이다. 예를 들어 \texttt{0x1p1023 * 2.0}은 $+\infty$이다. 증명에서는 overflow가 일어나지 않는다. Range condition(Definition~\ref{def:range})은 ball 연산, kernel, decision procedure가 만들거나 읽는 binary64 값이 모두 유한하고 $2^{400}$ 미만이라는 것이고, \ref{ch:range}장이 그것을 증명한다. 아래 standard model도 overflow가 없을 때만 성립한다.
+
+\begin{lemma}[$\RN$은 nondecreasing]\label{b:lem:rn-mono}
+실수 $w\le w'$이면 $\RN(w)\le\RN(w')$이다(overflow한 값 $\pm\infty$를 포함해서). $\RD$, $\RU$, $\RZ$도 nondecreasing이다. 특히 $w\ge0$이면 $\RN(w)\ge0$이다.
+\end{lemma}
+\begin{proof}
+$w'\ge\Omega$이면 $\RN(w')=+\infty$이고, $w\le-\Omega$이면 $\RN(w)=-\infty$이므로 결론이 성립한다. 나머지 경우 $b=\RN(w)>a=\RN(w')$라 가정하고 $\mu=(a+b)/2$로 두자. $b$가 $w$에 가장 가까우므로 $\abs{w-b}\le\abs{w-a}$이고, 양변을 제곱해 정리하면 $(a-b)(2w-a-b)\le0$, 곧 $w\ge\mu$이다($a<b$). 같은 방법으로 $\abs{w'-a}\le\abs{w'-b}$에서 $w'\le\mu$이다. 그러면 $w'\le\mu\le w\le w'$이므로 $w=w'$이고, $\RN$은 함수이므로 $a=b$가 되어 모순이다. $\RD$와 $\RU$는 $\{f\le w\}\subseteq\{f\le w'\}$, $\{f\ge w'\}\subseteq\{f\ge w\}$에서 나온다. $\RZ$는 $w<0\le w'$일 때 $\RZ(w)=\RU(w)\le0\le\RD(w')=\RZ(w')$이다. 마지막 문장은 $\RN(0)=0$에서 나온다.
+\end{proof}
+
+이 lemma는 증명에서 여러 번 쓰인다. Lemma~\ref{lem:tailtable}의 마지막 단계(``$\Phi$와 $\RN$이 nondecreasing이므로 두 끝점의 값이 같으면 사이의 모든 입력에서 같다''), Corollary~\ref{cor:mono}, 그리고 Lemma~\ref{lem:upsound}의 증명 안의 ``$p\ge0$'', ``$p\le v$'', ``$d>0$이면 $s>2^{-1070}$'' 같은 단계가 이것이다.
+
+%======================================================================
+\section{Standard model}\label{b:sec:stdmodel}
+
+(G1)은 기본 연산이 \emph{correctly rounded}라는 것이다. $a,b\in\F$와 $\circ\in\{+,-,\times,\div\}$에 대해 code가 계산한 $a\circ b$는 정확한 실수 $a\circ b$를 한 번 $\RN$한 값이다. $\sqrt{a}$도 같다. 이 값을 $\fl(a\circ b)=\RN(a\circ b)$로 쓴다. 이제 한 번의 $\RN$이 얼마나 틀릴 수 있는지를 정리한다. $u=2^{-53}$을 \emph{unit roundoff}라 한다.
+
+\begin{theorem}[standard model]\label{b:thm:stdmodel}
+$\abs w<\Omega$인 실수 $w$에 대해 다음이 성립한다.
+\begin{enumerate}[label=(\alph*)]
+ \item $\abs{\RN(w)-w}\le u\abs w+2^{-1075}$.
+ \item $\abs w\ge2^{-1022}$(normal 범위)이면 $\abs{\RN(w)-w}\le u\abs w$이다. 곧 absolute 항이 필요 없다.
+ \item $\abs w<2^{-1022}$(subnormal 범위)이면 $\abs{\RN(w)-w}\le2^{-1075}$이다.
+ \item $\RN(w)=w(1+\delta)+\eta$, $\abs\delta\le u$, $\abs\eta\le2^{-1075}$, $\delta\eta=0$인 $\delta$, $\eta$가 있다.
+\end{enumerate}
+따라서 $a,b\in\F$이고 $\abs{a\circ b}<\Omega$이면 $\fl(a\circ b)$는 (a)--(d)를 만족한다. $a\ge0$이면 $\fl(\sqrt a)$는 (b)를 만족한다.
+\end{theorem}
+\begin{proof}
+Lemma~\ref{b:lem:rn-basic}(c)로 $w>0$이라 해도 된다. (b) $e=e(w)\ge-1022$이다. $w\le\max\F$이면 Lemma~\ref{b:lem:rn-basic}(d)로 $\abs{\RN(w)-w}\le\ulp(w)/2=2^{e-53}$이고, $w\ge2^e$이므로 $2^{e-53}\le2^{-53}w=uw$이다. $\max\F<w<\Omega$이면 $e=1023$이고 오차는 $2^{970}=2^{1023-53}\le uw$ 미만이다. (c) $[-2^{-1022},2^{-1022}]$에서 $\F$는 간격 $2^{-1074}$의 격자이므로(Lemma~\ref{b:lem:grid}(b)와 $2^{-1022}\in\F$) 가장 가까운 점까지의 거리는 $2^{-1075}$ 이하이다. (a)는 (b), (c)에서 나온다. (d) (b)의 경우 $\delta=(\RN(w)-w)/w$, $\eta=0$으로, (c)의 경우 $\delta=0$, $\eta=\RN(w)-w$로 둔다. 마지막 문장: $\fl(a\circ b)=\RN(a\circ b)$이다. $a>0$이면 $2^{-537}\le\sqrt a<2^{512}$이므로 $\sqrt a$는 normal 범위이고 overflow하지 않는다. $a=0$이면 $\sqrt a=0$은 정확하다.
+\end{proof}
+
+(d)의 꼴이 수치해석 교과서의 standard model이다. $\delta\eta=0$은 두 오차 중 하나만 쓰인다는 뜻이다. 증명은 주로 (a)의 꼴을 쓰고, Lean에서는 이것이 hypothesis \fastid{StdRound}(\repo{formal/CdfProof/Cr64.lean}의 \fastid{|c - q| <= u * |q| + eta})이다.
+
+\begin{lemma}[subnormal 범위의 덧셈은 정확하다]\label{b:lem:subnormal-exact}
+$a,b\in\F$이고 $\abs{a+b}<2^{-1021}$이면 $a+b\in\F$이고, 따라서 $\fl(a+b)=a+b$이다. 특히 $a+b$가 subnormal 범위($\abs{a+b}<2^{-1022}$)에 있으면 덧셈은 정확하다. 뺄셈 $a-b$도 같다.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{b:lem:Fgrid}로 $a$와 $b$는 $2^{-1074}$의 정수배이므로 $a+b=k2^{-1074}$인 정수 $k$가 있다. $\abs{a+b}<2^{-1021}$이면 $\abs k<2^{53}$이므로 다시 Lemma~\ref{b:lem:Fgrid}로 $a+b\in\F$이고, Lemma~\ref{b:lem:rn-basic}(c)로 $\RN(a+b)=a+b$이다. $a-b=a+(-b)$이고 $-b\in\F$이다.
+\end{proof}
+
+\begin{corollary}[덧셈과 뺄셈]\label{b:cor:addsub}
+$a,b\in\F$이고 $\abs{a\pm b}<\Omega$이면 $\abs{\fl(a\pm b)-(a\pm b)}\le u\abs{a\pm b}$이다. 곧 덧셈과 뺄셈에는 absolute 항이 필요 없다. 특히 $a\pm b\ge0$이면 $(1-u)(a\pm b)\le\fl(a\pm b)\le(1+u)(a\pm b)$이다.
+\end{corollary}
+\begin{proof}
+$\abs{a\pm b}\ge2^{-1022}$이면 Theorem~\ref{b:thm:stdmodel}(b)이고, 아니면 Lemma~\ref{b:lem:subnormal-exact}로 오차가 0이다.
+\end{proof}
+
+\ref{ch:rounding}장의 문장 ``$w$가 normal 범위이면 absolute 항이 필요 없고, $+$와 $-$의 결과가 subnormal 범위이면 $\fl(w)=w$이다''가 Theorem~\ref{b:thm:stdmodel}(b)와 Lemma~\ref{b:lem:subnormal-exact}이다. 곱셈과 나눗셈에는 absolute 항이 정말 필요하다.
+\begin{itemize}
+ \item $a=b=2^{-538}$이면 $ab=2^{-1076}<2^{-1075}$이므로 $\fl(ab)=0$이다(Lemma~\ref{lem:cell}(b)). Relative error는 1이다.
+ \item $a=b=1.5\cdot2^{-537}$이면 $ab=2.25\cdot2^{-1074}$이고 $\fl(ab)=2\cdot2^{-1074}$이다. 오차 $2^{-1076}$은 relative로 $1/9\approx0.11$이고 $u$보다 훨씬 크지만 $2^{-1075}$ 이하이다.
+\end{itemize}
+Lemma~\ref{lem:upsound}의 증명은 이 구분을 그대로 쓴다. 곱 $p=\fl(v2^{-48})$은 $v<2^{-974}$이면 subnormal 범위로 떨어질 수 있으므로 absolute 항을 남기고, 덧셈 $s=\fl(v+p)$와 $t=\fl(s+2^{-1070})$에는 Corollary~\ref{b:cor:addsub}를 써서 absolute 항 없이 $(1-u)$만 곱한다.
+
+%======================================================================
+\section{정확한 연산}\label{b:sec:exact}
+
+증명의 여러 곳은 어떤 binary64 연산이 rounding 없이 정확하다는 사실에 기댄다. 이 절은 그런 사실을 모은다.
+
+\begin{lemma}[Sterbenz]\label{b:lem:sterbenz}
+$a,b\in\F$이고 $b/2\le a\le2b$이면 $a-b\in\F$이다. 따라서 $\fl(a-b)=a-b$이다.
+\end{lemma}
+\begin{proof}
+$b/2\le2b$이므로 $b\ge0$이고, $a\ge b/2\ge0$이다. $a=b$이면 자명하다. 가정은 $a$와 $b$를 바꾸어도 같고($b/2\le a\le2b\iff a/2\le b\le2a$) $a-b\in\F\iff b-a\in\F$이므로 $b<a\le2b$라 해도 된다. $b=m_b2^{q_b}$를 Definition~\ref{b:def:F}의 꼴로 쓴다. $a$도 $m_a2^{q_a}$로 쓰면 $q_a\ge q_b$이다. $b$가 subnormal number이면 $q_b=-1074\le q_a$이고, $b$가 normal number이면 $2^{q_b+52}\le b<a<2^{q_a+53}$에서 $q_b<q_a+1$이기 때문이다. 따라서 $a-b=(m_a2^{q_a-q_b}-m_b)2^{q_b}=k2^{q_b}$인 정수 $k>0$이 있다. $a-b\le2b-b=b$이므로 $k\le m_b<2^{53}$이고, Lemma~\ref{b:lem:Fgrid}로 $a-b\in\F$이다.
+\end{proof}
+
+예를 들어 $1.5-(1+2^{-52})=0.5-2^{-52}$은 정확하다. 조건이 없으면 틀린다. $1-2^{-60}$은 $\F$에 없다(1의 open rounding cell에 있으므로 $\fl(1-2^{-60})=1$이다). Lemma~\ref{lem:renorm}의 증명은 \fastid{exact_renorm}의 limb 분해에서 ``뺄셈은 Sterbenz lemma로 정확하다($h\ge1$이면 $h2^{26}\le w<2h2^{26}$)''고 쓴다. \ref{b:ch:eft}장의 TwoSum과 Fast2Sum의 증명도 이 lemma를 쓴다.
+
+\begin{lemma}[2의 거듭제곱 곱하기]\label{b:lem:pow2}
+$x\in\F$, $k\in\Z$, $y=2^kx$라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $\abs y\le\max\F$이고 $y$가 $2^{-1074}$의 정수배이면 $y\in\F$이다. 특히 $k\ge0$이고 $\abs y\le\max\F$이면 $y\in\F$이고, $x$가 normal number이고 $2^{-1022}\le\abs y\le\max\F$이면 $y\in\F$이다.
+ \item \fastid{ldexp(x, k)}$=\RN(y)$이다(G2). $2^k\in\F$이면 binary64 곱 $\fl(x\cdot2^k)$도 $\RN(y)$이다. 따라서 overflow가 없으면 결과가 정확하지 않은 경우는 $\abs y<2^{-1022}$일 때뿐이고, 그때 오차는 $2^{-1075}$ 이하이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $x=m2^q$, $\abs m<2^{53}$, $q\ge-1074$로 쓰면 $y=m2^{q+k}$이다. $-1074\le q+k\le971$이면 Lemma~\ref{b:lem:Fgrid}로 $y\in\F$이다. $q+k>971$이면 $d=q+k-971\ge1$에 대해 $\abs m2^d2^{971}=\abs y\le(2^{53}-1)2^{971}$이므로 $\abs m2^d<2^{53}$이고 $y=(m2^d)2^{971}\in\F$이다. $q+k<-1074$이면 가정에 따라 $y=j2^{-1074}$인 정수 $j$가 있고 $\abs j=\abs m2^{q+k+1074}<\abs m<2^{53}$이므로 $y\in\F$이다. $k\ge0$이면 $q+k\ge-1074$이므로 앞의 두 경우이다. $x$가 normal number($\abs m\ge2^{52}$)이고 $\abs y\ge2^{-1022}$이면 $2^{53+q+k}>\abs y\ge2^{-1022}$에서 $q+k\ge-1074$이다. (b) 첫 문장은 (G2)이고, 둘째 문장은 (G1)이다. (a)에 따라 $y\notin\F$이면서 overflow가 없으면 $\abs y<2^{-1022}$이고, Theorem~\ref{b:thm:stdmodel}(c)가 오차를 준다.
+\end{proof}
+
+\begin{example}
+\fastid{ldexp(1.0, -1074)}$=2^{-1074}$(정확), \fastid{ldexp(1.0, -1075)}$=\RN(2^{-1075})=0$, \fastid{ldexp(3*2^-1074, -1)}$=\RN(1.5\cdot2^{-1074})=2^{-1073}$(tie, 짝수 쪽), \fastid{ldexp(2^-1074, 1074)}$=1$, \fastid{ldexp(0x1p1023, 1)}$=+\infty$이다.
+\end{example}
+
+이 lemma는 증명에서 세 곳에 쓰인다. \fastid{scale2}(Lemma~\ref{lem:opsound})는 component를 \fastid{ldexp}로 $2^k$배 하고, 결과가 subnormal 범위로 떨어져 정확하지 않은 component를 \fastid{ldexp(out.c[i], -k) != a.c[i]}로 찾아 radius에 $2^{-1074}$을 더한다. \fastid{scaled_mid}(Lemma~\ref{lem:scaledmid})는 같은 방법으로 $2^K y$가 정확한지 확인한다. \fastid{up}의 \fastid{v * 0x1p-48}과 \fastid{half_square}의 \fastid{sq.s * 0.5}도 2의 거듭제곱 곱하기이다.
+
+\subsection{C library 함수와 정수 연산}
+
+(G2)는 code가 쓰는 C library 함수가 C Annex F의 요구대로 동작한다는 가정이다. 표~\ref{b:tab:libm}은 그 함수와 정확성, 쓰이는 곳을 정리한다.
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{l Y Y}\toprule
+함수 & 결과와 정확성 & 쓰이는 곳\\\midrule
+\fastid{frexp(x, &e)} & $x=f2^e$, $\abs f\in[\tfrac12,1)$. $f=2^{-e}x$는 정확하다(Lemma~\ref{b:lem:pow2}). & \fastid{ulp_of}, \fastid{exact_renorm}, continued fraction의 멈춤 규칙, \fastid{log2_allowed_radius}\\
+\fastid{ldexp(x, k)} & $\RN(2^kx)$. 표현 가능하면 정확하다. & \fastid{scale2}, \fastid{scaled_mid}, \fastid{decide}, \fastid{exact_renorm}\\
+\fastid{floor(x)} & $\lfloor x\rfloor$. 결과가 $\F$에 있으므로 정확하다(아래). & \fastid{exact_renorm}의 limb\\
+\fastid{fabs(x)} & $\abs x$. Sign bit만 바꾸므로 정확하다. & 모든 radius 계산\\
+\fastid{nextafter(x, t)} & $t$ 쪽의 이웃. 정확하다. & \fastid{decide}\\
+\fastid{nearbyint(x)} & 현재 rounding mode로 가장 가까운 정수. Round-to-nearest이면 tie는 짝수 쪽이다. & \fastid{exp_neg}의 $kd$\\
+\fastid{sqrt(x)} & $\RN(\sqrt x)$ (G1). & \fastid{inv_sqrt}의 시작값\\\bottomrule
+\end{tabularx}
+\caption{Code가 쓰는 C library 함수.}\label{b:tab:libm}
+\end{table}
+
+\fastid{floor}와 \fastid{nearbyint}의 결과가 $\F$에 있다는 것은 다음과 같다. $x\in\F$이고 $\abs x\ge2^{52}$이면 $\ulp(x)\ge1$이고 $x$는 $\ulp(x)$의 정수배이므로(Lemma~\ref{b:lem:grid}) 이미 정수이다. 따라서 결과는 $x$ 자신이다. $\abs x<2^{52}$이면 결과는 절댓값이 $2^{52}$ 이하인 정수이므로 Proposition~\ref{b:prop:integers}로 $\F$에 있다. \fastid{nearbyint}의 예: round-to-nearest에서 \fastid{nearbyint(2.5)}$=2$, \fastid{nearbyint(3.5)}$=4$, \fastid{nearbyint(-2.5)}$=-2$이다. \fastid{exp_neg}(\repo{src/normal_cr64.cpp} 74행)의 \fastid{kd = std::nearbyint(y.c[0] * 1.4426950408889634)}가 이 함수를 쓴다. Soundness(Lemma~\ref{lem:expsound})는 어떤 정수 $k$에서도 성립하지만, termination의 Lemma~\ref{lem:horner-values}(a)는 $kd$가 가장 가까운 정수라는 것($\abs{y/\ln2-kd}\le\tfrac12+2^{-41.5}$)을 쓴다.
+
+\ahead{$2^{53}$ 미만의 정수 연산은 정확하다.} $a,b\in\F$가 정수이고 정확한 $a\pm b$나 $ab$가 절댓값 $2^{53}$ 이하의 정수이면, 그 값이 Proposition~\ref{b:prop:integers}로 $\F$에 있으므로 Lemma~\ref{b:lem:rn-basic}(c)에 따라 $\fl$은 정확하다. 나눗셈은 일반적으로 정확하지 않다. 이 사실은 \fastid{exact_renorm}의 limb 계산(값이 모두 $2^{53}$ 미만의 정수), \fastid{arctan_inverse}의 $m^2\in\{9,25,57121\}$, 정수 \fastid{2.0 * k + 1}, continued fraction의 $a_i=i-1$에 쓰인다.
+
+%======================================================================
+\section{IEEE 754 실행 환경과 (G1), (G2)}\label{b:sec:ieee-env}
+
+지금까지의 사실은 ``code의 각 연산이 정말로 $\RN$ 한 번이다''라는 전제 위에 있다. 이 전제가 가정 (G1)과 (G2)이다(\S\ref{sec:assumptions}). 이 절은 그 전제가 무엇을 요구하는지, 실제 machine과 compiler에서 어떻게 깨질 수 있는지, code가 무엇을 검사하고 무엇을 검사하지 못하는지를 설명한다.
+
+\subsection{IEEE 754와 C Annex F}
+
+IEEE 754 표준은 binary64 format과 함께 $+,-,\times,\div,\sqrt{\ }$(그리고 fma)가 correctly rounded일 것, 곧 정확한 결과를 현재 rounding direction으로 한 번 rounding한 값일 것을 요구한다. Rounding direction은 roundTiesToEven(기본값, $\RN$), roundTowardPositive($\RU$), roundTowardNegative($\RD$), roundTowardZero($\RZ$)이다. 또 subnormal number를 쓰는 gradual underflow를 요구한다. C 표준의 Annex F(IEC 60559 floating-point arithmetic)는 C의 \texttt{double}을 binary64로 묶고, \fastid{frexp}, \fastid{ldexp}, \fastid{floor}, \fastid{fabs}, \fastid{nextafter}, \fastid{nearbyint} 같은 함수의 동작을 정한다. C++의 \fastid{<cmath>}, \fastid{<cfenv>}는 이것을 물려받는다. (G1)은 기본 연산에 대한 이 요구, (G2)는 library 함수에 대한 이 요구이다.
+
+\subsection{Rounding mode}
+
+\fastid{fesetround(FE_UPWARD)}를 부르면 그 thread의 이후 모든 연산이 $\RU$로 rounding된다. 그러면 $\fl(w)\ne\RN(w)$이고, 오차가 한쪽으로 몰리며 그 크기도 $\ulp$까지 커진다. Standard model의 $u=2^{-53}$, \fastid{up}의 여유에 대한 계산, \fastid{nearbyint}의 결과가 모두 바뀐다. Rounding mode는 어떤 code든 두 호출 사이에 바꿀 수 있는 동적 상태이다. 그래서 \fastid{normal_cdf_cr64}는 매 호출의 처음에 검사한다(\repo{src/normal_cr64.cpp} 369--372행).
+\begin{lstlisting}[language=C++]
+double normal_cdf_cr64(double x, NormalCr64Info* info) {
+  static const bool environment_checked = (normal_cr64_check_environment(), true);
+  (void)environment_checked;
+  if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("round-to-nearest required");
+\end{lstlisting}
+첫 줄의 static 변수는 process에서 처음 호출할 때 한 번만 초기화되므로, 아래의 environment check는 첫 호출에서만 실행된다.
+
+\subsection{Gradual underflow와 FTZ/DAZ}
+
+많은 CPU는 속도를 위해 IEEE를 벗어나는 두 mode를 둔다. \emph{FTZ}(flush-to-zero)는 subnormal이 될 결과를 0으로 바꾸고, \emph{DAZ}(denormals-are-zero)는 subnormal 입력을 0으로 읽는다. x86의 SSE에서는 MXCSR register의 bit이고, library나 compiler option이 켤 수 있다. 예를 들어 GCC 문서에 따르면 \fastid{-ffast-math}로 link하면 FPU 설정을 바꾸는 startup code가 들어갈 수 있고, x86에서 그 code는 FTZ와 DAZ를 켠다. FTZ/DAZ가 켜지면 다음이 깨진다.
+\begin{itemize}
+ \item Lemma~\ref{b:lem:subnormal-exact}. $a=1.5\cdot2^{-1022}$, $b=2^{-1022}$이면 $a-b=2^{-1023}$은 subnormal이므로 FTZ는 0을 낸다. $a\ne b$인데 $\fl(a-b)=0$이다(Exercise~\ref{b:ex:binary64-4}).
+ \item Standard model의 absolute 항. 오차가 $2^{-1075}$이 아니라 $2^{-1022}$ 가까이 될 수 있으므로 \fastid{up}의 $2^{-1070}$으로는 덮지 못한다.
+ \item Subnormal 출력. $\Phi(-38.25)\approx2^{-1061.96}$처럼 답 자체가 subnormal number인 입력이 있다.
+\end{itemize}
+Environment check(\repo{src/normal_cr64.cpp} 336--339행)는 \fastid{minimum * half > 0.0}($2^{-1022}\cdot\tfrac12=2^{-1023}$, FTZ이면 0)과 \fastid{tiny * two > tiny}($2^{-1074}\cdot2$, DAZ이면 \fastid{tiny}를 0으로 읽어 \fastid{0 > 0}이 거짓)를 본다. 변수를 \fastid{volatile}로 둔 것은 compiler가 이 곱을 compile time에 미리 계산하지 못하게 하려는 것이다. Compile time의 계산은 runtime의 FTZ/DAZ 상태를 보지 않기 때문이다.
+
+\subsection{x87 extended precision과 double rounding}
+
+SSE2 없이 compile한 32-bit x86 code는 x87 instruction을 쓰고, 중간값을 80-bit register(64-bit significand, 더 넓은 exponent 범위)에 둔다. 그러면 한 연산의 결과가 먼저 64 bit로, 저장할 때 다시 53 bit로 rounding된다(\emph{double rounding}). 두 번의 rounding은 한 번의 $\RN$과 다를 수 있다. $a=1$, $b=2^{-53}+2^{-64}\in\F$이면 $\RN(a+b)=1+2^{-52}$이지만, 64 bit로 먼저 rounding하면 $1+2^{-53}$이 되고 그것을 53 bit로 rounding하면 tie라서 $1$이 된다(Exercise~\ref{b:ex:binary64-6}). 넓은 exponent 범위 때문에 subnormal 범위의 rounding도 register 안에서는 일어나지 않는다. x86-64의 SSE2 code는 연산마다 binary64로 바로 rounding하므로 이 문제가 없다. (G1)은 x87 extended precision이 없다는 것을 요구한다.
+
+\subsection{FMA contraction}
+
+Compiler는 \fastid{a*b + c}를 rounding이 한 번뿐인 fma 하나로 합칠 수 있다(\emph{contraction}). GCC에서는 \fastid{-ffp-contract=fast}이고 target에 FMA instruction이 있으면 그렇게 한다. 그러면 source에 적힌 rounding의 수와 위치가 바뀐다. 예를 들어 \fastid{x*x - y*y}는 $x=y$이면 0이어야 하지만, $\mathrm{fma}(x,x,-\fl(y\cdot y))$로 바뀌면 $x^2-\RN(x^2)$이 된다. $x=y=$\texttt{0.1}이면 이 값은 약 $-8.3\times10^{-19}$이다. 증명은 C의 연산자 하나를 $\fl$ 하나로 읽으므로 이런 변환이 없어야 한다. 그래서 (G1)은 \fastid{-ffp-contract=off}를 요구한다. Code가 \fastid{two_prod}의 FMA 판에서 \fastid{std::fma}를 직접 부르는 것은 contraction이 아니라 의도한 연산이다(\ref{b:ch:eft}장).
+
+\subsection{\texttt{-ffast-math}와 reassociation}
+
+\fastid{-ffast-math}는 compiler가 실수의 결합법칙을 가정하고 식을 재배열하도록 허용한다. 그러면 error-free transformation이 사라질 수 있다. TwoSum의 $e=(a-a')+(b-b')$($s=a+b$, $b'=s-a$, $a'=s-b'$)는 실수 연산으로는 항상 0이므로 재배열하는 compiler는 $e$를 0으로 바꿀 수 있다. (G1)이 \fastid{-fno-fast-math}를 요구하는 이유이다. 이 option은 NaN과 무한대가 없다는 가정, 그리고 앞에서 말한 FTZ/DAZ 설정도 함께 가져온다.
+
+\subsection{\texttt{static\_assert}가 확인하는 것}
+
+\repo{src/normal_cr64.cpp} 18--19행은 compile time에 \texttt{double}이 IEC 559(곧 IEEE 754) format이고 significand가 53 bit임을 확인한다.
+\begin{lstlisting}[language=C++]
+static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53,
+              "IEEE binary64 required");
+\end{lstlisting}
+이것은 type의 format에 대한 compiler의 선언을 확인할 뿐이다. Runtime의 rounding mode, FTZ/DAZ, contraction, reassociation, x87 extended precision은 알 수 없다.
+
+\subsection{Environment check가 하는 일과 하지 못하는 일}
+
+\repo{src/normal_cr64.cpp} 334--355행 전체는 다음과 같다.
+\begin{lstlisting}[language=C++]
+void normal_cr64_check_environment() {
+  if (std::fegetround() != FE_TONEAREST) throw std::runtime_error("round-to-nearest required");
+  volatile double minimum = std::numeric_limits<double>::min(), half = 0.5;
+  volatile double tiny = std::numeric_limits<double>::denorm_min(), two = 2.0;
+  if (!(minimum * half > 0.0) || !(tiny * two > tiny))
+    throw std::runtime_error("gradual underflow required (disable FTZ/DAZ)");
+  // two_prod on vectors with known exact residuals (the third one exposes the
+  // faulty MinGW-w64 software fma).
+  struct Vec {
+    double a, b, s, e;
+  };
+  static const Vec vecs[] = {
+      {1 + 0x1p-30, 1 - 0x1p-30, 1.0, -0x1p-60},
+      {0x1.fffffffffffffp-1, 0x1.0000000000001p0, 1.0, 0x1.ffffffffffffep-54},
+      {0x1.123456789abcdp+0, 0x1.fedcba9876543p+0, 0x1.1198588df4473p+1, 0x1.476595fab5e9cp-54},
+  };
+  for (const Vec& v : vecs) {
+    volatile double a = v.a, b = v.b;
+    const mw::TwoTerm t = mw::two_prod(a, b);
+    if (t.s != v.s || t.e != v.e) throw std::runtime_error("exact two_prod failed (bad fma?)");
+  }
+}
+\end{lstlisting}
+\begin{itemize}
+ \item Rounding mode가 round-to-nearest인지 본다.
+ \item Gradual underflow를 위의 두 곱으로 본다.
+ \item \fastid{two_prod}(\ref{b:ch:eft}장)가 세 vector에서 정확한 $(s,e)=(\RN(ab),\,ab-\RN(ab))$를 내는지 본다. 기대값은 정확한 곱에서 나온다. 첫 vector는 $ab=(1+2^{-30})(1-2^{-30})=1-2^{-60}$이므로 $s=1$, $e=-2^{-60}$이다. 둘째는 $ab=(1-2^{-53})(1+2^{-52})=1+2^{-53}-2^{-105}$이 midpoint $1+2^{-53}$ 바로 아래라서 $s=1$, $e=2^{-53}-2^{-105}$이다. 셋째는 MinGW-w64의 software \fastid{fma}가 틀린 residual(\hex{0x1.476593fab5e9cp-54})을 내는 입력이다(\repo{docs/NORMAL_CR64.md}). 세 vector의 기대값은 Python의 정확한 유리수 계산으로도 확인했다.
+\end{itemize}
+그러나 이 검사는 가정을 대신하지 못한다. \S\ref{sec:assumptions}의 (G1)이 ``이 검사는 가정을 대신하지 않는다''고 쓰는 이유는 다음과 같다.
+\begin{enumerate}
+ \item \textbf{시점.} FTZ/DAZ는 첫 호출에서 한 번만 본다. 그 뒤에 다른 code가 FTZ를 켜도 알 수 없다. Rounding mode도 호출이 시작될 때만 본다.
+ \item \textbf{Thread.} C에서 floating-point environment는 thread마다 따로 있다. Static 초기화는 process에서 한 번이므로 다른 thread의 FTZ/DAZ 상태는 보지 않는다.
+ \item \textbf{다른 입구.} 캐시되는 \fastid{constants<N>()}는 검사가 없는 \fastid{normal_cr64_phase}나 \fastid{normal_cr64_constant}에서 먼저 계산될 수 있다. 그때 환경이 틀렸다면 틀린 상수가 캐시에 남는다.
+ \item \textbf{Compile time의 변환.} Contraction, reassociation, x87 code 생성은 compile된 code 전체의 성질이다. 검사 함수의 몇 연산이 맞게 동작해도 다른 곳의 code가 같은 방식으로 compile되었다는 보장은 없다.
+ \item \textbf{유한한 시험.} 세 vector가 통과해도 모든 입력에서 \fastid{two_prod}가 정확하다는 것(G3)은 증명되지 않는다.
+\end{enumerate}
+따라서 증명은 (G1), (G2)를 process 전체에 대한 가정으로 두고, 검사는 흔한 위반을 틀린 값 대신 exception으로 바꾸는 안전장치로만 본다. 표~\ref{b:tab:env}는 이 절을 정리한다.
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{L{0.22\linewidth} Y L{0.07\linewidth} L{0.22\linewidth}}\toprule
+요구 & 깨지면 무엇이 틀리는가 & 가정 & code의 검사\\\midrule
+round-to-nearest & standard model의 $u$, \fastid{up}의 여유, \fastid{nearbyint} & (G1) & 매 호출(372행), 첫 호출(335행)\\
+gradual underflow & Lemma~\ref{b:lem:subnormal-exact}, absolute 항 $2^{-1075}$, subnormal 출력 & (G1) & 첫 호출만(336--339행)\\
+x87 extended precision 없음 & double rounding & (G1) & 없음\\
+contraction 없음 & rounding의 수와 위치 & (G1) & 없음\\
+reassociation 없음 & error-free transformation & (G1) & 없음\\
+binary64 format & 이 장 전체 & (G1) & \fastid{static_assert}(18행)\\
+library 함수 & \fastid{ldexp}, \fastid{nextafter} 등의 정확성 & (G2) & 없음\\
+정확한 TwoProd & expansion의 정확성 & (G3) & 세 vector(345--354행)\\\bottomrule
+\end{tabularx}
+\caption{실행 환경의 요구와 code의 검사.}\label{b:tab:env}
+\end{table}
+
+%======================================================================
+\section{RN만으로 위쪽 bound 만들기: up과 down}\label{b:sec:updown}
+
+Ball의 radius는 어떤 정확한 nonnegative 실수 $w$(예: $r_a+r_b$)의 \emph{upper bound}여야 한다. 그런데 hardware가 주는 $v=\fl(w)=\RN(w)$는 $w$보다 작을 수 있다. $\RU$를 쓰면 되지만 rounding mode는 thread 전체의 상태이고, 이 code는 round-to-nearest를 요구하고 검사한다(\S\ref{b:sec:ieee-env}). 그래서 code는 round-to-nearest로 계산한 뒤 작은 여유를 더한다. \repo{src/multiword_ball.hpp} 63--69행은 다음과 같다.
+\begin{lstlisting}[language=C++]
+// Upper / lower bounds of a nonnegative exact quantity whose round-to-nearest
+// value is v (one rounding, or v already an upper/lower bound).
+inline double up(double v) { return v + v * 0x1p-48 + 0x1p-1070; }
+inline double down(double v) {
+  const double d = v - v * 0x1p-48 - 0x1p-1070;
+  return d > 0 ? d : 0.0;
+}
+\end{lstlisting}
+C의 연산 순서에 따라 \fastid{up}은 $p=\fl(v2^{-48})$, $s=\fl(v+p)$, $t=\fl(s+2^{-1070})$을 차례로 계산해 $t$를 반환한다. \fastid{down}은 $p$, $s=\fl(v-p)$, $d=\fl(s-2^{-1070})$을 계산하고 $d>0$이면 $d$, 아니면 0을 반환한다. 주석의 ``one rounding, or v already an upper/lower bound''가 Lemma~\ref{lem:upsound}의 두 경우이다.
+
+\ahead{직관.} $w\ge0$이고 $v=\fl(w)$이면 Theorem~\ref{b:thm:stdmodel}로 $w\le v+uw+2^{-1075}$이다. 곧 $v$는 $w$보다 많아야 relative $u=2^{-53}$과 absolute $2^{-1075}$만큼 작다. \fastid{up}이 더하는 여유는 relative $2^{-48}=32u$와 absolute $2^{-1070}=32\cdot2^{-1075}$으로, 둘 다 32배 크다. \fastid{up} 자신의 세 rounding이 relative로 많아야 $3u$ 정도를 잃고 곱 $p$의 rounding이 absolute $2^{-1075}$을 잃어도, 여유가 이 손실을 넉넉히 덮는다. 정확한 계산은 Lemma~\ref{lem:upsound}(\ref{ch:rounding}장)이 하고, \ref{ch:model}장의 Lemma~\ref{lem:updown}은 반대로 \fastid{up}이 너무 많이 올리지 않는다는 것($\up(\fl(w))\le\omega w+2^{-1068}$)을 보인다. 여러 번 쓰는 경우는 Lemma~\ref{lem:chain}이다.
+
+\begin{example}[수치로 본 \texttt{up}]
+\begin{itemize}
+ \item $w=1/3$: $v=\RN(1/3)=$\hex{0x1.5555555555555p-2}$=1/3-2^{-54}/3$으로 $w$보다 작다. $p=v2^{-48}$은 정확하고(Lemma~\ref{b:lem:pow2}) $s=\fl(v+p)$는 다시 $2^{-54}/3$만큼 내려간다. $t=s$이다($2^{-1070}$은 너무 작다). 결과 $\up(v)=$\hex{0x1.555555555556ap-2}는 $w$보다 $\tfrac{31}{32}\cdot2^{-48}w$ 정도 크다. 여유 $2^{-48}w$ 중 두 번의 rounding이 $1/32$을 썼다.
+ \item $w=1$: $\up(1)=1+2^{-48}$이다.
+ \item $w=0.3\cdot2^{-1074}$: $v=\RN(w)=0<w$이다(Lemma~\ref{lem:cell}(b)). $\up(0)=2^{-1070}\ge w$이다. Relative 여유만 있으면 $0+0\cdot2^{-48}=0<w$이므로, absolute 여유 $2^{-1070}$이 꼭 필요하다.
+ \item \fastid{down}: $\down(1)=1-2^{-48}$, $\down(2^{-1070})=0$, $\down(2^{-1069})=2^{-1070}$이다.
+\end{itemize}
+Python의 binary64 연산으로 여러 크기(subnormal 범위 포함)의 random 유리수 $w$ $2\times10^5$개에 대해 $\down(\fl(w))\le w\le\up(\fl(w))$를 정확한 유리수 비교로 확인했다. 이때 $\up(\fl(w))/w-1$의 최댓값은 약 $2^{-47.9}$였다.
+\end{example}
+
+\begin{example}[up chain]
+\fastid{abs_upper}처럼 nonnegative 값을 더할 때마다 \fastid{up}을 쓰면(\emph{up chain}) 정확한 합 이상의 값을 얻는다. $x=(1,2^{-53},2^{-53})$이면 정확한 합은 $1+2^{-52}$이다. 그냥 $\fl$로 더하면 $\fl(1+2^{-53})=1$(tie)이 두 번 일어나 결과가 1로, 정확한 합보다 작다. Up chain $s_k=\up(\fl(s_{k-1}+x_k))$는 $s_1=1+2^{-48}$, $s_2=1+2^{-47}$, $s_3=1+3\cdot2^{-48}$으로 정확한 합 이상이고, Lemma~\ref{lem:chain}의 상한 $\omega^3(1+2^{-52})+3\omega^32^{-1068}\approx1+3\cdot2^{-46}$ 이하이다.
+\end{example}
+
+\ahead{얼마나 비관적인가.} \fastid{up}은 radius를 꼭 필요한 것보다 조금 더 올린다. $w$가 normal 범위이고 absolute 항을 무시하면 $\up(\fl(w))\le(1+u)^3\bigl(1+2^{-48}(1+u)\bigr)w\approx(1+2^{-47.87})w$이다. Lemma~\ref{lem:updown}(b)는 이 계수를 다루기 쉬운 $\omega=1+2^{-46}$으로 bound한다. $\RU$를 쓸 수 있다면 $\RU(w)<w+\ulp(w)\le(1+2^{-52})w$이므로, \fastid{up}이 더하는 여유는 그 약 17배이다. 그래도 문제가 없다. 올라가는 것은 radius뿐이고, radius를 $\omega$배 해도 relative radius $\rho$는 $\omega\rho$, 곧 자기 크기의 $2^{-46}$배만큼만 커진다. 연산 하나 안에서 \fastid{up}이 수십 번 겹쳐도 마찬가지이다. 예를 들어 Lemma~\ref{lem:divd}의 radius는 많아야 44번의 \fastid{up}을 거치고 $\omega^{44}(1+2^{-50})\approx1+2^{-40.54}$이다. 이것이 Definition~\ref{def:constants}의 $\lambda_1=2^{-40.5}$과 $\lambda=2^{-40}$의 출처이다.
+
+%======================================================================
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:binary64-1}
+Bit pattern \hex{0x3FE8000000000000}, \hex{0x0000000000000003}, \hex{0x7FEFFFFFFFFFFFFF}를 해독하라. 그리고 $\ulp(1)$, $\ulp(0.75)$, $\predf(1)$, $\succf(1)$, $\mu^\pm(1)$, $\mu^\pm(0.75)$와 1, 0.75의 open rounding cell을 구하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:binary64-2}
+$2^{-1075}$이 midpoint임을 보이고 어느 두 binary64 수의 midpoint인지 말하라. $\RN(2^{-1075})$, $\RN(3\cdot2^{-1075})$, $\RN(3\cdot2^{-1076})$을 구하라. Lemma~\ref{lem:cell}(b)가 $0\le w\le2^{-1075}$이 아니라 $0\le w<2^{-1075}$이라고 쓰는 이유는 무엇인가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:binary64-3}
+$F\in(0,1)$이 binary64 수일 때 $g(F)=\ulp(F)=\succf(F)-F$임을 경우를 나누어 보여라. $F=2^{-3}$, $F=\predf(2^{-3})$, $F=3\cdot2^{-1074}$에서 확인하고, 앞의 두 값에서 $g$가 두 배 차이 나는 이유를 설명하라. (증명은 $F$가 binary64 수가 아닌 실수여도 그대로 성립한다. Certificate에서는 $F=\Phi(x)$가 실수이다.)
+\end{exercise}
+
+\begin{exercise}\label{b:ex:binary64-4}
+(a) $a=1.5\cdot2^{-537}$일 때 $a\in\F$임을 보이고 $\fl(a\cdot a)$와 그 relative error를 구하라. Standard model의 absolute 항 $2^{-1075}$이 왜 필요한지 설명하라.
+(b) Gradual underflow 아래에서 $a,b\in\F$이면 $\fl(a-b)=0\iff a=b$임을 보여라. FTZ가 켜져 있으면 $a=1.5\cdot2^{-1022}$, $b=2^{-1022}$에서 어떻게 되는가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:binary64-5}
+(a) $\up(1)$, $\up(2^{-1074})$, $\up(0)$을 구하라.
+(b) 여유를 $u$로 줄인 $\up_u(v)=$\fastid{v + v*0x1p-53 + 0x1p-1070}은 soundness를 잃는다. $v=\fl(w)$인데 $\up_u(v)<w$인 $w\ge0$을 찾아라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:binary64-6}
+$a=1$, $b=2^{-53}+2^{-64}$이라 하자. (a) $b\in\F$임을 보여라. (b) $\RN(a+b)$를 구하라. (c) $a+b$를 먼저 significand 64 bit로 rounding한 뒤(ties-to-even) 53 bit로 rounding한 값을 구하고 (b)와 비교하라.
+\end{exercise}

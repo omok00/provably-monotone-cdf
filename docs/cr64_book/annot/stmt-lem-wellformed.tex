@@ -1,0 +1,16 @@
+\begin{annot}[Lemma~\ref{lem:wellformed}을 읽기 전에]
+\ahead{첫 줄의 세 식.} 모두 ``$c_0$가 $M$의 좋은 근삿값''이라는 말을 정량화한 것이다.
+\begin{itemize}
+ \item 꼬리 $\sum_{i\ge1}\abs{c_i}$는 $\abs{c_0}$의 약 $2^{-52}$배 이하이다.
+ \item 절댓값의 합 $\sum_i\abs{c_i}$는 $\abs M$보다 많아야 $2^{-50}$배 정도 크다. Cancellation이 거의 없다는 뜻이고, \fastid{abs_upper}의 bound에 쓰인다.
+ \item $c_0$와 $M$의 차이는 $\abs M$의 약 $2^{-52}$배이다.
+\end{itemize}
+예: $c=(1,\,2^{-53},\,2^{-106})$이면 well formed이고($2^{-53}\le\ulp(1)=2^{-52}$, $2^{-106}\le\ulp(2^{-53})=2^{-105}$), $M=1+2^{-53}+2^{-106}$, $\abs{c_0-M}\approx2^{-53}$이다.
+
+\ahead{\fastid{abs_upper}와 \fastid{abs_lower}.} Ball $\langle M,r\rangle$ 안의 모든 값 $v$에 대해 $\abs M-r\le\abs v\le\abs M+r$이다. 그런데 code는 $M$을 정확히 알지 못하고 component만 가진다. \fastid{abs_upper}는 $\max\abs v=\abs M+r$의 위쪽 bound를, \fastid{abs_lower}는 $\min\abs v=\max(\abs M-r,0)$의 아래쪽 bound를 binary64 하나로 준다. 이 lemma는 그 값이 참값에서 얼마나 떨어질 수 있는지도 말한다.
+\begin{itemize}
+ \item \fastid{abs_upper}: \repo{src/multiword_ball.hpp} 247--252행. $\abs{c_0},\dots,\abs{c_5}$와 $r$을 up chain으로 더한다(7번).
+ \item \fastid{abs_lower}: 253--260행. $\abs{c_1},\dots,\abs{c_5}$와 $r$을 up chain으로 더해 $S$를 얻고(6번), $\mathrm{lead}=\down(\abs{c_0})$에서 빼서 다시 \fastid{down}한다. $\mathrm{lead}\le S$이면 0이다.
+\end{itemize}
+\fastid{abs_lower}는 \fastid{decide}의 첫 검사(값이 양수인가)와 allowed radius의 계산에 쓰인다(Lemma~\ref{lem:decide}, \ref{lem:nomid}).
+\end{annot}

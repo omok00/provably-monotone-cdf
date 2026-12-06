@@ -1,0 +1,13 @@
+\begin{annot}[Lemma~\ref{lem:accsound}이 말하는 것]
+\ahead{쉬운 말로.} Accumulator에 무엇을 넣었든, 넣은 것의 정확한 합 $T$(binary64가 아닐 수 있다)와 caller가 준 radius $e$에 대해
+\[
+ \langle T,e\rangle\ \subseteq\ \langle\mathrm{finish}(e)\rangle
+\]
+이다. 곧 accumulator는 ``표현할 수 없는 center $T$와 radius $e$''를 ``binary64 $N+1$개로 표현한 ball''로 바꾸되, 원래 집합을 잃지 않는다. 곱은 \emph{정확한} 곱 $ab$로 센다. \fastid{add_prod}가 곱을 \fastid{err}로 보내든 TwoProd로 나누든 상관없다.
+
+\ahead{왜 필요한가.} \fastid{add}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}가 모두 이 lemma로 끝난다. 각 연산은 (i) 넣는 항의 정확한 합 $T$가 원하는 center(예: $AB$)라는 것과 (ii) 입력 ball의 모든 원소에 대해 $\abs{\mathrm{op}(v_a,v_b)-T}\le e$라는 것만 보이면 된다. Truncation, 작은 곱, rounding의 처리는 이 lemma가 한 번에 맡는다.
+
+\ahead{가정.} Range condition(Definition~\ref{def:range})이 TwoProd의 정확성과 Lemma~\ref{lem:renorm}의 가정을 준다. $e\ge0$은 binary64이다.
+
+\ahead{숫자 예.} Example~\ref{b:exa:mul2}의 \fastid{mul}에서 $T=AB$이고, renormalization 뒤의 목록은 $v_0=1+2^{-30}+2^{-31}$, $v_1=2^{-61}+2^{-80}+2^{-90}+2^{-111}$, $v_2=2^{-120}+2^{-170}$이다. Center는 $v_0+v_1$이므로 $T-M=v_2$이다. 작은 곱이 없어 $\mathrm{err}=0$이고, $\mathrm{dropped}=\up(\abs{v_2})=\hex{0x1.0000000000014p-120}\ge\abs{v_2}$, $e=\hex{0x1.0040000201050p-100}$, $r_o=\hex{0x1.0040100201070p-100}$이다. 실제로 $r_o-(e+\mathrm{err}+\mathrm{dropped})\approx2^{-147}>0$이다(Python으로 확인).
+\end{annot}

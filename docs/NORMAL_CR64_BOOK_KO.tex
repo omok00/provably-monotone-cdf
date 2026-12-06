@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper,openany]{report}
+\def\EnglishTerms{}
+\input{research_report/preamble.tex}
+% Macros of the proof document (\fastid, \up, \down, \Mag and the cross-reference
+% macros of the shared chapters), regenerated from NORMAL_CR64_PROOF_KO.tex.
+\input{cr64_book/gen/proof_macros.tex}
+\input{cr64_book/preamble_book.tex}
+
+\title{\textbf{표준 정규분포 CDF의 correct rounding}\\[4pt]
+\Large \fastid{normal_cdf_cr64} 증명의 완전한 해설:\\ background부터 마지막 bound까지}
+\author{이유담}
+\date{2026년 12월 6일}
+
+\begin{document}
+\maketitle
+
+\input{cr64_book/abstract.tex}
+
+\tableofcontents
+
+%======================================================================
+\part{출발점}
+\input{cr64_book/b01_overview.tex}
+\input{cr64_book/gen/ch-statement.tex}
+
+%======================================================================
+\part{Binary64 산술}
+\input{cr64_book/b03_binary64.tex}
+\input{cr64_book/b04_eft.tex}
+\input{cr64_book/b05_expansion.tex}
+\input{cr64_book/gen/ch-rounding.tex}
+\input{cr64_book/gen/ch-model.tex}
+\input{cr64_book/gen/ch-renorm.tex}
+
+%======================================================================
+\part{Ball arithmetic}
+\input{cr64_book/b09_ball.tex}
+\input{cr64_book/gen/ch-ballsound.tex}
+
+%======================================================================
+\part{\texorpdfstring{$\Phi$}{Phi}의 계산}
+\input{cr64_book/b11_analysis.tex}
+\input{cr64_book/b12_code.tex}
+\input{cr64_book/gen/ch-enclosure.tex}
+\input{cr64_book/gen/ch-range.tex}
+
+%======================================================================
+\part{Correct rounding의 결정}
+\input{cr64_book/b15_decision.tex}
+\input{cr64_book/gen/ch-soundness.tex}
+\input{cr64_book/gen/ch-cert.tex}
+
+%======================================================================
+\part{Termination의 정량 분석}
+\input{cr64_book/b18_propagation.tex}
+\input{cr64_book/gen/ch-ops.tex}
+\input{cr64_book/gen/ch-kernels.tex}
+\input{cr64_book/gen/ch-assembly.tex}
+
+%======================================================================
+\part{마무리}
+\input{cr64_book/gen/ch-final.tex}
+\input{cr64_book/b23_trust.tex}
+
+%======================================================================
+\appendix
+\input{cr64_book/gen/app-map.tex}
+\input{cr64_book/app_notation.tex}
+\input{cr64_book/app_glossary.tex}
+\input{cr64_book/app_solutions.tex}
+\input{cr64_book/gen/numbering.tex}
+
+\end{document}

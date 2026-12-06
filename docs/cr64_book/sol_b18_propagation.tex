@@ -1,0 +1,49 @@
+\section{오차 전파의 도구}
+
+\ahead{Exercise~\ref{b:ex:propagation-1}.}
+(1) $\rho_a=2^{-20}/2=2^{-21}$, $\rho_b=3\cdot2^{-22}/1.5=2\cdot2^{-22}=2^{-21}$이다.
+
+(2) Lemma~\ref{b:lem:relrules-exact}(a)에서 $\rho_a+\rho_b+\rho_a\rho_b=2^{-20}+2^{-42}$이다. 직접 확인하면 $R=\abs Ar_b+\abs Br_a+r_ar_b=2\cdot3\cdot2^{-22}+1.5\cdot2^{-20}+3\cdot2^{-42}=3\cdot2^{-20}+3\cdot2^{-42}$이고 $\abs{AB}=3$이므로 $R/\abs{AB}=2^{-20}+2^{-42}$이다. 곱의 relative radius는 두 relative radius의 합이고, 곱 $\rho_a\rho_b=2^{-42}$은 무시할 만하다.
+
+(3) $T=A+B=\tfrac12$, $R=r_a+r_b=4\cdot2^{-22}+3\cdot2^{-22}=7\cdot2^{-22}$이므로 relative radius는 $7\cdot2^{-22}/\tfrac12=7\cdot2^{-21}$이다. $\kappa=(\abs A+\abs B)/\abs{A+B}=3.5/0.5=7$이고 $\kappa\max(\rho_a,\rho_b)=7\cdot2^{-21}$이므로 등호이다. Lemma~\ref{b:lem:relrules-exact}(e)의 부등식은 $\abs A\rho_a+\abs B\rho_b\le\max(\rho_a,\rho_b)(\abs A+\abs B)$뿐이고, 여기서는 $\rho_a=\rho_b$라 이것이 등호이다. $A$와 $B$의 sign이 달라 cancellation이 생겼고, relative radius가 $2^{-21}$에서 $7\cdot2^{-21}\approx2^{-18.19}$로 약 2.8비트 나빠졌다.
+
+\ahead{Exercise~\ref{b:ex:propagation-2}.}
+증명의 계산을 그대로 따라가면 $\eta/\abs T\le2^{-950+900}=2^{-50}$이다. $x=\theta_0+2^{-50}$은 $2^{-50}(1+2^{-261})$ 이하이고 $1/(1-x)\le1+2x\le1+2^{-48.9}$이므로
+\[
+ \rho\le(1+\lambda_1)(1+2^{-48.9})\frac R{\abs T}+\theta_0(1+2^{-48.9})+2^{-50}(1+2^{-48.9})
+\]
+이다. $2^{-430}$ 자리에 $2^{-50}$이, $2^{-429}$ 자리에 $2^{-50}(1+2^{-48.9})\le2^{-49.9}$가 온다. 곱하는 계수 $(1+\lambda_1)(1+2^{-48.9})$는 여전히 $1+\lambda$ 이하이지만, 더하는 항이 $\theta\approx2^{-312}$이 아니라 약 $2^{-50}$이다. 연산 한 번만 해도 relative radius가 $2^{-50}$ 정도가 되므로 목표 $2^{-235}$에는 쓸모가 없다.
+
+크기의 lower bound가 필요한 이유는 $\eta$가 값의 크기와 무관한 absolute 항이기 때문이다. \fastid{up}이 더하는 $2^{-1070}$, \fastid{err}에 들어가는 작은 곱, subnormal component는 값이 작아져도 줄지 않는다. 이것을 relative로 바꾸려면 $\abs T$로 나누어야 하고, $\eta/\abs T$가 $\theta$의 작은 부분($2^{-370}$ 이하)이 되려면 $\abs T\ge2^{-580}$ 정도가 필요하다. 증명은 여유를 두고 $2^{-520}$을 쓴다. 그래서 \ref{ch:kernels}장은 relative rule을 쓸 때마다 크기를 함께 보인다. 예를 들어 Lemma~\ref{lem:series-loop}는 series의 모든 항이 $2^{-508}$ 이상임을 보인다.
+
+\ahead{Exercise~\ref{b:ex:propagation-3}.}
+Lemma~\ref{b:lem:lin-recurrence}를 $\alpha=(1+\lambda)^2$, $\beta=\theta$, $n=435$로 쓰면
+\[
+ 435\theta\le x_{435}\le435\theta\,\alpha^{434}=435\theta(1+\lambda)^{868}
+\]
+이다. Lemma~\ref{b:lem:product-tools}(a)로 $(1+\lambda)^{868}\le e^y$, $y=868\cdot2^{-40}=2^{-30.2384\ldots}$이다($868=2^{9.7616\ldots}$). (b)로 $e^y\le1+y+y^2=1+y(1+y)$이다. $2^{-30.2}/y=2^{0.0384\ldots}>1.02>1+y$이므로 $y(1+y)\le2^{-30.2}$이다. 따라서 $x_{435}\le435\theta(1+2^{-30.2})$이다. 정확한 유리수로 계산하면 $x_{435}=435\theta(1+2^{-31.24\ldots})$이다. 합 $1+\alpha+\dots+\alpha^{434}$의 항은 평균적으로 $\alpha^{217}$ 정도이므로 실제 초과분은 bound의 절반쯤이다.
+
+\ahead{Exercise~\ref{b:ex:propagation-4}.}
+$256\rho^{(0)}=2^{-303.86}$이고 $255\theta=2^{\log_2255-312}=2^{-304.0056}$이다. 따라서
+\[
+ 256\rho^{(0)}+255\theta=2^{-304}\bigl(2^{0.14}+2^{-0.0056}\bigr)=2^{-304}(1.1019+0.9961)=2^{-304}\cdot2.0980=2^{-302.931}
+\]
+이고, Lemma~\ref{lem:exp}의 $\rho_E(27)\le2^{-302.93}$(정확한 값 $2^{-302.9321}$)과 소수 셋째 자리까지 맞는다. Lemma~\ref{b:lem:squaring-recurrence}의 근사 $\rho^{(k)}\approx2^k\rho^{(0)}+(2^k-1)\theta$를 $k=10$에 쓰면 $1024\rho^{(0)}+1023\theta=2^{-301.86}+2^{-302.0014}\approx2^{-300.929}$이다. 약 2비트를 더 잃는다. $\rho^{(j)}$가 $\theta$보다 충분히 크면 squaring 한 번이 거의 정확히 1비트를 잃기 때문이다. (실제로 1024로 나누면 $u$가 작아져 Taylor 차수와 $\rho^{(0)}$도 조금 달라지지만, 이 문제는 같은 $\rho^{(0)}$을 가정했다.)
+
+\ahead{Exercise~\ref{b:ex:propagation-5}.}
+$z=44\cdot2^{-46}=0.6875\cdot2^{-40}<1$이다. Lemma~\ref{b:lem:product-tools}(c)로 $\omega^{44}=(1+2^{-46})^{44}\le1/(1-z)=1+z/(1-z)$이고, (d)로 $z/(1-z)\le z(1+2z)$이다. 따라서
+\[
+ \omega^{44}(1+2^{-50})-1\le z(1+2z)+2^{-50}+2^{-50}z(1+2z)
+\]
+이다. $2^{-40}$ 단위로 쓰면 첫 항은 $0.6875(1+1.375\cdot2^{-40})$, 둘째 항은 $2^{-10}=0.0009766$, 셋째 항은 $10^{-12}$보다 작으므로 합은 $0.6885$ 이하이다. 곧 $\omega^{44}(1+2^{-50})\le1+0.6885\cdot2^{-40}$이다. 이제 (e)를 $q=2$로 쓴다. $(0.6885\cdot2^{-40})^2=0.47403\cdot2^{-80}\le0.5\cdot2^{-80}=2^{-81}$이므로 $0.6885\cdot2^{-40}\le2^{-40.5}$이다. 따라서 $\omega^{44}(1+2^{-50})\le1+2^{-40.5}=1+\lambda_1$이다. 정확한 값은 $1+2^{-40.5385}$이므로 여유는 0.04비트이다. Lemma~\ref{lem:divd}가 \fastid{div_d}의 \fastid{up} 44번을 $\lambda_1$로 덮을 수 있는 이유이고, 가장 긴 이 사슬을 $\lambda_1=2^{-40.5}$이 겨우 덮는다는 것도 보여 준다.
+
+\ahead{Exercise~\ref{b:ex:propagation-6}.}
+(1) $\log_2\rho=-300.49940\ldots$를 소수 셋째 자리에서 위로 올리면 $-300.499$이다($-300.4994<-300.499$). 따라서 $\rho\le2^{-300.499}$이다. 여유는 $-235-\log_2\rho=65.49940\ldots$이고, 소수 둘째 자리에서 아래로 내리면 65.49비트이다. Theorem~\ref{thm:final}의 표와 같다.
+
+(2) $\rho=a/b$($a,b>0$ 정수)이면 Lemma~\ref{b:lem:product-tools}(e)로
+\[
+ \rho\le2^{-300499/1000}\iff\rho^{1000}\le2^{-300499}\iff a^{1000}\,2^{300499}\le b^{1000}
+\]
+이다. 이 경우 $a$와 $b$는 수십만 비트이므로(이 책의 재계산에서 약 43만 비트) 1000제곱은 수억 비트가 된다. 실제로는 \S\ref{b:sec:log2}의 방법처럼 $s^{1000}\le2^{-300499}$인 짧은 유리수 $s=m2^e$를 먼저 확인하고 $a\le sb$를 보이는 편이 빠르다.
+
+(3) $\log_2\rho=-300.4994>-300.50$이므로 $\rho>2^{-300.50}$이다. 따라서 ``$\rho\le2^{-300.50}$''은 거짓이다. 가장 가까운 소수 둘째 자리로 맞추면 $-300.50$이 되지만, upper bound를 적을 때는 반드시 $+\infty$ 쪽으로 올려야 한다. 차이 $0.0006$은 \fastid{math.log2}의 float 오차(약 $10^{-10}$)보다 훨씬 크므로 이 판단은 float 값만으로도 안전하다. 정확히 확인하려면 $a^{100}2^{30050}>b^{100}$을 보이면 된다.

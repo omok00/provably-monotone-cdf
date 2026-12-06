@@ -1,0 +1,39 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:opsound}]
+\ahead{환원.} \fastid{add}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}는 accumulator에 넣는 항의 정확한 합 $T$를 정하고 \fastid{finish(e)}를 부른다. Lemma~\ref{lem:accsound}에 따라 모든 $v_a\in\langle a\rangle$, $v_b\in\langle b\rangle$에서 $\abs{\mathrm{op}(v_a,v_b)-T}\le e$이면 끝이다. 그래서 각 연산마다 두 가지를 확인한다. (i) $T$가 원하는 center인가. (ii) code의 $e$가 정확한 전파량 이상인가.
+
+\ahead{\texttt{up}을 쌓은 식을 읽는 법.} 증명의 ``$e$의 각 \fastid{up}은 한 번의 rounding 뒤에 오거나 이미 upper bound인 값에 쓰인다''는 Lemma~\ref{b:lem:uprule}이다. 안쪽부터 읽는다. Binary64 $X\ge w_1\ge0$, $Y\ge w_2\ge0$이면 $\fl(X+Y)$, $\fl(XY)$는 정확한 $X+Y$, $XY$를 한 번 rounding한 것이므로 Lemma~\ref{lem:upsound}(a)로 $\up(\fl(X+Y))\ge X+Y\ge w_1+w_2$, $\up(\fl(XY))\ge w_1w_2$이다. 곱이 underflow해서 $\fl(XY)=0$이 되어도 성립한다. \fastid{up}의 absolute 항 $2^{-1070}$이 바로 그 경우를 위해 있다.
+
+\ahead{\texttt{neg}.} Component의 sign만 바꾸므로 $M(\mathrm{neg}(a))=-A$가 정확하고 radius는 그대로이다. $\abs{(-v_a)-(-A)}=\abs{v_a-A}\le r_a$이다. Rounding도 accumulator도 없다.
+
+\ahead{\texttt{sub}.} $\mathrm{sub}(a,b)=\mathrm{add}(a,\mathrm{neg}(b))$이다. \fastid{neg}의 결과로 $-v_b\in\langle\mathrm{neg}(b)\rangle$이고, \fastid{add}의 결과로 $v_a+(-v_b)\in\langle\mathrm{add}(a,\mathrm{neg}(b))\rangle$이다.
+
+\ahead{\texttt{add}.} (i) Code는 $a_0,b_0,a_1,b_1,\dots$를 차례로 \fastid{acc.add}에 넣으므로 $T=\sum_ia_i+\sum_ib_i=A+B$이다(0은 건너뛰어도 합이 같다). (ii) $\abs{(v_a+v_b)-(A+B)}\le\abs{v_a-A}+\abs{v_b-B}\le r_a+r_b$이고, $e=\up(\fl(r_a+r_b))\ge r_a+r_b$이다.
+
+\ahead{\texttt{mul}.} (i) 분배법칙으로 $AB=(\sum_ia_i)(\sum_jb_j)=\sum_{i,j}a_ib_j$이고 code는 $N^2$개의 곱을 모두 \fastid{add_prod}로 넣는다. Lemma~\ref{lem:accsound}은 곱을 정확한 곱으로 세므로 $T=AB$이다. (ii) 항등식
+\[
+ A(v_b-B)+B(v_a-A)+(v_a-A)(v_b-B)=Av_b-AB+Bv_a-AB+v_av_b-v_aB-Av_b+AB=v_av_b-AB
+\]
+에 triangle inequality를 쓰면 $\abs{v_av_b-AB}\le\abs Ar_b+\abs Br_a+r_ar_b$이다(Lemma~\ref{b:lem:ballmul}). $A$는 binary64가 아니므로 code는 $\abs A$ 대신 $\mathrm{mid}_a$를 쓴다. $\mathrm{mid}_a$는 $\abs{a_0},\dots,\abs{a_{N-1}}$의 up chain이므로 Lemma~\ref{lem:chain}과 triangle inequality로 $\mathrm{mid}_a\ge\sum_i\abs{a_i}\ge\abs A$이다. $\mathrm{mid}_b$도 같다. 이제 안쪽부터
+\[
+ \up(\fl(\mathrm{mid}_ar_b))\ge\abs Ar_b,\quad \up(\fl(\mathrm{mid}_br_a))\ge\abs Br_a,\quad \up(\fl(r_ar_b))\ge r_ar_b
+\]
+이고, 앞의 둘을 더한 것의 \fastid{up}과 마지막 \fastid{up}이 합을 보존하므로 $e\ge\abs Ar_b+\abs Br_a+r_ar_b$이다. Lean \fastid{inBall_mul}은 $\abs A\le S_A$, $\abs B\le S_B$, $S_Ar_b+S_Br_a+r_ar_b\le R$에서 결론을 주는데, $S_A=\mathrm{mid}_a$, $S_B=\mathrm{mid}_b$, $R=e$가 그 hypothesis를 채운다. 숫자로 따라간 것이 Example~\ref{b:exa:mul2}이다.
+
+\ahead{\texttt{mul\_d}와 \texttt{lin2}.} \fastid{mul_d}는 $a_id$를 모두 넣으므로 $T=dA$이고, $\abs{dv_a-dA}=\abs d\,\abs{v_a-A}\le\abs d\,r_a$, $e=\up(\fl(r_a\abs d))\ge\abs d\,r_a$이다(\fastid{std::fabs}는 정확하다). \fastid{lin2}는 $a_is$와 $b_it$를 모두 넣으므로 $T=sA+tB$이고, $(sv_a+tv_b)-(sA+tB)=s(v_a-A)+t(v_b-B)$에서 전파량은 $\abs s\,r_a+\abs t\,r_b$ 이하이다(Lemma~\ref{b:lem:ball-lin}). $e=\up(\fl(\up(\fl(r_a\abs s))+\up(\fl(r_b\abs t))))$는 안쪽부터 읽으면 그 이상이다.
+
+\ahead{\texttt{scale2}: 다섯 단계.} Accumulator를 쓰지 않으므로 직접 보인다.
+\begin{enumerate}
+ \item $o.c_i=\mathrm{ldexp}(c_i,k)=\RN(2^kc_i)$이다(G2: \fastid{ldexp}은 correctly rounded).
+ \item \emph{언제 부정확한가.} $2^kc_i$가 binary64이면 정확하다. Overflow는 range condition이 배제한다. $k\ge0$이면 $2^kc_i$는 $c_i$와 significand가 같고 exponent만 크므로 표현된다. $k<0$이어도 $\abs{2^kc_i}\ge2^{-1022}$이면 normal number로 표현된다. 남는 것은 정확한 값 $2^kc_i$가 $2^{-1022}$ 미만(subnormal 범위)이고 $2^{-1074}$의 배수가 아닌 경우뿐이다. 그때 $o.c_i$는 가장 가까운 $2^{-1074}$의 배수(0이나 $2^{-1022}$일 수도 있다)이므로 $\abs{o.c_i-2^kc_i}\le2^{-1075}$이다.
+ \item \emph{검사가 정확히 찾아낸다.} 정확하면 $\mathrm{ldexp}(o.c_i,-k)=\RN(c_i)=c_i$이므로 표시되지 않는다. 부정확하면($k<0$) $2^{-k}o.c_i$는 binary64에 2의 거듭제곱을 곱한 것이고 $c_i$와 $2^{-k}\cdot2^{-1075}$ 이내로 가까워 overflow하지 않으므로 정확히 계산된다. $o.c_i\ne2^kc_i$이므로 $2^{-k}o.c_i\ne c_i$이고, 검사가 이 component를 표시한다. $o.c_i=0$으로 underflow한 경우도 $\mathrm{ldexp}(0,-k)=0\ne c_i$로 잡힌다. 0인 component는 검사 대상이 아니지만 정확하다.
+ \item \emph{Radius.} 표시된 component마다 $\mathrm{extra}\leftarrow\up(\fl(\mathrm{extra}+2^{-1074}))$이므로 Lemma~\ref{lem:chain}으로 \fastid{extra}는 (표시된 개수)$\times2^{-1074}\ge\sum_i\abs{o.c_i-2^kc_i}$ 이상이다. $\mathrm{ldexp}(r_a,k)$는 $2^kr_a$의 한 번의 rounding이므로 \fastid{up}을 하면 $2^kr_a$ 이상이다. 따라서 $r_o=\up(\fl(\up(\mathrm{ldexp}(r_a,k))+\mathrm{extra}))\ge2^kr_a+\sum_i\abs{o.c_i-2^kc_i}$이다.
+ \item \emph{결론}(증명이 생략한 마지막 줄). $M(o)=\sum_io.c_i$이므로
+ \[
+  \abs{2^kv_a-M(o)}\le2^k\abs{v_a-A}+\Bigl|\sum_i(2^kc_i-o.c_i)\Bigr|\le2^kr_a+\sum_i\abs{o.c_i-2^kc_i}\le r_o
+ \]
+ 이다.
+\end{enumerate}
+예: $c=2^{-1022}+2^{-1074}$, $k=-1$이면 $2^kc$는 $2^{-1074}$ 단위로 $2^{51}+\tfrac12$인 tie이고 ties-to-even으로 $o=2^{-1023}$, 오차는 $2^{-1075}$이다. $\mathrm{ldexp}(o,1)=2^{-1022}\ne c$이므로 검사가 찾고 $\mathrm{extra}=\up(2^{-1074})=17\cdot2^{-1074}$이다(Example~\ref{b:exa:scale2}).
+
+\ahead{Center는 계속 well formed인가.} Soundness 자체에는 필요 없지만 뒤의 장이 쓴다. Accumulator의 출력은 renormalization 목록의 앞부분이고, \fastid{scale2}는 비율을 유지하며 subnormal로 떨어진 component만 $2^{-1075}$ 이하로 움직인다(Definition~\ref{def:ball} 뒤의 문단).
+\end{annot}

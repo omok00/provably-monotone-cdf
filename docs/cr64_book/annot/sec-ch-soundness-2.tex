@@ -1,0 +1,22 @@
+\begin{annot}[이 절의 입력]
+이 절은 phase를 거치지 않고 값이 정해지는 입력을 다룬다. \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 375--383행, \S\ref{b:sec:code-entry})는 다음 순서로 검사한다.
+\begin{enumerate}
+ \item \emph{Tail table}(375--378행). $x\in D$, 곧 $x\ge7.5$ 또는 $x\le-38.25$($\pm\infty$ 포함)이면 표의 값을 반환한다. Lemma~\ref{lem:tailtable}.
+ \item \emph{NaN}(380행). quiet NaN을 반환한다.
+ \item \emph{Shortcut}(381--383행). $x\le-40$이면 0, $x\ge9$이면 1, $\abs x\le2^{-55}$이면 $\tfrac12$을 반환한다. Lemma~\ref{lem:shortcut}.
+\end{enumerate}
+$x\le-40$과 $x\ge9$는 $D$에 속하므로 381, 382행에는 도달하지 않는다. 그래도 Lemma~\ref{lem:shortcut}은 세 경우를 모두 증명하므로, 그 두 줄도 실행된다면 맞는 값을 낸다. 표가 처리하는 이유 중 하나는 \fastid{decide}가 0과 1을 반환할 수 없다는 것이다(Lemma~\ref{lem:decide-sound} 앞의 해설). $\RN(\Phi(x))$는 $x\ge8.2923\ldots$에서 1, $x\le-38.4854\ldots$에서 0이다(\S\ref{b:sec:tail-table}).
+
+이 순서로 binary64의 $2^{64}$개 bit pattern은 네 경로로 빠짐없이, 겹침 없이 나뉜다. 이 책에서 bit pattern의 정수 구간으로 다시 세었다.
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+경로 & pattern 수 & 비율\\\midrule
+tail table($D$, $\pm\infty$ 포함) & 9{,}187{,}026{,}580{,}487{,}012{,}354 & 49.80\%\\
+NaN & 9{,}007{,}199{,}254{,}740{,}990 & 0.05\%\\
+shortcut $\abs x\le2^{-55}$($\pm0$ 포함) & 8{,}718{,}968{,}878{,}589{,}280{,}258 & 47.27\%\\
+phase($A\setminus D$) & 531{,}741{,}415{,}378{,}518{,}014 & 2.88\%\\\midrule
+합 & 18{,}446{,}744{,}073{,}709{,}551{,}616$\;=2^{64}$ & \\\bottomrule
+\end{tabular}
+\end{center}
+NaN은 exponent field가 모두 1이고 fraction이 0이 아닌 pattern으로 $2(2^{52}-1)$개이다. 마지막 행은 \ref{ch:cert}장에서 certificate가 탐색한 입력 수와 같다. Pattern의 대부분이 표와 shortcut에 속하는 것은 아주 작은 수와 아주 큰 수의 binade가 많기 때문이다. 한 binade는 sign마다 $2^{52}$개의 pattern을 가진다. $\abs x\le2^{-55}$에는 normal binade $[2^{-1022},2^{-1021}),\dots,[2^{-56},2^{-55})$의 967개와 subnormal number, $\pm0$이 들어 있고, $D$의 양수 쪽에는 $[8,16)$부터 $[2^{1023},2^{1024})$까지의 binade가 통째로 들어 있다. Phase가 맡는 $A\setminus D$는 sign과 binade로 나누면 119개 영역뿐이다(\S\ref{b:sec:slz}).
+\end{annot}

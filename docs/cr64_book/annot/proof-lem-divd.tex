@@ -1,0 +1,59 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:divd}]
+\ahead{증명의 생각.} 두 부분이다. 앞부분은 ``digit 하나가 remainder를 $c=3u(1+2^{-50})$배로 줄인다''는 contraction을 보이고 6번 반복한다. 뒷부분은 몫을 모은 accumulator에 Lemma~\ref{lem:acc}를 쓰는데, 이번에는 $e_x$에 remainder의 크기가 들어간다. Code는 \repo{src/multiword_ball.hpp} 358--385행이다. $\mathrm{Rem}_j$를 digit $j$개를 구한 뒤의 remainder(배열의 정확한 합)라 하자. $\mathrm{Rem}_0=A$이다.
+
+\ahead{1단계: remainder 배열과 renormalization.} 배열 크기는 $\mathrm{kRem}=3N+4+40=62$이다. 처음에는 $a$의 0 아닌 component 6개 이하가 들어 있다. 매 step의 처음에 renormalization이 길이를 40 이하로 줄이고(Lemma~\ref{lem:renorm}), step 끝에 $-s$, $-e$ 두 항을 붙이므로 길이는 언제나 $42\le62$ 이하이다. Lemma~\ref{lem:renorm}의 다른 조건 $\sum\abs{v_i}<2^{1000}$에는 값의 크기가 필요하다. 아래 3단계의 식에서 귀납으로 $\abs{\mathrm{Rem}_j}\le\abs A+2^{-1065}$이므로 배열의 값은 모두 $2^{601}$ 미만이고, 절댓값의 합은 $62\cdot2^{601}<2^{1000}$이다. 그러면 renormalization 뒤의 배열 $r_0,r_1,\dots$은 ulp-nonoverlapping이고 Lemma~\ref{lem:tail}이 성립한다.
+\[
+ \abs{\mathrm{Rem}-r_0}\le\sum_{i\ge1}\abs{r_i}\le\frac{2^{-52}}{1-2^{-52}}\abs{r_0}+40\cdot2^{-1074},\qquad\abs{r_0}\le(1+2^{-51})\abs{\mathrm{Rem}}+2^{-1067}.
+\]
+
+\ahead{2단계: digit 하나.} $q=\fl(r_0/d)$이고 $\abs q\ge2^{-900}$이라 하자(아니면 loop가 멈춘다. 5단계). $2^{-900}$은 normal range이므로 standard model에 absolute 항이 없고 $\abs{q-r_0/d}\le u\abs{r_0/d}$, 곧 $\abs{r_0-qd}\le u\abs{r_0}$이다. TwoProd$(q,d)$의 (G3) 조건도 맞다. $\abs q\le\abs{r_0}<2^{601}$($d\ge1$이고 RN은 단조), $d<2^{995}$, $2^{-900}\le\abs{qd}<2^{601}(1+u)$이다. 그래서 $qd=s+e$가 정확하고, 배열에 $-s$, $-e$를 붙이면 새 remainder는 정확히 $\mathrm{Rem}'=\mathrm{Rem}-qd$이다.
+
+\ahead{3단계: contraction.} $\mathrm{Rem}-qd=(\mathrm{Rem}-r_0)+(r_0-qd)$로 나누어 1, 2단계를 쓴다.
+\[
+ \abs{\mathrm{Rem}'}\le\Bigl(\frac{2^{-52}}{1-2^{-52}}+u\Bigr)\abs{r_0}+40\cdot2^{-1074}.
+\]
+괄호는 $2u/(1-2u)+u=3u+4u^2/(1-2u)=3u(1+2^{-52.585})$이다. $40\cdot2^{-1074}=2^{-1068.68}\le2^{-1068}$이다. 여기에 $\abs{r_0}\le(1+2^{-51})\abs{\mathrm{Rem}}+2^{-1067}$을 넣으면 계수는 $3u(1+2^{-52.585})(1+2^{-51})=3u(1+2^{-50.585})\le c$이고, absolute 항은 $2^{-1068}$에 $3u\cdot2^{-1067}$이 더해질 뿐이다. 따라서
+\[
+ \abs{\mathrm{Rem}'}\le c\,\abs{\mathrm{Rem}}+2^{-1066},\qquad c=3u(1+2^{-50})=2^{-51.415}.
+\]
+1단계의 귀납도 이 식으로 닫힌다. $\abs{\mathrm{Rem}_j}\le\abs A+2^{-1065}$이면 $c\le\tfrac12$이므로 $\abs{\mathrm{Rem}_{j+1}}\le c(\abs A+2^{-1065})+2^{-1066}\le\abs A+2^{-1065}$이다.
+
+\ahead{4단계: 6번 반복.} Digit 6개를 모두 구하면 점화식 $x_{j+1}=c\,x_j+2^{-1066}$을 6번 풀어서
+\[
+ \abs{\mathrm{Rem}_6}\le c^6\abs A+2^{-1066}(1+c+\dots+c^5)\le c^6\abs A+2^{-1065}\le c^6\abs A+2^{-899}d
+\]
+이다($d\ge1$). $c^6=2^{-308.4902}$이고, $(3u)^6=729\cdot2^{-318}$과 $(1+2^{-50})^6$의 곱이다.
+
+\ahead{5단계: 멈추는 경우.} Code의 loop에는 출구가 셋 있다. 6번을 다 돈 경우는 4단계이다. 나머지 둘은 다음과 같다.
+\begin{itemize}
+ \item \fastid{if (m == 0) break;}. Renormalization 뒤 배열이 비었다는 것은 $\mathrm{Rem}=0$이라는 뜻이다. Bound는 자명하다.
+ \item \fastid{if (!(fabs(q) >= 0x1p-900)) break;}. $2^{-900}$은 binary64 수이므로 RN의 단조성(Lemma~\ref{b:lem:rn-mono})에서 $\abs{r_0/d}<2^{-900}$, 곧 $\abs{r_0}<2^{-900}d$이다. 그러면 1단계의 꼬리 bound로 $\abs{\mathrm{Rem}}\le\bigl(1+\tfrac{2^{-52}}{1-2^{-52}}\bigr)\abs{r_0}+2^{-1068.68}<2^{-900}d(1+2^{-51})+2^{-1068.68}\le2^{-899}d$이다. 증명은 $\abs{r_0}<2^{-900}d(1+2^{-52})$라고 적었는데, 단조성만으로 $(1+2^{-52})$ 없이도 된다. 어느 쪽이든 결론은 같다.
+\end{itemize}
+Loop 뒤의 마지막 renormalization은 합을 바꾸지 않으므로 $\mathrm{Rem}$은 그대로이다. 두 경우를 합쳐 첫 결론 $\abs{\mathrm{Rem}}\le c^6\abs A+2^{-899}d$를 얻는다.
+
+\ahead{6단계: center.} Accumulator에는 digit만 6개 이하 들어가고(작은 곱 없음, $\mathrm{err}=0$) 각각 $2^{601}$ 미만이다. 불변식으로 $S=\sum q_i=(A-\mathrm{Rem})/d=T-\mathrm{Rem}/d$이다. Lemma~\ref{lem:acc}에서
+\[
+ \abs{M-T}\le\abs{M-S}+\frac{\abs{\mathrm{Rem}}}d\le2^{-312}(1+2^{-50})\Bigl(\abs T+\frac{\abs{\mathrm{Rem}}}d\Bigr)+2^{-1066}+\frac{\abs{\mathrm{Rem}}}d
+\]
+이다. Lemma의 문장은 $\abs{\mathrm{Rem}}/d$의 계수를 1로 적었으므로, 가운데의 $2^{-312}(1+2^{-50})\abs{\mathrm{Rem}}/d$를 어딘가에 흡수해야 한다. 첫 결론에서 $\abs{\mathrm{Rem}}/d\le c^6\abs T+2^{-899}$이므로 이 항은 $2^{-620.49}\abs T+2^{-1211}$ 이하이다. 한편 $\theta_0-2^{-312}(1+2^{-50})=2^{-352.0}$이라서 $\theta_0\abs T$에는 $2^{-352}\abs T$의 여유가 있다. 증명이 ``Lemma~\ref{lem:acc}에 넣으면 된다''로 넘긴 부분에 이 흡수가 숨어 있다.
+
+\ahead{7단계: radius.} $e_x=\up(\fl(\up(\fl(\mathrm{rest}/d))+\up(\fl(r_a/d))))$이고 \fastid{rest}는 마지막 배열($\le40$개)의 up chain이다.
+\begin{itemize}
+ \item 배열의 절댓값의 합은 1단계의 두 식으로 $(1+2^{-50.415})\abs{\mathrm{Rem}}+2^{-1066.61}$ 이하이다. Lemma~\ref{lem:chain}(40항)으로 $\mathrm{rest}\le\omega^{40}\bigl((1+2^{-50})\abs{\mathrm{Rem}}+2^{-1066.61}\bigr)+40\,\omega^{40}2^{-1068}$이다.
+ \item 바깥의 ``RN 뒤 \fastid{up}'' 두 단계(나눗셈 뒤 하나, 덧셈 뒤 하나)로 $e_x\le\omega^2(\mathrm{rest}+r_a)/d+(2\omega+1)2^{-1068}$이다.
+ \item \fastid{finish}의 $\omega^2$까지 곱하면 \fastid{rest} 쪽은 $\omega^{40+2+2}=\omega^{44}$을 거친다.
+\end{itemize}
+따라서
+\[
+ \omega^2e_x\le\omega^{44}(1+2^{-50})\frac{\abs{\mathrm{Rem}}+r_a}d+2^{-1062.49}
+\]
+이고 $\omega^{44}(1+2^{-50})=1+2^{-40.5385}\le1+2^{-40.5}=1+\lambda_1$이다. Absolute 항은 $2^{-1068}$ 단위로 $40+2.6+3\approx45.6$이고 $d\ge1$로 나누어도 커지지 않는다. Lemma~\ref{lem:acc}에 넣으면
+\[
+ r\le(1+\lambda_1)\frac{r_a+\abs{\mathrm{Rem}}}d+2^{-1060}+\theta_0\Bigl(\abs T+\frac{\abs{\mathrm{Rem}}}d\Bigr)+2^{-1059}
+\]
+이고 $2^{-1060}+2^{-1059}\le\eta$이다.
+
+\ahead{$\lambda_1$의 여유.} $\omega^{44}(1+2^{-50})-1=2^{-40.5385}$이고 $\lambda_1=2^{-40.5}$이므로 여유는 exponent로 0.04비트, 비율로 약 2.7\%이다. 이 장 전체에서 가장 빡빡한 곳이다(연습문제~\ref{b:ex:propagation-5}). \fastid{rest}의 up chain이 40항인 것은 renormalization의 출력 길이 상한 40 때문이다. 상한이 41이면 $\omega^{45}(1+2^{-50})=1+2^{-40.506}$으로 아직 들어가지만, 42이면 $1+2^{-40.475}$가 되어 $\lambda_1$을 넘는다.
+
+\ahead{예.} \fastid{div_d(ball(1), 7)}도 \fastid{div_d(ball(1), 3)}처럼 remainder가 step마다 정확히 $2^{-54}$배가 되어 $\mathrm{Rem}=2^{-324}$으로 끝난다. Digit은 \hex{0x1.2492492492492p-3}$\cdot2^{-54i}$이고 radius는 \hex{0x1.24924924924edp-327}로 $\mathrm{Rem}/7$보다 relative $2^{-45.69}$ 크다. 이 비율은 7단계의 bound $\omega^{44}(1+2^{-50})-1=2^{-40.54}$보다 작다. 실제 \fastid{rest}는 component 하나($2^{-324}$)의 up chain이라 $\omega$가 44번이 아니라 4번 정도만 곱해지기 때문이다($\omega^4-1=2^{-44}$).
+\end{annot}

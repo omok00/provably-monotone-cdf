@@ -1,0 +1,8 @@
+\begin{annot}[이 절의 기호]
+아래 첫 문단이 정리에 나오는 기호를 고정한다.
+\begin{itemize}
+ \item $\phi$, $\Phi$: 표준 정규분포의 density와 CDF이다. 대칭성 $\Phi(-x)=1-\Phi(x)$, strictly increasing, 양쪽 tail의 크기 같은 성질은 \S\ref{b:sec:problem}과 \S\ref{b:sec:phi-basics}에 있다.
+ \item $\Phi(\pm\infty)$: $\pm\infty$도 binary64 입력이므로 정리가 그 입력에 대해 말하려면 값이 정해져 있어야 한다. 극한 $\lim_{x\to\pm\infty}\Phi(x)$를 그대로 값으로 둔 것이다.
+ \item $\RN$: 가장 가까운 binary64 수이고, 둘이 똑같이 가까우면 significand가 짝수인 쪽이다(Definition~\ref{def:cell}). ``Subnormal 결과를 포함한다''는 것은 답이 $2^{-1022}$보다 작아도 0으로 버리지 않고 가장 가까운 subnormal number를 답으로 한다는 뜻이다. 예를 들어 $\Phi(-38)\approx2.885\times10^{-316}$의 답은 0이 아니라 $58{,}401{,}720\cdot2^{-1074}$, 곧 표~\ref{b:tab:values}의 \hex{0x0.00000037b23b8p-1022}이다. Flush-to-zero 같은 비표준 동작에서는 code가 이 $\RN$을 따르지 않으므로 (G1)이 gradual underflow를 요구한다(\S\ref{b:sec:ieee-env}).
+\end{itemize}
+\end{annot}

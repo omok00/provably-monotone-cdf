@@ -1,0 +1,37 @@
+\begin{annot}[이 장을 읽기 전에]
+\ahead{위치.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 8장이다. 이 책에서는 장 번호만 다르고, 장 안의 lemma 번호와 문장은 증명 문서와 같다. 증명의 두 기둥 중 첫째인 \emph{soundness}가 이 장에서 완성된다. Soundness는 ``틀린 값을 반환하지 않는다''이고, 둘째 기둥인 termination은 ``반드시 값을 반환한다''이다.
+
+\ahead{목표.} Theorem~\ref{thm:sound}(a)는 ``\fastid{normal_cdf_cr64(x)}가 값을 반환하면 그 값은 $\RN(\Phi(x))$이다''이다. 이 함수가 값을 만드는 길은 세 가지뿐이다.
+\begin{enumerate}
+ \item \emph{Tail table.} $x\in D$, 곧 $x\ge7.5$ 또는 $x\le-38.25$($\pm\infty$ 포함)이면 표에 저장된 값을 반환한다. Lemma~\ref{lem:tailtable}.
+ \item \emph{Shortcut.} NaN이면 quiet NaN, $x\le-40$이면 0, $x\ge9$이면 1, $\abs x\le2^{-55}$이면 $\tfrac12$를 반환한다. Lemma~\ref{lem:shortcut}.
+ \item \emph{Phase.} 나머지 입력, 곧 $x\in A\setminus D$에서는 2-word, 3-word, 6-word phase가 차례로 ball을 계산하고, \fastid{decide}가 \texttt{true}를 반환한 phase의 값을 반환한다. Lemma~\ref{lem:decide-sound}.
+\end{enumerate}
+세 길 각각에서 값이 맞다는 것을 보이고, code를 위에서부터 따라가며 ``이 밖에 값을 내는 길은 없다''를 확인하면 정리가 된다. Theorem~\ref{thm:sound}(b)는 어떤 호출도 무한히 돌지 않는다는 것이다.
+
+\ahead{앞 장에서 가져오는 것.} 앞 장들의 결과가 여기서 처음 함께 쓰인다.
+\begin{itemize}
+ \item Lemma~\ref{lem:cell}(\ref{ch:rounding}장): 실수가 $y$의 open rounding cell 안에 있으면 tie 규칙 없이 $\RN$이 $y$로 정해진다. (b)는 0의 경우이다.
+ \item Lemma~\ref{lem:sign}(\ref{ch:renorm}장): binary64 여러 개의 정확한 합의 sign을 rounding error 없이 계산한다.
+ \item Definition~\ref{def:range}와 Lemma~\ref{lem:range}(\ref{ch:ballsound}, \ref{ch:range}장): 계산의 모든 값이 유한하고 $2^{400}$ 미만이며, 모든 loop가 유한하다.
+ \item Lemma~\ref{lem:enclosure}(\ref{ch:enclosure}장): phase의 마지막 ball $(m,K)$는 $2^K\Phi(x)\in\langle m\rangle$을 만족한다.
+ \item Lemma~\ref{lem:mills}(\ref{ch:enclosure}장): $i=1$에서 Gaussian tail bound $1-\Phi(t)\le\phi(t)/t$가 나온다.
+\end{itemize}
+
+\ahead{먼저 읽을 background.} \ref{b:ch:decision}장의 \S\ref{b:sec:ziv}(enclosure로 rounding을 결정하는 원리), \S\ref{b:sec:decide-algo}(\fastid{decide}와 \fastid{scaled_mid}의 algorithm, 4비트 toy format의 예, candidate의 이동), \S\ref{b:sec:tail-table}(tail table의 인증과 표의 모양), \S\ref{b:sec:shortcuts}(shortcut의 수치)이다. Code를 한 줄씩 읽은 것은 \ref{b:ch:code}장의 \S\ref{b:sec:code-entry}, \S\ref{b:sec:code-tail}, \S\ref{b:sec:code-decide}, \S\ref{b:sec:code-exceptions}에 있다. 이 장의 해설은 그 설명을 반복하지 않고, 증명의 각 문장이 code의 어느 줄과 어느 앞선 결과에 기대는지를 풀어 쓰는 데 집중한다.
+
+\ahead{이 장의 lemma.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.15\linewidth} L{0.31\linewidth} Y}\toprule
+statement & 대상 code와 행 & 쓰는 것과 쓰이는 곳\\\midrule
+Lemma~\ref{lem:scaledmid} & \fastid{scaled_mid}, 237--243행 & \fastid{ldexp}((G2))와 2의 거듭제곱 scaling. Lemma~\ref{lem:decide-sound}, \ref{lem:decide}가 쓴다.\\
+Lemma~\ref{lem:decide-sound} & \fastid{decide}, 260--291행\newline \fastid{compare_edge}, 245--256행 & Lemma~\ref{lem:scaledmid}, \ref{lem:sign}, \ref{lem:cell}(a), \fastid{nextafter}((G2)). Theorem~\ref{thm:sound}이 세 phase에 쓴다.\\
+Lemma~\ref{lem:shortcut} & \fastid{normal_cdf_cr64}, 381--383행 & Lemma~\ref{lem:mills}($i=1$), \ref{lem:cell}. Theorem~\ref{thm:sound}이 쓴다.\\
+Lemma~\ref{lem:tailtable} & \fastid{normal_tail_certified}, 표 file의 4516--4525행 & bit pattern의 순서, 표의 구조, (G4a). Theorem~\ref{thm:sound}, \ref{thm:cr}이 쓴다.\\
+Theorem~\ref{thm:sound} & \fastid{normal_cdf_cr64}, 369--398행 & 위의 넷과 Lemma~\ref{lem:enclosure}, \ref{lem:range}. Theorem~\ref{thm:cr}, Corollary~\ref{cor:total}, \ref{cor:mono}가 쓴다.\\\bottomrule
+\end{tabularx}
+\end{center}
+행 번호는 \repo{src/normal_cr64.cpp}의 것이고, 표 file은 \repo{src/normal_tail_table.hpp}이다.
+
+\ahead{Certificate를 쓰지 않는다.} 이 장 전체에서 certificate (G4b)는 한 번도 쓰이지 않는다. 그래서 certificate가 틀렸더라도 평가기는 틀린 값을 내지 않고, 최악의 경우 마지막 phase에서 exception을 던진다(장 끝의 remark와 그 해설). 정확성은 실행 중의 정확한 비교가 보장하고, 그 비교가 언제나 성공한다는 것만 certificate와 정량 분석에 맡기는 이 분리는 Ziv's strategy의 설계이다(\S\ref{b:sec:ziv}). Termination은 \ref{ch:cert}장(statement)과 \ref{ch:ops}--\ref{ch:assembly}장(정량 분석)이 다룬다.
+\end{annot}

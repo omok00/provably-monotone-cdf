@@ -1,0 +1,314 @@
+\chapter{이 증명을 믿는다는 것}\label{b:ch:trust}
+
+\begin{annot}[이 장의 역할]
+\ahead{배우는 것.} Theorem~\ref{thm:cr}가 ``증명되었다''는 말이 정확히 무엇을 뜻하는지 정리한다. 이 증명은 한 종류의 논증이 아니다. 종이 위의 논증(이 책), 정확한 유리수로 계산하는 script, Lean이 검사한 실수 정리, 외부 계산인 certificate와 tail table이 서로 다른 부분을 맡고, 증명의 일부가 아닌 test가 옆에서 오류를 찾는다. 이 장은 각 층이 무엇을 보장하는지, 무엇을 검사하지 않고 믿어야 하는지, 직접 다시 확인하려면 무엇을 실행하고 결과를 어떻게 읽는지를 다룬다.
+
+\ahead{쓰이는 곳.} \ref{ch:final}장의 Theorem~\ref{thm:cr}의 증명, \S\ref{sec:computation}(finite computation), \S\ref{sec:limits}(가정과 한계)를 뒤에서 받친다. 가정 (G1)--(G6)은 \S\ref{sec:assumptions}에 있다.
+
+\ahead{처음 읽을 때.} \S\ref{b:sec:layers}와 \S\ref{b:sec:limits-plain}만 읽어도 된다. \S\ref{b:sec:scripts}와 \S\ref{b:sec:lean}은 script를 직접 실행하거나 Lean 파일을 열어 볼 때 읽는다.
+\end{annot}
+
+수학 교과서의 정리는 보통 종이 위의 논증 하나로 증명된다. 독자는 그 논증을 한 줄씩 따라가며 확인하고, 확인이 끝나면 정리를 믿는다. Theorem~\ref{thm:cr}는 사정이 다르다. 이 정리는 실제 C++ 함수 \fastid{normal_cdf_cr64}가 거의 $2^{64}$개에 이르는 모든 입력에서 하는 일에 대한 주장이다. 그 증명은 수백 개의 수치 부등식, 한 번의 큰 외부 계산(certificate), 그리고 컴파일된 binary에 대한 가정을 포함한다. 이런 증명을 ``믿는다''는 것은 막연히 신뢰한다는 뜻이 아니다. 무엇을 누가(사람, Python, Lean) 검사했고 무엇을 검사하지 않고 받아들였는지를 정확히 안다는 뜻이다.
+
+\section{증거의 층}\label{b:sec:layers}
+
+Theorem~\ref{thm:cr}는 조건문이다. (G1)--(G6)이 성립하면, NaN이 아닌 모든 binary64 $x$에서 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다. 이 함의를 받치는 증거를 층으로 나누어 본다. 먼저 이 장에서 쓰는 말을 정한다.
+
+\begin{definition}[trust base]\label{b:def:trust-base}
+어떤 정리의 \emph{trust base}는 그 정리를 받아들일 때 검사하지 않고 믿는 것 전체이다. 증명 안에서 증명하지 않고 쓰는 가정, 다시 계산하지 않고 쓰는 외부 계산의 결과, 그리고 증명을 검사한 도구(사람의 review, Python, Lean kernel)가 올바르게 동작한다는 것이 여기에 속한다.
+\end{definition}
+
+Trust base는 비울 수 없다. 어떤 증명이든 최소한 그것을 읽은 사람이나 검사한 program은 믿어야 한다. 목표는 trust base를 명시적으로 적고, 작게 하고, 서로 독립인 도구에 나누는 것이다. 한 도구의 실수를 다른 도구가 잡을 수 있기 때문이다. 그림~\ref{b:fig:trust}와 표~\ref{b:tab:layers}가 이 절의 요약이다.
+
+\subsection{종이 위의 증명}
+
+증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.tex}(이 책의 \ref{ch:statement}, \ref{ch:rounding}--\ref{ch:renorm}, \ref{ch:ballsound}, \ref{ch:enclosure}--\ref{ch:range}, \ref{ch:soundness}--\ref{ch:cert}, \ref{ch:ops}--\ref{ch:final}장)는 (G1)--(G6)과 finite computation에서 Theorem~\ref{thm:cr}를 끌어낸다. Code를 한 줄씩 따라가며 각 연산이 어떤 lemma의 hypothesis를 채우는지 적는다. 이 층이 보장하는 것은 \emph{논리}이다. 믿어야 하는 것은 저자와 reviewer가 빠뜨린 단계나 잘못 읽은 code 줄이 없다는 것이다. 사람이 읽는다는 것 자체가 이 층의 약점이고, 다음 세 층이 그 약점을 줄인다. Lean은 핵심 논증을 기계로 다시 검사하고, script는 숫자를 정확히 계산하며, test는 큰 실수가 있으면 드러낸다.
+
+\subsection{정확한 유리수 script}
+
+증명에 나오는 수치 주장은 대부분 ``이 유리수는 저 유리수 이하이다''나 ``이 loop는 176번째 step 안에 멈춘다'' 같은 \emph{finite computation}이다. 이런 주장은 유한한 정수 계산으로 참과 거짓이 정해진다. 두 script가 이것을 맡는다.
+\begin{itemize}
+ \item \repo{scripts/check_cr64_termination.py}는 termination의 loop bound($M^*=25$, $n^*=176$, $i^*=435$), constants의 radius, kernel별 relative radius, 최종 bound(최악 $2^{-271.58}$)를 계산한다. 결과와 함께 소스 네 개의 SHA-256을 \repo{results/2026-12-05/cr64-termination.json}에 남긴다.
+ \item \repo{scripts/check_cr64_range.py}는 range condition의 crude bound, \fastid{up}/\fastid{down}의 계수, analytic shortcut, $\Phi$의 값과 $\kappa$, termination script가 본문에서 가져오는 입력 상수를 확인하고, 62개 record를 \repo{results/2026-12-05/cr64-range.json}에 남긴다.
+\end{itemize}
+두 script는 Python의 정수와 \fastid{fractions.Fraction}으로만 비교한다. Floating-point 연산을 쓰지 않으므로 비교 자체에 rounding이 없다. $\pi$, $\ln2$, $e^{-1}$, $\Phi(-6)$ 같은 무리수는 증명된 유리수 bound로만 들어간다. 믿어야 하는 것은 Python의 정수 연산, 그리고 script의 식이 lemma의 식과 같다는 것(사람의 확인)이다. 예외가 하나 있다. Constants의 radius는 script가 계산하지 않고, 컴파일된 평가기가 출력한 값을 정확한 유리수로 읽는다(Lemma~\ref{lem:constants}). 이 값은 Lemma~\ref{lem:determinism}과, 그 build에서 (G1)--(G3), (G6)이 성립한다는 것에 기댄다.
+
+\subsection{Lean}
+
+\repo{formal/CdfProof/Cr64.lean}은 52개 정리를 Lean~4(4.19.0)와 Mathlib으로 증명한다. Ball 연산의 enclosure, \fastid{up}/\fastid{down}의 soundness, renormalization sweep의 합 보존, long division의 불변식, series tail, Laplace continued fraction의 bracketing, exponential의 range reduction과 Taylor 나머지, $\ln2$와 $\pi$의 급수, decision과 마지막 phase의 midpoint 부재가 들어 있다. 2026-12-04의 감사 기록 \repo{results/2026-12-04/lean-proof-audit.json}에 따르면 project 전체 160개 정리에 \fastid{sorry}, 새 axiom, \fastid{native_decide}가 없고, \fastid{Cr64}의 52개 정리는 Lean의 표준 axiom \fastid{propext}, \fastid{Classical.choice}, \fastid{Quot.sound}에만 기댄다.
+
+Lean이 보장하는 것은 ``hypothesis가 참이면 결론이 참''이라는 함의이다. EFT의 정확성(\fastid{hts}, \fastid{htp}), standard model(\fastid{StdRound}), RN의 model(\fastid{NearestRounding}, \fastid{hleft}, \fastid{hright}), Laplace의 continued fraction(\fastid{MillsTails}), certificate(\fastid{hcert})는 정리의 hypothesis로 남는다. 이 hypothesis를 code에서 채우는 일은 종이 위의 증명이 한다(\S\ref{b:sec:lean}). Lean에는 $\Phi$와 $\phi$가 정의되어 있지 않고 C++ code도 없다. 감사 기록의 \fastid{cpp_end_to_end_verified}는 \texttt{false}이다. Lean으로 검사한 사실도 이 책에는 종이 위의 증명이 따로 있다. 따라서 Lean은 두 번째 확인이다.
+
+\subsection{외부 계산: certificate와 tail table}
+
+(G4)의 두 부분은 이 책이 다시 검증하지 않는 외부 계산의 결과이다(\S\ref{sec:cert}).
+\begin{itemize}
+ \item \emph{Certificate}(G4b)는 $H_{180}\setminus D=\varnothing$이다. $A\setminus D$의 531{,}741{,}415{,}378{,}518{,}014개 입력을 119개 영역에서 SLZ lattice 방법(BaCSeL 4.0에 $\Phi$와 $1-\Phi$를 더한 것, 384비트 작업 정밀도)으로 탐색했고, 2026-11-22에 끝났으며 후보는 0개였다.
+ \item \emph{Tail table}(G4a)은 $D$의 입력을 처리한다. \repo{src/normal_tail_table.hpp}의 block은 \fastid{right} 288개, \fastid{left} 4{,}210개이다. 생성기 \repo{scripts/certify_normal_tails.py}는 block 끝점의 값을 정확한 유리수 비교로 인증하고, $\Phi$와 $\RN$의 monotonicity로 block 내부를 덮는다(Lemma~\ref{lem:tailtable}의 증명). 생성에 쓴 certificate JSON의 SHA-256이 header 둘째 줄에 있다.
+\end{itemize}
+믿어야 하는 것은 MPFR의 directed rounding, GMP와 FLINT의 정수 연산, search source가 SLZ/Hensel 알고리즘을 올바르게 구현한다는 것, 그리고 그 도구를 실행한 compiler와 환경이다. 셋째 것은 source review와 시험으로 뒷받침했지만 기계로 검증하지 않았다.
+
+\subsection{증명이 아닌 test}
+
+\repo{scripts/check_normal_cr64.py}는 \fastid{normal_cdf_cr64}의 반환값을 MPFR을 쓰는 기존 구현 \fastid{normal_cdf_rn}(\repo{src/normal_checked.cpp})의 값과 bit 단위로 비교한다. 2026-12-05의 기록 \repo{results/2026-12-05/normal-cr64.json}에서 입력 499{,}796개 중 불일치와 exception은 0개이다. 입력은 random 입력, 격자 입력, midpoint 근처의 입력, phase 경계의 입력, 알려진 hard case이고, phase를 2, 3, 6-word로 강제한 실행과 FMA build, exact renormalization build의 실행도 포함한다. 일치한 499{,}795개를 뺀 한 개는 hard case 하나를 2-word phase에 강제했을 때 그 phase가 decide하지 못한(\texttt{false}를 반환한) 경우이다. 오류가 아니다. 전체 함수에서는 3-word phase가 그 입력을 decide한다.
+
+Test는 증명의 일부가 아니다. 499{,}796개는 $A\setminus D$의 약 $5.3\times10^{17}$개 입력의 극히 일부이고, test가 통과해도 다른 입력에 대해서는 아무것도 말하지 않는다. Test의 역할은 오류 탐지이다. Compile flag가 틀렸거나, 증명이 읽은 code와 실행한 code가 다르거나, 증명에 큰 구멍이 있으면 test가 실패할 가능성이 높다.
+
+이 층들 밖에 가정 (G1)--(G6)이 남는다(\S\ref{sec:assumptions}). (G1)--(G3)은 CPU, compiler flag, C library가 IEEE~754와 C Annex~F대로 동작한다는 것, (G4)는 위의 외부 계산, (G5)는 해석학의 고전적 사실, (G6)은 컴파일된 binary가 소스의 의미대로 동작하고 실행 자원이 충분하다는 것이다. 이 가정이 깨지면 무슨 일이 생기는지는 \S\ref{b:sec:limits-plain}에서 다룬다.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,text width=#1,font=\small},
+  arr/.style={-{Stealth[length=2mm]},semithick}]
+ \node[box=5.6cm,fill=blue!7] (thm) at (-0.8,0) {\textbf{Theorem~\ref{thm:cr}}\\ NaN이 아닌 모든 binary64 $x$에서\\ $\RN(\Phi(x))$를 반환한다};
+ \node[box=3.4cm,dashed,fill=gray!8] (test) at (5.6,0) {\textbf{Test}(증명 아님)\\ MPFR 구현과 bit 단위 비교, 499{,}796개 입력};
+ \draw[dashed] (test.west) -- node[above,font=\footnotesize]{오류 탐지} (thm.east);
+ \node[box=4.3cm,fill=green!7] (paper) at (-5.0,-2.2) {\textbf{종이 위의 증명}\\ 논리 전체, code를 한 줄씩 따라감};
+ \node[box=4.3cm,fill=green!7] (script) at (0,-2.2) {\textbf{정확한 유리수 script}\\ loop bound, 최종 bound, range의 상수, $\Phi$의 값};
+ \node[box=4.3cm,fill=green!7] (lean) at (5.0,-2.2) {\textbf{Lean}(52개 정리)\\ ball 연산, decision, 마지막 phase의 실수 논증};
+ \draw[arr] (paper.north) -- ([xshift=8mm]thm.south west);
+ \draw[arr] (script.north) -- ([xshift=0.8cm]thm.south);
+ \draw[arr] (lean.north) -- ([xshift=-6mm]thm.south east);
+ \node[box=3.3cm,fill=orange!8] (g13) at (-5.55,-4.7) {(G1)--(G3), (G6)\\ CPU, compiler, C library, 실행 자원};
+ \node[box=3.3cm,fill=orange!8] (g4) at (-1.85,-4.7) {(G4) 외부 계산\\ certificate, tail table};
+ \node[box=3.3cm,fill=orange!8] (g5) at (1.85,-4.7) {(G5) 해석학\\ Laplace의 continued fraction};
+ \node[box=3.3cm,fill=orange!8] (tools) at (5.55,-4.7) {도구\\ 사람의 review, Python, Lean kernel};
+ \draw[dashed,rounded corners=3pt] (-7.45,-3.75) rectangle (7.45,-5.65);
+ \node[font=\footnotesize,anchor=north] at (0,-5.7) {trust base: 검사하지 않고 믿는 것};
+ \draw[arr] (-5.0,-3.75) -- (paper.south);
+ \draw[arr] (0,-3.75) -- (script.south);
+ \draw[arr] (5.0,-3.75) -- (lean.south);
+\end{tikzpicture}
+\caption{Theorem~\ref{thm:cr}의 증거와 trust base. 화살표는 ``아래가 위를 받친다''는 뜻이다. 점선 상자의 test는 증명에 쓰이지 않는다.}\label{b:fig:trust}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}L{2.2cm} Y Y Y@{}}\toprule
+층 & 보장하는 것 & 믿어야 하는 것 & 그 층이 틀렸다면\\\midrule
+종이 위의 증명 & (G1)--(G6)과 finite computation에서 Theorem~\ref{thm:cr}로 가는 논리 & 빠뜨린 단계나 잘못 읽은 code 줄이 없다 & 정리가 틀릴 수 있다. Lean, script, test가 일부를 잡는다\\
+Script & 수치 부등식, loop bound, 최종 bound & Python의 정수 연산, script의 식이 lemma의 식과 같다는 것, constants radius를 읽은 build & 해당 bound가 무너진다. 다시 실행하면 드러난다\\
+Lean & Ball 연산, \fastid{up}/\fastid{down}, decision, 마지막 phase의 실수 논증 & Lean kernel과 Mathlib의 정의 & 그 정리의 종이 위 증명이 남는다\\
+Certificate & 6-word phase가 항상 decide한다 & MPFR, GMP/FLINT, search source, 그 실행 환경 & Exception이 난다. 틀린 값은 나오지 않는다\\
+Tail table & $D$의 입력에서 반환값이 $\RN(\Phi(x))$이다 & 생성기, MPFR, block 끝점의 인증 & 그 block에서 틀린 값이 조용히 나온다\\
+Test & 499{,}796개 입력에서 bit 단위 일치 & (증명에 쓰지 않는다) & 결론과 무관하다. 불일치는 어딘가 틀렸다는 신호이다\\\bottomrule
+\end{tabularx}
+\caption{증거의 층.}\label{b:tab:layers}
+\end{table}
+
+\section{Script를 다시 돌리고 결과 읽기}\label{b:sec:scripts}
+
+\subsection{실행}
+
+두 script는 저장소 root에서 실행한다. 필요한 것은 Python~3과 mpmath(termination script가 $\kappa$를 계산할 때 쓴다), 그리고 평가기를 compile할 g++와 MPFR, GMP이다. 평가기의 test 도구는 CORE-MATH의 \fastid{erfc}를 compile한 object \repo{build/core-erfc-for-tails.o}를 link하므로, 그 파일이 없으면 먼저 만든다(\repo{scripts/check_normal_tail_integration.py}의 7--8행과 같은 명령이다).
+\begin{lstlisting}
+gcc -O2 -fno-fast-math -ffp-contract=off -msse4.1 -mavx -mfma -c vendor/core-math/erfc.c -o build/core-erfc-for-tails.o
+python scripts/check_cr64_termination.py   # about 20 s; writes results/2026-12-05/cr64-termination.json
+python scripts/check_cr64_range.py         # under 1 s; reads kappa from that file, writes cr64-range.json
+\end{lstlisting}
+순서가 중요하다. Range script는 termination JSON의 $\kappa$를 읽어 자기가 다시 계산한 값과 비교한다. 두 script 모두 결과 파일을 같은 경로에 \emph{덮어쓴다}. 기록된 결과를 보존하려면 실행 전에 두 JSON을 다른 곳에 복사해 두고, 실행 뒤 비교한다. 예를 들어 복사본을 \repo{old.json}이라 하면 다음 한 줄이 핵심 값의 일치를 확인한다.
+\begin{lstlisting}
+python -c "import json; a=json.load(open('old.json')); b=json.load(open('results/2026-12-05/cr64-termination.json')); print(a['loop_bounds']==b['loop_bounds'], a['bounds']==b['bounds'])"
+\end{lstlisting}
+Termination script는 평가기를 두 가지로 compile한다. 하나는 정상 build이고, 하나는 \fastid{-DMW_FORCE_EXACT_RENORM}으로 exact renormalization을 강제한 build이다. Renormalization test program \repo{src/mw_renorm_test.cpp}도 따로 compile한다. Flag는 \fastid{-std=c++17 -O2 -fno-fast-math -ffp-contract=off}이다. 결과는 terminal에도 JSON으로 출력되고, 모든 검사가 통과하면 exit code가 0이다. Range script는 record마다 한 줄을 출력하고 마지막에 \code{all checks passed; wrote results/2026-12-05/cr64-range.json}을 출력한다. 각 record는 저장하기 전에 \fastid{assert}로 확인하므로, 하나라도 실패하면 그 record의 이름과 값을 담은 \fastid{AssertionError}로 멈추고 JSON을 쓰지 않는다. 따라서 JSON 파일이 새로 써졌다는 것 자체가 62개 검사가 모두 통과했다는 뜻이다.
+
+\subsection{Termination JSON 읽기}
+
+표~\ref{b:tab:termjson}은 \repo{results/2026-12-05/cr64-termination.json}의 key와 그 값을 쓰는 곳이다. 증명에 쓰이는 것은 \fastid{loop_bounds}, \fastid{constants}의 \fastid{used_in_bounds}, \fastid{bounds}이다. \fastid{renorm_tests}와 \fastid{profile_check}는 test이다. JSON의 실수는 사람이 읽기 위한 표시값이다. 비교는 \fastid{Fraction}으로 했고, 본문의 $\log_2$ 값은 bound가 되도록 위로 반올림한 것이다.
+
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm} Y L{3.3cm}@{}}\toprule
+key & 기록된 값과 뜻 & 쓰는 곳\\\midrule
+\fastid{source_sha256} & \repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}, \repo{src/mw_renorm_test.cpp}, script 자신의 SHA-256 & 결과와 소스를 묶는다\\
+\fastid{renorm_tests} & 무작위 vector 20{,}000개를 \fastid{renorm}과 \fastid{exact_renorm}에 넣어 정확한 합, ulp-nonoverlapping, sign을 확인. 실패 0, fallback 160번, 최대 출력 길이 32 & test(Lemma~\ref{lem:renorm}은 종이 위에서 증명)\\
+\fastid{loop_bounds} & \fastid{taylor_M_star}~$=25$, \fastid{series_n_star}~$=176$, \fastid{cf_by_binade}: $t\ge6,8,16,32$에서 $435,271,108,61$ & Lemma~\ref{lem:taylor}, \ref{lem:series-loop}, \ref{lem:cf-loop}(d)\\
+\fastid{constants} & 두 build의 radius의 $\log_2$와 MPFR 비교 결과. \fastid{used_in_bounds}는 큰 쪽: $r_l=2^{-317.284}$, $\rho_c=2^{-315.509}$ & Lemma~\ref{lem:constants}\\
+\fastid{bounds} & $\theta$, $\theta_D$, $\rho_E(27)$, $\rho_E(1056)$, $\rho_{\mathrm{sum}}$, $\rho_p$, $\kappa$, $\rho_f$, $\rho_R$, \fastid{final_log2}(네 경우), \fastid{required_log2}~$=-235$, \fastid{margin_bits}, \fastid{all_below_required} & Definition~\ref{def:constants}, Lemma~\ref{lem:exp}, \ref{lem:series}, \ref{lem:cf}, Theorem~\ref{thm:final}\\
+\fastid{profile_check} & 6-word phase를 격자 입력 4{,}400개에 돌린 결과. 실제로 쓴 series 항은 최대 169개($\le176$), continued fraction step은 최대 433개($\le435$), undecided 0 & test\\
+\fastid{ok} & 위의 검사가 모두 통과했는가 & \\\bottomrule
+\end{tabularx}
+\caption{Termination JSON의 구조.}\label{b:tab:termjson}
+\end{table}
+
+\fastid{bounds}의 key 이름과 본문 기호의 대응은 \fastid{theta_log2}~$=\theta$, \fastid{theta_div_log2}~$=\theta_D$, \fastid{rho_exp_series_log2}~$=\rho_E(27)$, \fastid{rho_exp_cf_log2}~$=\rho_E(1056)$, \fastid{rho_series_sum_log2}~$=\rho_{\mathrm{sum}}$, \fastid{rho_series_p_log2}~$=\rho_p$, \fastid{cancellation_kappa}~$=\kappa$, \fastid{rho_cf_ratio_log2}~$=\rho_f$, \fastid{rho_mills_log2}~$=\rho_R$이다. 기록된 \fastid{final_log2}는 series $x<0$에서 $-271.583$, series $x>0$에서 $-300.499$, continued fraction $x<0$에서 $-300.434$, $x>0$에서 $-312.000$이고, \fastid{margin_bits}는 각각 $36.58$, $65.50$, $65.43$, $77.00$이다.
+
+\subsection{Range JSON의 62개 record}
+
+\repo{results/2026-12-05/cr64-range.json}은 record 이름을 key로 하는 사전이고, 각 record는 \fastid{"ok": true}와 사람이 읽을 표시값을 담는다. 표~\ref{b:tab:range}는 62개 record를 그것이 받치는 lemma별로 묶은 것이다. Lemma~\ref{lem:range}의 (1)--(5)는 그 증명의 다섯 부분(constants, exponential, series, continued fraction, decision)이다.
+
+\begingroup\footnotesize
+\begin{longtable}{@{}L{3.1cm} L{7.3cm} L{4.9cm}@{}}
+\caption{Range JSON의 record와 그것이 받치는 곳.}\label{b:tab:range}\\
+\toprule
+쓰이는 곳 & record & 확인하는 것\\\midrule
+\endfirsthead
+\toprule
+쓰이는 곳 & record & 확인하는 것\\\midrule
+\endhead
+\bottomrule
+\endfoot
+상수의 유리수 bound & \fastid{pi_ln2_bounds} & $\pi$와 $\ln2$를 담는 유리수 구간\\
+Lemma~\ref{lem:upsound} & \fastid{up_sound_coefficients}, \fastid{down_sound_coefficients} & \fastid{up}의 $w$ 계수 $>1$, 상수항 $>0$; \fastid{down}은 반대\\
+Lemma~\ref{lem:crude} & \fastid{C1_factor}, \fastid{C2_N2}, \fastid{C2_N3}, \fastid{C2_N6}, \fastid{C2_small_products}, \fastid{C1_mul_radius} & (C1)의 계수 $1+2^{-39}$, (C2)의 truncation 항, 작은 곱, \fastid{mul}의 radius\\
+Lemma~\ref{lem:renorm} (Lemma~\ref{lem:crude}가 인용) & \fastid{renorm_growth} & TwoSum sweep에서 절댓값 합의 증가\\
+Lemma~\ref{lem:range}(1) & \fastid{arctan_absolute_terms}, \fastid{arctan_iterations}, \fastid{arctan_center}, \fastid{arctan_sum_magnitude}, \fastid{constant_magnitudes}, \fastid{inv_sqrt_start}, \fastid{inv_sqrt_newton} & arctan loop 106/73/22번, \fastid{sum}의 center, $\Mag$, \fastid{inv_sqrt}의 Newton($\Mag(c)\le2^{14.56}$)\\
+Lemma~\ref{lem:constsound} & \fastid{inv_sqrt_center_positive} & \fastid{inv_sqrt}의 center $Z>0$의 귀납\\
+Lemma~\ref{lem:range}(2) & \fastid{exp_k_max}, \fastid{exp_reduction}, \fastid{taylor_absolute}, \fastid{taylor_degree}, \fastid{horner_absolute}, \fastid{horner_majorant}, \fastid{exp_majorant} & $k\le1154$, range reduction의 크기, Taylor 차수 $M\le52$, Horner와 squaring의 majorant($2^{106.25}$)\\
+Lemma~\ref{lem:range}(3) & \fastid{series_a2u}, \fastid{S6}, \fastid{absolute_growth_e18}, \fastid{series_step_factor}, \fastid{series_growth}, \fastid{series_absolute}, \fastid{series_term_sum}, \fastid{series_values}, \fastid{series_composition}, \fastid{series_final_magnitude} & $a^2$의 크기, $S(6)\le2^{26.3}$, $e^{18}\le2^{26}$, term과 합의 크기\\
+Lemma~\ref{lem:range}(4) & \fastid{cf_index}, \fastid{cf_step_factor}, \fastid{cf_growth}, \fastid{cf_sandwich}, \fastid{cf_scale_bounds}, \fastid{abs_lower_relative}, \fastid{stop_rule_values}, \fastid{inv_mid_y0}, \fastid{inv_newton}, \fastid{inv_other_values}, \fastid{cf_lower_bounds}, \fastid{inv_r2}, \fastid{inv_denominator_upper}, \fastid{cf_magnitudes}, \fastid{cf_final_magnitude} & $P_i,Q_i$의 성장과 rescaling, stopping rule, \fastid{inv}의 Newton($255.0001\le256$, residual $256.0001\le257$), \fastid{div}와 \fastid{hull}의 크기\\
+Lemma~\ref{lem:range}(5) & \fastid{decision_candidate}, \fastid{decision_magnitude} & candidate의 위치, \fastid{compare_edge} 배열의 크기\\
+Lemma~\ref{lem:shortcut} & \fastid{shortcut_minus40}, \fastid{shortcut_plus9}, \fastid{phi0_below_half} & $\Phi(-40)<2^{-1160}$, $1-\Phi(9)<2^{-62}$, $\phi(0)<\tfrac12$\\
+$\Phi$의 값과 $\kappa$ (Lemma~\ref{lem:series}, \ref{lem:cf}, \S\ref{sec:proof-main}) & \fastid{mills_small_convergents}, \fastid{phi_values}, \fastid{kappa} & $f_1,\dots,f_4$의 값, $\Phi(-6)$, $\Phi(-7.5)$, $\Phi(-38.25)$의 bound, $\kappa$의 재계산\\
+Termination의 입력 상수 (Lemma~\ref{lem:horner-values}, \ref{lem:exp}, \ref{lem:series}, \ref{lem:cf}) & \fastid{exp_reduction_inputs}, \fastid{horner_value_inputs}, \fastid{cf_value_inputs} & $3.886$, $r_{\max}$, $kd\le1055$, $r_r$, $r_u$, $\mathrm{ub}^+$, $E$, $cE$, $M$의 범위, $x>0$의 계수 $2^{-29}$\\
+Lemma~\ref{lem:decide} & \fastid{decide_scaling} & candidate와 neighbor가 $2^{-K}M$에서 relative $2^{-9}$ 이내\\
+\end{longtable}
+\endgroup
+
+\subsection{Record 하나를 손으로 확인하기}
+
+예로 record \fastid{S6}을 보자. Lemma~\ref{lem:range}(3)은 $a<6$에서 $S(a)\le S(6)\le2^{26.3}$을 쓴다. Script(\repo{scripts/check_cr64_range.py} 388--394행)는 $t_0=6$, $t_{n+1}=t_n\cdot36/(2n+3)$으로 $t_0,\dots,t_{200}$을 정확히 더하고, 나머지 tail을 $2t_{201}$로 bound한다. $n\ge201$에서 비 $36/(2n+3)$은 $36/405<\tfrac12$ 이하이므로 tail은 첫 항의 두 배 이하이다(Lemma~\ref{lem:seriestail}과 같은 논증). 그다음 $S_{\mathrm{up}}\le2^{26.3}$을 $S_{\mathrm{up}}^{10}\le2^{263}$이라는 정수 비교로 확인한다. 지수가 유리수인 비교 $q\le2^{p/n}$은 이처럼 항상 $q^n\le2^p$로 바꾸어 정확히 확인한다.
+
+이 값은 독립적으로 확인할 수 있다. Series identity(Lemma~\ref{lem:seriesid})에서 $S(6)=(\Phi(6)-\tfrac12)/\phi(6)$이므로
+\begin{lstlisting}
+python -c "import mpmath as m; m.mp.dps = 30; s = (m.ncdf(6) - 0.5) / m.npdf(6); print(s, m.log(s, 2))"
+\end{lstlisting}
+는 $S(6)=82{,}292{,}567.413\ldots=2^{26.29426}$을 준다. JSON의 \fastid{S6_upper}와 \fastid{log2}가 같은 값이다. $2^{26.3}=82{,}620{,}703.0\ldots$이므로 여유는 $0.00574$비트, 약 $0.4\%$이다. 여유가 작아도 비교가 정확하므로 결론은 rounding과 무관하다.
+
+같은 방식으로 \fastid{taylor_degree}도 확인할 수 있다. Range lemma는 crude bound $\mathrm{ub}\le\tfrac14$만 쓰므로, $(\omega^2/4)^{M+1}/(M+1)!+2^{-1065}<2^{-334}$인 첫 $M$을 찾는다. $\log_2\bigl(4^{-53}/53!\bigr)=-106-231.31=-337.31$, $\log_2\bigl(4^{-52}/52!\bigr)=-104-225.58=-329.58$이므로 $M=52$이다. Termination의 Lemma~\ref{lem:taylor}는 더 좋은 bound $\mathrm{ub}^+=0.0013811$을 써서 $M^*=25$를 얻는다. 같은 loop에 대한 두 bound가 목적에 따라 다르다. Range는 모든 경우에 유한함을, termination은 정확도를 보인다.
+
+\subsection{SHA-256 확인}
+
+SHA-256은 파일의 byte열에서 256비트 지문을 만드는 hash 함수이다. 한 byte만 바뀌어도 다른 값이 나온다. Termination JSON의 \fastid{source_sha256}가 현재 파일의 hash와 같으면, 기록된 bound는 지금 저장소에 있는 바로 그 code에 대한 것이다. Hash는 다음 중 하나로 계산한다.
+\begin{lstlisting}
+sha256sum src/multiword_ball.hpp src/normal_cr64.cpp                      # Git Bash, Linux
+Get-FileHash src/normal_cr64.cpp -Algorithm SHA256                        # PowerShell (upper-case hex)
+certutil -hashfile src\normal_cr64.cpp SHA256                             # cmd.exe
+python -c "import hashlib; print(hashlib.sha256(open('src/normal_cr64.cpp','rb').read()).hexdigest())"
+\end{lstlisting}
+2026-12-06에 이 장을 쓰면서 확인한 결과, termination JSON과 test JSON(\repo{results/2026-12-05/normal-cr64.json})에 기록된 모든 hash가 현재 파일과 같았다. 예를 들어 \repo{src/normal_cr64.cpp}의 hash는 \hex{d9d25b02...6e03e55eb8}이다. 또 \repo{src/normal_tail_table.hpp}의 header에 적힌 certificate hash \hex{981af437...a14c7844111}은 \repo{results/2026-11-02/normal-tail-certificate.json}의 hash와 같다. Range JSON에는 hash가 없다. Range script는 소스를 읽지 않고 본문의 식만 계산하기 때문이다. Hash는 byte를 보므로 git의 줄 끝 변환(CRLF와 LF)만 달라도 바뀐다. Hash가 다르면 먼저 \code{git diff}로 내용이 바뀌었는지 보고, 바뀌었으면 script를 다시 실행한다.
+
+\section{Lean 정리 읽기}\label{b:sec:lean}
+
+\subsection{Lean이 하는 일}
+
+Lean은 proof assistant이다. 정리의 statement와 증명을 Lean의 언어로 쓰면, 작은 핵심 program인 \emph{kernel}이 증명의 모든 단계가 논리 규칙을 따르는지 검사한다. \code{lake build}가 오류 없이 끝나면 각 정리는 ``hypothesis가 모두 참이면 결론이 참''이라는 형태로 확인된 것이다. 이때 믿는 것은 kernel, 그리고 증명이 쓰는 axiom이다. 명령 \texttt{\#print axioms}는 한 정리가 의존하는 axiom 목록을 보여 준다. \fastid{propext}(동치인 명제는 같다), \fastid{Classical.choice}(선택 공리), \fastid{Quot.sound}(몫 type)는 Mathlib 전체가 쓰는 표준 axiom이다. 증명을 끝내지 않고 건너뛰는 \fastid{sorry}를 쓰면 목록에 \fastid{sorryAx}가 나타난다.
+
+\subsection{Statement의 구조}
+
+\repo{formal/CdfProof/Cr64.lean}의 \fastid{decide_sound}(820행)는 다음과 같다. Lean 소스는 Unicode 기호를 쓰는데, 여기서는 $\mathbb{R}$을 \texttt{Real}, $\mathbb{Z}$를 \texttt{Int}, $\Phi$를 \texttt{Phi}, $\le$를 \texttt{<=}, $\forall$을 \texttt{forall}, $\in$을 \texttt{in}, $\to$를 \texttt{->}로 옮겨 적었다.
+\begin{lstlisting}
+theorem decide_sound {F : Set Real} (R : NearestRounding F) {y lo hi Phi M r : Real} (K : Int)
+    (hy : y in F) (hleft : forall f in F, f < y -> f <= lo)
+    (hright : forall f in F, y < f -> hi <= f)
+    (hPhi : InBall M r ((2 : Real) ^ K * Phi))
+    (hlo : (2 : Real) ^ K * ((lo + y) / 2) < M - r)
+    (hhi : M + r < (2 : Real) ^ K * ((y + hi) / 2)) :
+    R.round Phi = y
+\end{lstlisting}
+읽는 법은 다음과 같다.
+\begin{itemize}
+ \item 중괄호 안의 변수(\fastid{F}, \fastid{y}, \fastid{lo}, \ldots{})는 \emph{implicit argument}이다. Lean이 나머지 argument에서 알아낸다.
+ \item 소괄호 안의 \fastid{R}과 \fastid{K}는 보통의 argument이고, 이름이 \fastid{h}로 시작하는 것은 \emph{hypothesis}이다. Lean에서 명제의 증명은 값이므로, hypothesis는 ``이 명제의 증명을 argument로 받는다''는 뜻이다.
+ \item 마지막 colon 뒤의 \fastid{R.round Phi = y}가 결론이다.
+ \item \fastid{InBall M r v}는 $\abs{v-M}\le r$로 정의된다(52행). \fastid{NearestRounding F}는 함수 \fastid{round}와 ``\fastid{round x}는 $F$에서 $x$에 가장 가까운 원소''라는 성질의 묶음이다(\repo{formal/CdfProof/Rounding.lean} 10--17행).
+\end{itemize}
+수학으로 옮기면 이렇다. $F\subseteq\R$이고 $R$이 $F$로의 nearest rounding이며 $y\in F$라 하자. $F$에서 $y$보다 작은 원소는 모두 $\mathrm{lo}$ 이하이고 큰 원소는 모두 $\mathrm{hi}$ 이상이며, $\abs{2^K\Phi-M}\le r$, $2^K(\mathrm{lo}+y)/2<M-r$, $M+r<2^K(y+\mathrm{hi})/2$이면 $R(\Phi)=y$이다. 이것은 Lemma~\ref{lem:cell}(a)와 Lemma~\ref{lem:decide-sound}의 핵심이다. 결론이 \emph{모든} nearest rounding에 대해 성립하므로 ties-to-even의 $\RN$에도 성립한다. Enclosure가 midpoint를 엄격히 피하므로 tie 규칙은 쓰이지 않는다.
+
+마지막 phase의 정리 \fastid{final_phase_meets_no_midpoint}(876행)는 Lemma~\ref{lem:nomid}이다.
+\begin{lstlisting}
+theorem final_phase_meets_no_midpoint {Phi M r : Real} {K e : Int} (mids : Set Real)
+    (hPhi : InBall M r ((2 : Real) ^ K * Phi))
+    (hlb : (2 : Real) ^ (e - 1) <= M - r)
+    (hr : r <= max ((2 : Real) ^ (K - 1255)) ((2 : Real) ^ (e - 234)))
+    (hcert : forall mu in mids, (2 : Real) ^ (-180 : Int) * gap Phi < |Phi - mu|) :
+    forall mu in mids, not ((2 : Real) ^ (-K) * (M - r) <= mu /\ mu <= (2 : Real) ^ (-K) * (M + r))
+\end{lstlisting}
+여기서 \fastid{gap}은 Definition~\ref{def:gap}의 $g$이고(833행), \texttt{mu}는 $\mu$, \fastid{not}과 \texttt{/\textbackslash}는 $\neg$와 $\wedge$이다. 결론은 ``어떤 midpoint도 enclosure $2^{-K}[M-r,M+r]$에 들어 있지 않다''이다. Width 조건 \fastid{hr}과 certificate \fastid{hcert}가 hypothesis라는 점이 중요하다. Lean은 ``이 둘이 참이면 midpoint가 없다''를 확인했고, \fastid{hr}이 모든 입력에서 참이라는 것은 \ref{ch:ops}--\ref{ch:assembly}장의 종이 위 증명이, \fastid{hcert}는 (G4b)가 맡는다.
+
+\subsection{Hypothesis와 그것을 채우는 곳}
+
+표~\ref{b:tab:leanhyp}는 Lean 정리에 남은 hypothesis와, 이 책에서 그것을 채우는 곳이다.
+
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}L{2.9cm} Y L{3.6cm} Y@{}}\toprule
+hypothesis & 뜻 & 쓰는 Lean 정리 & 채우는 곳\\\midrule
+\fastid{hts} & TwoSum의 결과가 $s+e=a+b$ & \fastid{sweep_sum}, \fastid{renorm_pass_sum} & (G3), Theorem~\ref{b:thm:twosum}; overflow가 없다는 것은 Lemma~\ref{lem:range}\\
+\fastid{htp} & TwoProd의 결과가 $s+e=ab$ & \fastid{divRem_invariant} & (G3); 그 조건($\abs{qd}\ge2^{-900}$ 등)은 Lemma~\ref{lem:divsound}의 증명\\
+\fastid{StdRound} & 한 번의 rounding이 $\abs{c-q}\le u\abs q+\eta$ & \fastid{up_sound}, \fastid{down_sound} & (G1)과 standard model(\ref{ch:rounding}장, Theorem~\ref{b:thm:stdmodel})\\
+\fastid{NearestRounding} & round가 가장 가까운 원소를 고른다 & \fastid{decide_sound} & (G1), Definition~\ref{def:cell}\\
+\fastid{hleft}, \fastid{hright} & lo, hi가 $y$의 바로 아래, 위 이웃 & \fastid{decide_sound} & (G2)의 \fastid{nextafter}, Lemma~\ref{lem:decide-sound}\\
+\fastid{hlo}, \fastid{hhi} & enclosure가 두 midpoint 사이에 있다 & \fastid{decide_sound} & \fastid{compare_edge}의 정확한 sign: Lemma~\ref{lem:sign}, \ref{lem:scaledmid}\\
+\texttt{h}$\Phi$ & $2^K\Phi(x)\in\langle M,r\rangle$ & \fastid{decide_sound}, \fastid{final_width} & Lemma~\ref{lem:range}, \ref{lem:enclosure}\\
+\fastid{hlb}, \fastid{hr} & enclosure의 하한과 width & \fastid{final_width} & \S\ref{sec:proof-main}의 width 논증(Theorem~\ref{thm:final}, Lemma~\ref{lem:wellformed}, \ref{lem:abssound})\\
+\fastid{MillsTails} & continued fraction의 tail이 nonnegative이고 점화식을 만족한다 & \fastid{mills_bracket}, \fastid{cf_enclosure} & (G5)\\
+\fastid{hcert} & 모든 midpoint가 $2^{-180}g(\Phi)$보다 멀다 & \texttt{final\_phase\_meets\_\allowbreak no\_midpoint} & (G4b)\\\bottomrule
+\end{tabularx}
+\caption{Lean 정리의 hypothesis와 그것을 채우는 곳.}\label{b:tab:leanhyp}
+\end{table}
+
+Lean이 다루지 않는 것도 분명히 해 둔다. Lean에는 $\Phi$와 $\phi$가 정의되어 있지 않고, 정리 안의 \texttt{Phi}는 임의의 실수 변수이다. 따라서 series identity, $R(t)=(1-\Phi(t))/\phi(t)$, kernel의 결과를 $\Phi(x)$의 enclosure로 조립하는 단계(Lemma~\ref{lem:seriesid}, \ref{lem:seriessound}, \ref{lem:cfsound}, \ref{lem:enclosure})는 Lean의 hypothesis로도 나타나지 않고, 이 책이 종이 위에서 증명한다. 또 Lean은 \fastid{up}, \fastid{down}을 빼면 code의 binary64 연산을 model하지 않는다. \fastid{NearestRounding}은 ties-to-even, signed zero, NaN, overflow를 model하지 않는다(\repo{formal/README.md}).
+
+\subsection{직접 검사하기}
+
+Lean과 Mathlib이 설치된 환경에서 다음을 실행한다. \repo{formal/lean-toolchain}이 Lean 버전(4.19.0)을, \repo{formal/lake-manifest.json}이 Mathlib 버전을 고정한다.
+\begin{lstlisting}
+cd formal
+lake update        # first time only: fetches Mathlib and its compiled cache
+lake build         # checks every theorem of the project
+\end{lstlisting}
+한 정리의 axiom을 보려면 \repo{formal/} 안에 다음 두 줄로 된 파일(예: \repo{Audit.lean})을 만들고 \code{lake env lean Audit.lean}으로 실행한다.
+\begin{lstlisting}
+import CdfProof.Cr64
+#print axioms CdfProof.Cr64.decide_sound
+\end{lstlisting}
+출력이 \fastid{propext}, \fastid{Classical.choice}, \fastid{Quot.sound}만 담으면 그 정리는 \fastid{sorry}나 새 axiom 없이 증명된 것이다. 전체 감사는 \code{python scripts/check_lean_proof.py --results-dir} 다음에 새 directory를 주어 실행한다. 기본 경로를 쓰면 기존 기록을 덮어쓸 수 있으므로 \repo{build/} 아래의 새 directory를 주는 것이 안전하다.
+
+\section{무엇이 이 정리를 틀리게 할 수 있는가}\label{b:sec:limits-plain}
+
+Theorem~\ref{thm:cr}는 조건문이므로, 정리가 ``틀린다''는 것은 두 가지를 뜻할 수 있다. 하나는 가정이 실제로 성립하지 않는 경우이다. 그때 정리는 아무것도 말하지 않는다. 다른 하나는 가정이 성립하는데 증명에 구멍이 있는 경우이다. 표~\ref{b:tab:fail}이 두 경우를 함께 정리한다.
+
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}Y L{4.0cm} Y@{}}\toprule
+상황 & 결과 & 막는 장치\\\midrule
+IEEE binary64가 아닌 실행: x87 extended precision, FTZ/DAZ, FMA contraction, \fastid{-ffast-math}, 다른 rounding mode (G1) & 어떤 일이든 일어날 수 있다 & Rounding mode는 매 호출, FTZ/DAZ와 TwoProd는 첫 호출에서 검사한다. Contraction과 x87은 직접 검사하지 않는다\\
+C library 함수(\fastid{nextafter}, \fastid{ldexp}, \fastid{frexp}, \fastid{nearbyint})가 표준과 다르다 (G2) & 틀린 값이 나올 수 있다 & 실행 중 검사 없음\\
+Compiler 버그, 잘못된 software \fastid{fma} (G6, G3) & 어떤 일이든 일어날 수 있다 & TwoProd test vector가 알려진 \fastid{fma} 버그를 잡는다. 나머지는 test\\
+Certificate가 틀렸다 (G4b) & 마지막 phase가 exception을 던진다. 틀린 값은 나오지 않는다 & Theorem~\ref{thm:sound}와 그 뒤의 Remark\\
+Tail table의 값이 틀렸다 (G4a) & 그 block의 입력에서 틀린 값이 조용히 나온다 & 실행 중 검사 없음. 생성 때의 인증(Lemma~\ref{lem:tailtable})과 header의 SHA-256\\
+Memory 할당 실패 같은 자원 부족 (G6) & \fastid{std::bad_alloc} 같은 다른 exception이나 \fastid{std::terminate}. 틀린 값은 아니다 & 없음(가정 밖)\\
+소스를 바꾸고 script를 다시 돌리지 않았다 & 증명의 숫자가 새 code에 맞지 않을 수 있다 & JSON의 SHA-256이 소스와 달라진다\\
+종이 위 증명의 빈틈 & 정리가 틀릴 수 있다 & Review, Lean, script, test\\\bottomrule
+\end{tabularx}
+\caption{정리를 틀리게 할 수 있는 것.}\label{b:tab:fail}
+\end{table}
+
+\ahead{실행 환경.} x87 FPU를 쓰는 32비트 x86 build는 중간값을 80비트 register에 두어 rounding을 두 번 할 수 있다. 그러면 TwoSum과 TwoProd가 정확하지 않을 수 있고, 증명의 모든 lemma가 무너진다. FTZ(flush-to-zero)와 DAZ(denormals-are-zero)는 subnormal number를 0으로 바꾸므로 standard model의 absolute 항 $2^{-1075}$이 성립하지 않는다. Compiler가 \fastid{a*b+c}를 \fastid{fma}로 합치면(FMA contraction) \fastid{up}이 한 번의 rounding을 덜 하게 되어 Lemma~\ref{lem:upsound}의 계산이 달라진다. Code는 이 중 일부만 실행 중에 검사한다. 첫 호출의 environment check는 $2^{-1022}\cdot\tfrac12=2^{-1023}>0$과 $2^{-1074}\cdot2=2^{-1073}>2^{-1074}$으로 gradual underflow를 확인하고, TwoProd의 test vector 세 개로 \fastid{fma}를 확인한다. \repo{src/normal_cr64.cpp} 18행의 \fastid{static_assert}는 format이 IEEE binary64인지를 compile할 때 확인하지만 계산 방식은 확인하지 않는다. 그래서 (G1)은 검사로 대신할 수 없는 가정이다.
+
+\ahead{Certificate와 tail table의 비대칭.} 둘 다 외부 계산이지만 틀렸을 때의 결과가 다르다. Certificate는 termination에만 쓰인다. 어떤 입력 $x_0\in A\setminus D$에서 $\Phi(x_0)$가 midpoint에 아주 가깝다면, 마지막 phase의 enclosure가 그 midpoint를 담을 수 있고 \fastid{decide}가 실패한다. 그러면 \fastid{run_phase<6>}가 ``certificate contradiction'' message의 exception을 던진다. \fastid{decide}가 성공했다면 enclosure가 open rounding cell 안에 있었다는 뜻이므로 값은 맞다(Theorem~\ref{thm:sound}(a)). 따라서 certificate의 오류는 틀린 값을 만들지 못한다. 반면 tail table은 soundness에 쓰인다. $x\in D$이면 code는 아무 계산 없이 표의 값을 반환하므로, 표가 틀리면 그 값이 그대로 나온다. 그래서 tail table은 block 끝점에서 정확한 유리수 비교로 인증하고 monotonicity로 내부를 덮는 방식으로 만들었다(Lemma~\ref{lem:tailtable}의 증명). Block 하나는 출력값 하나에 대응한다. \fastid{right}의 288개 block의 값은 $1-287\cdot2^{-53}$부터 1까지 이어진 binary64 288개이고, \fastid{left}의 4{,}210개 block의 값은 $4209\cdot2^{-1074}$부터 0까지 이어진 4{,}210개이다.
+
+\ahead{빌드와 code의 변화.} 증명은 특정 소스에 대한 것이다. Word 수 $N$, series 경계를 정하는 macro(\repo{src/normal_cr64.cpp} 219--225행), renormalization 구현을 바꾸면 loop bound, constants의 radius, 최종 bound가 달라질 수 있다. 이때는 script를 다시 실행하고 숫자를 다시 확인해야 한다. JSON의 SHA-256이 이런 변화를 알려 준다.
+
+\ahead{남는 것.} 위의 장치를 모두 거치고 나면 trust base에 남는 것은 다음이다. (1) 실행 환경이 IEEE~754와 C Annex~F대로 동작하고 compiler가 소스를 올바르게 번역한다(G1--G3, G6). (2) 외부 계산과 그 도구(MPFR, GMP/FLINT, search source)가 올바르다(G4). (3) Laplace continued fraction의 고전적 정리(G5). (4) 사람의 review, Python의 정수 연산, Lean kernel. 이 목록이 이 증명을 믿는다는 말의 정확한 내용이다.
+
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:trust-1}
+Termination JSON의 \fastid{final_log2}와 \fastid{required_log2}~$=-235$를 쓴다.
+\begin{enumerate}[label=(\alph*)]
+ \item 네 경우의 여유(비트)를 계산하고 \fastid{margin_bits}와 비교하라.
+ \item Series $x<0$이 가장 나쁜 이유를 $\rho_p\le2^{-300.4999}$와 $\kappa\approx2^{28.9168}$로 설명하라(Lemma~\ref{lem:series}).
+ \item 6-word phase의 series 경계를 6에서 7로 바꾸고 다른 값은 그대로라고 가정하면 여유는 대략 몇 비트가 되는가? 실제로는 무엇을 다시 해야 하는가?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}\label{b:ex:trust-2}
+Certificate가 한 입력 $x_0\in A\setminus D$에서 틀렸다고 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $\Phi(x_0)$가 정확히 midpoint이면 \fastid{normal_cdf_cr64(x_0)}는 무엇을 하는가? 어떤 message가 나오는가?
+ \item $\Phi(x_0)$와 가장 가까운 midpoint의 거리가 $2^{-200}$ ulp이면 반드시 exception이 나는가? 마지막 enclosure의 width를 ulp 단위로 bound해서 답하라.
+ \item 대신 tail table의 block 하나의 값이 틀렸다면 무슨 일이 생기는가?
+\end{enumerate}
+\end{exercise}
+
+\begin{exercise}\label{b:ex:trust-3}
+\fastid{decide_sound}의 hypothesis \fastid{hy}, \fastid{hleft}, \fastid{hright}, \texttt{h}$\Phi$, \fastid{hlo}, \fastid{hhi}가 \fastid{decide}(\repo{src/normal_cr64.cpp} 261--293행)의 어느 줄과 증명의 어느 단계에서 채워지는지 짝지어라. 이 정리가 ties-to-even을 모르는데도 $\RN$에 쓸 수 있는 이유는 무엇인가?
+\end{exercise}

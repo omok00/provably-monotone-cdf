@@ -1,0 +1,34 @@
+\begin{annot}[이 부록의 자리와 쓰는 법]
+\ahead{무엇인가.} 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 부록 A이다. 아래 표의 왼쪽 열은 \repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}, \repo{src/normal_tail_table.hpp}의 함수이고, 오른쪽 열은 그 함수에 대해 무엇인가를 증명하는 statement이다. 증명은 소스를 한 줄씩 따르므로((G6)), 이 표는 증명과 소스를 오가는 색인이다. 함수의 역할과 호출 관계는 \ref{b:ch:code}장(표~\ref{b:tab:code-map}, 그림~\ref{b:fig:code-calls})에 있다.
+
+\ahead{두 방향으로 쓴다.}
+\begin{itemize}
+ \item \emph{Code에서 lemma로.} 소스를 읽다가 ``이 함수가 맞다는 근거는 어디에 있는가''가 궁금하면 그 함수의 행을 찾는다. 예를 들어 \fastid{hull}의 행에는 Lemma~\ref{lem:hullsound}와 Lemma~\ref{lem:hull}이 있다. 앞의 것은 결과 ball이 두 입력 ball을 모두 담는다는 것(soundness)이고, 뒤의 것은 결과의 relative radius가 얼마나 커지는지(termination)이다.
+ \item \emph{Lemma에서 code로.} Lemma를 읽다가 그것이 다루는 code를 보고 싶으면 오른쪽 열에서 lemma를 찾고, 아래의 줄 번호 표로 소스의 위치를 찾는다.
+\end{itemize}
+
+\ahead{한 행에 여러 lemma가 있는 이유.} 같은 함수에 대해 서로 다른 질문을 하기 때문이다. Lemma가 있는 장을 보면 어느 질문인지 알 수 있다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.15\linewidth} L{0.29\linewidth} Y}\toprule
+종류 & 질문 & 장과 예\\\midrule
+soundness & 결과가 참값을 담는가, 반환값이 맞는가 & \ref{ch:rounding}장(Lemma~\ref{lem:upsound}), \ref{ch:ballsound}장(Lemma~\ref{lem:opsound}, \ref{lem:hullsound}), \ref{ch:enclosure}장(Lemma~\ref{lem:expsound}, \ref{lem:cfsound}), \ref{ch:soundness}장(Lemma~\ref{lem:decide-sound}, \ref{lem:tailtable})\\
+range & overflow 없이 유한 번에 끝나는가 & \ref{ch:range}장(Lemma~\ref{lem:crude}, \ref{lem:range})\\
+정량 & 결과가 얼마나 좁은가, loop가 몇 번 도는가 & \ref{ch:model}장(Lemma~\ref{lem:updown}, \ref{lem:wellformed}), \ref{ch:ops}--\ref{ch:assembly}장(Lemma~\ref{lem:ops}, \ref{lem:hull}, \ref{lem:series-loop}, \ref{lem:decide})\\
+공통 기초 & renormalization과 exact sign이 정확한가 & \ref{ch:renorm}장(Lemma~\ref{lem:renorm}, \ref{lem:sign}, \ref{lem:determinism}). 두 쪽 모두 쓴다.\\\bottomrule
+\end{tabularx}
+\end{center}
+Soundness와 range의 lemma는 Theorem~\ref{thm:sound}로, 정량 lemma는 Theorem~\ref{thm:main}으로 모인다. 그래서 한 함수의 행에 soundness 쪽 lemma 하나와 정량 쪽 lemma 하나가 짝을 이루는 경우가 많다.
+
+\ahead{줄 번호.} 표에는 줄 번호가 없으므로 여기에 모은다(template 줄부터 닫는 괄호까지).
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} Y}\toprule
+파일 & 함수와 줄\\\midrule
+\repo{src/multiword_ball.hpp} & \fastid{two_sum} 35--38, \fastid{two_prod} 44--61(FMA 판 45--48, Dekker 판 50--60), \fastid{up} 65, \fastid{down} 66--69, \fastid{exact_renorm} 99--167, \fastid{renorm} 175--214, \fastid{sign_of_sum} 220--230, \fastid{abs_upper} 247--252, \fastid{abs_lower} 253--260, \fastid{Acc} 263--295, \fastid{add} 297--305, \fastid{neg} 306--310, \fastid{sub} 311--314, \fastid{mul} 315--328, \fastid{mul_d} 330--335, \fastid{scale2} 337--347, \fastid{lin2} 349--357, \fastid{div_d} 362--385, \fastid{hull} 388--397, \fastid{inv} 399--420, \fastid{div} 421--424, \fastid{inv_sqrt} 428--445\\
+\repo{src/normal_cr64.cpp} & \fastid{arctan_inverse} 25--42, \fastid{make_constants} 49--57, \fastid{constants} 59--63, \fastid{exp_neg} 71--95, \fastid{half_square} 105--114, \fastid{phi_series} 120--147, \fastid{mills_cf} 157--203, \fastid{phi_cf} 206--214, \fastid{scaled_mid} 237--243, \fastid{compare_edge} 246--256, \fastid{decide} 260--291, \fastid{run_phase} 304--326, \fastid{normal_cr64_check_environment} 334--355, \fastid{normal_cdf_cr64} 369--398\\
+\repo{src/normal_tail_table.hpp} & \fastid{normal_tail_certified} 4516--4525\\\bottomrule
+\end{tabularx}
+\end{center}
+줄 번호는 termination JSON의 \fastid{source_sha256}에 hash가 기록된 소스를 기준으로 한다. 2026-12-06에 \repo{src/multiword_ball.hpp}와 \repo{src/normal_cr64.cpp}의 hash가 기록과 같음을 확인했다(\S\ref{b:sec:scripts}). 소스가 바뀌면 줄 번호도 바뀐다.
+
+\ahead{함께 보면 좋은 표.} EFT를 부르는 곳은 표~\ref{b:tab:eft-calls}, ball 연산의 radius 규칙은 표~\ref{b:tab:ops}, exception을 던지는 곳과 그것이 증명에서 막히는 곳은 \S\ref{b:sec:code-exceptions}에 있다.
+\end{annot}

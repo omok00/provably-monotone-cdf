@@ -1,0 +1,919 @@
+\chapter{Ball arithmetic}\label{b:ch:ball}
+
+\begin{annot}[이 장의 역할]
+평가기는 $\Phi(x)$를 직접 계산하지 않는다. $\Phi(x)$를 \emph{반드시 담는} 작은 집합, 곧 \emph{ball}을 계산한다. 이 장은 \repo{src/multiword_ball.hpp}의 ball arithmetic을 처음부터 설명한다.
+\begin{itemize}
+ \item Interval arithmetic의 inclusion principle(Theorem~\ref{b:thm:inclusion}). 연산 하나하나가 ``입력의 어떤 원소로 계산해도 결과가 출력 집합에 들어간다''는 성질을 지키면, 그 연산을 수천 번 합성해도 마지막 집합이 참값을 담는다.
+ \item Ball $\langle M,r\rangle$의 표현(center는 binary64 $N$개의 정확한 합, radius는 binary64 하나), \fastid{abs_upper}와 \fastid{abs_lower}, 그리고 아주 작은 $\Phi(x)$를 위한 $2^{-K}$ scaling.
+ \item 모든 연산의 엔진인 accumulator \fastid{Acc<N>}, 그 위에 세운 \fastid{add}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2}, \fastid{div_d}, \fastid{inv}, \fastid{inv_sqrt}, \fastid{hull}의 radius 공식이 어디서 나오는지.
+ \item Soundness(참값을 담는다)와 quality(ball이 좁다)의 구별, 그리고 exception의 의미.
+\end{itemize}
+바로 다음 \ref{ch:ballsound}장(증명 문서 5장)이 이 연산들의 soundness를 lemma로 증명하고, \ref{ch:enclosure}장이 그 lemma들을 합성해 $\Phi(x)$의 enclosure를 얻는다. Termination 부분(\ref{ch:ops}--\ref{ch:assembly}장)은 같은 연산의 radius가 얼마나 작은지를 정량적으로 다룬다.
+
+먼저 알아야 할 것은 binary64와 $\fl$, standard model(\S\ref{b:sec:stdmodel}), \fastid{up}과 \fastid{down}(\S\ref{b:sec:updown}, Lemma~\ref{lem:upsound}), TwoSum과 TwoProd(\ref{b:ch:eft}장), expansion과 renormalization(\ref{b:ch:expansion}장)이다. 처음 읽을 때는 \S\ref{b:sec:interval}--\S\ref{b:sec:ball-ops}와 \S\ref{b:sec:quality}를 읽고, long division(\S\ref{b:sec:div-d}), Newton iteration(\S\ref{b:sec:newton}), hull(\S\ref{b:sec:hull})은 \ref{ch:ballsound}장의 해당 lemma를 읽을 때 돌아와도 된다.
+\end{annot}
+
+%======================================================================
+\section{Interval arithmetic}\label{b:sec:interval}
+
+\subsection{참값을 담는 집합으로 계산하기}
+
+$\Phi(x)$의 correctly rounded 값을 정하려면 $\Phi(x)$를 relative $2^{-235}$ 정도까지 알아야 한다(\ref{b:ch:decision}장). Binary64 연산은 매번 rounding을 하고, 평가기는 수천 번의 연산을 한다. 각 rounding의 오차를 손으로 추적해 마지막 오차를 bound할 수는 있다(termination 부분이 그렇게 한다). 하지만 그 분석에 실수가 있으면 평가기가 틀린 값을 반환할 수 있다.
+
+Interval arithmetic은 다른 길을 택한다. 수 하나 대신 그 수를 \emph{반드시 담는 집합}을 들고 다니고, 연산마다 다음 성질 하나만 지킨다.
+\begin{quote}
+입력 집합의 \emph{어떤} 원소로 연산해도, 정확한 결과가 출력 집합에 들어간다.
+\end{quote}
+그러면 오차 분석 없이도 마지막 집합이 참값을 담는다. 오차가 얼마나 작은지는 마지막 집합의 폭을 보면 안다. 평가기의 soundness(반환한 값이 맞다는 것)는 이 원리 위에 서 있다.
+
+\begin{definition}[interval과 그 연산]\label{b:def:interval}
+실수 $a\le b$에 대해 $[a,b]=\set{x\in\R:a\le x\le b}$를 \emph{interval}이라 한다. $X=[a,b]$, $Y=[c,d]$에 대해
+\[
+\begin{gathered}
+ X+Y=[a+c,\ b+d],\qquad X-Y=[a-d,\ b-c],\qquad X\cdot Y=[\min P,\ \max P],\quad P=\set{ac,ad,bc,bd},\\
+ \frac1Y=\Bigl[\frac1d,\ \frac1c\Bigr]\quad(0\notin Y),\qquad \frac XY=X\cdot\frac1Y
+\end{gathered}
+\]
+로 정의한다.
+\end{definition}
+
+\begin{example}
+$[1,2]+[3,5]=[4,7]$, $[1,2]-[3,5]=[-4,-1]$이다. $[1,2]\cdot[-1,3]$에서 $P=\set{-1,3,-2,6}$이므로 결과는 $[-2,6]$이다. $1/[4,8]=[1/8,1/4]$이고 $[1,2]/[4,8]=[1,2]\cdot[1/8,1/4]=[1/8,1/2]$이다. 뺄셈에서 끝점이 엇갈리는 것($a-d$, $b-c$)에 주의하라. $x-y$가 가장 작은 것은 $x$가 가장 작고 $y$가 가장 클 때이다.
+\end{example}
+
+\begin{theorem}[inclusion principle]\label{b:thm:inclusion}
+\begin{enumerate}[label=(\alph*)]
+ \item $\circ\in\set{+,-,\cdot,/}$, $x\in X$, $y\in Y$이고, 나눗셈이면 $0\notin Y$라 하자. 그러면 $x\circ y\in X\circ Y$이다. 더 나아가 $X\circ Y=\set{x\circ y:x\in X,\ y\in Y}$이다.
+ \item 어떤 집합들 위에서 정의된 연산 $\circledast$가 각 $\circ\in\set{+,-,\cdot,/}$에 대해 \emph{inclusion property}
+ \[
+  x\in X,\ y\in Y\ \Longrightarrow\ x\circ y\in X\circledast Y
+ \]
+ 를 가진다고 하자. 변수 $x_1,\dots,x_n$과 상수로부터 $+,-,\cdot,/$로 만든 식 $f$에서, 각 변수 $x_i$를 집합 $X_i$로, 각 상수 $c$를 $c$를 담는 집합으로, 각 연산 $\circ$를 $\circledast$로 바꾸어 계산한 집합을 $F(X_1,\dots,X_n)$이라 하자(중간 연산이 모두 정의된다고 하자). 그러면 $x_i\in X_i$($i=1,\dots,n$)일 때 $f(x_1,\dots,x_n)\in F(X_1,\dots,X_n)$이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) 덧셈은 $a\le x\le b$와 $c\le y\le d$를 더하면 된다. 뺄셈은 $-d\le-y\le-c$를 더하면 $a-d\le x-y\le b-c$이다. 곱셈에서 $y$를 고정하면 $t\mapsto ty$는 1차 함수이므로 $t\in[a,b]$에서 $xy$는 $ay$와 $by$ 사이에 있다. 같은 이유로 $ay$는 $ac$와 $ad$ 사이에, $by$는 $bc$와 $bd$ 사이에 있다. 따라서 $\min P\le xy\le\max P$이다. 나눗셈에서 $0\notin Y$이면 $Y\subset(0,\infty)$이거나 $Y\subset(-\infty,0)$이고, 그 각각에서 $t\mapsto1/t$는 감소하므로 $1/d\le1/y\le1/c$이다. 그다음 곱셈의 경우를 쓴다.
+
+등호: $X\circ Y$의 두 끝점은 끝점끼리의 연산값($a+c$, $ac$ 등)이므로 실제로 얻어진다. $(x,y)\mapsto x\circ y$는 연결된 집합 $X\times Y$ 위의 연속함수이므로 그 image는 interval이다(중간값 정리). 따라서 image는 두 끝점 사이 전체, 곧 $X\circ Y$이다.
+
+(b) 식의 구조에 대한 귀납법이다. 식이 변수 $x_i$이면 $F=X_i\ni x_i$이다. 상수 $c$이면 $c$를 담는 집합을 쓰므로 성립한다. 식이 $g\circ h$이면 귀납 가정으로 $g(x)\in G(X)$, $h(x)\in H(X)$이고, inclusion property로 $g(x)\circ h(x)\in G(X)\circledast H(X)=F(X)$이다.
+\end{proof}
+
+(b)의 증명은 집합이 interval이라는 사실을 쓰지 않는다. 쓰는 것은 각 연산의 inclusion property뿐이다. 그래서 같은 정리가 ball에도 그대로 쓰인다. 평가기의 soundness 증명은 정확히 이 구조이다.
+\begin{enumerate}
+ \item \ref{ch:ballsound}장은 \fastid{add}, \fastid{mul}, \fastid{div_d}, \fastid{inv} 등 ball 연산 하나하나의 inclusion property를 증명한다.
+ \item \ref{ch:enclosure}장은 그 연산들을 합성하는 식(series의 부분합, continued fraction의 convergent, exponential의 Horner 식)을 주고, 해석학 사실(series identity, tail의 bound, continued fraction의 bracketing)로 무한 과정의 나머지를 radius에 더한다.
+ \item Theorem~\ref{b:thm:inclusion}(b)가 둘을 합쳐 마지막 ball이 $2^K\Phi(x)$를 담는다고 결론짓는다(Lemma~\ref{lem:enclosure}).
+\end{enumerate}
+Loop가 있어도 문제가 없다. 실제로 실행된 연산의 열은 유한하므로 하나의 식으로 볼 수 있다.
+
+\subsection{Outward rounding}
+
+컴퓨터에서는 끝점을 binary64로 저장해야 한다. $[1,1]/[3,3]=[1/3,1/3]$의 끝점 $1/3$은 binary64가 아니다. 그래서 아래 끝점은 아래로, 위 끝점은 위로 rounding한다. 이것을 \emph{outward rounding}이라 한다. 아래/위 방향 rounding을 $\RD$, $\RU$라 하면 계산한 interval은
+\[
+ [\RD(1/3),\ \RU(1/3)]=[\hex{0x1.5555555555555p-2},\ \hex{0x1.5555555555556p-2}]
+\]
+이고, 정확한 interval을 담으므로 inclusion property가 유지된다. 일반적으로 $[\RD(a+c),\RU(b+d)]\supseteq[a+c,b+d]$이다.
+
+이 평가기는 rounding mode를 바꾸지 않고 round-to-nearest만 쓴다. TwoSum과 Dekker의 TwoProd는 round-to-nearest를 가정하고 증명되며(\ref{b:ch:eft}장), 결과 $\RN(\Phi(x))$도 round-to-nearest의 값이기 때문이다. 대신 두 가지 방법으로 outward rounding의 효과를 얻는다.
+\begin{itemize}
+ \item \textbf{Center는 rounding하지 않는다.} Center의 연산은 error-free transformation으로 \emph{정확히} 모은 뒤 잘라낸다(truncation). 잘라낸 크기의 upper bound를 radius에 더한다(\S\ref{b:sec:acc}).
+ \item \textbf{Radius는 위로 올린다.} Radius 같은 nonnegative 양은 round-to-nearest로 계산한 값 $v=\fl(w)$에 $\up(v)=v+v\cdot2^{-48}+2^{-1070}$을 적용해 $w$ 이상으로 만든다(Lemma~\ref{lem:upsound}(a)). Lower bound가 필요하면 $\down$을 쓴다(Lemma~\ref{lem:upsound}(b)).
+\end{itemize}
+$\up$은 진짜 $\RU$보다 relative $2^{-48}$ 정도 크게 잡는다. Radius는 몇 비트만 맞으면 되므로 이 손해는 문제가 되지 않는다.
+
+\subsection{Dependency problem}
+
+Inclusion property는 연산의 두 입력을 \emph{서로 독립적인} 원소로 본다. 같은 변수가 식에 두 번 나오면 interval 계산은 두 자리에 서로 다른 원소가 들어가는 경우까지 담아야 하므로 결과가 넓어진다. 이것을 \emph{dependency problem}이라 한다.
+
+\begin{example}[dependency problem]\label{b:exa:dependency}
+$X=[0,1]$이면 $X-X=[0-1,\,1-0]=[-1,1]$이지만 $\set{x-x:x\in X}=\set0$이다. $f(x)=x(1-x)$를 $X\cdot([1,1]-X)$로 계산하면 $[0,1]\cdot[0,1]=[0,1]$이지만 $f$의 실제 range는 $[0,\tfrac14]$이다. 같은 함수를 $\tfrac14-(x-\tfrac12)^2$으로 쓰고 제곱을 $Z\cdot Z$로 계산하면 $Z=X-\tfrac12=[-\tfrac12,\tfrac12]$, $Z\cdot Z=[-\tfrac14,\tfrac14]$이므로 결과는 $[0,\tfrac12]$이다. 제곱을 따로 정의해 $Z^2=[0,\tfrac14]$로 계산하면 정확히 $[0,\tfrac14]$를 얻는다. 식의 모양에 따라 넓어지는 정도가 다르다.
+\end{example}
+
+Dependency problem은 soundness를 해치지 않는다. 결과는 여전히 참값을 담고 넓어질 뿐이다. 평가기는 두 곳에서 이 문제를 일부러 피한다.
+\begin{itemize}
+ \item Newton iteration(\S\ref{b:sec:newton})은 $y\leftarrow y+y(1-By)$처럼 같은 값을 여러 번 쓴다. Ball로 그대로 계산하면 radius가 매 step 불어난다. 그래서 loop 안에서는 radius를 0으로 두고 center만 개선한 뒤, 마지막에 오차를 한 번에 사후(a posteriori) 계산한다.
+ \item \fastid{hull}(\S\ref{b:sec:hull})은 두 ball의 radius를 0으로 둔 복사본으로 center를 계산하고, radius는 끝에서 한 번만 더한다.
+\end{itemize}
+그 밖의 곳에서 생기는 손실은 termination 부분이 정량적으로 bound한다.
+
+\subsection{Endpoint 형식과 midpoint-radius 형식}
+
+같은 집합을 두 가지로 적을 수 있다(그림~\ref{b:fig:interval-ball}).
+\[
+ [a,b]=\langle M,r\rangle:=\set{v\in\R:\abs{v-M}\le r},\qquad M=\frac{a+b}2,\quad r=\frac{b-a}2.
+\]
+앞의 것을 endpoint 형식, 뒤의 것을 midpoint-radius 형식 또는 \emph{ball}이라 한다. $M$을 \emph{center}, $r$을 \emph{radius}라 한다. 실수로는 같은 집합이지만 유한한 precision으로 저장하면 차이가 난다.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.25cm,y=1cm]
+ \draw[-{Stealth}] (-0.4,0) -- (8.4,0);
+ \draw[line width=2.2pt,blue!55!black] (1,0) -- (7,0);
+ \foreach \x in {1,4,7} \draw (\x,0.15) -- (\x,-0.15);
+ \node[below] at (1,-0.2) {$a=M-r$};
+ \node[below] at (4,-0.2) {$M=\tfrac{a+b}2$};
+ \node[below] at (7,-0.2) {$b=M+r$};
+ \draw[{Stealth}-{Stealth}] (1,0.45) -- node[above] {$r$} (4,0.45);
+ \draw[{Stealth}-{Stealth}] (4,0.45) -- node[above] {$r$} (7,0.45);
+\end{tikzpicture}
+\caption{Interval $[a,b]$와 ball $\langle M,r\rangle$은 같은 집합이다.}
+\label{b:fig:interval-ball}
+\end{figure}
+
+\begin{itemize}
+ \item \textbf{좁은 집합.} Precision $p$비트인 끝점 두 개로는 끝점의 $\ulp$보다 좁은 interval을 나타낼 수 없다. 평가기의 마지막 enclosure는 relative 폭이 $2^{-270}$ 정도이므로, endpoint 형식이라면 두 끝점을 각각 270비트 이상으로 저장해야 하고 두 끝점의 앞 270비트는 똑같다. Ball에서는 center만 높은 precision이면 되고 radius는 binary64 하나로 충분하다. Radius를 $(1+2^{-45})$배 크게 잡아도 enclosure의 폭은 그 비율만큼만 바뀌기 때문이다.
+ \item \textbf{연산 비용.} Endpoint 형식의 곱셈은 고정밀 곱 네 개($ac,ad,bc,bd$)와 그 비교, 그리고 고정밀 수의 directed rounding이 필요하다. Ball의 곱셈은 고정밀 곱 하나(center의 $AB$)와 binary64 곱 세 개(radius의 $\abs Ar_b$, $\abs Br_a$, $r_ar_b$)로 된다(\S\ref{b:sec:ball-ops}).
+ \item \textbf{역할의 분리.} Center는 정확히 계산한 뒤 잘라내고, 잘라낸 크기와 입력 radius의 전파는 radius에 모은다. Center의 계산은 rounding 방향을 신경 쓸 필요가 없고, radius의 계산만 위로 rounding하면 된다.
+ \item \textbf{대가.} Ball의 연산은 정확한 range보다 조금 넓은 집합을 줄 수 있다. 양수 ball 두 개의 곱은 정확한 range보다 아래쪽으로 $2r_ar_b$만큼 넓다(Lemma~\ref{b:lem:ballmul} 뒤의 remark). Radius가 center보다 훨씬 작으면 무시할 만하다.
+\end{itemize}
+평가기는 center를 binary64 $N$개($N\in\set{2,3,6}$)의 합으로, radius를 binary64 하나로 둔다. 6-word center의 precision은 relative $2^{-312}$ 정도이다(Lemma~\ref{lem:tail}). 이런 midpoint-radius 방식은 Rump의 INTLAB, van der Hoeven의 ball arithmetic, Johansson의 Arb library에서도 쓰인다.
+
+%======================================================================
+\section{Ball과 Scaled}\label{b:sec:ball-def}
+
+\subsection{\texttt{Ball<N>}}
+
+\repo{src/multiword_ball.hpp} 232--244행이 ball의 자료구조와, binary64 하나를 ball로 만드는 함수이다.
+\begin{lstlisting}[language=C++]
+template <int N>
+struct Ball {
+  double c[N];
+  double r;
+};
+
+template <int N>
+Ball<N> ball(double v, double r = 0) {
+  Ball<N> b{};
+  b.c[0] = v;
+  b.r = r;
+  return b;
+}
+\end{lstlisting}
+\fastid{Ball<N> b{}}는 모든 component와 radius를 0으로 초기화한다. 따라서 \fastid{ball<N>(v)}는 component가 $(v,0,\dots,0)$이고 radius가 0인 ball, 곧 정확한 값 $v$이다.
+
+\begin{definition}[ball의 기호]\label{b:def:ballnot}
+\fastid{Ball<N>} $b$는 binary64 component $c_0,\dots,c_{N-1}$과 binary64 radius $r_b\ge0$으로 이루어진다.
+\begin{itemize}
+ \item \emph{Center}는 정확한 합 $M(b)=c_0+c_1+\cdots+c_{N-1}$이다. 이 합은 실수로 계산한 값이고 rounding하지 않는다. 문맥에 따라 $A$, $B$처럼 대문자로도 쓴다.
+ \item $b$가 나타내는 집합은 $\langle b\rangle=\langle M(b),r_b\rangle=\set{v\in\R:\abs{v-M(b)}\le r_b}$이다. $v\in\langle b\rangle$이면 ``$b$가 $v$를 \emph{담는다}''고 한다.
+ \item $\Mag(b)=\sum_i\abs{c_i}+r_b$로 둔다. $v\in\langle b\rangle$이면 $\abs v\le\abs{M(b)}+r_b\le\Mag(b)$이다.
+ \item $M(b)\ne0$이면 \emph{relative radius}는 $\rho(b)=r_b/\abs{M(b)}$이다.
+\end{itemize}
+\end{definition}
+
+``$N$-word ball은 binary64 $N$개의 합이라고 생각해도 되는가''에 대한 답은 이렇다. Center는 그렇다. Center는 binary64 $N$개의 \emph{정확한} 합이다. 여기에 radius가 하나 더 붙으므로 ball 하나는 binary64 $N+1$개이다. 또 아무 $N$개나 되는 것이 아니다. 평가기가 만드는 center는 \emph{well formed}이다(Definition~\ref{def:ball}). 0이 아닌 component가 앞에 모여 있고, 절댓값이 감소하며, $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$이다. 즉 component들은 53비트씩 이어지는 ``digit''처럼 서로 겹치지 않는다(\ref{b:ch:expansion}장). 그래서 $c_0$만 보아도 center의 크기와 sign을 거의 정확히 안다.
+
+\begin{example}[$\pi$를 담는 2-word ball]\label{b:exa:pi}
+$c_0=\RN(\pi)=\hex{0x1.921fb54442d18p+1}$, $c_1=\RN(\pi-c_0)=\hex{0x1.1a62633145c07p-53}$으로 두면 $\pi-(c_0+c_1)\approx-2.995\cdot10^{-33}\approx-2^{-108.04}$이다. 따라서 $b=\langle c_0+c_1,\,2^{-108}\rangle$은 $\pi$를 담는다. $\abs{c_1}<\ulp(c_0)=2^{-51}$이므로 center는 well formed이고, relative radius는 $2^{-108}/\pi\approx2^{-109.65}$이다. Binary64 하나로는 $\abs{\pi-c_0}\approx2^{-52.86}$이 한계이다.
+\end{example}
+
+Relative radius는 ``몇 비트가 확정되었는가''를 잰다. $\rho(b)\le2^{-p}$이면 $\langle b\rangle$의 모든 원소가 center와 relative $2^{-p}$ 이내로 같다. 평가기의 마지막 6-word ball은 $\rho\le2^{-271.58}$을 만족하고(Theorem~\ref{thm:final}), 그 정도면 hard-case certificate에 따라 midpoint를 피한다($2^{-235}$이면 충분하다, \ref{ch:cert}장).
+
+\subsection{절댓값의 bound: \texttt{abs\_upper}와 \texttt{abs\_lower}}
+
+Center $M(b)$는 binary64가 아니다. 그런데 여러 곳에서 ``ball의 모든 원소의 절댓값보다 큰(작은) binary64''가 필요하다. \repo{src/multiword_ball.hpp} 246--260행이 그 값을 계산한다.
+\begin{lstlisting}[language=C++]
+// Upper bound of |v| over the ball and lower bound of |v| over the ball.
+template <int N>
+double abs_upper(const Ball<N>& a) {
+  double s = 0;
+  for (int i = 0; i < N; ++i) s = up(s + std::fabs(a.c[i]));
+  return up(s + a.r);
+}
+template <int N>
+double abs_lower(const Ball<N>& a) {
+  double s = 0;
+  for (int i = 1; i < N; ++i) s = up(s + std::fabs(a.c[i]));
+  s = up(s + a.r);
+  const double lead = down(std::fabs(a.c[0]));
+  return lead > s ? down(lead - s) : 0.0;
+}
+\end{lstlisting}
+\fastid{abs_upper}는 $\abs{c_0},\dots,\abs{c_{N-1}},r_b$의 up chain(Lemma~\ref{lem:chain})이므로 $\Mag(b)$ 이상이고, 따라서 모든 $v\in\langle b\rangle$의 $\abs v$ 이상이다. \fastid{abs_lower}는 나머지의 합 $s'\ge\sum_{i\ge1}\abs{c_i}+r_b$와 $\ell=\down(\abs{c_0})\le\abs{c_0}$을 만들고, $\ell>s'$이면 $\down(\ell-s')\le\abs{c_0}-\sum_{i\ge1}\abs{c_i}-r_b\le\abs{M(b)}-r_b$를, 아니면 0을 반환한다. 정확한 statement와 증명은 Lemma~\ref{lem:abssound}이다. 이 두 값은 \fastid{inv}와 \fastid{inv_sqrt}의 검사, \fastid{decide}의 양수 검사, series와 arctan의 멈춤 검사, \fastid{exp_neg}의 \fastid{ub}, continued fraction의 멈춤 규칙에 쓰인다.
+
+\begin{example}[\texttt{abs\_upper}와 \texttt{abs\_lower}]\label{b:exa:absbounds}
+$N=2$, $b=\langle(1+2^{-30},\ 2^{-80}),\ 2^{-100}\rangle$(괄호 안은 component)이라 하자. $\abs{M(b)}\pm r_b=1+2^{-30}+2^{-80}\pm2^{-100}$이다.
+\begin{itemize}
+ \item \fastid{abs_upper}: $\up(1+2^{-30})=1+2^{-30}+2^{-48}$이다. 여기에 $2^{-80}$을 더하면 rounding으로 사라지고, $\up$이 다시 $2^{-48}$을 더해 $1+2^{-30}+2^{-47}$이 된다. $r_b$를 더하고 $\up$하면 결과는 $1+2^{-30}+3\cdot2^{-48}=\hex{0x1.0000000400030p+0}$이다.
+ \item \fastid{abs_lower}: $s'=\up(\fl(\up(2^{-80})+2^{-100}))=2^{-80}(1+2^{-20}+2^{-47})$이고 $\ell=\down(1+2^{-30})=1+2^{-30}-2^{-48}$이다. $\ell-s'$은 rounding하면 $\ell$이 되고, $\down$하면 $1+2^{-30}-2^{-47}=\hex{0x1.00000003fffe0p+0}$이다.
+\end{itemize}
+따라서 $1+2^{-30}-2^{-47}\le\abs v\le1+2^{-30}+3\cdot2^{-48}$($v\in\langle b\rangle$)이다. 두 bound는 참값과 relative $2^{-46}$ 정도 차이가 난다. Rounding 한 번마다 \fastid{up}과 \fastid{down}이 relative $2^{-48}$씩 여유를 두기 때문이다.
+\end{example}
+
+\fastid{abs_lower}가 0을 반환하는 것은 ``0을 담는다''는 뜻이 아니라 ``0을 담지 않는다는 것을 확인하지 못했다''는 뜻이다. 예를 들어 $N=2$, $b=\langle(1,0),\,1-2^{-50}\rangle$은 $[2^{-50},\,2-2^{-50}]$이라 0을 담지 않는다. 그러나 $s'=\up(\fl(\up(0)+r_b))=1+3\cdot2^{-50}$이고 $\ell=\down(1)=1-2^{-48}$이므로 $\ell<s'$이고 결과는 0이다(Exercise~\ref{b:ex:ball-6}). 양수 결과는 다음을 보장한다.
+
+\begin{lemma}[abs\_lower와 sign]\label{b:lem:abslower-sign}
+$\mathrm{abs\_lower}(b)>0$이면 $\abs{c_0}>\sum_{i\ge1}\abs{c_i}+r_b$이다. 따라서 $M(b)$는 $c_0$과 sign이 같고, $\langle b\rangle$의 모든 원소도 그 sign을 가진다. 특히 $0\notin\langle b\rangle$이다.
+\end{lemma}
+\begin{proof}
+Code는 $\ell=\down(\abs{c_0})>s'$일 때만 0이 아닌 값을 반환한다. Lemma~\ref{lem:upsound}(b)를 $v=w=\abs{c_0}$에 쓰면 $\ell\le\abs{c_0}$이다. $s'$은 $\abs{c_1},\dots,\abs{c_{N-1}},r_b$의 up chain이므로 Lemma~\ref{lem:upsound}(a)를 차례로 쓰면 $s'\ge\sum_{i\ge1}\abs{c_i}+r_b$이다. 따라서 $\abs{c_0}\ge\ell>s'\ge\sum_{i\ge1}\abs{c_i}+r_b$이다. $c_0>0$이라 하자($c_0<0$은 대칭이다). $M(b)\ge c_0-\sum_{i\ge1}\abs{c_i}>r_b\ge0$이고, $v\in\langle b\rangle$이면 $v\ge M(b)-r_b>0$이다.
+\end{proof}
+
+\subsection{\texttt{Scaled<N>}: 아주 작은 \texorpdfstring{$\Phi(x)$}{Phi(x)}}
+
+각 phase의 결과는 ball 하나가 아니라 ball과 정수의 쌍이다(\repo{src/normal_cr64.cpp} 97--102행).
+\begin{lstlisting}[language=C++]
+// Phi(x) lies in 2^{-k} m.
+template <int N>
+struct Scaled {
+  Ball<N> m;
+  int k;
+};
+\end{lstlisting}
+Phase가 $(m,K)$를 반환하면 $K\ge0$이고 $2^K\Phi(x)\in\langle m\rangle$이다(Lemma~\ref{lem:enclosure}). 즉 $\Phi(x)$ 자체가 아니라 $2^K\Phi(x)$를 ball로 담는다.
+
+왜 그런가. $x=-38$이면 $\Phi(-38)\approx2.885\cdot10^{-316}\approx2^{-1048.20}$이다. 이 값은 $2^{-1022}$보다 작으므로 subnormal 범위에 있고, 거기서 binary64의 간격은 $2^{-1074}$이다.
+\begin{itemize}
+ \item $2^{-1048}$ 근처의 binary64는 significant bit가 26개 정도뿐이다. 둘째 component는 $2^{-1074}$보다 작아야 하는데 그런 binary64는 0뿐이다.
+ \item 이 입력에서 rounding을 결정하려면 $\Phi(x)$가 midpoint에서 $2^{-180}g(F)=2^{-180}\cdot2^{-1074}=2^{-1254}$보다 멀다는 certificate를 쓰고(Definition~\ref{def:gap}), enclosure의 폭 $2r$이 그 정도 이하여야 한다. 그런 radius는 가장 작은 양의 binary64 $2^{-1074}$보다 훨씬 작아서 표현할 수조차 없다.
+ \item \fastid{up}의 absolute 항 $2^{-1070}$만으로도 relative $2^{-22}$의 오차가 된다.
+\end{itemize}
+그래서 \fastid{exp_neg}가 $e^{-y}$를 $2^{-k}E$의 꼴로 돌려주고($E$는 보통 크기의 ball, \S\ref{b:sec:code-exp}), continued fraction path의 $x<0$에서는 $K=k$를 그대로 넘긴다. $x=-38$이면 $y=722$, $K=\mathrm{nearbyint}(722\cdot1.4426950408889634)=\mathrm{nearbyint}(1041.63)=1042$이고 $2^K\Phi(-38)\approx0.0136\approx2^{-6.20}$이다. 이 ball은 normal 범위 한가운데에 있으므로 6개의 component와 radius가 모두 정상적으로 표현된다. 표~\ref{b:tab:scaled}에 몇 입력의 값을 적었다(mpmath로 계산).
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{rllrl}\toprule
+$x$ & $\Phi(x)$ & $\log_2\Phi(x)$ & $K$ & $\log_2(2^K\Phi(x))$\\\midrule
+$-20$ & $2.754\cdot10^{-89}$ & $-294.19$ & 289 & $-5.19$\\
+$-30$ & $4.907\cdot10^{-198}$ & $-655.45$ & 649 & $-6.45$\\
+$-37.5$ & $4.605\cdot10^{-308}$ & $-1020.95$ & 1014 & $-6.95$\\
+$-38$ & $2.885\cdot10^{-316}$ & $-1048.20$ & 1042 & $-6.20$\\
+$-38.25$ & $2.080\cdot10^{-320}$ & $-1061.96$ & 1055 & $-6.96$\\\bottomrule
+\end{tabular}
+\caption{Continued fraction path에서 $x<0$일 때의 scaling. $K$는 code의 \texttt{nearbyint(y*1.4426950408889634)}, $y=x^2/2$이다. $x\le-38.25$는 tail table이 처리하므로 phase가 보는 가장 작은 값은 $2^{-1062}$ 근처이다.}
+\label{b:tab:scaled}
+\end{table}
+
+$2$의 거듭제곱을 곱하는 것은 overflow와 underflow가 없으면 정확하다(Lemma~\ref{b:lem:pow2}). 그래서 $\Phi(x)$와 $2^K\Phi(x)$ 사이를 오가는 데에는 수학적 손실이 없다. Decision은 scaling된 영역에서 한다. Candidate $y=\mathrm{ldexp}(c_0,-K)$의 이웃 midpoint를 $2^K$배 해서(정확한지 code가 검사한다) center와 정확히 비교한다(\S\ref{b:sec:code-decide}, Lemma~\ref{lem:scaledmid}). Series path와 $x>0$의 continued fraction path에서는 $\Phi(x)$가 작지 않으므로 $K=0$이다.
+
+%======================================================================
+\section{Accumulator}\label{b:sec:acc}
+
+모든 ball 연산(\fastid{scale2}와 \fastid{neg} 제외)은 같은 엔진을 쓴다. Center의 정확한 결과를 binary64 항의 목록으로 모으고, renormalization으로 정리한 뒤 앞의 $N$개를 남긴다. 그 엔진이 \repo{src/multiword_ball.hpp} 262--295행의 \fastid{Acc<N>}이다.
+\begin{lstlisting}[language=C++]
+// Exact accumulator of doubles with an error pile; finish() truncates to N.
+template <int N>
+struct Acc {
+  static constexpr int kCap = 2 * N * N + 8 * N + 16 + kNormMax;
+  double v[kCap];
+  int n = 0;
+  double err = 0;  // upper bound of absolute error not represented in v
+  void add(double x) {
+    if (x == 0) return;
+    if (n == kCap) n = renorm(v, n, kCap);  // at most kNormMax < kCap afterwards
+    if (n == kCap) throw std::runtime_error("mw: accumulator overflow");
+    v[n++] = x;
+  }
+  void add_prod(double a, double b) {
+    const double p = a * b;
+    if (p == 0 && (a == 0 || b == 0)) return;
+    if (std::fabs(p) < 0x1p-960) {  // not split: bound |a b| instead
+      err = up(err + up(std::fabs(p)));
+      return;
+    }
+    const TwoTerm t = two_prod(a, b);
+    add(t.s);
+    add(t.e);
+  }
+  Ball<N> finish(double extra_radius) {
+    n = renorm(v, n, kCap);
+    Ball<N> out{};
+    for (int i = 0; i < N && i < n; ++i) out.c[i] = v[i];
+    double dropped = 0;
+    for (int i = N; i < n; ++i) dropped = up(dropped + std::fabs(v[i]));
+    out.r = up(up(extra_radius + err) + dropped);
+    return out;
+  }
+};
+\end{lstlisting}
+
+\paragraph{배열과 크기.} 배열 \fastid{v}는 ``정확한 합의 장부''이다. 들어간 항은 rounding 없이 그대로 저장되므로, 배열이 나타내는 값은 항들의 정확한 합 $S_{\mathrm{arr}}$이다. 크기 \fastid{kCap}$=2N^2+8N+16+40$은 $N=2,3,6$에서 각각 80, 98, 176이다. 가장 많은 항을 넣는 \fastid{mul}도 곱 $N^2$개를 두 항씩, 곧 $2N^2$개(8, 18, 72)를 넣으므로 실제로는 배열이 차지 않는다. 혹시 차면 \fastid{renorm}이 합을 바꾸지 않고 길이를 40(\fastid{kNormMax}) 이하로 줄인다(Lemma~\ref{lem:renorm}).
+
+\paragraph{\texttt{add(x)}.} 0이 아닌 $x$를 배열 끝에 붙인다. 0을 건너뛰는 것은 합을 바꾸지 않는다. \fastid{ball(v)}처럼 뒤 component가 0인 ball이 많으므로 이 검사가 배열을 짧게 유지한다.
+
+\paragraph{\texttt{add\_prod(a,b)}.} 곱 $ab$를 넣는다. 세 경우가 있다.
+\begin{enumerate}
+ \item $p=\fl(ab)=0$이고 $a=0$ 또는 $b=0$이면 $ab=0$이므로 아무것도 하지 않는다.
+ \item $\abs p<2^{-960}$이면 곱을 나누지 않는다. TwoProd가 정확하다는 보장 (G3)은 $\abs{\fl(ab)}\ge2^{-960}$에서만 성립한다(\S\ref{b:sec:twoprod}). 곱이 아주 작으면 오차 항 $ab-\fl(ab)$가 $2^{-1074}$의 배수가 아니어서 binary64로 표현되지 않을 수 있고, Dekker 판에서는 split한 조각의 곱이 underflow할 수 있다. $2^{-960}$은 그런 일이 없도록 넉넉하게 잡은 하한이다. 대신 $\abs p=\fl(\abs{ab})$이므로 $\up(\abs p)\ge\abs{ab}$이고(Lemma~\ref{lem:upsound}(a)), 이 upper bound를 \fastid{err}에 더한다. $a,b\ne0$인데 곱이 0으로 underflow한 경우도 여기에 속한다.
+ \item 그 밖에는 TwoProd가 $ab=s+e$를 정확히 주므로 두 항을 넣는다.
+\end{enumerate}
+\fastid{err}는 ``배열에 넣지 못한 곱들의 절댓값 합''의 upper bound이다. 한 연산에서 작은 곱은 36개 이하이므로 \fastid{err}는 $2^{-954}$ 이하이다(Lemma~\ref{lem:acc}).
+
+\paragraph{\texttt{finish(e)}.} Renormalization(\S\ref{b:sec:renorm-algo})으로 배열을 합이 같은 ulp-nonoverlapping 목록 $v_0,\dots,v_{k-1}$($k\le40$)로 바꾸고, 앞의 $N$개를 center로 둔다. 버린 component의 절댓값 합의 upper bound \fastid{dropped}를 up chain으로 만들고, radius를
+\[
+ r_o=\up\bigl(\fl(\up(\fl(e+\mathrm{err}))+\mathrm{dropped})\bigr)
+\]
+로 둔다. 여기서 $e$(\fastid{extra_radius})는 연산을 부른 쪽이 계산해 넘기는 값으로, 입력 radius가 결과에 전파되는 양의 upper bound이다. 따라서 radius에는 세 가지 오차가 모인다(그림~\ref{b:fig:acc}).
+\begin{enumerate}
+ \item $e$: 입력 ball의 radius가 전파된 양.
+ \item \fastid{err}: 배열에 넣지 못한 작은 곱.
+ \item \fastid{dropped}: $N$개만 남기고 잘라낸 꼬리(truncation).
+\end{enumerate}
+이것을 정리한 것이 Lemma~\ref{lem:accsound}이다. 넣은 항의 정확한 합(곱은 정확한 곱으로 센다)을 $T$라 하면, $\abs{v-T}\le e$인 모든 실수 $v$를 \fastid{finish(e)}의 결과가 담는다. 증명의 핵심은 두 불변식 ``$S_{\mathrm{arr}}+(\text{작은 곱의 합})=T$''와 ``$\mathrm{err}\ge\abs{\text{작은 곱의 합}}$''이다.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=5mm and 9mm,
+  box/.style={draw,rounded corners=2pt,align=center,font=\small,inner sep=4pt}]
+ \node[box] (in) {항 $x$와\\곱 $ab$};
+ \node[box,right=of in] (arr) {배열 \texttt{v}\\정확한 합 $S_{\mathrm{arr}}$};
+ \node[box,below=of arr] (err) {\texttt{err}\\작은 곱의 bound};
+ \node[box,right=of arr] (ren) {renormalization\\$v_0,v_1,\dots,v_{k-1}$};
+ \node[box,right=of ren,yshift=6mm] (ctr) {center\\$v_0,\dots,v_{N-1}$};
+ \node[box,right=of ren,yshift=-12mm] (rad) {radius\\$e+\mathrm{err}+\mathrm{dropped}$};
+ \draw[-{Stealth}] (in) -- node[above,font=\scriptsize] {TwoProd} (arr);
+ \draw[-{Stealth}] (in) |- node[below,pos=0.75,font=\scriptsize] {$\abs{\fl(ab)}<2^{-960}$} (err);
+ \draw[-{Stealth}] (arr) -- (ren);
+ \draw[-{Stealth}] (ren) -- (ctr);
+ \draw[-{Stealth}] (ren) -- node[left,font=\scriptsize,pos=0.4] {dropped} (rad);
+ \draw[-{Stealth}] (err) -| (rad);
+\end{tikzpicture}
+\caption{Accumulator의 dataflow. Center는 정확한 합에서 잘라낸 것이고, radius에는 전파된 radius $e$, 작은 곱, 잘라낸 꼬리가 모인다.}
+\label{b:fig:acc}
+\end{figure}
+
+\begin{example}[2-word ball 두 개의 곱]\label{b:exa:mul2}
+$N=2$이고
+\[
+ a=\langle(1+2^{-30},\ 2^{-80}),\ 2^{-100}\rangle,\qquad b=\langle(1+2^{-31},\ 2^{-90}),\ 2^{-110}\rangle
+\]
+라 하자. $A=1+2^{-30}+2^{-80}$, $B=1+2^{-31}+2^{-90}$이다. \fastid{mul(a,b)}(\S\ref{b:sec:ball-ops})를 code 그대로 따라가면 다음과 같다. 모든 값은 Python의 binary64로 code를 재현해 확인했다.
+
+\emph{(1) 곱 $N^2=4$개.} 모두 $2^{-960}$보다 크므로 TwoProd로 나뉜다.
+\begin{center}
+\begin{tabular}{llll}\toprule
+$(i,j)$ & $a_ib_j$(정확) & $s=\fl(a_ib_j)$ & $e$\\\midrule
+$(0,0)$ & $1+2^{-30}+2^{-31}+2^{-61}$ & $1+2^{-30}+2^{-31}$ & $2^{-61}$\\
+$(0,1)$ & $2^{-90}+2^{-120}$ & $2^{-90}+2^{-120}$ & 0\\
+$(1,0)$ & $2^{-80}+2^{-111}$ & $2^{-80}+2^{-111}$ & 0\\
+$(1,1)$ & $2^{-170}$ & $2^{-170}$ & 0\\\bottomrule
+\end{tabular}
+\end{center}
+$(0,0)$에서 $2^{-61}$은 $1$ 근처의 간격 $2^{-52}$의 절반보다 작으므로 $s$에서 사라지고, TwoProd가 그것을 $e$로 돌려준다. 0인 $e$는 \fastid{add}가 건너뛴다. 배열은 $[1+2^{-30}+2^{-31},\ 2^{-61},\ 2^{-90}+2^{-120},\ 2^{-80}+2^{-111},\ 2^{-170}]$이고 그 합은 정확히 $T=AB$이다.
+
+\emph{(2) Renormalization.} 첫 pass는 절댓값 순으로 정렬한 뒤 끝에서부터 TwoSum을 한다. $2^{-61}$과 $2^{-80}+2^{-90}+2^{-111}+2^{-120}$의 합은 $2^{-61}$부터 $2^{-120}$까지 60비트에 걸치므로 53비트에 들어가지 않고, $s=2^{-61}+2^{-80}+2^{-90}+2^{-111}$, $e=2^{-120}$으로 나뉜다. 결과는 $[1+2^{-30}+2^{-31},\ 2^{-61}+2^{-80}+2^{-90}+2^{-111},\ 2^{-120},\ 2^{-170}]$인데, $2^{-170}>\ulp(2^{-120})=2^{-172}$이라 검사를 통과하지 못한다. 둘째 pass에서 $2^{-120}$과 $2^{-170}$이 합쳐져
+\[
+ v_0=1+2^{-30}+2^{-31},\qquad v_1=2^{-61}+2^{-80}+2^{-90}+2^{-111},\qquad v_2=2^{-120}+2^{-170}
+\]
+이 되고 검사를 통과한다.
+
+\emph{(3) Truncation.} Center는 $(v_0,v_1)$이고 $T-M=v_2$이다. $\mathrm{dropped}=\up(\abs{v_2})=2^{-120}+2^{-168}+2^{-170}\ge\abs{v_2}$이다.
+
+\emph{(4) Radius.} $\mathrm{mid}_a=1+2^{-30}+2^{-47}$, $\mathrm{mid}_b=1+2^{-31}+2^{-47}$(각각 $\sum\abs{a_i}$, $\sum\abs{b_i}$의 up chain)이고
+\[
+ e=\up\bigl(\up(\up(\mathrm{mid}_ar_b)+\up(\mathrm{mid}_br_a))+\up(r_ar_b)\bigr)=\hex{0x1.0040000201050p-100}
+\]
+이다. 정확한 전파량 $\abs Ar_b+\abs Br_a+r_ar_b$보다 relative $2^{-45.7}$만큼 크다. 마지막 radius는
+\[
+ r_o=\hex{0x1.0040100201070p-100}=2^{-100}+2^{-110}+2^{-120}+2^{-131}+2^{-140}+2^{-146}+2^{-147}+2^{-148}
+\]
+이다. 꼭 필요한 양 $\abs Ar_b+\abs Br_a+r_ar_b+\abs{T-M}=2^{-100}+2^{-110}+2^{-120}+2^{-131}+2^{-140}+2^{-170}+2^{-189}+2^{-210}$보다 약 $2^{-145.2}$(relative $2^{-45.2}$) 크다.
+
+\emph{(5) 확인.} 네 모서리 $(A\pm r_a)(B\pm r_b)$는 모두 $\langle o\rangle$에 있다. 가장 먼 $(A+r_a)(B+r_b)$는 center에서 $0.99999999999997\,r_o$ 떨어져 있다. Ball은 참값을 담으면서도 거의 여유가 없다. 여유는 \fastid{up}이 남긴 relative $2^{-45}$뿐이다.
+\end{example}
+
+%======================================================================
+\section{기본 연산}\label{b:sec:ball-ops}
+
+표~\ref{b:tab:ops}는 accumulator를 쓰는 연산과 \fastid{neg}, \fastid{scale2}를 정리한 것이다. 각 연산은 center의 정확한 결과 $T$를 accumulator에 모으고, 입력 radius가 전파되는 양의 upper bound $e$를 계산해 \fastid{finish(e)}를 부른다. Soundness는 ``모든 $v_a\in\langle a\rangle$, $v_b\in\langle b\rangle$에서 $\abs{\mathrm{op}(v_a,v_b)-T}\le e$''로 줄어든다(Lemma~\ref{lem:accsound}).
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.2cm}L{1.3cm}L{1.4cm}L{3.0cm}Y}\toprule
+연산 & 행 & $T$ & 정확한 전파량 & code의 $e$\\\midrule
+\fastid{add(a,b)} & 297--305 & $A+B$ & $r_a+r_b$ & $\up(r_a+r_b)$\\
+\fastid{neg(a)} & 306--310 & $-A$ & $r_a$ & (radius 그대로)\\
+\fastid{sub(a,b)} & 311--314 & $A-B$ & $r_a+r_b$ & \fastid{add(a,neg(b))}\\
+\fastid{mul(a,b)} & 315--328 & $AB$ & $\abs Ar_b+\abs Br_a+r_ar_b$ & $\up(\up(\up(\mathrm{mid}_ar_b)+\up(\mathrm{mid}_br_a))+\up(r_ar_b))$\\
+\fastid{mul_d(a,d)} & 329--335 & $dA$ & $\abs d\,r_a$ & $\up(r_a\abs d)$\\
+\fastid{lin2(a,s,b,t)} & 348--357 & $sA+tB$ & $\abs s\,r_a+\abs t\,r_b$ & $\up(\up(r_a\abs s)+\up(r_b\abs t))$\\
+\fastid{scale2(a,k)} & 336--347 & $2^kA$ & $2^kr_a$ & accumulator 없음, 본문 참조\\\bottomrule
+\end{tabularx}
+\caption{기본 연산(\texttt{src/multiword\_ball.hpp}). $d,s,t$는 binary64 scalar이고 정확한 값으로 쓴다.}
+\label{b:tab:ops}
+\end{table}
+
+\subsection{\texttt{up}을 쌓는 규칙}
+
+표의 $e$는 \fastid{up}이 겹겹이 쌓인 식이다. 이것을 읽는 규칙은 하나이다.
+
+\begin{lemma}[up 규칙]\label{b:lem:uprule}
+Overflow가 없다고 하자. $X,Y$가 nonnegative binary64이고 실수 $w_1,w_2\ge0$에 대해 $X\ge w_1$, $Y\ge w_2$이면
+\[
+ \up(\fl(X+Y))\ge w_1+w_2,\qquad \up(\fl(XY))\ge w_1w_2
+\]
+이다. 또 $0<Y\le w_2$이면 $\up(\fl(X/Y))\ge w_1/w_2$이다.
+\end{lemma}
+\begin{proof}
+$\fl(X+Y)$는 $X+Y$를 한 번 rounding한 값이므로 Lemma~\ref{lem:upsound}(a)로 $\up(\fl(X+Y))\ge X+Y\ge w_1+w_2$이다. 곱도 같다. 나눗셈은 $X/Y\ge w_1/w_2$($X\ge w_1\ge0$, $0<Y\le w_2$)에 같은 논리를 쓴다.
+\end{proof}
+
+즉 ``모든 입력이 upper bound이고 연산마다 바로 \fastid{up}을 하면 결과도 upper bound''이다. 분모는 반대로 \emph{lower} bound여야 하고, 그래서 code는 분모에 \fastid{down}을 쓴다(\fastid{inv}의 $\down(1-\epsilon)$). 증명이 ``$e$의 각 \fastid{up}은 한 번의 rounding 뒤에 오거나 이미 upper bound인 값에 쓰인다''고 말하는 것이 이 규칙이다. 예를 들어 \fastid{add}의 $e=\up(\fl(r_a+r_b))\ge r_a+r_b$이다.
+
+\subsection{선형 연산: \texttt{add}, \texttt{neg}, \texttt{sub}, \texttt{mul\_d}, \texttt{lin2}}
+
+\begin{lemma}[선형 연산의 전파]\label{b:lem:ball-lin}
+$\abs{v_a-A}\le r_a$, $\abs{v_b-B}\le r_b$이고 $s,t\in\R$이면
+\[
+ \abs{(sv_a+tv_b)-(sA+tB)}\le\abs s\,r_a+\abs t\,r_b
+\]
+이다. 특히 $\abs{(v_a\pm v_b)-(A\pm B)}\le r_a+r_b$, $\abs{dv_a-dA}\le\abs d\,r_a$, $\abs{(-v_a)-(-A)}=\abs{v_a-A}\le r_a$이다.
+\end{lemma}
+\begin{proof}
+$(sv_a+tv_b)-(sA+tB)=s(v_a-A)+t(v_b-B)$에 triangle inequality를 쓴다. 나머지는 $(s,t)=(1,\pm1)$, $(d,0)$, $(-1,0)$인 경우이다.
+\end{proof}
+
+Code는 세 군데에 흩어져 있다. 먼저 \fastid{add}, \fastid{neg}, \fastid{sub}(297--314행)이다.
+\begin{lstlisting}[language=C++]
+template <int N>
+Ball<N> add(const Ball<N>& a, const Ball<N>& b) {
+  Acc<N> acc;
+  for (int i = 0; i < N; ++i) {
+    acc.add(a.c[i]);
+    acc.add(b.c[i]);
+  }
+  return acc.finish(up(a.r + b.r));
+}
+template <int N>
+Ball<N> neg(Ball<N> a) {
+  for (int i = 0; i < N; ++i) a.c[i] = -a.c[i];
+  return a;
+}
+template <int N>
+Ball<N> sub(const Ball<N>& a, const Ball<N>& b) {
+  return add(a, neg(b));
+}
+\end{lstlisting}
+다음은 \fastid{mul_d}(329--335행)이다.
+\begin{lstlisting}[language=C++]
+// Multiplication by an exact double.
+template <int N>
+Ball<N> mul_d(const Ball<N>& a, double d) {
+  Acc<N> acc;
+  for (int i = 0; i < N; ++i) acc.add_prod(a.c[i], d);
+  return acc.finish(up(a.r * std::fabs(d)));
+}
+\end{lstlisting}
+마지막으로 \fastid{lin2}(348--357행)이다.
+\begin{lstlisting}[language=C++]
+// a*s + b*t for exact doubles s and t, in one accumulation.
+template <int N>
+Ball<N> lin2(const Ball<N>& a, double s, const Ball<N>& b, double t) {
+  Acc<N> acc;
+  for (int i = 0; i < N; ++i) {
+    acc.add_prod(a.c[i], s);
+    acc.add_prod(b.c[i], t);
+  }
+  return acc.finish(up(up(a.r * std::fabs(s)) + up(b.r * std::fabs(t))));
+}
+\end{lstlisting}
+\fastid{add}는 두 center의 component $2N$개를 그대로 넣으므로 $T=A+B$이다. \fastid{neg}는 component의 sign만 바꾸므로 정확하고, radius는 그대로이다. \fastid{mul_d}는 $a_id$를, \fastid{lin2}는 $a_is$와 $b_it$를 모두 넣으므로 $T=dA$, $T=sA+tB$이다. \fastid{lin2}는 continued fraction의 점화식 $P_i=tP_{i-1}+a_iP_{i-2}$를 한 번의 accumulation으로 계산하려고 만든 연산이다(\S\ref{b:sec:cf-basics}). \fastid{add}와 \fastid{mul_d}를 따로 쓰면 truncation이 두 번 일어난다.
+
+\subsection{곱셈: \texttt{mul}}
+
+\begin{lemma}[곱의 전파]\label{b:lem:ballmul}
+$\abs{v_a-A}\le r_a$, $\abs{v_b-B}\le r_b$이면
+\[
+ v_av_b-AB=A(v_b-B)+B(v_a-A)+(v_a-A)(v_b-B),\qquad \abs{v_av_b-AB}\le\abs A\,r_b+\abs B\,r_a+r_ar_b
+\]
+이다. $\abs A\le S_A$, $\abs B\le S_B$이면 오른쪽의 $\abs A$, $\abs B$를 $S_A$, $S_B$로 바꾸어도 된다.
+\end{lemma}
+\begin{proof}
+오른쪽 식을 전개하면 $Av_b-AB+Bv_a-AB+v_av_b-v_aB-Av_b+AB=v_av_b-AB$이다. 세 항에 triangle inequality와 $\abs{v_a-A}\le r_a$, $\abs{v_b-B}\le r_b$를 쓴다. 마지막 문장은 $r_a,r_b\ge0$에서 나온다. Lean: \fastid{inBall_mul}.
+\end{proof}
+
+\begin{remark}
+이 bound는 일반적으로 개선할 수 없다. $A,B>0$, $r_a<A$, $r_b<B$이고 $v_a=A+r_a$, $v_b=B+r_b$이면 $v_av_b-AB=Ar_b+Br_a+r_ar_b$로 등호이다. 반대쪽 끝 $(A-r_a)(B-r_b)=AB-Ar_b-Br_a+r_ar_b$는 ball의 아래 끝 $AB-(Ar_b+Br_a+r_ar_b)$보다 $2r_ar_b$만큼 위에 있다. 정확한 range $[(A-r_a)(B-r_b),\,(A+r_a)(B+r_b)]$의 midpoint는 $AB+r_ar_b$인데 ball은 center를 $AB$에 두기 때문이다. 넓어지는 양 $2r_ar_b$는 radius가 작으면 무시할 만하다(Exercise~\ref{b:ex:ball-2}).
+\end{remark}
+
+Code는 315--328행이다.
+\begin{lstlisting}[language=C++]
+template <int N>
+Ball<N> mul(const Ball<N>& a, const Ball<N>& b) {
+  Acc<N> acc;
+  for (int i = 0; i < N; ++i)
+    for (int j = 0; j < N; ++j) acc.add_prod(a.c[i], b.c[j]);
+  // |ab - AB| <= |A| rb + |B| ra + ra rb.
+  double mid_a = 0, mid_b = 0;
+  for (int i = 0; i < N; ++i) {
+    mid_a = up(mid_a + std::fabs(a.c[i]));
+    mid_b = up(mid_b + std::fabs(b.c[i]));
+  }
+  const double rad = up(up(up(mid_a * b.r) + up(mid_b * a.r)) + up(a.r * b.r));
+  return acc.finish(rad);
+}
+\end{lstlisting}
+\begin{itemize}
+ \item \textbf{Center.} 분배법칙으로 $AB=(\sum_ia_i)(\sum_jb_j)=\sum_{i,j}a_ib_j$이다. Code는 이 $N^2$개의 곱을 모두 \fastid{add_prod}로 넣으므로 accumulator의 정확한 합은 $T=AB$이다. 곱 하나하나는 TwoProd로 정확히 두 항이 되거나, 아주 작으면 \fastid{err}로 간다.
+ \item \textbf{$\mathrm{mid}_a$의 역할.} Radius 공식에는 $\abs A$가 필요하지만 $A$는 binary64가 아니다. Triangle inequality로 $\abs A\le\sum_i\abs{a_i}$이고, $\mathrm{mid}_a$는 그 up chain이므로 $\mathrm{mid}_a\ge\abs A$인 binary64이다. Center가 well formed이면 $\sum_i\abs{a_i}\le(1+2^{-50})\abs A+2^{-1067}$이므로(Lemma~\ref{lem:wellformed}) 거의 손해가 없다. Lemma~\ref{b:lem:ballmul}의 마지막 문장이 바로 이 대체를 허락한다.
+ \item \textbf{Radius.} Lemma~\ref{b:lem:uprule}을 안쪽부터 쓰면 $\up(\fl(\mathrm{mid}_ar_b))\ge\abs Ar_b$, $\up(\fl(\mathrm{mid}_br_a))\ge\abs Br_a$, 그 합의 \fastid{up}은 $\abs Ar_b+\abs Br_a$ 이상, $\up(\fl(r_ar_b))\ge r_ar_b$, 마지막 \fastid{up}은 셋의 합 이상이다.
+\end{itemize}
+Example~\ref{b:exa:mul2}가 이 과정을 숫자로 보여 준다.
+
+\subsection{2의 거듭제곱 배: \texttt{scale2}}
+
+\fastid{scale2(a,k)}는 $2^kA$를 담는 ball을 만든다(336--347행). Accumulator를 쓰지 않는다.
+\begin{lstlisting}[language=C++]
+// Multiplication by 2^k (exact unless a component leaves the normal range).
+template <int N>
+Ball<N> scale2(const Ball<N>& a, int k) {
+  Ball<N> out{};
+  double extra = 0;
+  for (int i = 0; i < N; ++i) {
+    out.c[i] = std::ldexp(a.c[i], k);
+    if (a.c[i] != 0 && std::ldexp(out.c[i], -k) != a.c[i]) extra = up(extra + 0x1p-1074);
+  }
+  out.r = up(up(std::ldexp(a.r, k)) + extra);
+  return out;
+}
+\end{lstlisting}
+\begin{itemize}
+ \item \textbf{언제 정확한가.} (G2)로 $\mathrm{ldexp}(c,k)=\RN(2^kc)$이다. $2^kc$는 overflow가 없고 $2^{-1074}$의 배수이면 binary64로 표현되므로 정확하다(Lemma~\ref{b:lem:pow2}). Overflow는 range condition이 배제한다(Definition~\ref{def:range}). 따라서 부정확한 경우는 $k<0$이고 $2^kc$가 $2^{-1074}$의 배수가 아닌 경우, 곧 결과가 subnormal 범위로 내려가면서 아래 비트를 잃는 경우뿐이다. 그때 $\RN$은 간격 $2^{-1074}$의 격자로 rounding하므로 오차는 $2^{-1075}$ 이하이다.
+ \item \textbf{검사가 정확한 이유.} $o=\mathrm{ldexp}(c,k)$가 $2^kc$와 같으면 $\mathrm{ldexp}(o,-k)=\RN(c)=c$이므로 검사는 통과한다. 다르면($k<0$) $\mathrm{ldexp}(o,-k)$는 binary64를 $2^{-k}$배 키우는 것이므로 정확하거나 overflow하고, 어느 쪽이든 $c$와 다르다. 따라서 code의 검사는 부정확한 component를 정확히 찾아낸다.
+ \item \textbf{Radius.} 찾아낸 component마다 \fastid{extra}에 $2^{-1074}$ 이상이 더해진다. 또 $\mathrm{ldexp}(r_a,k)$는 $2^kr_a$의 한 번의 rounding이므로 $\up$하면 $2^kr_a$ 이상이다. 따라서 radius는 $2^kr_a+\sum_i\abs{o_i-2^kc_i}$ 이상이고, $\abs{2^kv_a-M(o)}\le2^k\abs{v_a-A}+\abs{2^kA-M(o)}$가 그 이하이다.
+\end{itemize}
+
+\begin{example}[subnormal로 떨어지는 component]\label{b:exa:scale2}
+$c=2^{-1022}+2^{-1074}$(가장 작은 normal number의 다음 수), $k=-1$이라 하자. $2^kc=2^{-1023}+2^{-1075}$은 $2^{-1074}$ 단위로 $2^{51}+\tfrac12$이므로 tie이고, ties-to-even으로 $2^{51}$, 곧 $o=2^{-1023}$이 된다. 오차는 $2^{-1075}$이다. $\mathrm{ldexp}(o,1)=2^{-1022}\ne c$이므로 검사가 이 component를 찾고, $\mathrm{extra}=\up(2^{-1074})=17\cdot2^{-1074}$이 된다(\fastid{up}의 absolute 항 $2^{-1070}=16\cdot2^{-1074}$ 때문이다). 필요한 양보다 훨씬 크지만 soundness에는 상관없다.
+\end{example}
+
+평가기에서 \fastid{scale2}는 constants의 $k=1,2,4$, \fastid{exp_neg}의 $-8$, \fastid{hull}과 \fastid{inv_sqrt}의 $-1$, series와 $x>0$의 continued fraction의 $-k$($k\le41$), continued fraction의 rescaling $-200$에 쓰인다. Component가 $2^{-1022}$ 근처까지 작아지는 일은 드물지만, code와 증명은 모든 경우를 다룬다.
+
+%======================================================================
+\section{작은 수로 나누기: long division}\label{b:sec:div-d}
+
+Constants, exponential, series는 작은 양의 정수로 자주 나눈다. $m=3,5,239$, $m^2=9,25,57121$, $2k+1$, $2n+1$, $n$이다. 이런 나눗셈에 일반적인 \fastid{div}(Newton iteration, \S\ref{b:sec:newton})를 쓰지 않고, 초등학교의 나눗셈처럼 몫을 한 자리씩 정하는 \fastid{div_d}를 쓴다. 다른 점은 한 ``자리''가 binary64 하나(53비트)라는 것뿐이다.
+
+\subsection{초등학교의 나눗셈}
+
+$1/7$을 십진법으로 계산해 보자. 매 단계에서 몫의 한 자리를 정하고 remainder를 정확히 갱신한다.
+\begin{center}
+\begin{tabular}{lllllll}\toprule
+단계 & 1 & 2 & 3 & 4 & 5 & 6\\\midrule
+몫 $Q$ & 0.1 & 0.14 & 0.142 & 0.1428 & 0.14285 & 0.142857\\
+remainder $\mathrm{Rem}=1-7Q$ & 0.3 & 0.02 & 0.006 & 0.0004 & 0.00005 & 0.000001\\\bottomrule
+\end{tabular}
+\end{center}
+모든 단계에서 $1=7Q+\mathrm{Rem}$이 정확히 성립한다. 따라서 $1/7-Q=\mathrm{Rem}/7$이고, 오차는 remainder로 \emph{정확히} 알 수 있다. 이 불변식이 \fastid{div_d}의 soundness 전부이다.
+
+\subsection{Code}
+
+\repo{src/multiword_ball.hpp} 358--385행이다.
+\begin{lstlisting}[language=C++]
+// Division by an exact positive double d (in practice a small integer).
+// Long division: each quotient digit q_i = fl(rem_0 / d) and the remainder is
+// updated exactly with two_prod, so a - d*(q_0+...+q_{N-1}) = rem exactly and
+// a/d lies within |rem|/d (+ r_a/d) of the quotient.
+template <int N>
+Ball<N> div_d(const Ball<N>& a, double d) {
+  if (!(d > 0)) throw std::runtime_error("mw: div_d needs a positive divisor");
+  constexpr int kRem = 3 * N + 4 + kNormMax;
+  double rem[kRem];
+  int m = 0;
+  for (int i = 0; i < N; ++i)
+    if (a.c[i] != 0) rem[m++] = a.c[i];
+  Acc<N> acc;
+  for (int i = 0; i < N; ++i) {
+    m = renorm(rem, m, kRem);
+    if (m == 0) break;
+    const double q = rem[0] / d;
+    if (!(std::fabs(q) >= 0x1p-900)) break;  // q*d would not split exactly
+    acc.add(q);
+    const TwoTerm t = two_prod(q, d);
+    rem[m++] = -t.s;
+    rem[m++] = -t.e;
+  }
+  m = renorm(rem, m, kRem);
+  double rest = 0;
+  for (int i = 0; i < m; ++i) rest = up(rest + std::fabs(rem[i]));
+  return acc.finish(up(up(rest / d) + up(a.r / d)));
+}
+\end{lstlisting}
+Remainder는 배열 \fastid{rem}의 정확한 합으로 들고 다닌다. 매 step은 다음과 같다.
+\begin{enumerate}
+ \item Remainder를 renormalization한다(합은 그대로이다). 비었으면 remainder가 0이므로 나눗셈이 끝났다.
+ \item 몫의 다음 digit $q=\fl(\mathrm{rem}_0/d)$를 정한다. $\mathrm{rem}_0$은 remainder의 leading component이다.
+ \item $q$를 accumulator에 넣는다(\fastid{acc.add(q)}, 정확하다).
+ \item TwoProd로 $qd=s+e$를 정확히 구하고 $-s$, $-e$를 \fastid{rem}에 넣는다. Remainder의 정확한 합은 $\mathrm{Rem}-qd$가 된다.
+\end{enumerate}
+Step은 많아야 $N$번이고, 끝에서 \fastid{rest}$\ge\sum\abs{\mathrm{rem}_i}\ge\abs{\mathrm{Rem}}$를 만들어 $e=\up(\up(\mathrm{rest}/d)+\up(r_a/d))\ge(\abs{\mathrm{Rem}}+r_a)/d$를 \fastid{finish}에 넘긴다.
+
+\begin{lemma}[long division의 불변식]\label{b:lem:longdiv}
+$d\in\F$, $d\ge1$이라 하자. Accumulator에 넣은 몫의 합을 $Q_s$, \fastid{rem}의 정확한 합을 $\mathrm{Rem}$이라 하면 \fastid{div_d}의 모든 step 사이에서 $A=dQ_s+\mathrm{Rem}$이다. 따라서 모든 실수 $v$에 대해
+\[
+ \frac vd-Q_s=\frac{(v-A)+\mathrm{Rem}}d,\qquad v\in\langle a\rangle\ \Longrightarrow\ \Bigl|\frac vd-Q_s\Bigr|\le\frac{r_a+\abs{\mathrm{Rem}}}d
+\]
+이다.
+\end{lemma}
+\begin{proof}
+처음에는 $Q_s=0$이고 \fastid{rem}은 $a$의 0 아닌 component이므로 $\mathrm{Rem}=A$이다. Renormalization은 합을 바꾸지 않는다(Lemma~\ref{lem:renorm}). Digit $q$를 넣는 step에서는 $\abs q\ge2^{-900}$이고 $d\ge1$이므로 $\abs{qd}\ge2^{-900}$이고, $\RN$은 nondecreasing이며 $2^{-900}\in\F$이므로 $\abs{\fl(qd)}\ge2^{-900}\ge2^{-960}$이다. 따라서 (G3)으로 TwoProd가 정확하여 $qd=s+e$이다. Step 뒤에는 $Q_s'=Q_s+q$, $\mathrm{Rem}'=\mathrm{Rem}-s-e=\mathrm{Rem}-qd$이므로 $dQ_s'+\mathrm{Rem}'=dQ_s+\mathrm{Rem}=A$이다. 마지막 식은 $v/d-Q_s=(v-A)/d+(A-dQ_s)/d$에 불변식을 넣고 triangle inequality를 쓴 것이다.
+\end{proof}
+
+$\abs q<2^{-900}$에서 멈추는 이유는 이 증명에 있다. $qd$가 너무 작으면 TwoProd의 정확성이 보장되지 않는다. 그때는 remainder를 그대로 radius로 보낸다. Remainder는 $2^{-899}d$ 이하이므로 손해가 없다(Lemma~\ref{lem:divd}).
+
+\subsection{Remainder가 줄어드는 속도}
+
+Soundness에는 필요 없지만 quality를 위해 중요한 사실이다. $q=\fl(\mathrm{rem}_0/d)$는 relative 오차 $u=2^{-53}$ 이하이므로 $\abs{\mathrm{rem}_0-qd}=d\abs{\mathrm{rem}_0/d-q}\le u\abs{\mathrm{rem}_0}$이다. Remainder의 나머지 component는 ulp-nonoverlapping이므로 합이 $2^{-52}\abs{\mathrm{rem}_0}$ 정도 이하이다(Lemma~\ref{lem:tail}). 따라서 한 step 뒤의 remainder는 약 $3u\abs{\mathrm{Rem}}\approx2^{-51.4}\abs{\mathrm{Rem}}$ 이하이다. $N$ step 뒤에는 $(3u)^N\abs A$ 정도이고, $N=6$이면 $(3u)^6=729\cdot2^{-318}\approx2^{-308.49}$이다. 이것이 \ref{ch:model}장의 상수 $\theta_D$의 주요 항이다(Lemma~\ref{lem:divd}).
+
+\begin{example}[$1/3$과 $1/5$, $N=2$]\label{b:exa:div3}
+$a=\mathrm{ball}(1)$, $d=3$이라 하자. $\fl(1/3)=\hex{0x1.5555555555555p-2}=(1-2^{-54})/3$이다.
+\begin{itemize}
+ \item Step 1: $\mathrm{rem}=[1]$, $q_0=(1-2^{-54})/3$, $3q_0=1-2^{-54}$이다. 이 값은 $1-2^{-53}$과 1의 정확한 midpoint이고, ties-to-even으로 $s=1$, $e=-2^{-54}$이다. Remainder는 $1-1+2^{-54}=2^{-54}$이다.
+ \item Step 2: $q_1=\fl(2^{-54}/3)=2^{-54}q_0$, $(s,e)=(2^{-54},-2^{-108})$이고 remainder는 $2^{-108}$이다.
+\end{itemize}
+Center는 $Q_s=q_0+q_1=(1-2^{-108})/3$이고 $1/3-Q_s=2^{-108}/3=\mathrm{Rem}/3$이다. Code의 radius는 $\hex{0x1.55555555555bfp-110}\approx2^{-109.585}$로 $2^{-108}/3$보다 조금 크다. 이 예에서는 remainder가 step마다 정확히 $2^{-54}$배가 된다($N=6$이면 $2^{-324}$까지 간다).
+
+$d=5$이면 $\fl(1/5)=\hex{0x1.999999999999ap-3}=(1+2^{-54})/5$가 $1/5$보다 크므로 첫 remainder가 $-2^{-54}$로 음수가 된다. 그러면 다음 digit $q_1=\fl(-2^{-54}/5)$가 음수가 되어 바로잡고, remainder는 $2^{-108}$이 된다. 초등학교의 나눗셈과 달리 digit과 remainder의 sign은 자유롭다. 불변식이 정확히 유지되는 한 상관없다.
+\end{example}
+
+%======================================================================
+\section{Newton iteration: \texorpdfstring{$1/B$}{1/B}와 \texorpdfstring{$1/\sqrt v$}{1/sqrt v}}\label{b:sec:newton}
+
+\subsection{Newton's method}
+
+미분가능한 함수 $f$의 근 $y^\ast$를 찾는 Newton's method는 $y_j$에서의 접선의 근을 다음 근사로 삼는다.
+\[
+ y_{j+1}=y_j-\frac{f(y_j)}{f'(y_j)}.
+\]
+$f$가 충분히 매끄럽고 $f'(y^\ast)\ne0$이며 $y_0$이 근에 가까우면 오차가 매 step 대략 제곱이 된다(\emph{quadratic convergence}). 맞는 비트 수가 매 step 두 배가 된다는 뜻이다. 아래 두 경우에는 일반론 없이 오차의 점화식을 정확히 쓸 수 있다.
+
+\subsection{역수}
+
+$1/B$를 구하려고 $f(y)=1/y-B$를 쓴다. $f'(y)=-1/y^2$이므로
+\[
+ y_{j+1}=y_j-\frac{1/y_j-B}{-1/y_j^2}=y_j+y_j^2\Bigl(\frac1{y_j}-B\Bigr)=y_j+y_j(1-By_j)
+\]
+이다. 곱셈, 뺄셈, 덧셈만 쓰고 나눗셈이 없다. $f(y)=By-1$을 쓰면 step이 $y-(By-1)/B$가 되어 $B$로 나누어야 하므로 쓸모가 없다.
+
+\begin{lemma}[역수 Newton의 오차]\label{b:lem:newton-recip}
+$\varepsilon_j=1-By_j$로 두고 $y_{j+1}=y_j+y_j\varepsilon_j$를 정확히 계산하면 $\varepsilon_{j+1}=\varepsilon_j^2$이다.
+\end{lemma}
+\begin{proof}
+$By_{j+1}=By_j(1+\varepsilon_j)=(1-\varepsilon_j)(1+\varepsilon_j)=1-\varepsilon_j^2$이다.
+\end{proof}
+
+$B=3$, $y_0=\fl(1/3)$이면 $\varepsilon_0=1-3\fl(1/3)=2^{-54}$이고, 정확한 Newton에서는 $\varepsilon_1=2^{-108}$, $\varepsilon_2=2^{-216}$, $\varepsilon_3=2^{-432}$이다. 6-word ball로 계산한 code의 center에서는 $2^{-54},2^{-108},2^{-216},2^{-324}$이다. 마지막 값은 6-word의 truncation이 한계를 정한 것이다.
+
+Code는 398--420행이다.
+\begin{lstlisting}[language=C++]
+// 1/b, Newton iteration on the midpoint and a rigorous residual bound.
+template <int N>
+Ball<N> inv(const Ball<N>& b) {
+  const double lb = abs_lower(b);
+  if (!(lb > 0)) throw std::runtime_error("mw: inverse of a ball containing 0");
+  Ball<N> mid = b;
+  mid.r = 0;
+  const Ball<N> one = ball<N>(1.0);
+  Ball<N> y = ball<N>(1.0 / b.c[0]);
+  for (int bits = 50; bits < 53 * N + 8; bits *= 2) {
+    const Ball<N> e = sub(one, mul(mid, y));
+    y = add(y, mul(y, e));
+    y.r = 0;
+  }
+  const Ball<N> e = sub(one, mul(mid, y));
+  const double eps = abs_upper(e);
+  if (!(eps < 0.5)) throw std::runtime_error("mw: Newton inverse did not converge");
+  // 1/B - Y = Y E / (1 - E);  |1/b - 1/B| <= rb / (|B| (|B| - rb)).
+  const double r1 = up(up(abs_upper(y) * eps) / down(1.0 - eps));
+  const double r2 = b.r == 0 ? 0.0 : up(b.r / down(abs_lower(mid) * lb));
+  y.r = up(r1 + r2);
+  return y;
+}
+\end{lstlisting}
+\begin{itemize}
+ \item \textbf{Step 수.} 변수 \fastid{bits}는 맞는 비트 수의 어림이다. $y_0=\fl(1/c_0)$은 $\abs{\varepsilon_0}\le3u(1+2^{-50})\approx2^{-51.4}$이므로(Lemma~\ref{lem:inv}) 50비트에서 시작하고 매 step 두 배로 한다. $53N+8$에 이를 때까지 하므로 $N=2$($114$)와 $N=3$($167$)에서 2 step, $N=6$($326$)에서 3 step이다.
+ \item \textbf{Loop 안의 radius는 0이다.} Loop의 일은 좋은 center $Y$를 찾는 것뿐이다. $y$가 무엇을 담는지는 상관이 없다. Radius를 들고 다니면 $y$가 식에 두 번 나오므로(dependency problem) radius가 불어나고, 어차피 쓸모가 없다. 그래서 매 step \fastid{y.r = 0}으로 버리고, $B$도 radius를 0으로 둔 \fastid{mid}를 쓴다.
+ \item \textbf{사후 검산.} Loop가 끝나면 $Y$가 얼마나 좋은지를 잰다. 나눗셈을 곱해서 검산하는 것과 같다. $3\times0.3333=0.9999$이면 residual이 $10^{-4}$이고, 이것으로 $1/3-0.3333$을 bound할 수 있다. $Y$를 어떻게 얻었는지는 상관이 없다. Residual $E=1-BY$를 ball로 rigorous하게 계산해 $\epsilon=\mathrm{abs\_upper}(e)\ge\abs E$를 얻고, 아래 두 lemma로 radius를 정한다.
+\end{itemize}
+
+\begin{lemma}[역수의 사후 오차]\label{b:lem:recip-post}
+$B\ne0$, $Y\in\R$, $E=1-BY$이고 $\abs E\le\epsilon<1$이면
+\[
+ \frac1B-Y=\frac{YE}{1-E},\qquad \Bigl|\frac1B-Y\Bigr|\le\frac{\abs Y\epsilon}{1-\epsilon}
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$BY=1-E$이고 $\abs E<1$이므로 $BY\ne0$이다. 따라서 $1/B=Y/(1-E)$이고 $1/B-Y=Y\bigl(1/(1-E)-1\bigr)=YE/(1-E)$이다. $\abs{1-E}\ge1-\abs E\ge1-\epsilon>0$이고 $\abs{YE}\le\abs Y\epsilon$이므로 둘째 식이 나온다.
+\end{proof}
+
+$E=\epsilon\ge0$이면 $\abs{1-E}=1-\epsilon$이므로 등호이다. 위의 검산 예 $B=3$, $Y=0.3333$에서는 $E=10^{-4}$이고 bound $0.3333\cdot10^{-4}/0.9999=10^{-4}/3$이 실제 오차 $1/3-0.3333=1/30000$과 정확히 같다(Exercise~\ref{b:ex:ball-3}).
+
+\begin{lemma}[입력 radius의 전파]\label{b:lem:recip-input}
+$\abs{v-B}\le r$이고 $0<\ell\le\abs v$, $0<\ell_B\le\abs B$이면
+\[
+ \Bigl|\frac1v-\frac1B\Bigr|=\frac{\abs{v-B}}{\abs v\abs B}\le\frac r{\ell\,\ell_B}
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$1/v-1/B=(B-v)/(vB)$이다.
+\end{proof}
+
+두 lemma와 triangle inequality로 $v\in\langle b\rangle$이면 $\abs{1/v-Y}\le\abs Y\epsilon/(1-\epsilon)+r_b/(\ell_B\,\mathrm{lb})$이다. Code의 $r_1$과 $r_2$는 각각 첫째 항과 둘째 항의 upper bound이다. 분모의 $\down(1-\epsilon)$과 $\down(\ell_B\,\mathrm{lb})$는 분모의 \emph{lower} bound이다(Lemma~\ref{b:lem:uprule}). $\epsilon<\tfrac12$을 요구하는 것은 $1-\epsilon>\tfrac12$로 분모를 0에서 멀리 두기 위해서이다. 실제로는 $\epsilon\approx2^{-310}$ 정도이다. 세부, 특히 $r_b=0$과 $r_b>0$의 두 경우는 Lemma~\ref{lem:invsound}의 해설에서 다룬다.
+
+\begin{example}[\texttt{inv} of $\langle3,2^{-100}\rangle$, $N=2$]\label{b:exa:inv3}
+Code를 재현하면 $\mathrm{lb}=\ell_B=\hex{0x1.7ffffffffffd0p+1}=3(1-2^{-47})$이고, 2 step 뒤 $\epsilon=\hex{0x1.0000000000030p-108}$, $r_1\approx2^{-109.585}$, $r_2=\hex{0x1.c71c71c71c7c7p-104}\approx2^{-100}/9$이며 radius는 $\approx2^{-103.15}$이다. $1/(3\pm2^{-100})\approx1/3\mp2^{-100}/9$이므로 입력 radius의 전파 $r_2$가 radius의 대부분이다. 같은 계산에서 $r_b=0$이면 radius는 $r_1$만 남아 $\approx2^{-109.585}$이고, 실제 오차 $\abs{1/3-Y}\approx2^{-109.585}$와 거의 같다.
+\end{example}
+
+\subsection{역제곱근}
+
+$1/\sqrt v$를 구하려고 $f(z)=1/z^2-v$를 쓴다. $f'(z)=-2/z^3$이므로
+\[
+ z_{j+1}=z_j-\frac{1/z_j^2-v}{-2/z_j^3}=z_j+\frac{z_j}2\bigl(1-vz_j^2\bigr)
+\]
+이다. 곱셈, 뺄셈, 덧셈과 반으로 나누기(\fastid{scale2(·,-1)}, 정확하다)만 쓴다.
+
+\begin{lemma}[역제곱근 Newton의 오차]\label{b:lem:newton-isqrt}
+$\delta_j=1-vz_j^2$로 두고 $z_{j+1}=z_j(1+\delta_j/2)$를 정확히 계산하면 $\delta_{j+1}=\delta_j^2(3+\delta_j)/4$이다.
+\end{lemma}
+\begin{proof}
+$vz_{j+1}^2=vz_j^2(1+\delta_j/2)^2=(1-\delta_j)(1+\delta_j+\delta_j^2/4)=1-\tfrac34\delta_j^2-\tfrac14\delta_j^3$이다.
+\end{proof}
+
+$v=2$, $z_0=\fl(1/\fl(\sqrt2))$이면 $\delta_0\approx2^{-52.32}$이고 정확한 Newton에서 $\delta_1\approx2^{-105.06}$, $\delta_2\approx2^{-210.54}$, $\delta_3\approx2^{-421.50}$이다(Python의 유리수 계산으로 점화식과 함께 확인했다). 6-word code에서는 $\delta_3\approx2^{-330.69}$에서 truncation이 한계를 정한다.
+
+Code는 425--445행이다.
+\begin{lstlisting}[language=C++]
+// 1/sqrt(v) for a ball of positive numbers.  With Z the Newton midpoint and
+// e_w = 1 - w Z^2 for w in v, 1/sqrt(w) = Z (1-e_w)^(-1/2) and
+// |(1-e)^(-1/2) - 1| <= |e|/(1-|e|) for |e| < 1.
+template <int N>
+Ball<N> inv_sqrt(const Ball<N>& v) {
+  if (!(abs_lower(v) > 0) || !(v.c[0] > 0))
+    throw std::runtime_error("mw: inv_sqrt needs a positive ball");
+  Ball<N> mid = v;
+  mid.r = 0;
+  const Ball<N> one = ball<N>(1.0);
+  Ball<N> z = ball<N>(1.0 / std::sqrt(v.c[0]));
+  for (int bits = 50; bits < 53 * N + 8; bits *= 2) {
+    const Ball<N> e = sub(one, mul(mid, mul(z, z)));
+    z = add(z, scale2(mul(z, e), -1));
+    z.r = 0;
+  }
+  const double eps = abs_upper(sub(one, mul(v, mul(z, z))));
+  if (!(eps < 0.5)) throw std::runtime_error("mw: inv_sqrt did not converge");
+  z.r = up(up(abs_upper(z) * eps) / down(1.0 - eps));
+  return z;
+}
+\end{lstlisting}
+\fastid{inv}와 구조가 같지만 한 가지가 다르다. 마지막 residual을 \fastid{mid}가 아니라 입력 ball \fastid{v} 전체로 계산한다. 그래서 $\epsilon$은 모든 $w\in\langle v\rangle$에 대해 한꺼번에 $\abs{1-wZ^2}$ 이상이고, 입력 radius가 $\epsilon$ 안에 들어 있다. 따로 $r_2$ 같은 항이 필요 없다.
+
+\begin{lemma}[역제곱근의 사후 오차]\label{b:lem:isqrt-post}
+$Z>0$이고 실수 $w$가 $\abs{1-wZ^2}\le\epsilon<1$을 만족하면 $w>0$이고
+\[
+ \Bigl|\frac1{\sqrt w}-Z\Bigr|\le\frac{Z\epsilon}{1-\epsilon}
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$e_w=1-wZ^2$이라 하면 $wZ^2=1-e_w\ge1-\epsilon>0$이므로 $w>0$이다. $s=\sqrt{1-e_w}>0$으로 두면 $wZ^2=s^2$이고 $Z>0$이므로 $\sqrt w=s/Z$, 곧 $1/\sqrt w=Z/s$이다. 따라서
+\[
+ \frac1{\sqrt w}-Z=\frac{Z(1-s)}s
+\]
+이다. 분자: $\abs{1-s}=\abs{1-s^2}/(1+s)=\abs{e_w}/(1+s)\le\abs{e_w}\le\epsilon$이다. 분모: $s^2=1-e_w\ge1-\epsilon$이고 $0<1-\epsilon\le1$이므로 $s\ge\sqrt{1-\epsilon}\ge1-\epsilon$이다. 합치면 결론이다. Lean: \fastid{inBall_inv_sqrt}.
+\end{proof}
+
+\begin{remark}
+\begin{enumerate}
+ \item $Z>0$은 꼭 필요하다. Residual $1-wZ^2$는 $Z$와 $-Z$에서 같으므로 residual만으로는 $Z$의 sign을 알 수 없다. $Z<0$이면 $1/\sqrt w\approx-Z>0$이라 $\langle Z,\abs Z\epsilon/(1-\epsilon)\rangle$에서 멀리 떨어져 있다. Code는 이것을 검사하지 않으므로 Lemma~\ref{lem:invsqrtsound}는 $Z>0$을 가정하고, 쓰는 곳(Lemma~\ref{lem:constsound})에서 따로 보인다.
+ \item 이 bound는 실제 오차의 약 두 배이다. $s\approx1$이면 $\abs{1-s}=\abs{e_w}/(1+s)\approx\abs{e_w}/2$이기 때문이다. 예를 들어 $1/\sqrt2$($N=2$, 입력 radius 0)에서 $\epsilon\approx2^{-107.07}$, radius $\approx2^{-107.57}$이고 실제 오차는 $\approx2^{-108.57}$이다. Soundness에는 상관없다.
+\end{enumerate}
+\end{remark}
+
+\subsection{나눗셈}
+
+\fastid{div(a,b)}는 \fastid{mul(a,inv(b))}이다(421--424행). $v_a/v_b=v_a\cdot(1/v_b)$이고 \fastid{inv(b)}가 $1/v_b$를 담으므로, 곱셈의 inclusion property로 결과가 $v_a/v_b$를 담는다. 평가기는 \fastid{div}를 continued fraction의 convergent $P_i/Q_i$에만 쓴다(\S\ref{b:sec:code-cf}).
+
+%======================================================================
+\section{Hull}\label{b:sec:hull}
+
+Mills ratio의 continued fraction에서 참값 $R(t)$는 연속한 두 convergent $f_{i-1}$과 $f_i$ 사이에 있다(Lemma~\ref{lem:mills}, \S\ref{b:sec:cf-basics}). 평가기는 두 convergent를 각각 ball로 계산하고(\fastid{div(p, q)}, \fastid{div(p_old, q_old)}), ``두 ball과 그 사이의 모든 실수''를 담는 ball을 만든다. 그것이 \fastid{hull}이다(386--397행).
+\begin{lstlisting}[language=C++]
+// Smallest ball (up to rounding) containing two balls: centre (A+B)/2,
+// radius |A-B|/2 + max(ra, rb).
+template <int N>
+Ball<N> hull(const Ball<N>& a, const Ball<N>& b) {
+  Ball<N> a0 = a, b0 = b;
+  a0.r = 0;
+  b0.r = 0;
+  Ball<N> mid = scale2(add(a0, b0), -1);  // mid.r bounds the rounding of (A+B)/2
+  const double half_gap = up(abs_upper(sub(a0, b0)) * 0.5);
+  mid.r = up(up(mid.r + half_gap) + std::max(a.r, b.r));
+  return mid;
+}
+\end{lstlisting}
+
+\begin{lemma}[hull의 기하]\label{b:lem:hullgeo}
+$\abs{f_a-A}\le r_a$, $\abs{f_b-B}\le r_b$이고 $w$가 $f_a$와 $f_b$ 사이의 실수이면(양 끝 포함)
+\[
+ \Bigl|w-\frac{A+B}2\Bigr|\le\frac{\abs{A-B}}2+\max(r_a,r_b)
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$R=\max(r_a,r_b)$로 두고 $A\le B$라 하자($A>B$는 이름을 바꾸면 된다). $f_a\ge A-R$이고 $f_b\ge B-R\ge A-R$이므로 $w\ge\min(f_a,f_b)\ge A-R$이다. 또 $f_a\le A+R\le B+R$, $f_b\le B+R$이므로 $w\le\max(f_a,f_b)\le B+R$이다. 따라서 $w-(A+B)/2$는 $-(B-A)/2-R$ 이상 $(B-A)/2+R$ 이하이다. Lean: \fastid{inBall_hull}.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.15cm,y=1cm]
+ \draw[-{Stealth}] (-0.3,0) -- (10.3,0);
+ \draw[line width=2pt,blue!55!black] (1,0.6) -- (3,0.6);
+ \fill[blue!55!black] (2,0.6) circle (2pt) node[above=2pt] {$A$};
+ \draw[line width=2pt,red!60!black] (7.4,0.6) -- (8.6,0.6);
+ \fill[red!60!black] (8,0.6) circle (2pt) node[above=2pt] {$B$};
+ \draw (2.6,0.48) -- (2.6,0.72) node[above] {$f_a$};
+ \draw (7.7,0.48) -- (7.7,0.72) node[above] {$f_b$};
+ \draw[dashed] (2.6,0.6) -- (7.7,0.6) node[midway,above] {$w$의 범위};
+ \draw[line width=2pt,orange!75!black] (1,-0.6) -- (9,-0.6);
+ \fill[orange!75!black] (5,-0.6) circle (2pt);
+ \node[below=2pt] at (5,-0.6) {$\tfrac{A+B}2$};
+ \draw[{Stealth}-{Stealth}] (5,-1.25) -- node[below,font=\small] {$\tfrac{\abs{A-B}}2+\max(r_a,r_b)$} (9,-1.25);
+\end{tikzpicture}
+\caption{Hull. 위: $f_a\in\langle A,r_a\rangle$, $f_b\in\langle B,r_b\rangle$와 그 사이의 $w$. 아래: \texttt{hull}이 만드는 ball. 여기서는 $r_a>r_b$라 오른쪽 끝에 여유가 남는다.}
+\label{b:fig:hull}
+\end{figure}
+
+Code는 이 lemma를 그대로 구현한다.
+\begin{itemize}
+ \item \textbf{Center.} Radius를 0으로 둔 $a_0$, $b_0$은 정확히 $A$, $B$를 담는다. $\mathrm{add}(a_0,b_0)$는 $A+B$를, \fastid{scale2(·,-1)}은 $(A+B)/2$를 담는다(Lemma~\ref{lem:opsound}). 그 결과 \fastid{mid}의 center $M$과 radius $r_{\mathrm{mid}}$는 $\abs{M-(A+B)/2}\le r_{\mathrm{mid}}$를 만족한다. $r_{\mathrm{mid}}$는 truncation과 rounding만 담으므로 아주 작다.
+ \item \textbf{반폭.} $\mathrm{sub}(a_0,b_0)$은 $A-B$를 담으므로 \fastid{abs_upper}는 $\abs{A-B}$ 이상이고, $\mathrm{half\_gap}=\up(\fl(\mathrm{abs\_upper}\cdot0.5))\ge\abs{A-B}/2$이다.
+ \item \textbf{Radius.} $\up(\fl(\up(\fl(r_{\mathrm{mid}}+\mathrm{half\_gap}))+\max(r_a,r_b)))\ge r_{\mathrm{mid}}+\abs{A-B}/2+\max(r_a,r_b)$이다(Lemma~\ref{b:lem:uprule}). 그러면 $\abs{w-M}\le\abs{w-(A+B)/2}+\abs{(A+B)/2-M}$가 radius 이하이다.
+\end{itemize}
+Radius를 0으로 둔 복사본을 쓰는 이유는 \S\ref{b:sec:interval}의 dependency problem이다. $a$, $b$를 그대로 더하면 $r_a+r_b$가 \fastid{mid}의 radius에 들어가고, 거기에 $\max(r_a,r_b)$를 또 더하게 된다. Sound하지만 불필요하게 넓다.
+
+\begin{example}[$t=5$의 bracket]\label{b:exa:hull5}
+$t=5$에서 $f_1=1/t=0.2$, $f_2=t/(t^2+1)=5/26\approx0.1923077$이고, $R(5)=(1-\Phi(5))/\phi(5)\approx0.192808104715316$은 그 사이에 있다(mpmath). $N=2$에서 $\mathrm{div}(1,5)$, $\mathrm{div}(5,26)$의 hull을 code대로 계산하면 center는 $\approx0.19615384615384615$, radius는 $\approx0.0038461538461539296$이다. 정확한 $\abs{f_1-f_2}/2=0.00384615384615384\ldots$보다 아주 조금 크고, $R(5)$를 담는다. 실제 평가기는 $\abs{f_i-f_{i-1}}$이 relative $2^{-330}$ 정도가 될 때까지 진행한 뒤 hull을 만들므로(\S\ref{b:sec:code-cf}), hull의 radius도 그만큼 작다.
+\end{example}
+
+\begin{remark}
+Code의 주석은 ``smallest ball (up to rounding)''이라 하지만, 이것은 center를 $(A+B)/2$에 둔 ball 중에서 가장 작다는 뜻이다. 두 radius가 다르면 더 작은 ball이 있다. 예를 들어 $\langle0,1\rangle$과 $\langle10,0\rangle$의 hull은 code에서 $\langle5,6\rangle=[-1,11]$이지만 두 ball과 그 사이를 담는 가장 작은 ball은 $[-1,10]=\langle4.5,5.5\rangle$이다. 평가기에서는 두 convergent의 radius가 거의 같으므로 차이가 없다.
+\end{remark}
+
+%======================================================================
+\section{Soundness와 quality}\label{b:sec:quality}
+
+Ball 연산에 대해 두 가지를 물을 수 있다.
+\begin{description}
+ \item[Soundness.] 결과 ball이 참값을 담는가. 곧 inclusion property가 성립하는가.
+ \item[Quality.] 결과 ball이 얼마나 좁은가. 곧 relative radius가 얼마나 작은가.
+\end{description}
+둘은 독립적이다. Radius를 언제나 $+\infty$로 두는 구현은 sound하지만 쓸모가 없다. 반대로 radius가 아주 작지만 참값을 놓치는 구현은 쓸모 있어 보이지만 치명적이다. 그런 구현으로는 틀린 값을 ``증명''할 수 있기 때문이다.
+
+이 증명은 두 성질을 따로 다룬다.
+\begin{itemize}
+ \item \textbf{Soundness는 국소적이고 정성적이다.} \ref{ch:ballsound}장의 lemma들은 ``exception이 없으면 결과가 참값을 담는다''는 꼴이다. 오차의 크기는 묻지 않는다. Newton loop가 엉터리 center를 만들어도 soundness는 유지된다. 그때는 $\epsilon\ge\tfrac12$이라 exception이 나거나, radius가 그만큼 커진다. Theorem~\ref{thm:sound}는 이것만 쓴다.
+ \item \textbf{Quality는 전역적이고 정량적이다.} \ref{ch:ops}--\ref{ch:assembly}장은 한 연산이 relative radius를 얼마나 키우는지(Lemma~\ref{lem:rules})를 모아, 6-word phase의 마지막 relative radius가 $2^{-271.58}$ 이하임을 보인다(Theorem~\ref{thm:final}). Termination(Corollary~\ref{cor:total})은 이것을 쓴다.
+\end{itemize}
+
+\subsection{Exception은 ``증명할 수 없다''는 뜻이다}
+
+\repo{src/multiword_ball.hpp}의 \fastid{throw}는 표~\ref{b:tab:exceptions}의 여덟 곳이다. 모두 \fastid{std::runtime_error}이다.
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{L{2.6cm}L{4.6cm}Y}\toprule
+위치(행) & 조건 & 뜻\\\midrule
+\fastid{exact_renorm} (145, 150) & limb 범위나 출력 길이 초과 & Lemma~\ref{lem:renorm}의 가정 아래에서는 일어나지 않는다.\\
+\fastid{Acc::add} (272) & renormalization 뒤에도 배열이 가득 참 & 일어나지 않는다(길이 40 이하가 된다).\\
+\fastid{div_d} (364) & $d>0$이 아님 & 호출하는 쪽의 잘못. 평가기의 $d$는 모두 1 이상이다.\\
+\fastid{inv} (402) & $\mathrm{abs\_lower}(b)>0$이 아님 & 0을 담지 않는다는 것을 확인하지 못했다.\\
+\fastid{inv} (414) & $\epsilon<\tfrac12$이 아님 & Newton의 결과를 검산하지 못했다.\\
+\fastid{inv_sqrt} (431) & ball이 양수임을 확인하지 못함 & 위와 같다.\\
+\fastid{inv_sqrt} (442) & $\epsilon<\tfrac12$이 아님 & 위와 같다.\\\bottomrule
+\end{tabularx}
+\caption{Ball 연산의 exception.}
+\label{b:tab:exceptions}
+\end{table}
+
+어느 exception도 틀린 값을 내지 않는다. Exception은 ``이 입력과 이 precision으로는 결과를 증명할 수 없다''는 신호이고, 연산은 아무 ball도 반환하지 않는다. \fastid{normal_cdf_cr64}는 2-word와 3-word phase의 \fastid{std::runtime_error}를 잡아 다음 phase로 넘어간다. 6-word phase의 exception은 밖으로 나가는데, termination 정리(Theorem~\ref{thm:main})가 그런 일이 없음을 보인다. 평가기의 다른 exception(series나 continued fraction의 반복 한도 등)은 \S\ref{b:sec:code-exceptions}에 정리되어 있다. \fastid{decide}가 \texttt{false}를 반환하는 것도 같은 성격이다. Enclosure가 한 rounding cell 안에 있음을 확인하지 못하면 값을 내지 않는다.
+
+정리하면 이 평가기의 설계 원칙은 다음과 같다. \emph{증명할 수 있으면 값을 내고, 증명할 수 없으면 값을 내지 않는다.} Soundness는 이 원칙과 각 연산의 inclusion property로 충분하고, ``언제나 값을 낸다''는 것은 quality의 정량 분석과 hard-case certificate가 따로 보인다.
+
+%======================================================================
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:ball-1}
+(a) $[1,2]\cdot[-1,3]$과 $[-2,-1]/[1,4]$를 계산하라. (b) $X=[0,1]$에서 $X-X$와 $X\cdot([1,1]-X)$를 계산하고, 결과가 $\set{x-x}$와 $\set{x(1-x)}$보다 넓은 이유를 설명하라. (c) (b)의 결과가 Theorem~\ref{b:thm:inclusion}과 모순되지 않음을 보여라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:ball-2}
+$\langle2,10^{-3}\rangle\cdot\langle3,10^{-3}\rangle$의 radius를 Lemma~\ref{b:lem:ballmul}로 구하라. 정확한 range $\set{xy:x\in[1.999,2.001],\ y\in[2.999,3.001]}$과 비교해 ball의 어느 쪽 끝이 얼마나 넓은지 확인하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:ball-3}
+$B=3$, $Y=0.3333$일 때 $E=1-BY$와 Lemma~\ref{b:lem:recip-post}의 bound $\abs Y\epsilon/(1-\epsilon)$($\epsilon=\abs E$)를 계산하고 실제 오차 $\abs{1/3-Y}$와 비교하라. 왜 등호가 되는가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:ball-4}
+$\fl(1/3)=(1-2^{-54})/3$임을 보이고, $N=2$의 \fastid{div_d(ball(1), 3)}에서 두 digit $q_0,q_1$, 각 step의 TwoProd 결과, remainder를 구하라. 마지막 center $Q_s$에 대해 $1/3-Q_s=\mathrm{Rem}/3$을 확인하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:ball-5}
+Lemma~\ref{b:lem:newton-isqrt}를 쓰라. $\abs{\delta_0}\le2^{-50}$이면 $\abs{\delta_1},\abs{\delta_2},\abs{\delta_3}$은 각각 얼마 이하인가? 6-word에서 3 step이면 충분한 이유를 \fastid{bits}의 값과 함께 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:ball-6}
+$N=2$, $b=\langle(1,0),\,1-2^{-50}\rangle$에 대해 \fastid{abs_lower(b)}를 code대로 한 줄씩 계산해 0이 됨을 보여라. $0\notin\langle b\rangle$인데 왜 0인가? 이 ball에 \fastid{inv}를 쓰면 어떻게 되는가?
+\end{exercise}

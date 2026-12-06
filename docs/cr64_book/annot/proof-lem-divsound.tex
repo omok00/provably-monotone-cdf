@@ -1,0 +1,32 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:divsound}]
+\ahead{아이디어.} 초등학교의 나눗셈이다. 몫의 digit을 하나씩 정하고 remainder를 \emph{정확히} 갱신하면, 언제 멈추든 $A=d\cdot(\text{몫})+(\text{remainder})$가 성립한다. 그러면 $A/d-(\text{몫})=(\text{remainder})/d$이므로 오차를 정확히 안다(Lemma~\ref{b:lem:longdiv}). Digit을 어떻게 고르는지는 soundness와 무관하고 quality에만 관계한다.
+
+\ahead{1단계: 처음.} \fastid{rem}에는 $a$의 0 아닌 component가 들어가므로 $\mathrm{Rem}=A$이고, accumulator는 비어 있어 $Q_s=0$이다. 불변식 $A=dQ_s+\mathrm{Rem}$이 성립한다.
+
+\ahead{2단계: loop의 한 step.} Loop는 많아야 $N$번 돈다.
+\begin{enumerate}
+ \item \fastid{renorm(rem, m, kRem)}은 합을 바꾸지 않는다(Lemma~\ref{lem:renorm}). 가정은 이렇다. 배열 크기 $\mathrm{kRem}=3N+4+40$은 $N=2,3,6$에서 50, 53, 62로 40 이상이다. 길이는 처음에 $N$ 이하이고, renormalization 뒤에는 40 이하이며, 거기에 2개를 더해도 42 이하이므로 배열에 들어간다. 값은 모두 $2^{400}$ 미만이므로 절댓값 합은 $62\cdot2^{400}<2^{1000}$이다.
+ \item $m=0$이면 $\mathrm{Rem}=0$이고 나눗셈이 정확히 끝났다. 멈춘다.
+ \item $q=\fl(\mathrm{rem}_0/d)$이다. $\abs q<2^{-900}$이면 멈춘다(\fastid{!(fabs(q) >= 0x1p-900)}).
+ \item 아니면 \fastid{acc.add(q)}로 $Q_s\leftarrow Q_s+q$이다. $\abs q\ge2^{-900}$, $d\ge1$이므로 $\abs{qd}\ge2^{-900}$이다. $2^{-900}$은 binary64이고 $\RN$은 nondecreasing이므로 $\abs{\fl(qd)}\ge2^{-900}\ge2^{-960}$이다. Range condition으로 $\abs q,d<2^{995}$, $\abs{\fl(qd)}\le2^{1000}$이므로 (G3)에 따라 TwoProd$(q,d)=(s,e)$는 정확하다. $qd=s+e$이다.
+ \item $-s$, $-e$를 넣으면 $\mathrm{Rem}'=\mathrm{Rem}-qd$이다. 따라서
+ \[
+  dQ_s'+\mathrm{Rem}'=d(Q_s+q)+\mathrm{Rem}-qd=dQ_s+\mathrm{Rem}=A
+ \]
+ 이고 불변식이 유지된다.
+\end{enumerate}
+
+\ahead{3단계: radius.} Loop 뒤에 다시 renormalization한다(합은 그대로). \fastid{rest}는 $\abs{\mathrm{rem}_i}$들의 up chain이므로 $\mathrm{rest}\ge\sum_i\abs{\mathrm{rem}_i}\ge\abs{\mathrm{Rem}}$이다. $\fl(\mathrm{rest}/d)$는 $\mathrm{rest}/d$의 한 번의 rounding이므로 \fastid{up}을 하면 $\mathrm{rest}/d\ge\abs{\mathrm{Rem}}/d$ 이상이고, 마찬가지로 $\up(\fl(r_a/d))\ge r_a/d$이다. 바깥 \fastid{up}까지 쓰면 $e\ge(\abs{\mathrm{Rem}}+r_a)/d$이다.
+
+\ahead{4단계: 결론.} Accumulator에는 digit $q$들만 \fastid{add}로 들어갔으므로 정확한 합은 $T=Q_s$이다. $v\in\langle a\rangle$이면 불변식에서 $A-dQ_s=\mathrm{Rem}$이므로
+\[
+ \frac vd-Q_s=\frac{v-A}d+\frac{A-dQ_s}d=\frac{(v-A)+\mathrm{Rem}}d,\qquad\Bigl|\frac vd-Q_s\Bigr|\le\frac{r_a+\abs{\mathrm{Rem}}}d\le e
+\]
+이다($d>0$). Lemma~\ref{lem:accsound}이 $v/d\in\langle\mathrm{div\_d}(a,d)\rangle$을 준다.
+
+\ahead{멈춤 규칙은 soundness와 무관하다.} 몇 번째 step에서 멈추든 불변식이 성립하고, 남은 remainder는 radius로 간다. $\abs q<2^{-900}$에서 멈추는 이유는 TwoProd의 정확성이 보장되지 않기 때문이고, 그때 remainder는 $2^{-899}d$ 이하라 손해가 없다. Remainder가 step마다 $3u(1+2^{-49})$배 이하로 줄어든다는 quality의 분석은 Lemma~\ref{lem:divd}이다.
+
+\ahead{숫자 확인.} $\mathrm{div\_d}(\mathrm{ball}(1),3)$, $N=2$: step 1 뒤 $Q_s=q_0=(1-2^{-54})/3$, $\mathrm{Rem}=2^{-54}$이고 $3q_0+2^{-54}=1$이다. Step 2 뒤 $Q_s=(1-2^{-108})/3$, $\mathrm{Rem}=2^{-108}$이다. $d=5$이면 첫 remainder가 $-2^{-54}$로 음수가 되고 둘째 digit이 음수가 되어 바로잡는다. 두 경우 모두 $1=dQ_s+\mathrm{Rem}$이 유리수로 정확히 성립함을 확인했다($N=6$에서도 같고, 그때 $\abs{\mathrm{Rem}}=2^{-324}$이다).
+
+\ahead{Lean.} \fastid{divRem_invariant}는 ``정확한 two\_prod로 digit 목록을 처리하면 어떤 목록이든 $\mathrm{rem}=d\sum q+(\text{남은 remainder})$''이고, \fastid{inBall_div_const}는 ``$A=dQ+\mathrm{rem}$, $\abs{\mathrm{rem}}\le\rho$, $d>0$이면 $\abs{v/d-Q}\le(\rho+r_a)/d$''이다. 4단계의 식이 바로 이것이다.
+\end{annot}

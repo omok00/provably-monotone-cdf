@@ -1,0 +1,88 @@
+\section{이 문서가 증명하는 것}
+
+\ahead{Exercise~\ref{b:ex:overview-1}.} 먼저 힌트의 부등식이다. $\Phi(x)-\tfrac12=\int_0^x\phi(t)\dd t$이고 $0<\phi(t)\le\phi(0)=1/\sqrt{2\pi}$이므로 $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs x$이다. $\phi(0)=0.398942\ldots<\tfrac12$이므로 $\abs x\le2^{-55}$이면
+\[
+ \abs{\Phi(x)-\tfrac12}\le\phi(0)\,2^{-55}=0.797884\ldots\cdot2^{-56}<2^{-56}
+\]
+이다.
+
+다음은 $\tfrac12$의 이웃이다. $\tfrac12=2^{-1}$은 binade의 경계이다. $[\tfrac14,\tfrac12)$의 binary64 수는 간격이 $2^{-2-52}=2^{-54}$이고, $[\tfrac12,1)$의 binary64 수는 간격이 $2^{-53}$이다. 따라서 $\predf(\tfrac12)=\tfrac12-2^{-54}$, $\succf(\tfrac12)=\tfrac12+2^{-53}$이고, 두 midpoint는 $\mu^-(\tfrac12)=\tfrac12-2^{-55}$, $\mu^+(\tfrac12)=\tfrac12+2^{-54}$이다. Open rounding cell $(\tfrac12-2^{-55},\,\tfrac12+2^{-54})$ 안의 실수는 $\RN$으로 $\tfrac12$가 된다(Lemma~\ref{lem:cell}). $\Phi(x)$는 $\tfrac12$에서 $2^{-56}$ 미만으로 떨어져 있으므로 이 cell 안에 있고, $\RN(\Phi(x))=\tfrac12$이다. $x=\pm0$이면 $\Phi(x)=\tfrac12$ 자체이다.
+
+Cell이 비대칭인 것은 $\tfrac12$가 2의 거듭제곱이어서 아래쪽 이웃까지의 간격($2^{-54}$)이 위쪽 이웃까지의 간격($2^{-53}$)의 절반이기 때문이다. Midpoint는 각 간격의 한가운데에 있으므로 아래로 $2^{-55}$, 위로 $2^{-54}$ 떨어져 있다.
+
+이 비대칭 때문에 문턱 $2^{-55}$에는 여유가 있다. $\Phi(x)-\tfrac12=\phi(0)x\,(1+O(x^2))$이므로 답이 $\tfrac12$인 범위는 대략 $x<0$이면 $\abs x\le2^{-55}/\phi(0)\approx2^{-53.67}$, $x>0$이면 $x\le2^{-54}/\phi(0)\approx2^{-52.67}$이다. Code의 문턱 $2^{-55}$는 두 쪽 모두에서 이보다 작다. 더 넓은 문턱은 Exercise~\ref{b:ex:decision-6}에서 다룬다.
+
+\ahead{Exercise~\ref{b:ex:overview-2}.} $w<w'$라 하자($w=w'$이면 $\RN$이 함수이므로 당연하다). $b=\RN(w)$, $a=\RN(w')$로 두고 $a<b$라고 가정해 모순을 끌어낸다. $\RN$의 정의에서 쓰는 것은 ``$\RN(w)$는 $w$에 가장 가까운 binary64 수 가운데 하나''라는 사실뿐이다. Ties-to-even은 가장 가까운 수가 둘일 때 그중 하나를 고르는 규칙이므로 이 사실을 바꾸지 않는다.
+
+$a<b$에 대해 $\mu=(a+b)/2$로 두고, 실수 $t$의 함수 $d(t)=\abs{t-a}-\abs{t-b}$를 보자.
+\[
+ d(t)=\begin{cases}-(b-a), & t\le a,\\ 2t-a-b=2(t-\mu), & a\le t\le b,\\ b-a, & t\ge b\end{cases}
+\]
+이므로 $d$는 nondecreasing이고, $d(t)\ge0$은 $t\ge\mu$와 같으며 $d(t)\le0$은 $t\le\mu$와 같다. $b$는 $w$에 가장 가까우므로 $\abs{w-b}\le\abs{w-a}$, 곧 $d(w)\ge0$이고 $w\ge\mu$이다. $a$는 $w'$에 가장 가까우므로 $\abs{w'-a}\le\abs{w'-b}$, 곧 $d(w')\le0$이고 $w'\le\mu$이다. 그러면 $w'\le\mu\le w$가 되어 $w<w'$에 모순이다. 따라서 $\RN(w)\le\RN(w')$이다. $\Phi$의 값은 $[0,1]$에 있으므로 여기서는 overflow를 생각하지 않아도 된다. Overflow까지 포함한 진술과 증명은 Lemma~\ref{b:lem:rn-mono}에 있다.
+
+이제 NaN이 아닌 binary64 $x\le x'$를 보자. 둘 다 유한하면 $\Phi(x')-\Phi(x)=\int_x^{x'}\phi(t)\dd t\ge0$이고, $\pm\infty$가 끼면 $\Phi(-\infty)=0\le\Phi(t)\le1=\Phi(+\infty)$이므로, 어느 경우든 $\Phi(x)\le\Phi(x')$이다. 위의 결과로 $\RN(\Phi(x))\le\RN(\Phi(x'))$이다. Theorem~\ref{thm:cr}에 따라 두 호출은 정확히 이 두 값을 반환하므로
+\[
+ \mathrm{normal\_cdf\_cr64}(x)=\RN(\Phi(x))\le\RN(\Phi(x'))=\mathrm{normal\_cdf\_cr64}(x')
+\]
+이다. 이것이 Corollary~\ref{cor:mono}의 부등식이다. 증명에 쓴 것은 반환값이 $\Phi(x)$만의 nondecreasing 함수 $\RN$이라는 구조뿐이다. Correct rounding이 아닌 구현에는 이 구조가 없다(다음 exercise).
+
+\ahead{Exercise~\ref{b:ex:overview-3}.} $y<\Phi(x)<\Phi(x')<\mu<y'$이므로 두 값은 모두 $y$와 $y'$ 사이에 있고, $\RN$은 둘 다 $y$로 보낸다. 그런데 오차가 $0.6u$ 미만이라는 조건은 두 이웃을 모두 허용한다.
+\begin{itemize}
+ \item $x$에서 $y'$를 반환하면 오차는 $y'-\Phi(x)=(\mu+\tfrac u2)-\Phi(x)<\tfrac u2+0.05u=0.55u<0.6u$이다.
+ \item $x'$에서 $y$를 반환하면 오차는 $\Phi(x')-y=\Phi(x')-(\mu-\tfrac u2)<\tfrac u2<0.6u$이다.
+\end{itemize}
+따라서 $\tilde f(x)=y'$, $\tilde f(x')=y$로 두고 나머지 입력에서는 $\tilde f=\RN\circ\Phi$(오차 $\tfrac u2$ 이하)로 두면, $\tilde f$는 모든 입력에서 오차가 $0.6u$ 미만이면서 $x<x'$인데 $\tilde f(x)=y'>y=\tilde f(x')$이다.
+
+실제 binary64 입력으로 이런 쌍을 만들 수 있다. $u=2^{-53}$, $y=\tfrac12+2u=\hex{0x1.0000000000002p-1}$, $y'=\tfrac12+3u=\hex{0x1.0000000000003p-1}$, $\mu=\tfrac12+2.5u$로 두고, 이웃한 두 입력
+\[
+ x=\hex{0x1.910f7e7f3b0c5p-51}\approx6.957291061679415\times10^{-16},\qquad x'=\hex{0x1.910f7e7f3b0c6p-51}
+\]
+을 잡는다. mpmath(80자리)로 계산하면
+\[
+ \frac{\Phi(x)-\tfrac12}{u}=2.4999999999999992970\ldots,\qquad \frac{\Phi(x')-\tfrac12}{u}=2.4999999999999996513\ldots
+\]
+이다. 둘 다 $\mu$보다 $10^{-15}u$ 이내로 아래에 있으므로 조건 $\mu-0.05u<\Phi(x)<\Phi(x')<\mu$를 넉넉히 만족한다. $\tilde f(x)=y'$의 오차는 $0.5000000000000007u$, $\tilde f(x')=y$의 오차는 $0.4999999999999997u$로 둘 다 $0.6u$ 미만이다. 바로 다음 입력 \hex{0x1.910f7e7f3b0c7p-51}은 Example~\ref{b:exa:hard}의 hard case이고, 거기서는 $\Phi$가 $\mu$를 $2^{-57.3}u$만큼 넘는다. 따라서 이 세 입력의 correctly rounded 값은 $y$, $y$, $y'$로 단조롭다. 입력 한 칸에 $\Phi$는 $\phi(0)\cdot2^{-103}\approx2^{-51.3}u$만큼만 움직이므로, midpoint 근처의 이웃한 입력들은 $\Phi$ 값이 midpoint에 거의 붙어 있다.
+
+Faithful rounding은 $\Phi(x)$를 둘러싼 두 binary64 수 $\RD(\Phi(x))$와 $\RU(\Phi(x))$ 가운데 아무것이나 허용한다(오차가 1 ulp 미만). 위의 $\tilde f$는 두 입력 모두에서 faithful하다. 어느 쪽을 고를지는 근사의 오차가 정하고, 오차는 입력마다 제멋대로 달라지므로, $\Phi$가 midpoint 바로 아래에 있는 이웃한 입력에서 위쪽과 아래쪽을 엇갈려 고를 수 있다. 그러면 출력이 $\Phi$의 순서를 뒤집는다. Correct rounding은 선택을 $\Phi(x)$만의 함수 $\RN$으로 고정하므로 이런 일이 없다(Exercise~\ref{b:ex:overview-2}).
+
+\ahead{Exercise~\ref{b:ex:overview-4}.} \emph{Bit pattern의 유도.} 양의 normal binary64 수 $x=(1+f)2^{E}$($0\le f<1$)의 bit pattern은 $(E+1023)\cdot2^{52}+f\cdot2^{52}$이다.
+\begin{itemize}
+ \item $7.5=1.875\cdot2^2$이므로 exponent field는 $2+1023=1025=\hex{0x401}$이다. $f=0.875=0.111_2$이므로 fraction field는 $0.875\cdot2^{52}=\hex{0xE000000000000}$이다. 합치면 \hex{0x401E000000000000}이다.
+ \item $38.25=1.1953125\cdot2^5$이므로 exponent field는 $5+1023=1028=\hex{0x404}$이다. $f=0.1953125=25/128=0.0011001_2$이므로 fraction field는 $25\cdot2^{45}=\hex{0x3200000000000}$이다. 합치면 \hex{0x4043200000000000}이다.
+ \item 같은 방법으로 $2^{-55}$는 exponent field가 $-55+1023=968=\hex{0x3C8}$, fraction이 0이므로 \hex{0x3C80000000000000}이다.
+\end{itemize}
+
+\emph{개수.} 양수 $a<b$의 bit pattern을 $P(a)<P(b)$라 하면, pattern의 순서가 수의 순서와 같으므로 $a<x<b$인 binary64 $x$는 $P(b)-P(a)-1$개이다. 예를 들어 1과 2 사이에는 $2^{52}-1$개가 있다. $A\setminus D=\{x:\ \abs x>2^{-55},\ -38.25<x<7.5\}$이므로 양수 쪽은 $2^{-55}<x<7.5$이고 음수 쪽은 $2^{-55}<\abs x<38.25$이다. 음수는 sign bit만 다르므로 $\abs x$의 pattern으로 센다. 따라서
+\begin{align*}
+ \text{양수 쪽} &= \hex{0x401E000000000000}-\hex{0x3C80000000000000}-1=260{,}645{,}828{,}434{,}067{,}455,\\
+ \text{음수 쪽} &= \hex{0x4043200000000000}-\hex{0x3C80000000000000}-1=271{,}095{,}586{,}944{,}450{,}559
+\end{align*}
+이고, 합은 $531{,}741{,}415{,}378{,}518{,}014\approx2^{58.88}$이다.
+
+검산으로 $A$ 전체($-40<x<9$)를 같은 식으로 센다. 9와 40의 pattern은 \hex{0x4022000000000000}, \hex{0x4044000000000000}이므로 $\abs A=533{,}113{,}605{,}889{,}982{,}462$이고, 차 $1{,}372{,}190{,}511{,}464{,}448=2^{50}+7\cdot2^{45}$가 tail table이 덮는 $A\cap D$이다. 두 수 모두 \S\ref{sec:cert}의 값과 같다. 이 입력들을 1초에 $10^8$개씩 계산해도 약 168년이 걸린다.
+
+\ahead{Exercise~\ref{b:ex:overview-5}.} $\abs{-38}=38\ge L_6=6$이므로 6-word phase는 \fastid{phi_cf}를 부른다(\repo{src/normal_cr64.cpp} 206--214행). $K$는 다음 순서로 정해진다.
+\begin{enumerate}
+ \item \fastid{half_square(38)}(105--114행): \fastid{two_prod(38, 38)}은 정확한 곱 $(1444,0)$을 내므로 $y$는 두 word $(722,0)$, 곧 $y=38^2/2=722$이다.
+ \item \fastid{exp_neg}(74--75행): $kd=\mathrm{nearbyint}(\fl(722\times1.4426950408889634))$이다. 곱은
+ \[
+  \fl(722\times1.4426950408889634)=1041.6258195218315
+ \]
+ 이고(참값은 $722/\ln2=1041.62581952183158\ldots$), 가장 가까운 정수는 1042이다. 따라서 $k=1042$이다.
+ \item $x<0$이므로 \fastid{phi_cf}는 $(m,k)$를 그대로 반환한다(212행). 곧 $K=1042$이다.
+\end{enumerate}
+Kernel이 계산하는 값은
+\[
+ 2^{K}\Phi(-38)=2^{1042}\cdot2.8854283600687843\ldots\times10^{-316}=0.0135977101008114\ldots\approx2^{-6.2005}
+\]
+이다. 이 값은 $E\approx2^{1042}e^{-722}=1.29610\ldots$, $1/\sqrt{2\pi}=0.398942\ldots$, $R(38)\approx1/38.0263$의 곱이고, normal 범위에 있으므로 6-word ball의 component가 relative 정밀도를 잃지 않는다.
+
+Scaling이 없으면 안 되는 이유는 다음과 같다. $\Phi(-38)\approx2^{-1048.2}<2^{-1022}$은 subnormal 범위이다. 모든 binary64 수는 $2^{-1074}$의 정수배이므로, component를 몇 개 더하든 ball의 center $M$도 $2^{-1074}$의 정수배이다. 그런데
+\[
+ \Phi(-38)\cdot2^{1074}=58{,}401{,}720.18347\ldots
+\]
+이므로 $\Phi(-38)$에서 가장 가까운 $2^{-1074}$의 배수까지의 거리는 $\delta=0.18347\ldots\cdot2^{-1074}$이다. Ball $\langle M,r\rangle$이 $\Phi(-38)$을 담으면 $r\ge\abs{M-\Phi(-38)}\ge\delta$이고 $M\le\Phi(-38)+r$이므로
+\[
+ \frac rM\ge\frac r{\Phi(-38)+r}\ge\frac\delta{\Phi(-38)+\delta}=\frac{0.18347\ldots}{58{,}401{,}720.367\ldots}\approx3.14\times10^{-9}\approx2^{-28.25}
+\]
+이다(가운데 부등식은 $r\mapsto r/(\Phi+r)$가 증가하기 때문이다). 이것은 필요한 $2^{-235}$보다 200비트 이상 크다. 이 입력만의 사정도 아니다. Subnormal 범위에서는 격자 간격 $2^{-1074}$ 자체가 값의 relative $2^{-25.8}$ 정도이므로(Example~\ref{b:exa:scaled}), 어떤 입력에서든 relative 정밀도가 그 근처에 묶인다. 그래서 \fastid{phi_cf}는 $2^{K}\Phi(x)$를 계산하고, \fastid{decide}는 값 대신 midpoint를 $2^{K}$배 해서 비교한다(\fastid{scaled_mid}, Lemma~\ref{lem:scaledmid}). 2의 거듭제곱을 곱하는 것은 결과가 표현 가능하면 정확하고 code가 그것을 확인하므로, 비교의 결과는 바뀌지 않는다. 최종 답은 $\RN(\Phi(-38))=58{,}401{,}720\cdot2^{-1074}=\hex{0x0.00000037b23b8p-1022}$이다.

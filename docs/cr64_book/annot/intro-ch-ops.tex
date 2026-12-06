@@ -1,0 +1,64 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 10장이다(원문은 \repo{docs/cr64_proof/t4_ops.tex}). 이 책에서는 장 번호만 다르고, 장 안의 lemma 번호와 문장은 증명 문서와 같다.
+
+\ahead{무엇을 보이는가.} \ref{ch:ballsound}장(soundness)은 ball 연산의 결과가 참값을 \emph{담는다}는 것을 보였다. 거기서는 radius가 얼마나 큰지 묻지 않았다. 이 장은 반대쪽 질문, 곧 radius가 \emph{얼마나 작은가}를 다룬다. 답을 한 줄로 쓰면 \S\ref{b:sec:one-op}의 요약과 같다.
+\begin{center}
+실제 연산의 relative radius $\;\le\;(1+\lambda)\times$(정확한 산술의 relative radius)$\;+\;\theta$,\qquad $\lambda=2^{-40}$, $\theta\approx2^{-312}$.
+\end{center}
+연산 한 번은 들어온 relative 오차를 많아야 $1+2^{-40}$배로 넘기고, 새로 약 $2^{-312}$만 더한다. 이 $2^{-312}$는 center를 6 word로 자르는 truncation의 크기이다. \fastid{div_d}만 6자리 long division의 나머지 때문에 $\theta_D\approx11.39\,\theta$가 더 붙는다.
+
+\ahead{왜 필요한가.} Termination 정리(Theorem~\ref{thm:main})는 6-word phase의 마지막 ball의 relative radius가 $2^{-235}$ 이하라는 사실에서 나온다. 그러면 enclosure에 midpoint가 없다(Lemma~\ref{lem:nomid}). 이 bound는 세 층의 계산으로 얻는다.
+\begin{enumerate}
+ \item 이 장: ball 연산 \emph{하나}가 radius를 얼마나 키우는가.
+ \item \ref{ch:kernels}장: 이 장의 규칙을 세 kernel(exponential, series, continued fraction)의 실행 순서대로 적용한다. $\mathrm{RT}_n$, $\mathrm{RR}_i$ 같은 점화식이 여기서 나온다.
+ \item \ref{ch:assembly}장: 점화식에 step 수의 상한을 넣어 $2^{-271.58}$ 같은 숫자를 얻고, \fastid{decide}가 성공함을 보인다.
+\end{enumerate}
+이 장의 상수 $\lambda_1$, $\theta_0$, $\eta$와 그것을 키운 $\lambda$, $\theta$는 위 두 층의 모든 식에 들어간다. 그래서 이 장은 증명 전체의 ``단위''를 정하는 장이다.
+
+\ahead{장의 흐름.} 네 절은 다음 순서로 쌓인다.
+\begin{enumerate}
+ \item Accumulation(Lemma~\ref{lem:acc}). 여섯 연산이 공유하는 끝부분 \fastid{finish}의 bound이다. Truncation, \fastid{up}, 작은 곱이라는 세 비용(\S\ref{b:sec:one-op})이 여기서 한 번에 정리된다.
+ \item 연산별 bound(Lemma~\ref{lem:ops}, \ref{lem:divd}). 각 연산의 \emph{absolute} bound이다. Center가 0이어도 쓸 수 있다.
+ \item Relative rule(Lemma~\ref{lem:rules}). 정확한 결과의 크기가 $2^{-520}$ 이상이면 absolute bound를 relative radius의 규칙 (R1)--(R6)으로 바꾼다.
+ \item Newton reciprocal과 hull(Lemma~\ref{lem:inv}, \ref{lem:hull}). 여러 연산을 묶은 두 합성 연산의 bound이다.
+\end{enumerate}
+다섯 lemma에는 soundness 짝이 있다. Lemma~\ref{lem:acc}와 \ref{lem:accsound}, \ref{lem:ops}와 \ref{lem:opsound}, \ref{lem:divd}와 \ref{lem:divsound}, \ref{lem:inv}와 \ref{lem:invsound}, \ref{lem:hull}과 \ref{lem:hullsound}이다. 짝은 ``radius가 충분히 크다''를, 이 장은 ``radius가 충분히 작다''를 말한다. 같은 code의 같은 줄을 두 방향에서 읽는 것이다.
+
+\ahead{먼저 알아 둘 것.} 다음 background를 먼저 읽으면 이 장이 훨씬 쉽다.
+\begin{itemize}
+ \item \ref{b:ch:propagation}장 전체. 특히 absolute와 relative radius(\S\ref{b:sec:abs-rel}), 정확한 산술의 규칙 Lemma~\ref{b:lem:relrules-exact}(\S\ref{b:sec:rel-rules}), 연산 한 번의 세 비용과 Lemma~\ref{b:lem:abs-to-rel}(\S\ref{b:sec:one-op}), $\omega^{35}$ 같은 곱을 다루는 Lemma~\ref{b:lem:product-tools}(\S\ref{b:sec:products}), $2^{-40.5}$ 같은 소수 exponent 읽기(\S\ref{b:sec:log2}).
+ \item Ball 연산의 code: accumulator(\S\ref{b:sec:acc}), 연산 표(\S\ref{b:sec:ball-ops}), long division(\S\ref{b:sec:div-d}), Newton reciprocal(\S\ref{b:sec:newton}), hull(\S\ref{b:sec:hull}).
+ \item \fastid{up}과 \fastid{down}(\S\ref{b:sec:updown}), truncation(\S\ref{b:sec:truncation}), TwoProd의 조건 (G3)(\S\ref{b:sec:eft-g3}).
+ \item 증명 문서의 앞 장: Definition~\ref{def:constants}, Lemma~\ref{lem:updown}, \ref{lem:chain}, \ref{lem:wellformed}, \ref{lem:renorm}, \ref{lem:tail}.
+\end{itemize}
+
+\ahead{이 장의 lemma.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.15\linewidth} L{0.19\linewidth} L{0.31\linewidth} Y}\toprule
+lemma & 대상 & 결론(요약) & 쓰이는 곳\\\midrule
+Lemma~\ref{lem:acc} & \fastid{Acc<6>}와 \fastid{finish} & $\abs{M-S}\le2^{-312}(1+2^{-50})\abs S+2^{-1066}$, $r\le\omega^2(e_x+\mathrm{err})+\theta_0\abs S+2^{-1059}$, 작은 곱 36개면 $\mathrm{err}\le2^{-954}$ & Lemma~\ref{lem:ops}, \ref{lem:divd}의 증명. \S\ref{sec:proof-main}의 ``overflow 없음''\\
+Lemma~\ref{lem:ops} & \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{neg}, \fastid{scale2} & $\abs{M-T}\le\theta_0\abs T+\eta$, $r\le(1+\lambda_1)R+\theta_0\abs T+\eta$. \fastid{scale2}는 $r\le\omega^22^kr_a+2^{-1065}$ & Lemma~\ref{lem:rules}. Center가 0에 가까울 수 있는 ball(Lemma~\ref{lem:horner-values}, \ref{lem:exp}). \fastid{inv}, \fastid{hull}의 내부\\
+Lemma~\ref{lem:divd} & \fastid{div_d} & $\abs{\mathrm{Rem}}\le(3u(1+2^{-50}))^6\abs A+2^{-899}d$와 출력의 bound & (R4). Horner의 나누기(Lemma~\ref{lem:exp})\\
+Lemma~\ref{lem:rules} & (R1)--(R6) & $\rho\le(1+\lambda)\cdot$(정확한 규칙)$+\theta$ & \ref{ch:kernels}장 전체\\
+Lemma~\ref{lem:inv} & \fastid{inv} & exception 없음, $\rho\le(1+\lambda)^2\rho_b(1+2\rho_b)+(1+\lambda)(4\theta(1+2^{-38})+2^{-400})$ & Lemma~\ref{lem:cf}의 \fastid{div} 두 번. \S\ref{sec:proof-main}의 exception 목록\\
+Lemma~\ref{lem:hull} & \fastid{hull} & $\rho\le(1+\lambda)\bigl(\theta+\tfrac G{2m}(1+2^{-250})+2\rho(1+2^{-250})\bigr)$ & Lemma~\ref{lem:cf}의 마지막 \fastid{hull}\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{상수 다시 보기.} 이 장에 나오는 상수는 모두 Definition~\ref{def:constants}에 있다. 이 장에서의 역할만 다시 적는다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l L{0.30\linewidth} Y}\toprule
+기호 & 값 & 이 장에서의 역할\\\midrule
+$u$, $\nu$ & $2^{-53}$, $2^{-52}$ & RN 한 번의 relative 오차, 한 ulp의 relative 크기. \fastid{div_d}의 한 자리 축소율 $3u$, \fastid{inv}의 초기 residual\\
+$\omega$ & $1+2^{-46}$ & RN 한 번과 \fastid{up} 한 번을 합친 배율(Lemma~\ref{lem:updown}(b))\\
+$\lambda_1$ & $2^{-40.5}$ & 한 연산의 \fastid{up} 사슬 전체. 가장 긴 것은 $\omega^{44}(1+2^{-50})=1+2^{-40.54}$\\
+$\theta_0$ & $2^{-312}(1+2^{-40})$ & 버린 꼬리를 radius에 옮길 때의 $\omega^{35}(1+2^{-50})=1+2^{-40.87}$까지 덮는 truncation 계수\\
+$\eta$ & $2^{-950}$ & 모든 absolute 항. 실제 합은 약 $2^{-954}$\\
+$\lambda$, $\theta_a$, $\eta_a$ & $2^{-40}$, $2^{-312}(1+2^{-39})(1+\lambda)$, $2^{-890}$ & 계산용으로 조금 키운 값. Relative 변환의 $1+2^{-310}$, $2^{-429}$와 \fastid{scale2} 한 번을 덮는다\\
+$\theta$ & $\theta_a+2^{-370}\approx2^{-312.0}$ & relative rule의 덧셈 항. $2^{-370}=\eta_a/2^{-520}$\\
+$\theta_D$ & $(3u)^6(1+3\nu)^6(1+\lambda)+2^{-370}\approx2^{-308.49}$ & \fastid{div_d}의 나머지. $\theta_D/\theta=11.3906\ldots$\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{이 장 해설의 숫자.} 해설에 나오는 부등식과 소수 exponent는 모두 Python의 \fastid{fractions}로 정확한 유리수 계산을 하여 다시 확인했다. $x\le1+2^{-40.5}$ 같은 비교는 Lemma~\ref{b:lem:product-tools}(e)로 $(x-1)^2\le2^{-81}$ 같은 정수 비교로 바꾸어 확인했다. 예로 드는 ``실제 계산''은 \repo{src/multiword_ball.hpp}를 그대로 include한 작은 C++ driver로 6-word 연산을 실행하고, 출력의 component와 radius를 16진수로 받아 정확한 유리수로 분석한 결과이다.
+\end{annot}

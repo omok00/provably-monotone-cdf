@@ -1,0 +1,22 @@
+\begin{annot}[이 절을 읽기 전에: absolute bound가 먼저인 이유]
+\ahead{이 절의 두 lemma.} Lemma~\ref{lem:ops}는 \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}의 bound와 \fastid{neg}, \fastid{scale2}의 성질을, Lemma~\ref{lem:divd}는 \fastid{div_d}의 bound를 준다. 둘 다 \emph{absolute} 형태이다. 곧 center의 오차와 radius를 relative radius가 아니라 그 자체의 크기로 bound한다.
+
+\ahead{왜 absolute 형태가 먼저인가.} Relative radius $r/\abs M$은 center가 0에 가까우면 의미가 없다(\S\ref{b:sec:abs-rel}). 그런데 증명에는 center가 0 근처일 수 있는 ball이 실제로 있다. \fastid{exp_neg}의 reduced argument $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,kd))$와 그 뒤의 Horner 곱, \fastid{inv} 안의 residual $1-BY_j\approx0$, \fastid{hull} 안의 $\mathrm{sub}(a_0,b_0)$가 그렇다. 이런 ball은 Lemma~\ref{lem:ops}를 직접 쓰고(Lemma~\ref{lem:horner-values}, \ref{lem:exp}, \ref{lem:inv}, \ref{lem:hull}의 증명), center가 0에서 먼 ball만 다음 절의 Lemma~\ref{lem:rules}로 relative radius를 추적한다. Lemma~\ref{lem:rules}는 이 절의 bound를 $\abs T\ge2^{-520}$이라는 조건 아래 relative 형태로 바꾼 것일 뿐이다.
+
+\ahead{bound의 모양.} 정확한 산술이라면 center는 $T$, radius는 $R$이다($R$은 Lemma~\ref{b:lem:relrules-exact}와 표~\ref{b:tab:ops}의 전파 radius이다). 실제 연산은 여기에 \S\ref{b:sec:one-op}의 세 비용을 붙인다.
+\[
+ \abs{M-T}\le\underbrace{\theta_0\abs T}_{\text{truncation}}+\underbrace{\eta}_{\text{absolute 바닥}},\qquad
+ r\le\underbrace{(1+\lambda_1)}_{\text{\fastid{up} 사슬}}R+\theta_0\abs T+\eta.
+\]
+Center의 오차와 radius에 같은 $\theta_0\abs T+\eta$가 붙는 것은 우연이 아니다. Center를 자른 만큼 radius에 더해야 soundness가 유지되기 때문이다.
+
+\ahead{증명의 공통 요리법.} 두 lemma의 증명은 같은 네 단계를 밟는다.
+\begin{enumerate}
+ \item $S$와 $T$의 차이. 작은 곱이 center에서 빠지므로 $\abs{S-T}\le2^{-954}$이다(\fastid{div_d}는 나머지 $\mathrm{Rem}$이 이 역할을 한다).
+ \item $e_x$의 bound. 연산이 계산한 전파 radius를 Lemma~\ref{lem:updown}, \ref{lem:chain}으로 $\omega^k R$ 꼴로 누른다. $k$는 \fastid{add}가 1, \fastid{mul}이 9, \fastid{mul_d}가 1, \fastid{lin2}가 2, \fastid{div_d}가 42이다(표~\ref{b:tab:ups}의 수에서 \fastid{finish}의 2를 뺀 것).
+ \item Lemma~\ref{lem:acc}에 넣는다. $\omega^2e_x\le\omega^{k+2}(1+2^{-50})R+\cdots$이고 $\omega^{k+2}(1+2^{-50})\le1+\lambda_1$이다.
+ \item 남은 absolute 항을 모두 $\eta$에 넣는다.
+\end{enumerate}
+
+\ahead{예: center가 0인 ball.} $s=\langle1/3$의 6-word 근사$,\,2^{-300}\rangle$, $t=\langle$같은 center$,\,0\rangle$으로 \fastid{sub(s, t)}를 실제로 실행하면 center의 component는 모두 0이고 radius는 \hex{0x1.000000000003p-300}$\;=2^{-300}(1+3\cdot2^{-48})$이다. Relative radius는 정의되지 않는다. Lemma~\ref{lem:ops}는 그래도 쓸 수 있다. $T=0$, $R=r_a+r_b=2^{-300}$이므로 bound는 $(1+\lambda_1)2^{-300}+\eta$이고 실제 값은 그 안에 있다.
+\end{annot}

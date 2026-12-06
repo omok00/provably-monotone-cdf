@@ -1,0 +1,84 @@
+\begin{annot}[사실 목록 풀어 읽기]
+\ahead{세 수.} 목록의 세 수는 다음 집합의 크기이다. 이 책은 이것을 bit pattern으로 다시 세었다.
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+집합 & 양수 $x$ & 음수 $x$ & 합\\\midrule
+$A$ & 261{,}771{,}728{,}340{,}910{,}079 & 271{,}341{,}877{,}549{,}072{,}383 & 533{,}113{,}605{,}889{,}982{,}462\\
+$A\setminus D$ & 260{,}645{,}828{,}434{,}067{,}455 & 271{,}095{,}586{,}944{,}450{,}559 & 531{,}741{,}415{,}378{,}518{,}014\\
+$A\cap D$ & 1{,}125{,}899{,}906{,}842{,}624 & 246{,}290{,}604{,}621{,}824 & 1{,}372{,}190{,}511{,}464{,}448\\\bottomrule
+\end{tabular}
+\end{center}
+합의 열은 마무리 coverage 기록의 세 field와 같다. 기록의 경로와 field 이름은 다음과 같다.
+\begin{center}\small
+\repo{results/2026-11-03/complete-normal-coverage-3d1ede301ef5cc39.json}\\[3pt]
+\begin{tabular}{@{}ll@{}}
+$A$ & \fastid{required_active_inputs}\\
+$A\setminus D$ & \fastid{unique_searched_inputs}\\
+$A\cap D$ & \fastid{additional_inputs_from_constant_certificates}
+\end{tabular}
+\end{center}
+각 열에서 둘째 행과 셋째 행을 더하면 첫째 행이 된다. 합의 열로 쓰면
+\[
+ 531{,}741{,}415{,}378{,}518{,}014+1{,}372{,}190{,}511{,}464{,}448=533{,}113{,}605{,}889{,}982{,}462
+\]
+이다. 세는 방법은 이렇다. 양의 binary64 $y$의 bit pattern을 부호 없는 정수 $B(y)$로 읽으면 순서가 보존되므로(Lemma~\ref{b:lem:bitorder}), $a<x<b$인 binary64의 개수는 $B(b)-B(a)-1$이다.
+\begin{itemize}
+ \item $A$: 양수 쪽은 $2^{-55}<x<9$이므로 $B(9)-B(2^{-55})-1$개이고, 음수 쪽은 $2^{-55}<\abs x<40$이므로 $B(40)-B(2^{-55})-1$개이다. 여기서 $B(2^{-55})=\hex{0x3c80000000000000}=968\cdot2^{52}$, $B(9)=\hex{0x4022000000000000}$, $B(40)=\hex{0x4044000000000000}$이다.
+ \item $A\cap D$: 양수 $[7.5,9)$와 $\abs x\in[38.25,40)$이다.
+ \[
+ \begin{aligned}
+  B(9)-B(7.5)&=\hex{0x4022000000000000}-\hex{0x401e000000000000}=2^{50},\\
+  B(40)-B(38.25)&=\hex{0x4044000000000000}-\hex{0x4043200000000000}=7\cdot2^{45}.
+ \end{aligned}
+ \]
+ 간격으로 세어도 같다. $[7.5,8)$은 간격 $2^{-50}$으로 $2^{49}$개, $[8,9)$는 간격 $2^{-49}$로 $2^{49}$개, $[38.25,40)$은 간격 $2^{-47}$로 $1.75\cdot2^{47}=7\cdot2^{45}$개이다.
+ \item $A\setminus D$: 나머지, 곧 SLZ search가 맡은 입력이다.
+\end{itemize}
+
+\ahead{120개 영역.} Job은 sign과 binade로 나눈 영역이다. 양수 쪽은 $e=-54,\dots,4$의 59개, 음수 쪽은 $e=-54,\dots,6$의 61개이고, 각 job은 $\abs x\in[2^{e-1},2^e)$를 $2^{-55}$, 9, 40에서 자른 것이다(\S\ref{b:sec:slz}). 이 중 $D$와 겹치는 job은 셋이다.
+\begin{center}\small
+\begin{tabular}{@{}llrl@{}}\toprule
+job & 입력 범위 & 입력 수 & search한 입력\\\midrule
+양수, $e=3$ & $[4,8)$ & $2^{52}$ & $[4,7.5)$의 $7\cdot2^{49}$개\\
+양수, $e=4$ & $[8,9)$ & $2^{49}$ & 0개\\
+음수, $e=6$ & $\abs x\in[32,40)$ & $2^{50}$ & $\abs x\in[32,38.25)$의 $25\cdot2^{45}$개\\\bottomrule
+\end{tabular}
+\end{center}
+그래서 search를 실제로 실행한 영역은 119개이다. 나머지 117개 job은 전부 $A\setminus D$ 안에 있다. 이 책은 120개 job 각각의 입력 수와 search한 입력 수를 bit pattern으로 다시 계산했고, 위 coverage 기록의 \fastid{per_job} 항목과 모두 일치함을 확인했다.
+
+\ahead{``후보를 빠짐없이 찾았다''의 뜻.} Search는 입력을 하나씩 보지 않는다. 연속한 $2T+1$개 입력의 cell마다 다항식 하나를 만들고, lattice reduction으로 그 cell에서 $H_{180}$에 속할 수 있는 입력(참 후보)을 모두 근으로 갖는 다항식을 얻어 그 근을 찾는다(\S\ref{b:sec:slz}). 찾은 후보는 높은 precision으로 하나씩 다시 검사한다. 처리하지 못한 cell은 나누어 다시 처리하고, ``후보 없음''으로 세지 않는다. 따라서 후보 0개는 $H_{180}\cap(A\setminus D)=\varnothing$을 뜻하고, $H_{180}\subseteq A$이므로 이것이 곧 $H_{180}\setminus D=\varnothing$이다. 마무리 certificate의 표는 개별 인증한 hard-list 항목이 0개라고 적고, \fastid{normal_cdf_rn}의 \fastid{hard_points} 표도 비어 있다.
+
+\ahead{기대와 결과.} Uniform model로 어림하면 $A\setminus D$ 안의 $H_{180}$의 기대 크기는
+\[
+ 531{,}741{,}415{,}378{,}518{,}014\cdot2^{1-180}\approx6.9\cdot10^{-37}\approx2^{-120.1}
+\]
+이다. 표~\ref{b:tab:heur}의 값은 $A$ 전체로 센 것이라 거의 같다. 후보 0개는 이 어림과 맞는다. 그러나 (G4b)의 근거는 어림이 아니라 search가 모든 cell을 처리했다는 기록이다.
+
+\ahead{왜 $H_{180}=\varnothing$이 아니라 $H_{180}\setminus D=\varnothing$인가.} $A\cap D$는 search하지 않았다. Tail table의 인증(\S\ref{b:sec:tail-table})은 block의 끝점 8{,}996개에서만 $\Phi$를 계산하고, 그 사이는 monotonicity로 덮는다(Theorem~\ref{b:thm:constant-block}). 이 방법은 block 안의 모든 입력에서 $\RN(\Phi(x))$가 무엇인지 보이지만, $\Phi(x)$가 midpoint에서 얼마나 먼지는 재지 않는다. 실제로 $D$에는 midpoint에 꽤 가까운 입력이 있다. 오른쪽 첫 block의 마지막 입력 \hex{0x401e006cf660b588}에서 $\Phi$는 midpoint에서 약 $3.2\cdot10^{-14}\approx2^{-44.84}$ ulp 떨어져 있으므로, 이 입력은 $H_{44}$에 속한다($H_{45}$에는 속하지 않는다). 그래도 잃는 것은 없다. $D$의 입력에서 code는 계산하지 않고 표의 값을 반환하므로 midpoint까지의 거리가 아무 역할도 하지 않는다. 표의 값이 맞다는 것은 따로 가정한 (G4a)이다.
+
+\ahead{두 문서와 날짜.} 본문이 인용하는 두 PDF는 성격이 다르다.
+\begin{itemize}
+ \item \repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf}(2026년 11월 3일)는 방법의 문서이다. Cell과 다항식, BaCSeL에 더한 search 대상 $\Phi$와 $1-\Phi$, 인증용 build, 시험, tail 인증을 적는다. 작성 시점의 snapshot(기본 search 90/120개 영역, tail 인증을 합쳐 113/120개 영역)을 싣고 있고, 스스로 완성을 주장하지 않는다고 밝힌다.
+ \item \repo{docs/NORMAL_TOTALITY_COMPLETE.pdf}는 마무리 certificate이다. 120/120개 영역, 개별 인증한 hard-list 항목 0개, offline search precision 384비트, coverage snapshot의 SHA-256(\hex{3d1ede30}으로 시작한다)을 적는다. 날짜 줄은 ``Certificate associated with the 2026-11-03 campaign''이고 완료 날짜는 없다.
+\end{itemize}
+본문의 완료 날짜 2026-11-22는 두 PDF가 아니라 저장소의 \repo{README.md}에 있다. 상태 기록 \repo{results/2026-11-03/normal-totality-status.json}은 날짜 없이 \fastid{complete_jobs}가 120, \fastid{hard_point_count}가 0이라고 적는다. 또 두 문서는 \fastid{normal_cdf_rn}을 위해 쓴 것이므로, 거기 나오는 256비트 runtime precision과 width $2^{-188}$ ulp는 그 평가기의 수이고 이 평가기와 무관하다. 이 평가기가 두 문서에서 가져오는 것은 $H_{180}\setminus D=\varnothing$과 tail table의 인증뿐이다.
+
+\ahead{믿는 것, 하나씩.} 목록의 둘째 항목을 풀면 다음과 같다(\S\ref{b:sec:slz}, \S\ref{b:sec:layers}).
+\begin{itemize}
+ \item \emph{MPFR의 directed rounding.} Taylor 계수와 오차 bound $\epsilon$의 구간 계산, 후보의 재검사, tail 끝점의 enclosure가 여기에 기댄다.
+ \item \emph{GMP와 FLINT의 정확한 정수 연산.} 정수 계수 $q_i$, lattice reduction, 그리고 reduction 결과를 원래 행으로 다시 확인하는 행별 검사 $\widetilde B=UB$이다.
+ \item \emph{Search source가 문서화한 SLZ/Hensel algorithm을 구현한다는 것.} 목록에서 ``기계 검증하지 않았다''고 따로 적은 유일한 항목이다. 뒷받침은 source review와 시험이다. Certificate 문서에 따르면 작은 구간(1{,}024개 입력)의 전수 비교와, 기록의 누락이나 변조, 잘못된 binary 같은 것을 완료로 승인하지 않는지 보는 14개 검사를 통과했다.
+ \item \emph{Compiler와 실행 환경.} Search 도구, tail certificate 도구, coverage audit script가 소스의 의미대로 실행되었다는 것이다. 예를 들어 Windows의 \fastid{long}은 32비트이므로, 인증용 build는 counter를 64비트 \fastid{long long}으로 바꾸고 \fastid{-fwrapv}를 명시했다(certificate 문서). 이런 세부가 이 항목의 내용이다. 이것은 (G6)과 다르다. (G6)은 \fastid{normal_cdf_cr64}의 binary만 다루고, search 도구의 binary는 이 목록의 신뢰 항목이다.
+ \item \emph{Lean이 검사하는 것.} 대수적 핵심 세 가지이다.
+ \begin{itemize}
+  \item 짧은 행의 소거(Lemma~\ref{b:lem:slz-vanish}): \fastid{slz_short_polynomial_zero}(\repo{formal/CdfProof/Slz.lean}).
+  \item Lazy row 복원: cache에서 읽은 행이 원래 행들의 정수 결합인 완전한 행과 같으므로 소거의 결론이 그대로 성립한다는 정리이다. \fastid{lazy_checked_row_zero}(\repo{formal/LazyRows.lean}).
+  \item Chebyshev economization의 bound: $T_{10}$과 $T_{11}$의 배수를 빼서 생기는 오차가 그 계수의 절댓값으로 bound된다는 정리이다. \fastid{economized_point_error}(\repo{formal/Economization.lean}).
+ \end{itemize}
+ C++의 행렬 생성, Hensel lifting의 구현, MPFR 호출이 이 정리들과 대응한다는 것은 Lean 밖에 있다.
+\end{itemize}
+
+\ahead{Certificate가 틀렸다면.} Soundness는 (G4b)를 쓰지 않는다(Theorem~\ref{thm:sound}). 그러므로 search에 오류가 있어 어떤 $x_0\in A\setminus D$가 실제로는 $H_{180}$에 속하더라도, 평가기가 틀린 값을 반환하지는 않는다. 일어날 수 있는 일은 그 입력에서 6-word phase의 enclosure가 midpoint를 담아 \fastid{decide}가 실패하고, \fastid{run_phase<6>}가 ``certificate contradiction'' message의 \fastid{std::runtime_error}를 던지는 것이다(\repo{src/normal_cr64.cpp} 319--323행, \S\ref{b:sec:code-phase}). 거꾸로, 다른 가정 (G1)--(G3), (G5), (G6) 아래에서 6-word phase가 실패했다면 그것은 곧 (G4b)의 반례 $x_0\in H_{180}\setminus D$이다. Theorem~\ref{thm:final}이 width 조건을 주고, Lemma~\ref{lem:decide}가 midpoint를 담는 것 말고는 실패할 이유가 없음을 보이기 때문이다. Message의 이름이 이 뜻이다.
+
+\ahead{``다시 검증하지 않는다''.} 이 책도 search를 다시 하지 않는다. 이 책이 확인한 것은 세 수와 job별 입력 수를 bit pattern으로 다시 세어 coverage 기록과 맞춘 것뿐이다. 이것은 search가 덮어야 할 범위를 올바르게 잡았다는 확인이고, search 결과의 확인은 아니다.
+\end{annot}

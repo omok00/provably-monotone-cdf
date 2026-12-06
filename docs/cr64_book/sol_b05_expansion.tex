@@ -1,0 +1,82 @@
+\section{Expansion: 여러 binary64의 정확한 합}
+
+아래의 binary64 값은 \repo{src/multiword_ball.hpp}의 \fastid{two_sum}, \fastid{ulp_of}, \fastid{up}, \fastid{renorm}, \fastid{exact_renorm}, \fastid{sign_of_sum}을 그대로 옮긴 Python simulation(binary64)으로 확인했고, 정확한 값은 Python의 \fastid{Fraction}으로 확인했다. $t=2^{-1074}$으로 둔다.
+
+\ahead{Exercise~\ref{b:ex:expansion-1}.}
+세 조건(0이 없음, 절댓값이 증가하지 않음, $\abs{v_{i+1}}\le\ulp(v_i)$)을 차례로 본다. $\ulp(1)=2^{-52}$이다.
+\begin{enumerate}[label=(\alph*)]
+ \item $(1,\,2^{-53},\,2^{-106})$: $2^{-53}\le\ulp(1)=2^{-52}$이고, $2^{-53}\in[2^{-53},2^{-52})$이므로 $\ulp(2^{-53})=2^{-105}\ge2^{-106}$이다. \emph{Ulp-nonoverlapping이다.} \fastid{renorm}은 이것을 그대로 돌려준다. $\mathrm{TwoSum}(2^{-53},2^{-106})$과 $\mathrm{TwoSum}(1,2^{-53})$이 모두 정확히 tie이고, ties-to-even이 significand가 짝수인 위 component를 고르기 때문이다. 이 목록에서 $S=1+2^{-53}+2^{-106}$은 1과 $1+2^{-52}$의 midpoint보다 크므로 $\RN(S)=1+2^{-52}$이다. 곧 ulp-nonoverlapping 표현의 leading component는 $\RN(S)$가 아닐 수 있다.
+ \item $(1,\,1)$: $\abs{v_1}=1>2^{-52}$이므로 \emph{아니다.} \fastid{renorm}은 $\mathrm{TwoSum}(1,1)=(2,0)$에서 $(2)$를 낸다.
+ \item $(1,\,2^{-52}+2^{-104})$: $2^{-52}+2^{-104}=2^{-52}(1+2^{-52})$은 significand가 53비트이므로 binary64(\hex{0x1.0000000000001p-52})이다. $\abs{v_1}>2^{-52}=\ulp(1)$이므로 \emph{아니다}(넘는 양은 $2^{-104}$뿐이다). \fastid{renorm}은 $\mathrm{TwoSum}(1,\,2^{-52}+2^{-104})=(1+2^{-52},\,2^{-104})$에서 $(1+2^{-52},\,2^{-104})$을 낸다. $2^{-104}\le\ulp(1+2^{-52})=2^{-52}$이다.
+ \item $(1,\,-2^{-52})$: $\abs{v_1}=2^{-52}=\ulp(1)$이므로 등호로 성립하고, sign은 조건에 없으므로 \emph{ulp-nonoverlapping이다.} 그런데 \fastid{renorm}은 이것을 그대로 두지 않는다. $1-2^{-52}$은 $[\frac12,1)$의 간격 $2^{-53}$의 배수라 binary64이므로 $\mathrm{TwoSum}(1,-2^{-52})=(1-2^{-52},\,0)$이고, 출력은 component 하나 $(1-2^{-52})$(\hex{0x1.ffffffffffffep-1})이다. 검사는 sweep 뒤의 배열에 하므로, 이미 ulp-nonoverlapping인 입력도 짧아질 수 있다.
+\end{enumerate}
+
+\ahead{Exercise~\ref{b:ex:expansion-2}.}
+$S=2^{100}-2^{-100}$이면 $S\cdot2^{1074}=2^{1174}-2^{974}=\sum_{b=974}^{1173}2^b$, 곧 bit $974$부터 $1173$까지 200개가 모두 1인 정수이다.
+
+\emph{Leading bit부터 53비트씩.} $200=3\cdot53+41$이므로 window는 네 개이다.
+\begin{center}\small
+\begin{tabular}{cccl}\toprule
+window & bit & $\mathrm{lo}$ & component\\\midrule
+1 & $1173..1121$ & 1121 & $(2^{53}-1)2^{47}=2^{100}-2^{47}$\\
+2 & $1120..1068$ & 1068 & $(2^{53}-1)2^{-6}=2^{47}-2^{-6}$\\
+3 & $1067..1015$ & 1015 & $(2^{53}-1)2^{-59}=2^{-6}-2^{-59}$\\
+4 & $1014..974$ & 962 & $(2^{53}-2^{12})2^{-112}=2^{-59}-2^{-100}$\\\bottomrule
+\end{tabular}
+\end{center}
+마지막 window는 bit $1014..962$를 보지만 그중 1은 위의 41개뿐이라 $W=(2^{41}-1)2^{12}$이다. 합은 telescoping으로 $2^{100}-2^{-100}$이다. 네 component는 모두 양수이고 각각 앞 component의 $\ulp$($2^{47}$, $2^{-6}$, $2^{-59}$)보다 엄격히 작다. \fastid{exact_renorm}의 trace도 같다. 입력 $2^{100}$은 $p=1122=26\cdot43+4$에서 $L_{45}\mathrel{+}=16$을, $-2^{-100}$은 $p=922=26\cdot35+12$에서 $L_{37}\mathrel{-}=4096$을 주고, window는 $(\mathrm{top},\mathrm{bl},\mathrm{lead},\mathrm{lo})=(45,4,1173,1121)$, $(43,3,1120,1068)$, $(41,2,1067,1015)$, $(39,1,1014,962)$이다.
+
+\emph{$v_0=\RN(S)$, $v_1=\RN(S-v_0)$, \ldots{}} $2^{100}$ 바로 아래의 binary64는 $2^{100}-2^{47}$이고 $S$는 $2^{100}$에서 $2^{-100}$만큼 떨어져 있으므로 $v_0=2^{100}$이다. $S-v_0=-2^{-100}$은 binary64이므로 $v_1=-2^{-100}$이고 그다음 나머지는 0이다. Component는 \emph{두 개} $(2^{100},\,-2^{-100})$이고, $2^{-100}\le\ulp(2^{100})=2^{48}$이므로 ulp-nonoverlapping이다.
+
+\emph{\fastid{renorm}.} $\mathrm{TwoSum}(2^{100},-2^{-100})=(2^{100},-2^{-100})$이고 검사를 통과하므로, 한 pass 뒤 입력이 그대로 나온다. Fallback은 쓰이지 않는다. 정상 build는 두 component의 꼴을, \fastid{MW_FORCE_EXACT_RENORM} build는 네 component의 꼴을 반환한다. Fallback의 꼴은 sign이 모두 같아지는 대신 길어질 수 있다.
+
+\ahead{Exercise~\ref{b:ex:expansion-3}.}
+첫 pass 뒤의 목록은 $v_0=3+2^{-50}$, $v_1=-(2^{-52}-2^{-102})$, $v_2=-(2^{-104}-2^{-154})$, $v_3=-2^{-156}$이다.
+\begin{itemize}
+ \item $(v_0,v_1)$: $v_0\in[2,4)$이므로 $\ulp(v_0)=2^{-51}$이고 $\abs{v_1}<2^{-52}$이다. 겹치지 않는다.
+ \item $(v_1,v_2)$: $\abs{v_1}\in[2^{-53},2^{-52})$이므로 $\ulp(v_1)=2^{-105}$인데 $\abs{v_2}=2^{-104}-2^{-154}>2^{-105}$이다. \emph{겹친다.}
+ \item $(v_2,v_3)$: $\abs{v_2}\in[2^{-105},2^{-104})$이므로 $\ulp(v_2)=2^{-157}$인데 $\abs{v_3}=2^{-156}=2\ulp(v_2)$이다. \emph{겹친다.}
+\end{itemize}
+본문은 $(v_1,v_2)$만 설명했지만 $(v_2,v_3)$도 겹친다.
+
+이유는 \emph{같은} TwoSum의 출력 쌍과 목록의 \emph{이웃}이 다르다는 데 있다. 세 단계의 출력을 $(s_1,e_1)$, $(s_2,e_2)$, $(s_3,e_3)$이라 하면, 각 단계에서 $\abs{e_j}\le\ulp(s_j)/2$이다. 그러나 $s_1$과 $s_2$는 목록에 남지 않는다. $s_1$은 둘째 단계의 입력이 되어 $e_2$로, $s_2$는 셋째 단계의 입력이 되어 $e_3$으로 바뀐다. 최종 목록은 $(s_3,e_3,e_2,e_1)$이고 이웃 $(e_3,e_2)$, $(e_2,e_1)$은 서로 다른 TwoSum에서 왔다.
+\begin{itemize}
+ \item $e_2=-(2^{-104}-2^{-154})$은 $s_2=3\cdot2^{-52}+2^{-102}$($\ulp=2^{-103}$) 아래에 맞게 만들어졌다. $\abs{e_2}\le2^{-104}=\ulp(s_2)/2$이다. 그런데 그 자리를 차지한 $e_3$은 크기가 약 $2^{-52}$로 $s_2\approx1.5\cdot2^{-51}$보다 작아 $\ulp$가 $2^{-105}$로 줄었다.
+ \item $e_1=-2^{-156}$은 $s_1=3\cdot2^{-104}+2^{-154}$($\ulp=2^{-155}$) 아래에 맞게 만들어졌지만, 그 자리를 차지한 $e_2$는 $\ulp$가 $2^{-157}$이다.
+\end{itemize}
+각 단계의 rounding도 확인한다. 첫 단계에서 $3\cdot2^{-104}$의 $\ulp$는 $2^{-155}$이고 $3\cdot2^{-156}=1.5\cdot2^{-155}$이므로 정확히 tie이다. $3\cdot2^{-104}$의 significand $3\cdot2^{51}$에 1을 더하면 홀수, 2를 더하면 짝수이므로 ties-to-even으로 $s_1=3\cdot2^{-104}+2^{-154}$, $e_1=3\cdot2^{-156}-2^{-154}=-2^{-156}$이다. 둘째와 셋째 단계에서는 더하는 수가 $\ulp$의 $1.5+2^{-51}$배라서 tie보다 조금 위이고 위로 rounding된다. 예를 들어 둘째 단계는 $(3\cdot2^{-104}+2^{-154})/2^{-103}=1.5+2^{-51}$이다. 따라서 Example~\ref{b:exa:exp-twopass}의 괄호 ``$1.5$를 조금 넘는 만큼''은 둘째와 셋째 단계에 맞고, 첫 단계는 정확히 $1.5$이다. 둘째 pass의 출력 $(3+2^{-50},\ -(2^{-52}-3\cdot2^{-104}),\ 3\cdot2^{-156})$에서는 $3\cdot2^{-156}\le\ulp(2^{-52}-3\cdot2^{-104})=2^{-105}$이므로 검사를 통과한다.
+
+\ahead{Exercise~\ref{b:ex:expansion-4}.}
+$v_i=2^{999-53i}$이면 $v_0=2^{999}$, $v_{38}=2^{-1015}$(normal number), $v_{39}=2^{-1068}=64t$(subnormal number)이다. 모두 binary64이다.
+\begin{itemize}
+ \item \textbf{Ulp-nonoverlapping.} 모두 양수이고 감소한다. $i\le38$에서 $v_i$는 normal number이므로 $\ulp(v_i)=2^{999-53i-52}$이고, $v_{i+1}=2^{999-53i-53}=\ulp(v_i)/2$이다.
+ \item \textbf{합.} $\sum_{i<40}2^{999-53i}<2^{999}/(1-2^{-53})<2^{1000}$이다.
+\end{itemize}
+따라서 Lemma~\ref{lem:renorm}의 가정($n=40$, $\mathrm{cap}\ge40$)이 성립한다. Fast path에서 각 $\mathrm{TwoSum}(v_i,v_{i+1})$은 정확히 tie이고, power of two의 significand는 짝수이므로 $(v_i,v_{i+1})$이 그대로 남는다. 한 pass로 검사를 통과하고 $n=40\le$\fastid{kNormMax}이므로 40개가 그대로 나온다. Fallback으로 보아도 $S2^{1074}=\sum_i2^{2073-53i}$의 leading bit는 $2073-53i$이고, window $[\mathrm{lead}-52,\mathrm{lead}]$에는 1이 하나뿐이라 $W=2^{52}$, 출력은 $v_i$이다. 마지막 window의 $\mathrm{lead}$는 $2073-53\cdot39=6$이다. 두 path 모두 40개를 낸다. 곧 Lemma~\ref{lem:renorm}의 길이 bound 40은 도달된다.
+
+\emph{41개가 될 수 없는 이유.} $\abs S<2^{1000}$이므로 $\abs S2^{1074}<2^{2074}$이고 첫 window의 $\mathrm{lead}$는 2073 이하이다. $\mathrm{lead}\ge52$인 window 다음의 leading bit는 $\mathrm{lo}-1=\mathrm{lead}-53$ 이하이고, $\mathrm{lead}<52$인 window는 마지막이다. 따라서 $i$번째 window는 $\mathrm{lead}\le2073-53i$이고, $\mathrm{lead}\ge0$이므로 $i\le39$이다. 위의 예는 모든 단계에서 등호가 성립하는 경우이다.
+
+\emph{덧붙임.} 길이 40 이하는 ulp-nonoverlapping의 결과가 아니다. 위 목록 뒤에 $t$를 붙인 41개도 ulp-nonoverlapping이다($v_{39}$가 subnormal number라 $\ulp(v_{39})=t$). \fastid{renorm}은 이 목록을 한 pass에 40개로 줄인다. 맨 아래의 $\mathrm{TwoSum}(64t,t)=(65t,0)$이 component 하나를 없애고, 그 위의 TwoSum들은 더 이상 tie가 아니어서 차례로 위로 rounding되므로 출력은 $(2^{999}+2^{947},\,-(2^{946}-2^{894}),\,\dots,\,-63t)$ 꼴이 된다. 출력 길이를 40 이하로 만드는 것은 fast path의 조건 \fastid{n > kNormMax}와 fallback의 window 구조이다.
+
+\ahead{Exercise~\ref{b:ex:expansion-5}.}
+\emph{\fastid{exact_renorm}: 달라지지 않는다.} 입력의 기여는 정수로 limb에 더해지고, 모든 부분합이 $2^{53}$ 미만의 정수라 덧셈이 정확하다. 정확한 정수 덧셈은 교환법칙과 결합법칙을 따르므로 accumulation 뒤의 limb 배열 자체가 순서와 무관하다. 그 뒤의 carry, sign, window는 그 배열만 보는 고정된 계산이다. 실제로 Example~\ref{b:exa:exp-toy}의 세 입력의 순서 6가지 모두에서 $(-66048,\,-382)$가 나온다. 더 강하게, 출력은 $\abs S2^{1074}$의 leading bit부터 자른 53비트(toy에서는 8비트) window에 $S$의 sign을 붙인 것이므로 $S$만의 함수이다. 합이 같은 \emph{다른} 입력도 같은 출력을 준다.
+
+\emph{Fast path: 입력 순서와는 무관하지만 입력 multiset에 따라 다르다.} TwoSum sweep 자체는 순서에 따라 결과가 다르다. Rounding이 결합법칙을 따르지 않으므로 어떤 쌍이 어떤 순서로 만나는지에 따라 합이 $s$와 $e$로 나뉘는 방식이 달라진다. 같은 toy model(significand 8비트, ties-to-even)에서 정렬 없이 sweep만 하면, 순서 $(13504,\,-80384,\,450)$은 $(-66560,\,192,\,-62)$를, 순서 $(-80384,\,13504,\,450)$은 $(-66560,\,128,\,2)$를 준다. Binary64의 예는 Example~\ref{b:exa:exp-tiebreak}이다. 그러나 \fastid{renorm}은 매 pass의 처음에 0을 지우고 \fastid{by_magnitude}로 정렬한다. 이 비교의 tie는 같은 값뿐이므로 정렬된 배열은 입력 multiset만으로 정해지고, 배열의 입력 순서는 결과에 영향을 주지 않는다. Toy model에서도 6가지 순서 모두 첫 pass가 $(-66560,\,128,\,2)$를 내고($2>\ulp(128)=1$이라 검사 실패), 둘째 pass가 $(-66560,\,130)$을 내며 검사를 통과한다($130\le\ulp(66560)=512$).
+
+그 대신 fast path의 출력은 $S$만으로 정해지지 않는다. 위의 toy에서 fast path는 $(-66560,\,130)$, fallback은 $(-66048,\,-382)$이다. Binary64에서는 $A=(1,\,2^{-53},\,2^{-106})$과 $B=(1+2^{-52},\,-(2^{-53}-2^{-106}))$이 합 $1+2^{-53}+2^{-106}$이 같은데, \fastid{renorm}은 둘 다 한 pass 만에 그대로 돌려준다. \fastid{exact_renorm}은 둘 다 $(1,\,2^{-53},\,2^{-106})$으로 만든다.
+
+\emph{두 답이 다른 이유.} \fastid{exact_renorm}은 정확한 정수 $S2^{1074}$을 먼저 계산하고 그것의 정해진 함수(canonical form)를 낸다. Fast path는 정확한 합을 계산하지 않는다. TwoSum이 합을 보존하면서 표현을 조금씩 바꿀 뿐이고, 어떤 표현에 도달하는지는 RN이 내린 선택의 연쇄에 달려 있다. 그 연쇄를 입력 순서와 무관하게 만드는 것이 정렬이고, 이것이 Lemma~\ref{lem:determinism}의 한 근거이다.
+
+\ahead{Exercise~\ref{b:ex:expansion-6}.}
+$\omega=1+2^{-46}$, $\epsilon=2^{-52}/(1-2^{-52})$로 둔다. \fastid{renorm} 뒤의 목록 $v_0,\dots,v_{k-1}$은 ulp-nonoverlapping이고 $k\le40$이다(Lemma~\ref{lem:renorm}). $k\le1$이면 $\mathrm{rest}=0<\abs{v_0}$이므로 \fastid{exact_renorm}은 다시 불리지 않는다. $k\ge2$이면 \fastid{rest}는 $k-1\le39$개의 up chain이므로 Lemma~\ref{lem:chain}과 Lemma~\ref{lem:tail}($j=1$)로
+\[
+ \mathrm{rest}\le\omega^{k-1}\sum_{i\ge1}\abs{v_i}+(k-1)\,\omega^{k-1}2^{-1068}\le\omega^{39}\bigl(\epsilon\abs{v_0}+40t\bigr)+39\,\omega^{39}\cdot64t
+\]
+이다($2^{-1068}=64t$이고, 오른쪽은 $k$에 대해 증가한다). \fastid{exact_renorm}이 다시 불리는 것은 \fastid{!(rest < fabs(v[0]))}, 곧 $\mathrm{rest}\ge\abs{v_0}$일 때이다. 그러면
+\[
+ \abs{v_0}\le\omega^{39}\epsilon\abs{v_0}+(40+39\cdot64)\,\omega^{39}t,\qquad
+ \abs{v_0}\le\frac{\omega^{39}}{1-\omega^{39}\epsilon}\cdot2536\,t
+\]
+이다($40+2496=2536$). 정확한 유리수로 계산하면 $\omega^{39}=1+2^{-40.7146}$, $\omega^{39}/(1-\omega^{39}\epsilon)=1+2^{-40.7140}\le1+2^{-30}$이다. 따라서 $\abs{v_0}\le2536\cdot2^{-1074}(1+2^{-30})$이고, 이것은 약 $2^{-1062.69}$이다.
+
+\emph{뜻.} $2536t<2^{12}t$은 $2^{-1022}=2^{52}t$보다 훨씬 작으므로 $v_0$는 subnormal number이다. 그러면 $\ulp(v_0)=t$이고 나머지 component는 모두 $\pm t$이므로 $\abs S\le(2536+39)\,t\approx2^{-1062.67}$이다. 둘째 \fastid{exact_renorm}은 합이 깊은 subnormal 범위에 있을 때만 불린다. Lemma~\ref{lem:sign}의 해설의 예 $(t,-t,-t)$($S=-t$)가 그런 경우이다. 위 bound는 넉넉하다. 실제로 $\up(t)=17t$이므로($t2^{-48}$은 0으로 rounding되고 $2^{-1070}=16t$) component 39개가 모두 $\pm t$여도 $\mathrm{rest}=39\cdot17t=663t$이다. 2536은 Lemma~\ref{lem:chain}의 absolute 항 $2^{-1068}=64t$를 매 단계에 쓴 값이다.

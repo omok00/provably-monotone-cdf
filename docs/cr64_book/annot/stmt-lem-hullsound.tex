@@ -1,0 +1,7 @@
+\begin{annot}[Lemma~\ref{lem:hullsound}이 말하는 것]
+\ahead{쉬운 말로.} $f_a$와 $f_b$는 각각 $\langle a\rangle$, $\langle b\rangle$의 (알 수 없는) 원소이다. 그 둘 사이의 모든 실수 $w$(양 끝 포함)가 hull에 들어간다. $w=f_a$로 두면 $\langle a\rangle\subseteq\langle\mathrm{hull}(a,b)\rangle$이고 $\langle b\rangle$도 같으므로, 이 statement는 ``hull은 $\langle a\rangle\cup\langle b\rangle$을 포함하는 가장 작은 interval을 담는다''와 같다.
+
+\ahead{왜 필요한가.} Continued fraction path(Lemma~\ref{lem:cfsound})에서 Mills ratio $R(t)$는 연속한 두 convergent $f_{i-1}$, $f_i$ 사이에 있다(Lemma~\ref{lem:mills}). 평가기는 $f_i$를 담는 $\mathrm{div}(p,q)$와 $f_{i-1}$을 담는 $\mathrm{div}(p_{\mathrm{old}},q_{\mathrm{old}})$를 만들고(Lemma~\ref{lem:invsound}) 그 hull을 반환한다. 이 lemma를 $f_a=f_i$, $f_b=f_{i-1}$, $w=R(t)$로 쓰면 hull이 $R(t)$를 담는다. Hull은 $R(t)$를 모른다. Bracketing만 쓴다.
+
+\ahead{숫자 예.} $t=5$에서 $f_1=1/5$, $f_2=5/26$이고 $R(5)\approx0.1928081047153158$은 그 사이에 있다. $N=2$에서 code대로 계산한 hull은 center $\approx0.19615384615384615$, radius $\approx0.0038461538461539296$이고 $R(5)$를 담는다(Example~\ref{b:exa:hull5}). Radius는 $\abs{f_1-f_2}/2+\max(r_a,r_b)$보다 $2^{-53.4}$ 정도만 크다.
+\end{annot}

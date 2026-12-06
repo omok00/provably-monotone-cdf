@@ -1,0 +1,17 @@
+\begin{annot}[이 장의 정리]
+\ahead{얻은 것.}
+\begin{itemize}
+ \item Lemma~\ref{lem:cell}: 구간이 open rounding cell 안에 엄격히 들어가면 tie 규칙 없이 답이 정해진다. Lemma~\ref{lem:decide-sound}(\fastid{decide}의 soundness)와 Lemma~\ref{lem:shortcut}($\abs x$가 클 때)이 쓴다.
+ \item Definition~\ref{def:gap}: $g(F)=\ulp(F)$. Certificate(Definition~\ref{def:hard})와 Lemma~\ref{lem:nomid}가 거리를 이 단위로 잰다.
+ \item Lemma~\ref{lem:upsound}: \fastid{up}과 \fastid{down}은 한 번의 rounding 뒤에도 위쪽, 아래쪽 bound를 지킨다. \ref{ch:ballsound}장의 모든 soundness lemma(Lemma~\ref{lem:abssound}, \ref{lem:accsound}, \ref{lem:opsound}, \ref{lem:invsound} 등)가 radius 계산마다 이것을 쓴다.
+\end{itemize}
+이 모든 것은 (G1), 곧 round-to-nearest와 gradual underflow 위에 서 있다(\S\ref{b:sec:ieee-env}).
+
+\ahead{스스로 확인하기.} 답은 괄호 안에 있다.
+\begin{enumerate}
+ \item $1-2^{-54}$은 1의 open rounding cell 안에 있는가? (아니다. $\mu^-(1)=1-2^{-54}$, 곧 끝점이다. $\RN(1-2^{-54})=1$이지만 tie 규칙으로 정해진다.)
+ \item $g(0.5)$와 $g(0.5-2^{-60})$은? ($2^{-53}$과 $2^{-54}$. $0.5-2^{-60}$은 binade $[2^{-2},2^{-1})$에 있다.)
+ \item \fastid{up}을 \fastid{v + v*0x1p-48}로, 곧 absolute 여유 없이 정의하면 어디서 틀리는가? ($w=0.3\cdot2^{-1074}$이면 $\fl(w)=0$이고 결과도 0이라 $w$보다 작다.)
+ \item Lemma~\ref{lem:upsound}(a)의 증명에서 덧셈 $s$, $t$에 absolute 항을 붙이지 않아도 되는 이유는? (결과가 subnormal 범위이면 덧셈이 정확하고, normal 범위이면 relative 항으로 충분하기 때문이다. Corollary~\ref{b:cor:addsub}.)
+\end{enumerate}
+\end{annot}

@@ -1,0 +1,18 @@
+\begin{annot}[목록 읽기: 가정과 한계를 쉬운 말로]
+\ahead{1--3. 누가 무엇을 검사했는가.} 처음 세 항목은 한 문장으로 줄일 수 있다. \emph{Lean은 함의를, 종이 위의 증명은 그 함의의 전제가 code에서 참이라는 것을 확인한다.} 예를 들어 \fastid{final_phase_meets_no_midpoint}는 ``width 조건 \fastid{hr}, 하한 \fastid{hlb}, enclosure \texttt{h}$\Phi$, certificate \fastid{hcert}가 참이면 enclosure에 midpoint가 없다''를 Lean이 확인한 것이다. 이 넷이 실제 실행에서 참이라는 것은 Lean 밖에 있다. 앞의 셋은 종이 위의 증명(\S\ref{sec:proof-main}, Lemma~\ref{lem:range}, \ref{lem:enclosure})이, 마지막은 (G4b)가 맡는다. 어느 hypothesis를 어디서 채우는지는 표~\ref{b:tab:leanhyp}에 모두 있다. 둘째 항목의 목록은 Lean이 전혀 보지 않은 부분이다. 특히 \ref{ch:ops}--\ref{ch:assembly}장의 정량 분석 전체가 여기에 속한다. 이 부분은 사람의 review가 논리를, script가 숫자를, test가 큰 실수를 맡는다(표~\ref{b:tab:layers}). 또 Lean에는 $\Phi$ 자체가 없으므로, ``kernel이 만든 ball이 정말 $\Phi(x)$를 담는다''는 해석학 단계(series identity, Mills ratio, enclosure의 조립)도 종이 위에만 있다.
+
+\ahead{4--5. 검사하지 않고 믿는 것.} (G6)은 ``컴파일된 binary가 소스대로 동작하고 자원이 모자라지 않는다''이다. 소스를 한 줄씩 읽어 증명했으므로 소스와 binary 사이의 간격은 compiler와 실행 환경에 맡긴다. (G4)는 외부 계산의 결과이고, 이 문서는 그것을 다시 검증하지 않는다. 둘 중 무엇이 틀렸을 때 무슨 일이 생기는지는 표~\ref{b:tab:fail}이 정리한다. 기억할 것은 비대칭 하나이다. Certificate (G4b)가 틀리면 exception이 날 뿐 틀린 값은 나오지 않지만, tail table (G4a)가 틀리면 그 block에서 틀린 값이 조용히 나온다(\S\ref{b:sec:limits-plain}).
+
+\ahead{6--7. 언제 다시 해야 하는가.} 증명은 특정 소스 파일에 대한 것이다. Word 수 $N$, series와 continued fraction의 경계, renormalization 구현 가운데 하나라도 바꾸면 loop bound, constants의 radius, 최종 bound가 달라질 수 있으므로 두 script를 다시 돌리고 숫자를 다시 읽어야 한다. 바뀌었는지는 termination JSON의 SHA-256과 현재 파일의 hash를 비교하면 안다(\S\ref{b:sec:scripts}). 공유 source는 반대 방향의 안전장치이다. \ref{ch:model}, \ref{ch:renorm}, \ref{ch:ops}--\ref{ch:assembly}장은 termination 문서와 같은 파일에서 만들어지므로 두 문서의 해당 장이 서로 어긋날 수 없다. 대신 그 파일의 오류는 두 문서에 함께 나타난다.
+
+\ahead{남는 trust base.} 일곱 항목을 모두 지나고 나면 믿어야 하는 것은 실행 환경과 compiler(G1--G3, G6), 외부 계산과 그 도구(G4), Laplace continued fraction의 고전적 정리(G5), 그리고 사람의 review, Python의 정수 연산, Lean kernel이다. \S\ref{b:sec:limits-plain}의 마지막 단락이 같은 목록이다.
+
+\ahead{독자가 직접 할 수 있는 확인.}
+\begin{enumerate}
+ \item 두 script를 다시 돌리고 JSON을 기록과 비교한다(\S\ref{b:sec:scripts}, 앞 절의 재현 명령 해설).
+ \item 현재 소스의 SHA-256이 JSON의 \fastid{source_sha256}과 같은지 본다.
+ \item \code{lake build}와 \texttt{\#print axioms}로 Lean 정리를 검사한다(\S\ref{b:sec:lean}).
+ \item 부록~\ref{app:map}의 표를 따라 소스의 함수와 lemma를 하나씩 맞추어 읽는다.
+ \item Test script를 돌려 MPFR과 bit 단위로 비교한다. 이것은 증명이 아니지만, 위의 어느 단계에서 생긴 실수가 실제 값에 드러나는지를 본다.
+\end{enumerate}
+\end{annot}

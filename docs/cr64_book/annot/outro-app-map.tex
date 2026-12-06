@@ -1,0 +1,18 @@
+\begin{annot}[이 부록에서 얻은 것]
+\ahead{표에 행이 없는 함수.} 표는 증명이 다루는 함수를 lemma로 잇는다. 따로 행이 없는 함수도 몇 있는데, 모두 다른 행의 증명 안에서 처리되거나 증명과 무관하다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.36\linewidth} Y}\toprule
+함수 & 다루는 곳\\\midrule
+\fastid{two_sum}, \fastid{two_prod}, \fastid{split} & (G3). 배경은 \ref{b:ch:eft}장. Accumulator, \fastid{renorm}, \fastid{div_d}가 부른다.\\
+\fastid{ulp_of} & \fastid{renorm}의 ulp-nonoverlapping 검사(Lemma~\ref{lem:renorm}).\\
+\fastid{series_limit} & \fastid{run_phase}의 kernel 선택. 두 kernel 모두 enclosure를 만들므로(Lemma~\ref{lem:enclosure}) soundness와는 무관하다. Termination 분석에서는 series와 continued fraction의 경계(6-word phase에서 $\abs x<6$)를 정한다.\\
+\fastid{log2_allowed_radius} & \fastid{run_phase}에서 두 exception message를 구분하는 데만 쓰인다.\\
+\fastid{normal_cr64_check_environment} & Theorem~\ref{thm:cr}와 Corollary~\ref{cor:total}의 증명.\\
+\fastid{normal_cr64_phase}, \fastid{normal_cr64_constant} & 시험용 진입점이라 증명과 무관하다. 다만 캐시되는 \fastid{constants<N>()}를 검사 없이 먼저 계산할 수 있으므로, (G1)을 process 전체의 가정으로 두는 이유가 된다(\S\ref{sec:assumptions}).\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{이 표로 증명을 감사하는 법.} 소스의 함수 하나를 골라 그 행의 lemma를 모두 읽고, lemma의 증명이 인용하는 code(식, 분기, \fastid{throw})가 앞의 줄 번호 표의 범위에 실제로 있는지 확인한다. 증명이 code를 잘못 읽은 곳이 있다면 이 대조에서 드러난다. \S\ref{b:sec:layers}의 말로 하면, 이것이 종이 위의 층에서 독자가 직접 할 수 있는 검사이다.
+
+\ahead{다음 부록.} 부록~\ref{b:app:notation}은 기호와 상수의 목록, 부록~\ref{b:app:glossary}는 이 책에 나오는 영어 용어의 풀이이다.
+\end{annot}

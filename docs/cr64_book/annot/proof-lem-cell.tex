@@ -1,0 +1,21 @@
+\begin{annot}[증명 따라가기]
+\ahead{(a)의 뼈대.} $y$가 $w$에 가장 가까운 \emph{유일한} 원소임을 보이면 된다. 그러면 tie가 없으므로 $\RN(w)=y$이다. 그래서 $y$가 아닌 임의의 $f\in\F$를 잡고 $\abs{w-y}<\abs{w-f}$를 보인다.
+
+\ahead{첫 문장.} $\predf(y)$와 $y$ 사이, $y$와 $\succf(y)$ 사이에는 $\F$의 원소가 없다($\predf$, $\succf$의 정의). 따라서 $f\ne y$이면 $f\le\predf(y)$ 또는 $f\ge\succf(y)$이다.
+
+\ahead{$f\le\predf(y)$이고 $w\le y$인 경우.} 증명의 부등식 사슬을 한 칸씩 읽으면 다음과 같다. $h=y-\predf(y)$로 두면 $\mu^-(y)=y-h/2$이다.
+\[
+ \underbrace{\abs{w-y}=y-w}_{w\le y}\ \underbrace{<\ y-\mu^-(y)=\tfrac h2}_{w>\mu^-(y)}\ \underbrace{<\ w-\predf(y)}_{w-\predf(y)>\mu^-(y)-\predf(y)=h/2}\ \underbrace{\le\ w-f}_{f\le\predf(y)}.
+\]
+마지막 값 $w-f$는 양수이므로 $\abs{w-f}$와 같다. 두 번째와 세 번째 부등식에 $w>\mu^-(y)$를 썼고, 둘 다 strict이다.
+
+\ahead{$f\le\predf(y)$이고 $w>y$인 경우.} $\abs{w-y}=w-y<w-\predf(y)\le w-f$이다. 첫 부등식은 $\predf(y)<y$이다. 이 경우는 midpoint를 쓰지 않는다. $w$가 $y$보다 위에 있으면 아래쪽 원소가 더 멀다는 당연한 사실이다.
+
+\ahead{$f\ge\succf(y)$인 경우.} 위아래를 바꾸어 같은 계산을 한다. $w\ge y$이면 $w<\mu^+(y)$를 써서 $w-y<(\succf(y)-y)/2<\succf(y)-w\le f-w$이고, $w<y$이면 $y-w<\succf(y)-w\le f-w$이다.
+
+\ahead{수치 예.} $y=1$, $w=1-2^{-55}$(cell 안)이면 $\abs{w-1}=2^{-55}$이고 $\predf(1)=1-2^{-53}$까지의 거리는 $2^{-53}-2^{-55}=3\cdot2^{-55}$이다. $w=1+2^{-54}$이면 1까지 $2^{-54}$, $\succf(1)=1+2^{-52}$까지 $3\cdot2^{-54}$이다.
+
+\ahead{(b).} $0\le w<2^{-1075}$이면 $\abs{w-0}=w<2^{-1075}$이고, $2^{-1074}-w>2^{-1074}-2^{-1075}=2^{-1075}$이다. 따라서 $w<2^{-1075}<2^{-1074}-w$, 곧 0이 $2^{-1074}$보다 엄격히 가깝다. 다른 양수 원소는 $2^{-1074}$ 이상이므로 더 멀고, 음수 원소 $f$는 $\abs{w-f}=w+\abs f\ge2^{-1074}>w$이므로 더 멀다. 0이 유일하게 가장 가까우므로 $\RN(w)=0$이다.
+
+\ahead{쓰인 사실.} (a)에서 $y<\max\F$는 $\succf(y)$가 있기 위해 필요하다. 그 밖에 (a)는 $\F$의 순서만 쓰고, binary64의 bit 수나 exponent 범위는 쓰지 않는다. (b)는 가장 작은 양수 원소가 $2^{-1074}$이라는 것만 쓴다. 그래서 이 lemma는 다른 floating-point format에서도 같은 모양으로 성립한다.
+\end{annot}

@@ -1,0 +1,454 @@
+\chapter{Expansion: 여러 binary64의 정확한 합}\label{b:ch:expansion}
+
+\begin{annot}[이 장의 역할]
+binary64 하나는 53비트이다. 평가기는 $\Phi(x)$를 300비트 가까이 정확하게 다루어야 할 때가 있고, 그때 수를 binary64 여러 개의 \emph{정확한 합}으로 나타낸다. 이 장은 그런 표현(expansion)과, 그것을 정리하는 \fastid{renorm}, 정확한 sign을 구하는 \fastid{sign_of_sum}, 그리고 $N$개로 자르는 \fastid{Acc::finish}를 설명한다.
+\begin{itemize}
+ \item \textbf{쓰이는 곳.} \ref{ch:renorm}장 전체(Definition~\ref{def:nonoverlap}, Lemma~\ref{lem:renorm}, \ref{lem:tail}, \ref{lem:sign}, \ref{lem:determinism})가 이 장의 내용을 증명한다. Ball의 center(Definition~\ref{def:ball}, Lemma~\ref{lem:wellformed}), accumulator(Lemma~\ref{lem:accsound}, \ref{lem:acc}), decision procedure의 비교(Lemma~\ref{lem:decide-sound}), constants의 radius(Lemma~\ref{lem:constants})가 그 결과를 쓴다.
+ \item \textbf{먼저 알아야 할 것.} \ref{b:ch:eft}장의 TwoSum(Theorem~\ref{b:thm:twosum})과 그 중간값의 크기(\S\ref{b:sec:eft-range}).
+ \item \textbf{처음 읽을 때.} \S\ref{b:sec:exp-def}, \S\ref{b:sec:nonoverlap}, \S\ref{b:sec:renorm-algo}의 앞부분, \S\ref{b:sec:sign}, \S\ref{b:sec:truncation}을 읽는다. \S\ref{b:sec:exact-renorm}은 toy 예(Example~\ref{b:exa:exp-toy})만 보아도 된다. 이 절은 Lemma~\ref{lem:renorm} 증명의 ``Exact fallback'' 부분을 읽을 때 다시 펼친다.
+\end{itemize}
+\end{annot}
+
+%----------------------------------------------------------------------
+\section{Expansion과 multi-word 수}\label{b:sec:exp-def}
+
+\begin{definition}[expansion]\label{b:def:expansion}
+binary64 수의 유한 목록 $v_0,\dots,v_{n-1}$을 \emph{expansion}이라 하고, 그 값은 실수로서의 정확한 합 $S=\sum_iv_i$이다. 각 $v_i$를 \emph{component}라 한다.
+\end{definition}
+
+여기서 합은 binary64 덧셈 $\fl(\cdots\fl(v_0+v_1)\cdots)$이 아니라 실수의 덧셈이다. Code는 이 합을 직접 계산하지 않는다. 목록을 그대로 들고 다니고, 필요한 정보(근삿값, sign, 오차의 bound)만 정확한 방법으로 꺼낸다.
+
+\begin{example}[$1+2^{-60}$]\label{b:exa:exp-small}
+$c_0=1$, $c_1=2^{-60}$이면 $S=1+2^{-60}=(2^{60}+1)2^{-60}$이다. Significand $2^{60}+1$은 61비트이므로 $S\notin\F$이다. binary64로 더하면 $\fl(c_0+c_1)=1$이 되어 $2^{-60}$이 사라진다. 그러나 2-component expansion $(1,2^{-60})$은 $S$를 정확히 나타낸다. 이 쌍은 $\mathrm{TwoSum}(1,2^{-60})$의 출력이기도 하다(Example~\ref{b:exa:eft-errors}(4)).
+\end{example}
+
+\begin{example}[$\pi$의 expansion]\label{b:exa:exp-pi}
+$v_0=\RN(\pi)$, $v_1=\RN(\pi-v_0)$, $v_2=\RN(\pi-v_0-v_1)$, \ldots{}로 component를 하나씩 정하면 다음 표를 얻는다(mpmath 600비트로 계산했다).
+\begin{center}\small
+\begin{tabular}{clcc}\toprule
+$i$ & $v_i$ & $\abs{\pi-\sum_{j\le i}v_j}/\pi$ & $\abs{v_{i+1}}/\ulp(v_i)$\\\midrule
+0 & \hex{0x1.921fb54442d18p+1} & $2^{-54.51}$ & 0.276\\
+1 & \hex{0x1.1a62633145c07p-53} & $2^{-109.69}$ & 0.121\\
+2 & \hex{-0x1.f1976b7ed8fbcp-109} & $2^{-164.27}$ & 0.325\\
+3 & \hex{0x1.4cf98e804177dp-163} & & \\\bottomrule
+\end{tabular}
+\end{center}
+Component 하나가 약 55비트씩 정밀도를 더한다. 각 $v_{i+1}$은 바로 위 component의 $\ulp$보다 작다(마지막 열). 다음 절의 ulp-nonoverlapping 조건이 이것이다. Component의 sign이 섞여 있어도 된다($v_2<0$).
+\end{example}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=0.06cm,y=0.55cm]
+ \draw[->] (0,0) -- (190,0) node[right] {\small bit 위치};
+ \foreach \p/\lab in {10/{$2^{1}$},63/{$2^{-52}$},117/{$2^{-106}$},171/{$2^{-160}$}} {
+  \draw (\p,-0.12) -- (\p,0.12);
+  \node[below] at (\p,-0.12) {\scriptsize\lab};
+ }
+ \fill[blue!25] (10,0.35) rectangle (62,0.95);
+ \node at (36,0.65) {\scriptsize $v_0$: 53 bits};
+ \fill[blue!25] (64,0.35) rectangle (116,0.95);
+ \node at (90,0.65) {\scriptsize $v_1$};
+ \fill[orange!30] (120,0.35) rectangle (172,0.95);
+ \node at (146,0.65) {\scriptsize $v_2<0$};
+\end{tikzpicture}
+\caption{Example~\ref{b:exa:exp-pi}의 component가 차지하는 bit 위치(개략). 왼쪽이 높은 bit이다. 각 component의 53비트는 서로 겹치지 않고, 사이에 빈 bit가 있을 수 있다.}\label{b:fig:exp-pi}
+\end{figure}
+
+평가기의 ball은 이런 expansion에 radius를 붙인 것이다. 사용자가 전에 물었던 질문으로 정리한다.
+
+\begin{remark}[``$N$-word ball은 $\F$의 원소 $N$개의 합이라고 생각해도 되는가?'']\label{b:rem:exp-ball}
+Center에 대해서는 그렇다. Code의 \fastid{Ball<N>}은 \fastid{double c[N]}과 \fastid{double r}로 이루어진다(\repo{src/multiword_ball.hpp} 232--236행). Definition~\ref{def:ball}의 center는 $M=\sum_ic_i$이다. 다만 네 가지를 함께 알아야 한다.
+\begin{enumerate}[label=(\arabic*)]
+ \item \textbf{합은 정확한 실수의 합이다.} $M$은 보통 $\F$에 없다(Example~\ref{b:exa:exp-small}).
+ \item \textbf{아무 $N$개가 아니라 well formed인 $N$개이다}(Definition~\ref{def:ball}). 0이 아닌 component가 앞에 모여 있고, 절댓값이 감소하며, $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$이다. 이 조건 덕분에 $N$개의 word가 약 $52N$비트의 정밀도를 갖는다(6-word에서 약 312비트, \S\ref{b:sec:nonoverlap}). 겹침을 허용하면 그렇지 않다. $(1,1,0,\dots)$은 합 2를 나타내지만 word 하나를 낭비하고, $(1,2^{-1},2^{-2},\dots)$는 $N$개로 $N$비트만 나타낸다. 또 이 조건에서 $c_0$가 $M$의 relative $2^{-52}$ 정도 근삿값이다(Lemma~\ref{lem:wellformed}). Decision procedure가 candidate를 \fastid{ldexp(m.c[0], -K)}로 잡는 것(\repo{src/normal_cr64.cpp} 265행)도 이 때문이다.
+ \item \textbf{Ball은 수 하나가 아니라 구간이다.} Ball은 $\langle M,r\rangle=\{v:\abs{v-M}\le r\}$을 나타내고, 참값은 이 구간 어딘가에 있다는 것만 보장된다. 따라서 실제 정확도는 $N$이 아니라 $r$이 정한다. 6-word ball이라도 증명된 relative radius의 bound는 $2^{-271.58}$이고(Theorem~\ref{thm:cr} 다음의 개요), 측정한 최대는 $2^{-286.86}$이다(\repo{results/2026-12-05/normal-cr64.json}). 318비트가 모두 의미 있는 것은 아니다.
+ \item \textbf{평가기는 정수 exponent를 하나 더 붙인다.} \fastid{Scaled<N>}은 ball $m$과 정수 $k$의 쌍이고 $2^{-k}\langle M,r\rangle$을 나타낸다(\repo{src/normal_cr64.cpp} 97--102행). $\Phi(-38)\approx2^{-1048.2}$처럼 답이 subnormal 범위에 있어도, ball 자체는 $2^{-k}$를 뺀 보통 크기의 수로 계산하여 component가 underflow로 bit를 잃지 않게 한다.
+\end{enumerate}
+\end{remark}
+
+%----------------------------------------------------------------------
+\section{Ulp-nonoverlapping과 geometric decay}\label{b:sec:nonoverlap}
+
+Expansion이 쓸모 있으려면 component끼리 bit가 겹치지 않아야 한다. 증명이 쓰는 조건은 다음과 같다.
+
+\begin{definition}[ulp-nonoverlapping]\label{b:def:exp-nonoverlap}
+binary64 목록 $v_0,\dots,v_{k-1}$이 0을 포함하지 않고, 절댓값이 감소하며, 모든 $i$에서 $\abs{v_{i+1}}\le\ulp(v_i)$이면 \emph{ulp-nonoverlapping}이라 한다. 이것은 \ref{ch:renorm}장의 Definition~\ref{def:nonoverlap}과 같다.
+\end{definition}
+
+$\ulp(v_i)$는 $v_i$의 마지막 significand bit의 무게이다(\S\ref{b:sec:eft-idea}). 따라서 조건은 ``$v_{i+1}$이 $v_i$의 마지막 bit 무게를 넘지 않는다''는 뜻이다. 등호를 허용하므로 bit 하나가 겹칠 수는 있다. 예를 들어 $(1,\,2^{-52})$은 ulp-nonoverlapping이다. 정확한 표현은 유일하지 않다. $(1+2^{-51},\,-2^{-53})$과 $(1,\,3\cdot2^{-53})$은 같은 수를 나타내지만 앞의 것만 ulp-nonoverlapping이다(Exercise~\ref{b:ex:eft-3}).
+
+\paragraph{Well formed와의 차이.} Ball의 center에 대한 조건(Definition~\ref{def:ball})은 두 곳이 다르다. 고정 크기 배열 \fastid{c[N]}을 채워야 하므로 0이 뒤에 모여 있는 것을 허용하고, 조건이 $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$로 조금 약하다. $2^{-1074}$는 \fastid{scale2}가 subnormal로 떨어진 component를 $2^{-1075}$ 이하로 바꿀 수 있어서 둔 여유이다(Definition~\ref{def:ball} 다음 단락). Ulp-nonoverlapping 목록의 앞 $N$개에 0을 채운 배열은 well formed이다. TwoProd의 출력 $(s,e)$도 $\abs e\le\ulp(s)/2$이므로 well formed이다.
+
+\begin{lemma}[geometric decay]\label{b:lem:geomdecay}
+$v_0,\dots,v_{k-1}$이 ulp-nonoverlapping이면 다음이 성립한다.
+\begin{enumerate}[label=(\alph*)]
+ \item $\abs{v_{i+1}}\le\max(2^{-52}\abs{v_i},\,2^{-1074})$.
+ \item $\abs{v_i}\le\max(2^{-52i}\abs{v_0},\,2^{-1074})$.
+ \item $v_0,\dots,v_{i-1}$이 모두 normal number이면 $\abs{v_i}\le2^{-52i}\abs{v_0}$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $v_i$가 normal number이면 $\ulp(v_i)\le2^{-52}\abs{v_i}$이고(Lemma~\ref{b:lem:eft-grid}(a)), subnormal number이면 $\ulp(v_i)=2^{-1074}$이다. (b) $i$에 대한 귀납법이다. $i=0$은 자명하다. (a)와 귀납 가정으로
+\[
+ \abs{v_{i+1}}\le\max\bigl(2^{-52}\max(2^{-52i}\abs{v_0},2^{-1074}),\,2^{-1074}\bigr)=\max(2^{-52(i+1)}\abs{v_0},\,2^{-1074})
+\]
+이다($2^{-52}\cdot2^{-1074}<2^{-1074}$). (c) 같은 귀납에서 (a)의 첫 경우만 쓴다.
+\end{proof}
+
+이 lemma에서 세 가지가 나온다.
+\begin{itemize}
+ \item \textbf{Tail bound.} (b)를 $i\ge j$에서 더하면, 길이가 40 이하일 때
+ \[
+  \sum_{i\ge j}\abs{v_i}\le\sum_{i\ge j}2^{-52i}\abs{v_0}+40\cdot2^{-1074}\le\frac{2^{-52j}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}
+ \]
+ 이다. 이것이 Lemma~\ref{lem:tail}의 첫 식이다. Lemma~\ref{lem:wellformed}의 첫 식은 well formed center(component 6개)에 대한 같은 계산이다.
+ \item \textbf{약 $52N$비트.} 앞 $N$개만 남기면 버린 부분은 relative로 $2^{-52N}$ 정도이다. Component $N$개가 53비트씩 $53N$비트를 담고, 보장되는 정밀도는 약 $52N$비트이다. $N=6$이면 $2^{-312}$이고, 이것이 Definition~\ref{def:constants}의 $\theta_0=2^{-312}(1+2^{-40})$의 출처이다(\S\ref{b:sec:truncation}).
+ \item \textbf{Leading component는 합의 근삿값이다.} $j=1$이면 $\abs{S-v_0}\le\sum_{i\ge1}\abs{v_i}\le\frac{2^{-52}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}$이다. 따라서 $v_0$는 $S$의 relative $2^{-52}$ 정도 근삿값이고, $S\ne0$이며 $v_0$가 충분히 크면 $S$와 $v_0$의 sign이 같다. 거꾸로 쓰면 $\abs{v_0}\le\bigl(\abs S+40\cdot2^{-1074}\bigr)/\bigl(1-\frac{2^{-52}}{1-2^{-52}}\bigr)\le(1+2^{-51})\abs S+2^{-1067}$이고, 이것이 Lemma~\ref{lem:tail}의 둘째 식이다.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{renorm: TwoSum sweep과 exact fallback}\label{b:sec:renorm-algo}
+
+\fastid{renorm(v, n, cap)}은 임의의 expansion을 정확한 합을 바꾸지 않고 ulp-nonoverlapping 꼴로 바꾼다. Code는 \repo{src/multiword_ball.hpp} 175--214행이다.
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=175,numberstyle=\tiny]
+inline int renorm(double* v, int n, int cap, bool* used_exact = nullptr) {
+  // Larger magnitude first, + before - at equal magnitude: a strict weak
+  // order whose ties are equal values, so the sorted array (and every result
+  // of this header) does not depend on the library's sort algorithm.
+  auto by_magnitude = [](double a, double b) {
+    const double fa = std::fabs(a), fb = std::fabs(b);
+    return fa > fb || (fa == fb && a > b);
+  };
+  bool ok = false;
+  for (int pass = 0; pass < 16 && !ok; ++pass) {
+    int m = 0;
+    for (int i = 0; i < n; ++i)
+      if (v[i] != 0) v[m++] = v[i];
+    n = m;
+    std::sort(v, v + n, by_magnitude);
+    for (int i = n - 1; i >= 1; --i) {  // carry the sum towards v[0]
+      const TwoTerm t = two_sum(v[i - 1], v[i]);
+      v[i - 1] = t.s;
+      v[i] = t.e;
+    }
+    m = 0;
+    for (int i = 0; i < n; ++i)
+      if (v[i] != 0) v[m++] = v[i];
+    n = m;
+    std::sort(v, v + n, by_magnitude);
+    ok = true;
+    for (int i = 0; i + 1 < n; ++i)
+      if (std::fabs(v[i + 1]) > ulp_of(v[i])) {
+        ok = false;
+        break;
+      }
+  }
+#ifdef MW_FORCE_EXACT_RENORM
+  ok = false;  // testing: always take the exact path
+#endif
+  const bool exact = !ok || n > kNormMax;
+  if (exact) n = exact_renorm(v, n, cap);
+  if (used_exact) *used_exact = exact;
+  return n;
+}
+\end{lstlisting}
+
+\paragraph{한 pass.} 0을 지우고(185--188행), 크기 순으로 정렬하고(189행), 아래에서 위로 TwoSum을 건다(190--194행). $i=n-1$부터 $i=1$까지 $(v_{i-1},v_i)\leftarrow\mathrm{TwoSum}(v_{i-1},v_i)$이므로, 합은 한 칸씩 위로 올라가 $v_0$에 모이고 각 자리에는 그 단계의 rounding error가 남는다. 다시 0을 지우고 정렬한 뒤(195--199행) 조건 $\abs{v_{i+1}}\le\ulp(v_i)$를 검사한다(200--205행). 정렬된 배열이고 0이 없으므로 이 검사가 통과하면 배열은 ulp-nonoverlapping이다. 검사가 통과하면 loop가 끝나고, 아니면 다음 pass를 한다. Pass는 많아야 16번이다.
+
+\paragraph{합의 보존.} 0을 지우거나 순서를 바꾸는 것은 합을 바꾸지 않는다. TwoSum은 Theorem~\ref{b:thm:twosum}으로 $s+e=a+b$를 정확히 지킨다. 그 정리의 ``overflow가 없다''는 가정은 입력의 절댓값 합이 $2^{1000}$ 미만이면 성립한다(\S\ref{b:sec:eft-range}). Lean의 \fastid{sweep_sum}과 \fastid{renorm_pass_sum}이 이 논증을 formal하게 한다(TwoSum의 정확성은 hypothesis이다).
+
+\paragraph{\fastid{ulp_of}.} 검사는 \repo{src/multiword_ball.hpp} 71--76행의 함수를 쓴다.
+\begin{lstlisting}[language=C++]
+inline double ulp_of(double v) {
+  if (v == 0) return 0x1p-1074;
+  int e;
+  std::frexp(v, &e);  // |v| = m 2^e, m in [1/2, 1)
+  return e - 53 >= -1074 ? std::ldexp(1.0, e - 53) : 0x1p-1074;
+}
+\end{lstlisting}
+$\abs v=m2^e$, $m\in[\frac12,1)$이면 $E_v=e-1$이므로 normal number에서 $2^{e-53}=2^{E_v-52}=\ulp(v)$이다. $e-53<-1074$이면 $v$는 subnormal number이고 $\ulp(v)=2^{-1074}$이다. 따라서 $v\ne0$에서 \fastid{ulp_of(v)}는 $\ulp(v)$, 곧 gap function $g(\abs v)$(Definition~\ref{def:gap})와 같다. \fastid{frexp}는 정확하고 \fastid{ldexp(1.0, e - 53)}은 $2^{-1074}$ 이상의 power of two라서 정확하므로(G2) 검사는 정확하다.
+
+\paragraph{한 pass로 충분하지 않은 예.} 각 TwoSum의 출력 쌍은 $\abs e\le\ulp(s)/2$이므로 겹치지 않는다. 그런데 바로 위의 TwoSum이 $s$를 훨씬 작은 rounding error로 바꾸면 그 아래 쌍이 다시 겹칠 수 있다.
+
+\begin{example}[두 pass가 필요한 경우]\label{b:exa:exp-twopass}
+입력 $(3,\ 3\cdot2^{-52},\ 3\cdot2^{-104},\ 3\cdot2^{-156})$은 $3\cdot2^{-52}>\ulp(3)=2^{-51}$이라 ulp-nonoverlapping이 아니다. 첫 pass의 sweep은 다음과 같다(각 줄에서 $s$는 $[2^E,2^{E+1})$의 간격 단위로 $1.5$를 조금 넘는 만큼 위로 rounding된다).
+\begin{align*}
+ \mathrm{TwoSum}(3\cdot2^{-104},\,3\cdot2^{-156})&=(3\cdot2^{-104}+2^{-154},\ -2^{-156}),\\
+ \mathrm{TwoSum}(3\cdot2^{-52},\,3\cdot2^{-104}+2^{-154})&=(3\cdot2^{-52}+2^{-102},\ -(2^{-104}-2^{-154})),\\
+ \mathrm{TwoSum}(3,\,3\cdot2^{-52}+2^{-102})&=(3+2^{-50},\ -(2^{-52}-2^{-102})).
+\end{align*}
+결과 $\bigl(3+2^{-50},\ -(2^{-52}-2^{-102}),\ -(2^{-104}-2^{-154}),\ -2^{-156}\bigr)$에서 둘째 성분은 $[2^{-53},2^{-52})$에 있으므로 $\ulp=2^{-105}$인데, 셋째 성분은 약 $2^{-104}$이다. 셋째 성분은 둘째 단계에서 $3\cdot2^{-52}+2^{-102}$($\ulp=2^{-103}$) 아래에 맞게 만들어졌는데, 셋째 단계가 그 위를 훨씬 작은 수로 바꾸었기 때문이다. 둘째 pass는
+\[
+ \bigl(3+2^{-50},\ -(2^{-52}-3\cdot2^{-104}),\ 3\cdot2^{-156}\bigr)
+\]
+을 주고 검사를 통과한다. 합은 두 pass 내내 $3+3\cdot2^{-52}+3\cdot2^{-104}+3\cdot2^{-156}$이다. 위 값은 \repo{src/multiword_ball.hpp}를 그대로 옮긴 Python simulation(binary64)으로 확인했다.
+\end{example}
+
+겹침은 pass마다 한 칸씩 아래로 내려가는 파도처럼 움직인다. 그래서 겹침이 길게 이어진 입력은 pass가 많이 필요하다. $v_i=3\cdot2^{300-52i}$($i=0,\dots,k-1$)는 이웃끼리 모두 겹치는 chain인데, 검사를 통과하기까지 필요한 pass 수는 $k=2,\dots,27$에서 정확히 $\lceil2(k-1)/3\rceil$이었다.
+\begin{center}\small
+\begin{tabular}{l*{9}{c}}\toprule
+$k$ & 2 & 3 & 4 & 5 & 8 & 14 & 20 & 25 & 26\\
+pass 수 & 1 & 2 & 2 & 3 & 5 & 9 & 13 & 16 & 17\\\bottomrule
+\end{tabular}
+\end{center}
+$k=26$이면 16 pass로 부족하므로 \fastid{exact_renorm}으로 넘어간다. Fast path가 몇 pass 안에 끝나는지는 일반적으로 증명되어 있지 않다. 그래서 code는 pass 수를 16으로 자르고, 실패하면 exact fallback을 쓴다. Lemma~\ref{lem:renorm}은 pass 수에 대한 정리가 필요 없다. 검사를 통과하면 결론이 바로 성립하고, 통과하지 못하면 fallback이 결론을 준다.
+
+\paragraph{Fallback은 실제로 얼마나 쓰이는가.} \repo{scripts/check_cr64_termination.py}의 renorm test 20{,}000개 가운데 160개가 fallback을 썼고, 모두 지수가 $2^{-1074}$부터 $2^{600}$까지 퍼진 ``wide span'' 입력에서 16 pass 안에 검사를 통과하지 못한 경우였다(실패 0, 최대 출력 길이 32, \repo{results/2026-12-05/cr64-termination.json}). 평가기의 정상 build에서는 499{,}796개 입력에서 fallback이 한 번도 쓰이지 않았다(\repo{results/2026-12-05/normal-cr64.json}의 \fastid{exact_fallbacks_in_normal_build}).
+
+\paragraph{Fallback 조건과 진단.} 210행의 \fastid{exact = !ok || n > kNormMax}에 따라, 16 pass 뒤에도 검사가 실패했거나 길이가 \fastid{kNormMax}$=40$을 넘으면 \fastid{exact_renorm}을 부른다. 그래서 출력 길이는 언제나 40 이하이다. \fastid{MW_FORCE_EXACT_RENORM}으로 build하면 언제나 exact path를 탄다(207--209행). 증명은 정상 build와 이 build 두 개에서 constants의 radius를 읽는다(Lemma~\ref{lem:constants}). \fastid{used_exact}와 \fastid{exact_renorm_count()}(84--87행)는 fallback을 세는 진단용이고 반환값에 영향을 주지 않는다.
+
+\paragraph{정렬 비교.} \fastid{by_magnitude(a, b)}는 ``$\abs a>\abs b$, 또는 $\abs a=\abs b$이고 $a>b$''이다. 크기가 큰 것이 앞에 오고, 크기가 같으면 양수가 앞에 온다. 이 비교는 strict weak order이다. 특히 $a$가 $b$보다 앞서지도 뒤서지도 않는 경우는 $\abs a=\abs b$이고 $a\le b$, $b\le a$인 경우, 곧 $a=b$뿐이다. 따라서 어떤 정렬 algorithm을 쓰든 정렬된 배열은 입력의 multiset으로 유일하게 정해진다. 이 tie-break가 왜 필요한지는 \S\ref{b:sec:truncation}에서 예로 본다.
+
+%----------------------------------------------------------------------
+\section{\texttt{exact\_renorm}: 정수 limb로 정확히 더하기}\label{b:sec:exact-renorm}
+
+Fallback의 생각은 단순하다. 모든 binary64 수는 $2^{-1074}$의 정수배이므로, 정확한 합 $S$에 대해 $S\cdot2^{1074}$은 정수이다. 이 정수를 26비트씩 끊은 자리(\emph{limb})의 배열 $L_0,L_1,\dots,L_{89}$로 정확히 계산한 뒤, leading bit부터 53비트씩 잘라 binary64로 내보낸다. 각 limb는 binary64에 담긴 정수이고 절댓값이 $2^{53}$ 미만으로 유지되므로, 덧셈, 뺄셈, $2^k$배, \fastid{floor}가 모두 정확하다.
+
+\subsection{Limb 분해}
+
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=100,numberstyle=\tiny]
+  constexpr int kBits = 26;
+  constexpr int kLimbs = 90;  // 26 * 90 = 2340 bits > 1074 + 1024 + 2 * 20 + 3 * 26
+  ++exact_renorm_count();
+  double L[kLimbs] = {0};
+  for (int i = 0; i < n; ++i) {
+    const double x = v[i];
+    if (x == 0) continue;
+    int e;
+    const double f = std::frexp(std::fabs(x), &e);  // |x| = f 2^e, f in [1/2, 1)
+    double m = std::ldexp(f, 53);                    // integer: |x| = m 2^(e-53)
+    int p = e - 53 + 1074;                           // |x| = m 2^(p-1074)
+    if (p < 0) {                                     // subnormal x: m = x 2^1074 2^-p
+      m = std::ldexp(m, p);                          // exact: m has >= -p trailing zeros
+      p = 0;
+    }
+    const int q = p / kBits, s = p % kBits;
+    const double w = std::ldexp(m, s);               // integer < 2^78 (53 bits shifted)
+    const double h = std::floor(std::ldexp(w, -kBits));
+    const double w0 = w - std::ldexp(h, kBits);      // bits 0..25 of w
+    const double h1 = std::floor(std::ldexp(h, -kBits));
+    const double w1 = h - std::ldexp(h1, kBits);     // bits 26..51; h1 = bits 52..77
+    const double sg = x > 0 ? 1.0 : -1.0;
+    L[q] += sg * w0;
+    L[q + 1] += sg * w1;
+    L[q + 2] += sg * h1;
+  }
+\end{lstlisting}
+입력 $x\ne0$마다 다음을 한다.
+\begin{itemize}
+ \item \fastid{frexp}가 $\abs x=f2^e$, $f\in[\frac12,1)$을 주고, $m=f2^{53}$은 $[2^{52},2^{53})$의 정수, $p=e-53+1074=e+1021$이다. 그러면 $\abs x=m\,2^{p-1074}$이다.
+ \item Subnormal number이면 $p<0$이다. 이때 $\abs x$는 $2^{-1074}$의 정수배이므로 $m2^{p}$도 정수이고($m$의 아래 $-p$ bit가 0), 이것을 새 $m$으로, $p=0$으로 둔다.
+ \item $p=26q+s$($0\le s<26$)로 나누면 $w=m2^s<2^{78}$은 정수이고 $\abs x\,2^{1074}=w\,2^{26q}$이다. $w$를 26비트씩 $w=w_0+w_12^{26}+h_12^{52}$($w_0,w_1,h_1\in[0,2^{26})$)로 나누어 $L_q,L_{q+1},L_{q+2}$에 sign을 붙여 더한다.
+\end{itemize}
+모든 단계가 정확하다. \fastid{ldexp}와 \fastid{floor}는 (G2)로 정확하다. $h=\lfloor w/2^{26}\rfloor$에서 $w_0=w-h2^{26}$은, $h\ge1$이면 $h2^{26}\le w<(h+1)2^{26}\le2h2^{26}$이므로 Sterbenz lemma로 정확하고, $h=0$이면 $w_0=w$이다. $w_1$도 같다. 크기도 확인한다. 유한한 binary64는 $e\le1024$이므로 $p\le2045$, $q\le78$, $q+2\le80<90$이다. 각 $L_j$는 $2^{26}$ 미만의 수를 많아야 $3n\le3\cdot2^{20}$개 더한 정수라서 $\abs{L_j}<3\cdot2^{46}<2^{48}$이고, 덧셈이 모두 정확하다.
+
+\subsection{Carry와 sign}
+
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=126,numberstyle=\tiny]
+  auto carry = [&]() {  // afterwards L[j] in [0, 2^26) for j < kLimbs - 1
+    for (int j = 0; j + 1 < kLimbs; ++j) {
+      const double c = std::floor(std::ldexp(L[j], -kBits));
+      L[j] -= std::ldexp(c, kBits);
+      L[j + 1] += c;
+    }
+  };
+  carry();
+  int top = kLimbs - 1;
+  while (top >= 0 && L[top] == 0) --top;
+  if (top < 0) return 0;
+  double sign = 1.0;
+  if (L[top] < 0) {  // S < 0 (the lower limbs are nonnegative): use |S|
+    for (int j = 0; j < kLimbs; ++j) L[j] = -L[j];
+    carry();
+    sign = -1.0;
+    top = kLimbs - 1;
+    while (L[top] == 0) --top;
+  }
+  if (top >= kLimbs - 2) throw std::runtime_error("mw: exact_renorm out of range");
+\end{lstlisting}
+Carry는 $j=0,\dots,88$에서 $c=\lfloor L_j/2^{26}\rfloor$를 위로 넘긴다. 그러면 $L_j\in[0,2^{26})$($j\le88$)이고 $S2^{1074}=\sum_jL_j2^{26j}$는 변하지 않는다. 값은 모두 $2^{53}$ 미만의 정수라서 정확하다. 이제 $S2^{1074}$의 sign은 가장 높은 0 아닌 limb $L_{\mathrm{top}}$의 sign이다. $L_{\mathrm{top}}<0$이면 $\sum_{j<\mathrm{top}}L_j2^{26j}\le2^{26\,\mathrm{top}}-1$이므로 합이 음수이다. 이때 모든 limb의 sign을 바꾸고 carry를 다시 하면 $\abs S2^{1074}$의 26비트 자리 표현을 얻는다. $\abs S<2^{1000}$이면 $\abs S2^{1074}<2^{2074}$이므로 $\mathrm{top}\le79<88$이고, ``out of range'' exception은 일어나지 않는다(Lemma~\ref{lem:renorm}의 증명은 여유 있게 $\mathrm{top}\le80$이라 적는다).
+
+\subsection{53비트 window}
+
+\begin{lstlisting}[language=C++,numbers=left,firstnumber=146,numberstyle=\tiny]
+  int len = 0;
+  for (;;) {
+    while (top >= 0 && L[top] == 0) --top;
+    if (top < 0) break;
+    if (len == cap) throw std::runtime_error("mw: exact_renorm capacity");
+    int bl;
+    std::frexp(L[top], &bl);                    // L[top] in [2^(bl-1), 2^bl)
+    const int lead = kBits * top + bl - 1;      // position of the leading bit of |S|
+    const int lo = lead > 52 ? lead - 52 : 0;   // window [lo, lead], at most 53 bits
+    const int jl = lo / kBits, sl = lo % kBits;
+    double W = 0;  // the window as an integer < 2^53
+    for (int j = top; j > jl; --j) {
+      W += std::ldexp(L[j], kBits * j - lo);
+      L[j] = 0;
+    }
+    const double hi = std::floor(std::ldexp(L[jl], -sl));  // bits of L[jl] at or above lo
+    W += hi;
+    L[jl] -= std::ldexp(hi, sl);
+    v[len++] = sign * std::ldexp(W, lo - 1074);
+  }
+  return len;
+\end{lstlisting}
+남은 정수의 leading bit 위치 $\mathrm{lead}=26\,\mathrm{top}+\mathrm{bl}-1$부터 아래로 53비트, 곧 bit $\mathrm{lo}=\max(\mathrm{lead}-52,0)$부터 $\mathrm{lead}$까지를 정수 $W<2^{53}$으로 모은다. 더하는 항 $L_j2^{26j-\mathrm{lo}}$와 부분합은 모두 $W$ 이하의 정수이므로 정확하다. 출력 $\pm W2^{\mathrm{lo}-1074}$는 $W<2^{53}$, $\mathrm{lo}-1074\ge-1074$이므로 binary64 수이다(Lemma~\ref{b:lem:eft-grid}(b)). Limb에는 bit $\mathrm{lo}$ 아래만 남으므로 남은 값은 $2^{\mathrm{lo}-1074}$ 미만이다.
+\begin{itemize}
+ \item $\mathrm{lead}\ge52$이면 $W\ge2^{52}$이고 출력은 normal number이며 $\ulp=2^{\mathrm{lo}-1074}$이다. 따라서 다음 component는 이 $\ulp$보다 \emph{엄격히} 작다.
+ \item $\mathrm{lead}<52$이면 $\mathrm{lo}=0$이고 window가 남은 bit를 모두 가져가므로 마지막 component이다.
+ \item 출력은 모두 $\abs S$의 bit를 잘라낸 것이므로 sign이 $S$의 sign과 같고, 합은 정확히 $S$이다.
+ \item Leading bit 위치는 매번 53 이상 내려가고 $0\le\mathrm{lead}\le2073$이므로 component는 $\lfloor2073/53\rfloor+1=40$개 이하이다. $\mathrm{cap}\ge40$이면 ``capacity'' exception도 없다.
+\end{itemize}
+이 절의 계산이 Lemma~\ref{lem:renorm} 증명의 ``Exact fallback'' 세 단락이다. Fast path의 출력과 달리 fallback의 출력은 component의 sign이 모두 같고 부등식이 엄격하다. \S\ref{b:sec:sign}이 이 성질을 쓴다.
+
+\begin{example}[작은 model]\label{b:exa:exp-toy}
+구조를 보기 위해 limb를 4비트, significand를 8비트, limb 수를 8로 줄인 model에서 정수 세 개를 더한다(window는 8비트이고 $\mathrm{lo}=\max(\mathrm{lead}-7,0)$). 입력은 $x_1=211\cdot2^6=13504$, $x_2=-157\cdot2^9=-80384$, $x_3=225\cdot2^1=450$이고 $S=-66430$이다.
+\begin{center}\small
+\begin{tabular}{crrrrrrrr}\toprule
+입력 & $m$ & $p$ & $q$ & $s$ & $w=m2^s$ & $w_0$ & $w_1$ & $h_1$\\\midrule
+$x_1$ & 211 & 6 & 1 & 2 & 844 & 12 & 4 & 3\\
+$x_2$ & 157 & 9 & 2 & 1 & 314 & 10 & 3 & 1\\
+$x_3$ & 225 & 1 & 0 & 1 & 450 & 2 & 12 & 1\\\bottomrule
+\end{tabular}
+\end{center}
+$x_1$은 $L_1,L_2,L_3$에 $12,4,3$을, $x_2$는 $L_2,L_3,L_4$에 $-10,-3,-1$을, $x_3$은 $L_0,L_1,L_2$에 $2,12,1$을 더한다. Limb 배열 $(L_0,\dots,L_7)$은 다음과 같이 바뀐다.
+\begin{center}\small
+\begin{tabular}{ll}\toprule
+단계 & $(L_0,L_1,\dots,L_7)$\\\midrule
+accumulation & $(2,24,-5,0,-1,0,0,0)$, 값 $-66430$\\
+carry & $(2,8,12,15,14,15,15,-1)$\\
+sign 바꾸기 & $(-2,-8,-12,-15,-14,-15,-15,1)$\\
+다시 carry & $(14,7,3,0,1,0,0,0)$, 값 $66430$\\\bottomrule
+\end{tabular}
+\end{center}
+첫 carry 뒤 $L_7=-1<0$이므로 $S<0$이다. 다시 carry한 배열은 $\abs S=66430=\texttt{10000001101111110}_2$의 4비트 자리이다. 첫 window는 $\mathrm{top}=4$, $\mathrm{bl}=1$, $\mathrm{lead}=16$, $\mathrm{lo}=9$에서 bit $16..9$를 모아 $W=129$, 출력 $-129\cdot2^9=-66048$을 낸다. 둘째 window는 $\mathrm{lead}=8$, $\mathrm{lo}=1$에서 $W=191$, 출력 $-191\cdot2=-382$를 내고, 남은 bit 0은 0이다. 결과 $(-66048,\,-382)$는 sign이 같고, $382<2^9$(첫 출력의 $\ulp$)이며, 합이 $S$이다(Figure~\ref{b:fig:exp-window}).
+\end{example}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=0.62cm,y=0.6cm]
+ \foreach \b/\v in {16/1,15/0,14/0,13/0,12/0,11/0,10/0,9/1,8/1,7/0,6/1,5/1,4/1,3/1,2/1,1/1,0/0} {
+  \pgfmathsetmacro{\xx}{16-\b}
+  \draw (\xx,0) rectangle (\xx+1,1);
+  \node at (\xx+0.5,0.5) {\small\v};
+  \node[above] at (\xx+0.5,1) {\tiny\b};
+ }
+ \fill[blue!15,opacity=0.7] (0,1.55) rectangle (8,1.95);
+ \node at (4,2.3) {\scriptsize window 1: $W=129$, $\mathrm{lo}=9$};
+ \fill[orange!25,opacity=0.9] (8,1.55) rectangle (16,1.95);
+ \node at (12,2.3) {\scriptsize window 2: $W=191$, $\mathrm{lo}=1$};
+ \foreach \s/\e/\lab in {0/1/{$L_4$},1/5/{$L_3$},5/9/{$L_2$},9/13/{$L_1$},13/17/{$L_0$}} {
+  \draw[decorate,thick] (\s+0.05,-0.15) -- (\s+0.05,-0.35) -- (\e-0.05,-0.35) -- (\e-0.05,-0.15);
+  \node[below] at ({(\s+\e)/2},-0.35) {\scriptsize\lab};
+ }
+\end{tikzpicture}
+\caption{Example~\ref{b:exa:exp-toy}의 $\abs S=66430$. 칸 위의 숫자는 bit 위치, 아래 괄호는 4비트 limb이다. Window는 leading bit부터 8비트씩이고 limb 경계와 무관하다.}\label{b:fig:exp-window}
+\end{figure}
+
+실제 code는 limb 26비트, window 53비트, limb 90개이다. 26비트를 고른 이유는 limb에 $2^{20}$개 남짓의 입력을 더하고 carry를 해도 값이 $2^{48}$ 정도에 머물러 binary64의 정수 범위 $2^{53}$ 안에 있게 하기 위해서이다. 90개는 $\abs x2^{1074}$의 범위($2^{2098}$ 미만)와 limb 세 개에 걸친 분해, carry의 여유를 덮는다(101행의 주석).
+
+%----------------------------------------------------------------------
+\section{\texttt{sign\_of\_sum}과 exact sign}\label{b:sec:sign}
+
+Decision procedure는 ``enclosure의 끝 $M\pm r$이 rounding midpoint보다 큰가''를 정확히 알아야 한다. 이것은 expansion의 합의 sign 문제이다. \repo{src/multiword_ball.hpp} 220--230행이다.
+\begin{lstlisting}[language=C++]
+inline int sign_of_sum(double* v, int n, int cap) {
+  n = renorm(v, n, cap);
+  if (n == 0) return 0;
+  double rest = 0;
+  for (int i = 1; i < n; ++i) rest = up(rest + std::fabs(v[i]));
+  if (!(rest < std::fabs(v[0]))) {
+    n = exact_renorm(v, n, cap);
+    if (n == 0) return 0;
+  }
+  return v[0] > 0 ? 1 : -1;
+}
+\end{lstlisting}
+\begin{itemize}
+ \item \fastid{renorm} 뒤 목록은 ulp-nonoverlapping이고 합은 그대로이다. 목록이 비면 합은 0이다.
+ \item \fastid{rest}는 \fastid{up} chain이므로 $\sum_{i\ge1}\abs{v_i}$ 이상이다(Lemma~\ref{lem:chain}). $\mathrm{rest}<\abs{v_0}$이면 $\abs{S-v_0}\le\sum_{i\ge1}\abs{v_i}<\abs{v_0}$이므로 $S$는 $v_0$와 sign이 같다.
+ \item 아니면 \fastid{exact_renorm}을 부른다. 그 출력은 component가 모두 $S$와 sign이 같으므로 $v_0$의 sign이 답이고, 출력이 비면 $S=0$이다.
+\end{itemize}
+그래서 \fastid{sign_of_sum}은 ``모름''을 내지 않는다. 0은 합이 정확히 0일 때만 나온다. 이것이 Lemma~\ref{lem:sign}이고, Lean의 \fastid{sign_of_leading}이 둘째 항목에 해당한다.
+
+둘째 \fastid{exact_renorm}이 실제로 불리는 것은 합이 아주 작을 때뿐이다. Lemma~\ref{lem:chain}과 \S\ref{b:sec:nonoverlap}의 tail bound로 $\mathrm{rest}\le\omega^{39}\bigl(\frac{2^{-52}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}\bigr)+39\,\omega^{39}2^{-1068}$($\omega=1+2^{-46}$)이므로, $\mathrm{rest}\ge\abs{v_0}$이려면 $\abs{v_0}\le2536.0\cdot2^{-1074}\approx2^{-1062.69}$이어야 한다(Exercise~\ref{b:ex:expansion-6}).
+
+\paragraph{\fastid{compare_edge}.} Decision procedure는 \repo{src/normal_cr64.cpp} 245--256행의 함수로 sign을 묻는다.
+\begin{lstlisting}[language=C++]
+template <int N>
+int compare_edge(const Ball<N>& m, double s, const Mid& mid) {
+  constexpr int kCap = N + 3 + kNormMax;
+  double v[kCap];
+  int n = 0;
+  for (int i = 0; i < N; ++i) v[n++] = m.c[i];
+  v[n++] = s * m.r;
+  v[n++] = -mid.a;
+  v[n++] = -mid.b;
+  return sign_of_sum(v, n, kCap);
+}
+\end{lstlisting}
+$s=\pm1$이므로 $s\cdot r$은 정확하고, midpoint는 \fastid{scaled_mid}가 정확한 두 수 $\mathrm{mid.a}+\mathrm{mid.b}$로 준다. 따라서 \fastid{compare_edge}는 $M+sr-\mu$의 sign을 정확히 반환한다. 배열 크기 $N+3+40$은 Lemma~\ref{lem:sign}의 조건 $\mathrm{cap}\ge\max(n,40)$을 만족한다. 예를 들어 $N=2$, $m=(1,2^{-60})$, $r=2^{-70}$, $\mu=1+2^{-53}$(mid $=(0.5,\,0.5+2^{-53})$)이면 목록 $(1,\,2^{-60},\,2^{-70},\,-0.5,\,-0.5-2^{-53})$의 합은 $-(2^{-53}-2^{-60}-2^{-70})$이다. \fastid{renorm}은 이것을 component 하나 \hex{-0x1.fbffp-54}로 만들고, \fastid{rest}$=0$이므로 $-1$을 반환한다. Enclosure의 위 끝이 midpoint 아래에 있다는 뜻이다.
+
+%----------------------------------------------------------------------
+\section{Truncation과 결정성}\label{b:sec:truncation}
+
+Ball 연산은 결과의 항을 accumulator \fastid{Acc<N>}에 정확히 모은다(\S\ref{b:sec:acc}). 항의 수는 $N$보다 많으므로 마지막에 $N$개로 잘라야 한다. \repo{src/multiword_ball.hpp} 265행과 286--294행이다.
+\begin{lstlisting}[language=C++]
+  static constexpr int kCap = 2 * N * N + 8 * N + 16 + kNormMax;
+  // ...
+  Ball<N> finish(double extra_radius) {
+    n = renorm(v, n, kCap);
+    Ball<N> out{};
+    for (int i = 0; i < N && i < n; ++i) out.c[i] = v[i];
+    double dropped = 0;
+    for (int i = N; i < n; ++i) dropped = up(dropped + std::fabs(v[i]));
+    out.r = up(up(extra_radius + err) + dropped);
+    return out;
+  }
+\end{lstlisting}
+\begin{itemize}
+ \item \fastid{renorm}으로 ulp-nonoverlapping 목록 $v_0,\dots,v_{n-1}$을 만든다. 합 $T$는 그대로이다.
+ \item 앞 $N$개를 center로 쓴다. 남는 칸은 0이다(\fastid{Ball<N> out\{\}}). 따라서 center는 well formed이다(\S\ref{b:sec:nonoverlap}).
+ \item 버린 부분 $\sum_{i\ge N}\abs{v_i}$를 \fastid{up} chain으로 위에서 bound한 \fastid{dropped}를, split하지 않은 작은 곱의 bound \fastid{err}와 호출자가 준 \fastid{extra_radius}와 함께 radius에 더한다.
+\end{itemize}
+\emph{Soundness}: center $M=\sum_{i<N}v_i$와 참값의 차는 $\abs{T-M}+(\text{작은 곱})\le\mathrm{dropped}+\mathrm{err}$ 이하이고, \fastid{up}은 위로 rounding하므로 radius가 이것을 덮는다. 이것이 Lemma~\ref{lem:accsound}이고 Lean의 \fastid{truncate_sound}이다. \emph{크기}: tail bound에서 $j=N$으로 $\sum_{i\ge N}\abs{v_i}\le\frac{2^{-52N}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}$이다. $N=6$이면 relative $2^{-312}$ 정도이고, \fastid{up} chain의 계수를 더한 것이 Definition~\ref{def:constants}의 $\theta_0=2^{-312}(1+2^{-40})$이다(Lemma~\ref{lem:acc}).
+
+\fastid{kCap}은 $N=2,3,6$에서 $80,98,176$이다. Lemma~\ref{lem:acc}의 증명은 한 연산이 \fastid{add}로 넣는 항(예: \fastid{mul}의 $2N^2$개)이 이보다 적음을 보여, \fastid{add} 안의 중간 renormalization과 ``accumulator overflow'' exception이 일어나지 않게 한다. Definition~\ref{def:range} 다음 단락의 ``\fastid{renorm}에 들어가는 배열은 길이 176 이하''도 여기서 나온다.
+
+\paragraph{결정성.} Lemma~\ref{lem:determinism}은 (G1)--(G3) 아래에서 \fastid{normal_cr64}의 모든 binary64 값이 입력 $x$만의 함수라는 것이다. 근거는 세 가지이다. 기본 연산과 library 함수는 값이 하나로 정해진다(G1, G2). TwoProd는 FMA 판이든 Dekker 판이든 $(\RN(ab),\,ab-\RN(ab))$를 반환한다(\S\ref{b:sec:eft-code}). 정렬된 배열은 입력 multiset으로 유일하다(\S\ref{b:sec:renorm-algo}의 정렬 비교). 마지막 것이 왜 필요한지 예로 본다.
+
+\begin{example}[tie-break가 없으면]\label{b:exa:exp-tiebreak}
+$v=(2^{-1},\,-2^{-1},\,2^{-106},\,-2^{-54})$의 합은 $-(2^{-54}-2^{-106})$이다. Code의 순서(크기가 같으면 $+$가 앞)로 정렬하면 $(2^{-1},-2^{-1},-2^{-54},2^{-106})$이고 sweep은
+\[
+ (-2^{-54},2^{-106})\mapsto(-(2^{-54}-2^{-106}),0),\quad (-2^{-1},\cdot)\mapsto(-2^{-1},\,-(2^{-54}-2^{-106})),\quad (2^{-1},-2^{-1})\mapsto(0,0)
+\]
+이므로 출력은 $\bigl(-(2^{-54}-2^{-106})\bigr)$, component 하나이다. 반대 순서 $(-2^{-1},2^{-1},\dots)$로 정렬하면 둘째 단계가 $\mathrm{TwoSum}(2^{-1},-(2^{-54}-2^{-106}))=(2^{-1}-2^{-54},\,2^{-106})$이 되고 출력은 $(-2^{-54},\,2^{-106})$이다. 둘 다 ulp-nonoverlapping이고 합이 같지만 표현이 다르다. $N=1$로 자르면 center도 radius도 달라진다. 비교가 크기만 보았다면 $2^{-1}$과 $-2^{-1}$의 순서가 정렬 algorithm에 따라 달라졌을 것이다.
+\end{example}
+
+결정성이 필요한 이유는 constants이다. $\ln2$와 $1/\sqrt{2\pi}$의 ball은 평가기가 실행 중에 계산하는데, 증명은 그 radius를 미리 한 번 계산해 둔 값으로 쓴다(Lemma~\ref{lem:constants}, \S\ref{sec:computation}). 이 값이 플랫폼, 정렬 algorithm, FMA 사용 여부와 무관해야 그 계산이 모든 실행을 대표한다.
+
+%----------------------------------------------------------------------
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:expansion-1}
+다음 목록이 ulp-nonoverlapping인지 판정하라. (a) $(1,\,2^{-53},\,2^{-106})$ (b) $(1,\,1)$ (c) $(1,\,2^{-52}+2^{-104})$ (d) $(1,\,-2^{-52})$.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:expansion-2}
+$2^{100}-2^{-100}$의 ulp-nonoverlapping 표현을 두 가지 구하라. 하나는 \fastid{exact_renorm}처럼 leading bit부터 53비트씩 자르는 것이고, 다른 하나는 $v_0=\RN(S)$, $v_1=\RN(S-v_0),\dots$이다. 각각 component가 몇 개인가? \fastid{renorm}에 $(2^{100},-2^{-100})$을 넣으면 무엇이 나오는가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:expansion-3}
+Example~\ref{b:exa:exp-twopass}의 첫 pass 뒤 목록에서, 인접한 쌍 가운데 어느 것이 겹치는가? 각 TwoSum의 출력 쌍은 $\abs e\le\ulp(s)/2$를 만족하는데 왜 목록 전체는 ulp-nonoverlapping이 아닌가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:expansion-4}
+$v_i=2^{999-53i}$($i=0,\dots,39$)가 ulp-nonoverlapping이고 $\sum_i\abs{v_i}<2^{1000}$임을 보여라. 따라서 Lemma~\ref{lem:renorm}의 길이 bound 40은 실제로 도달된다. \fastid{exact_renorm}의 출력이 41개가 될 수 없는 이유를 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:expansion-5}
+Example~\ref{b:exa:exp-toy}에서 입력의 순서를 바꾸면 출력이 달라지는가? \fastid{renorm}의 fast path에서는 어떤가? 두 답이 다른 이유를 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:expansion-6}
+\fastid{sign_of_sum}에서 \fastid{exact_renorm}이 다시 불리려면 $\abs{v_0}\le2536\cdot2^{-1074}(1+2^{-30})$이어야 함을 보여라. (Lemma~\ref{lem:chain}과 \S\ref{b:sec:nonoverlap}의 tail bound를 쓴다. 목록의 길이는 40 이하이다.)
+\end{exercise}

@@ -1,0 +1,21 @@
+\begin{annot}[Theorem~\ref{thm:cr}이 말하는 것]
+\ahead{논리적 꼴.} 정리는 조건문이다. NaN이 아닌 binary64 수 전체를 $\mathcal B$라 하면
+\[
+ (\mathrm{G1})\wedge(\mathrm{G2})\wedge\cdots\wedge(\mathrm{G6})\ \Longrightarrow\ \forall x\in\mathcal B:\ P(x)
+\]
+이다. 여기서 $P(x)$는 ``호출 \fastid{normal_cdf_cr64(x)}가 유한 번의 연산 뒤 exception 없이 끝나고, 반환값이 $\RN(\Phi(x))$와 비트까지 같다''는 주장이다. NaN에 대한 둘째 문장은 따로 읽는다(아래). 가정이 하나라도 성립하지 않는 환경에서는 정리가 아무것도 말하지 않는다. 그런 환경에서 일어날 수 있는 일은 표~\ref{b:tab:fail}에 있다.
+
+\ahead{``NaN이 아닌 모든 binary64 $x$''.} $\mathcal B$는 bit pattern으로 $2^{64}-2(2^{52}-1)=18{,}437{,}736{,}874{,}454{,}810{,}626$개이고, $\pm0$, $\pm\infty$, subnormal number를 모두 포함한다. $+0$과 $-0$은 다른 입력이지만 같은 실수이므로 둘 다 $\RN(\Phi(0))=\tfrac12$를 받아야 하고, 실제로 383행에서 받는다. 이것은 시험한 입력이나 대부분의 입력이 아니라 이 전부에 대한 주장이다. 시험(\repo{scripts/check_normal_cr64.py})은 그중 $499{,}796$개를 보았을 뿐이다(\S\ref{b:sec:layers}).
+
+\ahead{``유한 번의 연산 뒤''.} 무한 loop가 없다는 뜻이고, 실행 시간의 상한을 말하지는 않는다. Code에 상한이 있는 loop(series는 $n>100000$, continued fraction은 $i>200000$이면 exception, \fastid{decide}는 8번)는 그 상한 때문에 끝나고, 상한이 없는 두 loop(constants의 arctan series, \fastid{exp_neg}의 Taylor 차수)는 Lemma~\ref{lem:range}가 끝남을 증명한다(Theorem~\ref{thm:sound}(b), \S\ref{b:sec:code-exceptions}의 표). 6-word phase는 훨씬 적게 돈다. Taylor 차수는 25 이하, series는 176 term 이하, continued fraction은 435 step 이하, \fastid{decide}는 5번 이하이다(\ref{ch:kernels}, \ref{ch:assembly}장).
+
+\ahead{``exception 없이''.} C++ exception을 말한다. IEEE~754의 status flag(inexact, underflow 등)는 이 정리의 대상이 아니다. 던질 수 있는 곳은 첫 호출의 environment check(335, 339, 353행), 매 호출의 rounding mode 검사(372행), 각 phase 안의 \fastid{std::runtime_error}(목록은 \S\ref{b:sec:code-exceptions}), 그리고 runtime이 자원을 할당하다 실패할 때의 exception이다. 2-word와 3-word phase의 \fastid{std::runtime_error}는 잡혀서 버려지므로, 정리가 실제로 배제해야 하는 것은 세 가지이다. 두 검사의 실패는 (G1), (G3), (G6)이, 6-word phase 안의 exception(마지막 decision의 실패 포함)은 Theorem~\ref{thm:main}이, 자원 부족은 (G6)이 배제한다.
+
+\ahead{``$\RN(\Phi(x))$를 반환한다''.} 반환값이 $\Phi(x)$에 가장 가까운 binary64 수와 비트까지 같다는 뜻이다. 오차가 1 ulp 미만이라는 약속(faithful rounding)보다 강하다(\S\ref{b:sec:problem}, \S\ref{b:sec:cr-def}). 출력에는 subnormal number와 0, 1도 있다. mpmath(3000비트)로 계산하면 binary64 $x=-38.48540833556734$에서 $\Phi(x)<2^{-1075}$이고, 바로 다음 binary64 $-38.485408335567335$에서 $\Phi(x)>2^{-1075}$이다. $2^{-1075}$은 0과 $2^{-1074}$의 midpoint이고 $\Phi$는 증가하므로, $\RN(\Phi(x))=0$인 입력은 정확히 $x\le-38.48540833556734$이다. 마찬가지로 $\RN(\Phi(x))=1$, 곧 $1-\Phi(x)\le2^{-54}$인 입력은 정확히 $x\ge8.292361075813597$이다. 두 경계는 tail table의 마지막 block이 시작하는 곳과 같다(\repo{src/normal_tail_table.hpp}의 \fastid{left}, \fastid{right}의 마지막 줄).
+
+\ahead{$\pm\infty$와 NaN.} $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 두었으므로 정리는 $-\infty$에 0, $+\infty$에 1을 요구한다. 두 입력은 $D$에 속하고 tail table의 마지막 block이 이 값을 준다(Lemma~\ref{lem:tailtable}). NaN에서는 $\Phi$가 정의되지 않으므로 정리의 둘째 문장이 따로 정한다. NaN의 bit pattern $2(2^{52}-1)=9{,}007{,}199{,}254{,}740{,}990$개(sign, quiet와 signaling, payload가 다른 것)는 모두 380행에서 \fastid{std::numeric_limits<double>::quiet_NaN()}을 받는다. NaN 입력도 environment check와 rounding mode 검사는 거친다.
+
+\ahead{정리가 말하지 않는 것.} 시험용 함수 \fastid{normal_cr64_phase}와 \fastid{normal_cr64_constant}의 동작, 실행 시간, 가정이 성립하지 않는 환경에서의 동작이다.
+
+\ahead{증명이 있는 곳.} \ref{ch:final}장에서 증명한다. 재료는 Corollary~\ref{cor:total}(statement는 \ref{ch:cert}장, 증명은 \S\ref{sec:proof-main})과 Theorem~\ref{thm:sound}이다. 바로 아래 목록이 두 부분을 소개하고, 목록 뒤의 해설이 둘의 관계를 풀어 쓴다. 이 정리에서 바로 나오는 monotonicity(Corollary~\ref{cor:mono})가 이 연구의 출발점이었다(\S\ref{b:sec:problem}).
+\end{annot}

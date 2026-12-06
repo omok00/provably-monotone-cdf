@@ -1,0 +1,37 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 1장이다. 이 책에서는 장 번호만 다르고, 장 안의 문장은 증명 문서와 같다.
+
+\ahead{무엇을 하는가.} 이 장에는 증명이 없다. 무엇을 증명하는지를 정확한 문장으로 고정하고, 그 문장이 기대는 것을 모두 적는다. 네 절로 되어 있다.
+\begin{enumerate}
+ \item \textbf{평가기.} \fastid{normal_cdf_cr64}의 동작을 의사 code로 줄여 쓰고, 입력의 세 집합 $A$(active domain), $D$(tail table이 처리하는 입력), $A\setminus D$(phase가 실행되는 입력)를 정의한다.
+ \item \textbf{주 정리.} Theorem~\ref{thm:cr}을 적고, 그 증명을 soundness(Theorem~\ref{thm:sound})와 termination(Corollary~\ref{cor:total}) 두 부분으로 나눈다.
+ \item \textbf{가정.} 증명이 수학으로 다루지 않고 받아들이는 것 여섯 가지 (G1)--(G6)을 적는다.
+ \item \textbf{증명의 구조.} 나머지 장이 무엇을 하는지 한 줄씩 적는다.
+\end{enumerate}
+뒤의 장은 모두 이 장의 기호와 가정을 그대로 쓴다. 예를 들어 Lemma~\ref{lem:enclosure}, \ref{lem:range}, \ref{lem:nomid}와 Theorem~\ref{thm:final}은 ``$x\in A\setminus D$''를 가정하고, Definition~\ref{def:hard}의 hard set $H_m$은 $A$의 부분집합이며, certificate (G4b)는 $H_{180}\setminus D=\varnothing$이다.
+
+\ahead{\ref{b:ch:overview}장과의 관계.} \ref{b:ch:overview}장은 같은 내용을 설명 위주로 다루었다. 실제 C++ code와 흐름도는 \S\ref{b:sec:glance}(그림~\ref{b:fig:flow}, \ref{b:fig:phase}), soundness와 termination의 역할은 \S\ref{b:sec:pillars}, 장 사이의 관계는 \S\ref{b:sec:map}에 있다. 이 장의 해설은 그 설명을 되풀이하지 않는다. 대신 이 장의 문장을 정확히 읽는 데 필요한 것, 곧 의사 code와 code의 대응, 기호와 quantifier의 뜻, 각 가정이 정확히 어느 lemma에서 쓰이는지를 덧붙인다.
+
+\ahead{먼저 알아 둘 것.} 처음 읽을 때는 \S\ref{b:sec:problem}--\S\ref{b:sec:pillars}로 충분하다. 정확한 정의는 다음에 있다.
+\begin{itemize}
+ \item $\F$, normal number와 subnormal number: \S\ref{b:sec:format}
+ \item $\RN$, ties-to-even, midpoint, open rounding cell: \S\ref{b:sec:neighbors}, \S\ref{b:sec:rounding}, Definition~\ref{def:cell}
+ \item $\phi$와 $\Phi$의 기본 성질: \S\ref{b:sec:phi-basics}
+ \item ball, center, radius, scaled ball $(m,K)$: \S\ref{b:sec:ball-def}, Definition~\ref{def:ball}
+ \item \fastid{normal_cdf_cr64}와 \fastid{run_phase}의 code: \S\ref{b:sec:code-entry}, \S\ref{b:sec:code-phase}
+\end{itemize}
+
+\ahead{이 장에서 정하는 기호.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.15\linewidth} Y L{0.34\linewidth}}\toprule
+기호 & 뜻 & 다시 쓰이는 곳\\\midrule
+$\F$ & 유한 binary64 수의 집합. $\pm\infty$와 NaN은 들어 있지 않다. & 모든 장\\
+$A$ & active domain. 세 shortcut($x\le-40$, $x\ge9$, $\abs x\le2^{-55}$)이 처리하지 않는 유한 입력. & Definition~\ref{def:hard}, \S\ref{sec:cert}의 입력 수\\
+$D$ & tail table이 처리하는 입력. $\pm\infty$를 포함한다. & Lemma~\ref{lem:tailtable}, (G4b)\\
+$A\setminus D$ & phase가 실행되는 입력. & Lemma~\ref{lem:enclosure}, \ref{lem:range}, \ref{lem:nomid}, Theorem~\ref{thm:main}, \ref{thm:final}\\
+$L_N$ & $N$-word phase에서 series와 continued fraction을 가르는 경계. & Lemma~\ref{lem:enclosure}, \ref{ch:kernels}장\\
+$\Phi(\pm\infty)$ & $\Phi(-\infty)=0$, $\Phi(+\infty)=1$. & Theorem~\ref{thm:cr}, Lemma~\ref{lem:tailtable}\\
+(G1)--(G6) & 가정. & 거의 모든 장(\S\ref{sec:assumptions}의 해설)\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

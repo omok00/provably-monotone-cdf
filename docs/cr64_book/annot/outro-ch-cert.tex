@@ -1,0 +1,20 @@
+\begin{annot}[이 장에서 얻은 것과 남은 것]
+\ahead{얻은 것.}
+\begin{itemize}
+ \item Definition~\ref{def:hard}: ``midpoint에서 $2^{-m}$ ulp 이내''를 $\rho(x)\le2^{-m}g(\Phi(x))$로 정확히 썼다. Tie는 모든 $H_m$에 들어가고, $m$이 커지면 $H_m$은 작아진다.
+ \item (G4b) $H_{180}\setminus D=\varnothing$의 내용과 출처: $A\setminus D$의 531{,}741{,}415{,}378{,}518{,}014개 입력에 대한 SLZ search(후보 0개)와, 그 결과를 받아들일 때 믿는 것의 목록이다. $A\cap D$는 search 대신 tail table의 인증이 맡으므로 (G4b)에서 빠진다.
+ \item Lemma~\ref{lem:nomid}: width가 $2^{-180}$ ulp 이하인 enclosure에는 midpoint가 없다. 조건은 code가 가진 양 $M$, $r$, $K$와 \fastid{abs_lower}에서 얻는 $e$로 쓰여 있고, relative radius로는 $2^{-235}$이면 충분하다(Proposition~\ref{b:prop:relwidth}).
+ \item Theorem~\ref{thm:main}과 Corollary~\ref{cor:total}의 statement: 6-word phase는 $A\setminus D$에서 언제나 결정하고, 따라서 진입점은 NaN이 아닌 모든 입력에서 $\RN(\Phi(x))$를 반환한다.
+\end{itemize}
+
+\ahead{남은 것.} 증명해야 할 것은 사실상 하나이다. ``6-word phase의 마지막 ball의 relative radius는 $2^{-235}$ 이하이다.'' 증명은 이보다 강한 $2^{-271.58}$을 보인다. 순서는 다음과 같다.
+\begin{enumerate}
+ \item \ref{b:ch:propagation}장(배경): absolute radius와 relative radius, 연산 한 번의 비용, 점화식으로 정의된 bound 같은 도구.
+ \item \ref{ch:ops}장: 한 번의 accumulation이 relative radius에 더하는 양 $\theta\approx2^{-312}$와 연산별 규칙.
+ \item \ref{ch:kernels}장: kernel(exponential, series, continued fraction)마다 iteration 수와 relative radius의 bound.
+ \item \ref{ch:assembly}장: constants의 radius(Lemma~\ref{lem:constants}), 네 경우의 최종 bound(Theorem~\ref{thm:final}), \fastid{decide}의 성공(Lemma~\ref{lem:decide}), 그리고 \S\ref{sec:proof-main}에서 이 장의 두 결과의 증명.
+\end{enumerate}
+그 뒤 \ref{ch:final}장이 Theorem~\ref{thm:cr}과 Corollary~\ref{cor:mono}를 조립한다.
+
+\ahead{경계선.} 이 장은 soundness와 termination의 경계에 있다. 앞의 \ref{ch:soundness}장까지는 (G4b) 없이 ``반환하면 맞다''를 보였고, 이 장부터는 ``언제나 반환한다''를 위한 것이다. 외부 계산인 certificate와 제6부의 긴 정량 분석은 모두 이 둘째 주장에만 필요하다. 그래서 둘 중 어느 하나에 오류가 있더라도, 결과는 틀린 값이 아니라 6-word phase의 exception이다.
+\end{annot}

@@ -1,0 +1,44 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:series}]
+\ahead{1. Tail의 $1.4$.} Loop가 $n$에서 멈추면 $2n+5\ge2\,\mathrm{a2u}$이다. 따라서
+\[
+ \frac{\mathrm{a2u}}{2n+3}\le\frac{2n+5}{2(2n+3)}\le\frac7{10}\qquad(n\ge1)
+\]
+이다. 오른쪽 분수는 $n=1,2,3,4$에서 $7/10,\ 9/14,\ 11/18,\ 13/22$로 $n$에 대해 감소한다. 곧 다음 항은 지금 항의 0.7배 이하이고, tail $\le2t_{n+1}\le1.4\,t_n$이다. Code의 \fastid{next = up(up(abs_upper(term) * a2u) / (2.0 * n + 3))}에 Lemma~\ref{lem:updown}(b)를 두 번 쓰면
+\[
+ 2\,\mathrm{next}\le2\omega^2\,\mathrm{abs\_upper}(\mathrm{term})\,\frac{\mathrm{a2u}}{2n+3}+2^{-1066}\le1.4\,\omega^2\,\mathrm{abs\_upper}(\mathrm{term})+2^{-1066}
+\]
+이다. 멈춤 조건 $\mathrm{abs\_upper}(\mathrm{term})<2^{-334}\mathrm{sum}.c_0$와 $\mathrm{sum}.c_0\le(1+2^{-50})\abs{M_{\mathrm{sum}}}$(Lemma~\ref{lem:wellformed})를 넣고 $\omega^2=1+2^{-45}+2^{-92}\le1+2^{-44.9}$를 쓰면 증명의 식 $2\,\mathrm{next}\le1.4(1+2^{-44.9})2^{-334}\abs{M_{\mathrm{sum}}}(1+2^{-50})$을 얻는다.
+
+증명 본문은 $a^2/(2n+3)\le7/10$이라고 참값 $a^2$로 썼지만, code가 곱하는 것은 \fastid{a2u}이다. 위처럼 멈춤 조건이 \fastid{a2u}에 대한 것이므로 $\mathrm{a2u}/(2n+3)\le7/10$이 바로 성립하고, 증명의 계수 $(1+2^{-44.9})$가 그대로 나온다. 만약 $a^2\le\tfrac7{10}(2n+3)$과 $\mathrm{a2u}\le(1+2^{-45})a^2$를 거쳐 가면 계수가 $1+2^{-44}$ 정도로 조금 커지지만, 그것도 $(1+\lambda)(1+3\nu)$ 안에 들어가므로 결론은 같다.
+
+\ahead{2. $\rho_{\mathrm{sum}}$.} Code 140행은 \fastid{sum.r = up(sum.r + 2 * next)}이다. 덧셈과 \fastid{up}이 $\omega$배를 만들므로 새 radius는 $(1+\lambda)(r_{\mathrm{sum}}+2\,\mathrm{next})$ 이하이다. $\abs{M_{\mathrm{sum}}}$로 나누면 $r_{\mathrm{sum}}/\abs{M_{\mathrm{sum}}}\le\mathrm{RS}_{n_s}\le\mathrm{RS}_{176}$($\mathrm{RS}_n$은 $n$에 대해 증가)이고 tail 몫은 $1.4(1+2^{-44.9})(1+2^{-50})2^{-334}\le1.4(1+\lambda)(1+3\nu)2^{-334}$이다. 이것이 $\rho_{\mathrm{sum}}$이다. 값은 $2^{-300.797}$이고, tail 몫 $1.4\cdot2^{-334}\approx2^{-333.5}$은 $\mathrm{RS}_{176}$의 $2^{-32.7}$배밖에 안 된다.
+
+\ahead{3. 곱과 $\rho_p$.} 세 연산이다.
+\begin{enumerate}
+ \item $\mathrm{mul}(c,E)$: $c$는 $1/\sqrt{2\pi}=0.39894\ldots$를 담는 constants ball(relative radius $\rho_c$), $E$는 center가 $[0.707,1.415]$인 ball(relative radius $\rho_E(27)$, $kd\le27$이므로)이다. 값은 $[0.707/\sqrt{2\pi},\,1.415/\sqrt{2\pi}]=[0.28205,\,0.56450]\subset[0.282,0.565]$에 있다. (R3)으로 $\rho_1=(1+\lambda)(\rho_c+\rho_E+\rho_c\rho_E)+\theta$이다.
+ \item $\mathrm{mul}(\cdot,\mathrm{sum})$: \fastid{sum}의 값은 $[a,2^{26.3}]$에 있으므로 곱은 $[0.28\cdot2^{-55},\,0.57\cdot2^{26.3}]$에 있다. (R3)으로 $(1+\lambda)(\rho_1+\rho_{\mathrm{sum}}+\rho_1\rho_{\mathrm{sum}})+\theta$이다.
+ \item \fastid{scale2(..., -k)}: Lemma~\ref{lem:horner-values}(a)에서 $k\le26$이므로 결과의 크기는 $0.28\cdot2^{-55}\cdot2^{-26}\ge2^{-83}$ 이상이다. (R6)의 조건 $[2^{-520},2^{600}]$이 성립한다. Lemma~\ref{lem:rules}의 마지막 문장(``$\rho_a\le B$, $B\ge\theta_0$이면 \fastid{scale2} 뒤에 $(1+\lambda)B$'')을 앞 단계의 bound $B$에 쓰면 $(1+\lambda)$가 한 번 더 곱해진다.
+\end{enumerate}
+\fastid{scale2}에서 뒤 component가 subnormal 범위로 떨어지면 center가 $2^{-k}$배와 정확히 같지는 않다. 하지만 Lemma~\ref{lem:ops}로 차이는 $6\cdot2^{-1075}$ 이하이고, (R6)의 증명은 이 차이만 쓴다. 값 $\ge2^{-83}$에 비하면 relative $2^{-990}$ 정도라 의미가 없다.
+
+\ahead{4. $x>0$: 같은 sign의 합.} $\tfrac12+p$는 두 양수의 합이므로 (R1)이다. $\tfrac12$은 radius 0이므로 $\rho\le(1+\lambda)\max(0,\rho_p)+\theta=(1+\lambda)\rho_p+\theta$이다.
+
+\ahead{5. $x<0$: $P/(\tfrac12-P)\le\kappa$.} (R2)는 $\rho\le(1+\lambda)(r_a+r_b)/\abs T+\theta$이고 여기서 $r_a=0$($\tfrac12$), $r_b=r_p\le\rho_pP$, $T=\tfrac12-P$이다. 남은 일은 $P/(\tfrac12-P)\le\kappa$이다. 순서대로 따라가면 다음과 같다.
+\begin{enumerate}
+ \item $p$는 참값 $\phi(a)S(a)$를 담고, 참값으로 $\tfrac12-\phi(a)S(a)=\Phi(x)$이다. 그래서 $\abs{P-\phi(a)S(a)}\le r_p\le\rho_pP$이다.
+ \item $x>-6$이므로 $\Phi(x)>\Phi(-6)$이다.
+ \item $P<1$: $P\le\phi(a)S(a)+\rho_pP<\tfrac12+\rho_pP$이므로 $P(1-\rho_p)<\tfrac12$이다.
+ \item $\rho_p\le2^{-300.49}$이다. 이 값은 Theorem~\ref{thm:final}의 증명에서 얻는 중간값인데, 그 계산은 $\kappa$를 쓰지 않으므로 순환이 아니다. 그러면 $r_p\le\rho_pP<2^{-300}<2^{-260}\Phi(-6)$이다($\Phi(-6)>2^{-30}$).
+ \item $\tfrac12-P=\Phi(x)+(\phi(a)S(a)-P)\ge\Phi(x)-r_p\ge\Phi(-6)(1-2^{-260})$이다. 특히 $P<\tfrac12$이다.
+ \item 따라서 $P/(\tfrac12-P)\le\tfrac12/(\Phi(-6)(1-2^{-260}))$이고, 이것이 $\kappa$ 이하라는 것은 $2\kappa\Phi(-6)(1-2^{-260})\ge1$과 같다.
+\end{enumerate}
+마지막 부등식의 여유는 아주 작다. 이 책에서 mpmath(300비트)로 계산하면 $2\kappa\Phi(-6)(1-2^{-260})-1\approx5.7\times10^{-16}$이다. $\kappa$를 소수 여섯째 자리에서 올렸기 때문에 생긴 여유이다. 여유가 작아도 비교를 정확히 하면 충분하다.
+
+\ahead{6. $\kappa$를 mpmath 없이 확인하는 방법.} \repo{scripts/check_cr64_termination.py}는 $\Phi(-6)$을 mpmath로 계산해 $\kappa$를 만든다. Proof는 mpmath를 믿지 않으려고 \repo{scripts/check_cr64_range.py}로 다시 확인한다(record \fastid{kappa}).
+\begin{itemize}
+ \item $\Phi(-6)=\phi(6)R(6)$으로 쓰고, $R(6)$은 Lemma~\ref{lem:mills}의 bracketing(짝수번째 convergent $\le R(6)\le$ 홀수번째 convergent)을 400개 convergent로 쓴다.
+ \item $e^{-18}$은 $e^{-1}$의 alternating 부분합(마지막 index가 홀수면 아래, 짝수면 위 bound)의 18제곱으로, $\sqrt{2\pi}$는 Machin 공식의 $\pi$ bound와 정수 제곱근(\fastid{math.isqrt})으로 유리수 구간에 넣는다.
+ \item 그 결과 $\Phi(-6)$이 폭 relative $2^{-100}$ 이하의 유리수 구간 $[\Phi_{\mathrm{lo}},\Phi_{\mathrm{hi}}]$에 들어간다. 두 끝에서 $\lfloor10^6/(2\Phi)\rfloor$가 같은 정수이고, 그 정수로 만든 $\kappa$가 JSON의 값과 같으며, $2\kappa\Phi_{\mathrm{lo}}(1-2^{-260})\ge1$임을 정확히 확인한다.
+\end{itemize}
+따라서 $\kappa$는 유리수 계산만으로 확정된다.
+\end{annot}

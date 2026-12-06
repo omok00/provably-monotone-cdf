@@ -1,0 +1,29 @@
+\section{Correct rounding의 결정과 certificate}
+
+\ahead{Exercise~\ref{b:ex:decision-1}.} Toy format의 수 $1.25=10\cdot2^{-3}$, $1.375=11\cdot2^{-3}$, $1.5=12\cdot2^{-3}$의 significand는 각각 짝수, 홀수, 짝수이다. $M=1.5-0.125=1.375$이다.
+
+(a) $r=1/32$이면 $I=[1.34375,\,1.40625]$이다. 첫 candidate는 $y=c_0=1.5$이고 $\mu^-(1.5)=1.4375$이다. $M-r=1.34375<1.4375$이므로 $\mathrm{above\_lo}<0$이고, $M+r=1.40625<1.4375$이므로 \fastid{compare_edge(m, 1.0, lo)}$<0$이다. Enclosure 전체가 $\mu^-(1.5)$ 아래에 있으므로 candidate를 $1.375$로 옮긴다. 둘째 iteration에서 $\mu^-(1.375)=1.3125<1.34375$이고 $1.40625<1.4375=\mu^+(1.375)$이므로 두 edge가 모두 양수이고 $1.375$를 반환한다. Lemma~\ref{b:lem:move}가 말하듯 candidate는 $\RN(F)$를 지나치지 않았다.
+
+(b) $r=1/16$이면 $I=[1.3125,\,1.4375]$이다. $y=1.5$에서 $\mathrm{above\_lo}=\sgn(1.3125-1.4375)<0$이다. 다음 비교 \fastid{compare_edge(m, 1.0, lo)}는 $M+r-\mu^-(1.5)=1.4375-1.4375=0$의 sign이므로 0을 반환하고, 0은 ``$<0$''이 아니므로 \fastid{decide}는 \texttt{false}를 반환한다. 이 거절은 필요하다. $F\in I$일 수 있는 값 중 $F=1.4375$는 $1.375$(홀수)와 $1.5$(짝수)의 tie이므로 $1.5$로, $F=1.3125$는 $1.25$(짝수)와 $1.375$(홀수)의 tie이므로 $1.25$로, 그 사이의 $F$는 $1.375$로 rounding된다. 정보 $F\in I$로는 답이 셋 중 무엇인지 알 수 없다.
+
+\ahead{Exercise~\ref{b:ex:decision-2}.} $K=0$이면 $y_s=y=3\cdot2^{-1074}$, $z_s=z=2\cdot2^{-1074}$이다. $\alpha=\fl(y_s\cdot0.5)=\RN(1.5\cdot2^{-1074})$이고 $1.5\cdot2^{-1074}$은 $2^{-1074}$(significand 1, 홀수)과 $2\cdot2^{-1074}$(significand 2, 짝수)의 midpoint이므로 $\alpha=2\cdot2^{-1074}$이다. 검사 $\alpha\cdot2=4\cdot2^{-1074}\ne y_s$가 실패하므로 \code{inexact midpoint scaling} exception이 난다. 원래 midpoint $(y+z)/2=2.5\cdot2^{-1074}=5\cdot2^{-1075}$은 binary64 수가 아니므로 $K=0$으로는 나타낼 수 없는 것이 당연하다.
+
+$K=1$이면 $y_s=6\cdot2^{-1074}$, $z_s=4\cdot2^{-1074}$이다(subnormal을 두 배 하는 것은 정확하다). $\mathrm{ldexp}(y_s,-1)=3\cdot2^{-1074}=y$, $\mathrm{ldexp}(z_s,-1)=z$이고, $\alpha=3\cdot2^{-1074}$, $\beta=2\cdot2^{-1074}$는 정확하며 $2\alpha=y_s$, $2\beta=z_s$이다. $\alpha+\beta=5\cdot2^{-1074}=2^1\cdot(3+2)\cdot2^{-1074}/2$로 $2^K(y+z)/2$와 같다. 실제 \fastid{decide}에서 $K=0$이면 $y\ge2^{-31}$이므로 이런 경우는 생기지 않는다(Lemma~\ref{lem:decide}).
+
+\ahead{Exercise~\ref{b:ex:decision-3}.} (a) $M-r<2^e$이므로 $r\le2^{-234}(M-r)<2^{-234}\cdot2^e=2^{e-234}$이다. $M$ 대신 $M-r$을 기준으로 하면 $2^{-234}$로 충분하고, Proposition~\ref{b:prop:relwidth}가 $2^{-235}$을 쓰는 것은 $M$과 $M-r$의 차를 흡수하기 위해서이다.
+
+(b) $2^{K-1255}\ge2^{e-234}\iff K-1255\ge e-234\iff e-K\le-1021$이다. 이때 $2^{e-53-K}\le2^{-1074}$이므로 $g(F)$의 하계에서 $2^{-1074}$ 쪽이 이긴다. 곧 출력이 대략 $2^{-1021}$ 이하인 경우이다. $x=-38$에서 $M-r\approx2^{-6.20}\in[2^{-7},2^{-6})$이므로 $e=-6$이고 $e-K=-1048\le-1021$이다. 따라서 첫 항이 쓰이고 허용 radius는 $2^{1042-1255}=2^{-213}$이다(둘째 항은 $2^{-240}$). 실제로 $\Phi(-38)\approx2^{-1048.2}$은 subnormal이고 $g=2^{-1074}$는 $2^{e-53-K}=2^{-1101}$보다 훨씬 크다.
+
+\ahead{Exercise~\ref{b:ex:decision-4}.} $\log_2N=58.887$이다. (a) $m=50$이면 $N2^{-49}=2^{9.887}\approx947$, $m=64$이면 $N2^{-63}=2^{-4.113}\approx0.058$이다. (b) $N2^{1-m}=1$에서 $m=1+\log_2N\approx59.89$이다. (c) 첫째, model의 가정(소수 부분이 uniform이고 독립)은 증명되지 않았다. $\Phi(x)$는 결정적인 함수값이고 구조가 있을 수 있다. 둘째, 기대값이 작다는 것은 확률이 작다는 뜻일 뿐, 특정한 유한 집합에서 원소가 하나도 없다는 것을 보이지 않는다. 예외가 하나만 있어도 그 입력에서 termination이 깨진다. 그래서 모든 입력을 덮는 search가 필요하다.
+
+\ahead{Exercise~\ref{b:ex:decision-5}.} (a) $\hex{0x3ff0000000000000}-\hex{0x3feffffffffffee1}=\hex{0x11f}=287$이다. \hex{0x3ff0000000000000}은 1이고, 바로 아래 pattern들은 binade $[\tfrac12,1)$(간격 $2^{-53}$)의 수이므로 pattern이 1 줄 때마다 값이 $2^{-53}$ 준다. 따라서 값은 $1-287\cdot2^{-53}=(2^{53}-287)\cdot2^{-53}$이고, significand $2^{53}-287=9007199254740705$는 홀수이다(fraction field의 마지막 hex digit 1도 홀수이다). 홀수이므로 tie는 이웃으로 가고, 인증에는 엄격한 부등식 $\mu^-(y)<\ell\le h<\mu^+(y)$가 필요하다. $\Phi(7.5)=1-287.40997\ldots\cdot2^{-53}$은 $y=1-287\cdot2^{-53}$보다 $0.40997$ ulp 아래, $\mu^-(y)=1-287.5\cdot2^{-53}$보다 $0.09003$ ulp 위에 있다. 가장 가까운 midpoint까지의 거리는 약 $0.090$ ulp이다.
+
+(b) 1의 significand($2^{52}$)는 짝수이므로 Lemma~\ref{b:lem:rn-preimage}(a)에서 $\RN(w)=1$인 $w$의 집합은 $[\mu^-(1),\mu^+(1)]=[1-2^{-54},1+2^{-53}]$이다. $\Phi(x)\le1$이므로 $\RN(\Phi(x))=1\iff1-\Phi(x)\le2^{-54}$이다. $\Phi$는 증가하므로 값 1의 block은 이 부등식을 처음 만족하는 binary64 $x$, 곧 $x\approx8.2923610758136$에서 시작한다.
+
+(c) $w=2^{-1075}$은 0과 $2^{-1074}$의 tie이고, 0의 significand(0)는 짝수, $2^{-1074}$의 significand(1)는 홀수이므로 $\RN(2^{-1075})=0$이다. 따라서 0의 역상은 닫힌 구간 $[0,2^{-1075}]$이고(Lemma~\ref{b:lem:rn-preimage}(b)), 인증 규칙이 등호를 허용하는 것이 옳다.
+
+\ahead{Exercise~\ref{b:ex:decision-6}.} (a) $\abs{\Phi(x)-\tfrac12}\le\phi(0)\abs x\le0.39895\cdot2^{-54}=0.7979\cdot2^{-55}<2^{-55}$이다. $\tfrac12$의 open rounding cell은 $(\tfrac12-2^{-55},\tfrac12+2^{-54})$이므로 답은 $\tfrac12$이다.
+
+(b) $x=-2^{-53}$이면 $\Phi(x)-\tfrac12=-\phi(0)2^{-53}+\delta$, $\abs\delta\le\phi(0)2^{-159}/6$이다. $\phi(0)2^{-53}=1.59577\cdot2^{-55}$이므로 $\Phi(x)\approx\tfrac12-1.59577\cdot2^{-55}$이다. 이 값은 $\mu^-(\tfrac12)=\tfrac12-2^{-55}$보다 작으므로 답은 $\tfrac12$이 아니다(Lemma~\ref{b:lem:move}). $\predf(\tfrac12)=\tfrac12-2^{-54}=\tfrac12-2\cdot2^{-55}$의 open rounding cell은 간격이 $2^{-54}$이므로 $(\tfrac12-3\cdot2^{-55},\,\tfrac12-2^{-55})$이고 $\Phi(x)$가 그 안에 있다. 따라서 $\RN(\Phi(x))=\tfrac12-2^{-54}$이다.
+
+(c) $x<0$이면 $\tfrac12-\Phi(x)\le\phi(0)\abs x$이므로 $\phi(0)\abs x<2^{-55}$, 곧 $\abs x<2^{-55}\sqrt{2\pi}\approx1.2533\cdot2^{-54}\approx6.957\cdot10^{-17}$이면 충분하다. 2의 거듭제곱으로는 $2^{-54}$가 가장 크고, (b)에서 보듯 $2^{-53}$은 안 된다. Code의 $2^{-55}$는 양쪽에 같은 문턱을 쓰는 보수적인 선택이다.

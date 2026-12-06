@@ -1,0 +1,25 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:abssound}]
+\ahead{아이디어.} \fastid{abs_upper}는 ``더할 것을 모두 위로 올려 더한다''이고, \fastid{abs_lower}는 ``leading component를 아래로 내리고, 나머지를 모두 위로 올려 뺀다''이다. 위로 올리는 것은 \fastid{up}, 내리는 것은 \fastid{down}이 맡고, Lemma~\ref{lem:upsound}이 그 방향을 보장한다.
+
+\ahead{1단계: \texttt{abs\_upper}.} $s_0=0$, $s_{i+1}=\up(\fl(s_i+\abs{c_i}))$($i=0,\dots,N-1$)이고 반환값은 $\up(\fl(s_N+r_b))$이다. \fastid{std::fabs}는 정확하다(G2). 귀납 가정을 $s_i\ge\sum_{j<i}\abs{c_j}$로 두자. $\fl(s_i+\abs{c_i})$는 실수 $w=s_i+\abs{c_i}\ge0$을 한 번 rounding한 것이므로 Lemma~\ref{lem:upsound}(a)로 $s_{i+1}\ge w\ge\sum_{j\le i}\abs{c_j}$이다. 마지막 단계도 같아서
+\[
+ \mathrm{abs\_upper}(b)\ \ge\ \sum_i\abs{c_i}+r_b=\Mag(b)\ \ge\ \abs{M(b)}+r_b\ \ge\ \abs v
+\]
+이다. 이것은 Lemma~\ref{lem:chain}의 왼쪽 부등식을 $x_k=\abs{c_0},\dots,\abs{c_{N-1}},r_b$에 쓴 것과 같다. 가운데 부등식은 triangle inequality $\abs{M(b)}=\abs{\sum_ic_i}\le\sum_i\abs{c_i}$이고, 마지막은 $\abs v\le\abs{M(b)}+\abs{v-M(b)}$이다.
+
+\ahead{2단계: \texttt{abs\_lower}의 두 재료.} $s'$은 $\abs{c_1},\dots,\abs{c_{N-1}},r_b$의 up chain이므로 1단계와 같은 귀납으로 $s'\ge\sum_{i\ge1}\abs{c_i}+r_b$이다. $\ell=\down(\abs{c_0})$에는 Lemma~\ref{lem:upsound}(b)를 ``$v\le w$''인 경우($v=w=\abs{c_0}$)로 쓴다. 따라서 $\ell\le\abs{c_0}$이다.
+
+\ahead{3단계: 반환값.} $\ell\le s'$이면 0을 반환하고, $0\le\abs v$는 당연하다. $\ell>s'$이면 실수 $w=\ell-s'>0$을 한 번 rounding한 $\fl(\ell-s')$에 \fastid{down}을 쓴다. Lemma~\ref{lem:upsound}(b)를 ``$v=\fl(w)$''인 경우로 쓰면 반환값은 $w=\ell-s'$ 이하이다. 이제 차례로
+\[
+ \ell-s'\ \le\ \abs{c_0}-\sum_{i\ge1}\abs{c_i}-r_b\ \le\ \abs{M(b)}-r_b\ \le\ \abs v
+\]
+이다. 첫째는 2단계의 두 부등식, 둘째는 reverse triangle inequality $\abs{M(b)}\ge\abs{c_0}-\abs{\sum_{i\ge1}c_i}\ge\abs{c_0}-\sum_{i\ge1}\abs{c_i}$, 셋째는 $\abs v\ge\abs{M(b)}-\abs{v-M(b)}\ge\abs{M(b)}-r_b$이다. 반환값이 양수이면 이 분기를 지났으므로 둘째 문장 $\mathrm{abs\_lower}(b)\le\abs{M(b)}-r_b$도 같은 줄에서 나온다.
+
+\ahead{참고 1: 둘째 문장은 첫째 문장에서도 나온다.} $\mathrm{abs\_lower}(b)>0$이라 하자. $r_b\ge\abs{M(b)}$이면 $v=0$이 $\abs{0-M(b)}\le r_b$로 $\langle b\rangle$에 들어가므로 첫째 문장에서 $\mathrm{abs\_lower}(b)\le0$이 되어 모순이다. 따라서 $r_b<\abs{M(b)}$이고, $v=M(b)-\sgn(M(b))\,r_b\in\langle b\rangle$은 $\abs v=\abs{M(b)}-r_b$이므로 첫째 문장이 둘째 문장을 준다.
+
+\ahead{참고 2: sign.} 3단계의 사슬은 사실 더 많은 것을 준다. 양수를 반환했으면 $\abs{c_0}\ge\ell>s'\ge\sum_{i\ge1}\abs{c_i}+r_b$이므로 $M(b)$와 $\langle b\rangle$의 모든 원소가 $c_0$과 같은 sign을 가진다(Lemma~\ref{b:lem:abslower-sign}). Lemma~\ref{lem:invsqrtsound}의 증명 첫 줄 ``$\mathrm{abs\_lower}(v)>0$이고 $v.c_0>0$이면 $\langle v\rangle$의 원소는 모두 양수''는 lemma의 statement가 아니라 이 사실을 쓴다.
+
+\ahead{Overflow와 underflow.} 모든 덧셈과 뺄셈은 range condition으로 overflow가 없다. 작은 값에서 $\fl$이 subnormal 범위로 가도 Lemma~\ref{lem:upsound}은 그대로 성립한다. Standard model의 absolute 항 $2^{-1075}$을 \fastid{up}의 $2^{-1070}$이 덮기 때문이다.
+
+\ahead{Lean.} \fastid{abs_upper_sound}는 ``$v\in\langle c_0+\mathrm{rest},r\rangle$이고 $\abs{\mathrm{rest}}\le\rho$이면 $\abs v\le\abs{c_0}+\rho+r$''이고, \fastid{abs_lower_sound}는 같은 가정에서 $\abs{c_0}-\rho-r\le\abs v$이다. 여기서 $\mathrm{rest}=\sum_{i\ge1}c_i$이고 $\rho$는 up chain이 주는 $\sum_{i\ge1}\abs{c_i}$ 이상의 값이다. Up chain이 그 hypothesis를 채운다는 1, 2단계는 종이 위의 증명이다.
+\end{annot}

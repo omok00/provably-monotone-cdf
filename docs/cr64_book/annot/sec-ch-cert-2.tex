@@ -1,0 +1,5 @@
+\begin{annot}[Width 절을 읽기 전에]
+\ahead{두 세계를 잇는 절.} Certificate는 $\Phi(x)$와 midpoint 사이의 \emph{거리}를 말하고(Definition~\ref{def:hard}), 평가기가 가진 것은 \emph{enclosure}, 곧 정수 $K$와 ball $\langle M,r\rangle$이다. 이 절은 둘을 잇는다. 원리는 한 줄이다. 한 구간 안의 두 점은 구간의 width보다 멀 수 없다. 그러므로 width가 $2^{-180}$ ulp 이하인 enclosure가 midpoint를 담으면, 같은 enclosure 안의 $\Phi(x)$도 그 midpoint에서 $2^{-180}$ ulp 이내에 있어야 하고, (G4b)가 그것을 금지한다.
+
+\ahead{어려운 점.} 기준의 ulp는 $g(\Phi(x))$인데, $\Phi(x)$는 모르는 값이다. Code가 아는 것은 $M$, $r$, $K$뿐이다. 그래서 lemma는 $g(\Phi(x))$를 enclosure의 아래 끝으로 bound한다. $M-r\ge2^{e-1}$이면 $\Phi(x)\ge2^{e-1-K}$이고, 그러면 ulp도 $2^{e-53-K}$ 이상이다. 이렇게 해서 조건이 $M$, $r$, $K$, $e$만의 식 $r\le\max(2^{K-1255},2^{e-234})$이 된다. 두 상수의 출처는 \S\ref{b:sec:width}에, 이 조건을 relative radius $2^{-235}$로 바꾸는 것은 Proposition~\ref{b:prop:relwidth}에 있다.
+\end{annot}

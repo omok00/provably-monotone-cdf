@@ -1,0 +1,23 @@
+\begin{annot}[Lemma~\ref{lem:constants}을 읽기 전에]
+\ahead{무엇을 말하는가.} 6-word 상수 ball 두 개의 정밀도이다. $r_l$은 $\ln2$ ball의 radius(absolute), $\rho_c$는 $1/\sqrt{2\pi}$ ball의 relative radius이다. $\ln2$는 \fastid{mul_d(ln2, kd)}로 $kd$배 되어 absolute 오차 $kd\,r_l$로 들어가므로(Lemma~\ref{lem:horner-values}(b)) radius로 쓰고, $1/\sqrt{2\pi}$는 곱셈의 인수라서 relative radius로 쓴다.
+
+\ahead{두 build.} 평가기는 두 가지로 compile된다.
+\begin{itemize}
+ \item \emph{정상 build}: \fastid{renorm}은 TwoSum sweep(fast path)으로 renormalization하고, 드물게 실패할 때만 \fastid{exact_renorm}으로 넘어간다.
+ \item \emph{Test build}(\fastid{-DMW_FORCE_EXACT_RENORM}): 매번 \fastid{exact_renorm}을 쓴다. Exact path가 맞는지 시험하려고 만든 build이다.
+\end{itemize}
+두 path는 같은 합을 다른 component로 나누므로, 6개로 자를 때 버리는 부분이 달라지고 상수의 bit와 radius도 달라진다. Proof는 두 build의 값 중 큰 것을 써서 어느 build에서든 성립하는 bound를 만든다.
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+ & 정상 build & test build & 증명에 쓰는 값\\\midrule
+$\ln2$의 radius $r_l$ & $2^{-321.5495}$ & $2^{-317.2843}$ & $r_l\le2^{-317.28}$\\
+$1/\sqrt{2\pi}$의 radius & $2^{-321.9354}$ & $2^{-316.8348}$ & \\
+$\rho_c=r/(C-r)$ & $2^{-320.6097}$ & $2^{-315.5090}$ & $\rho_c\le2^{-315.50}$\\\bottomrule
+\end{tabular}
+\end{center}
+(이 책에서 두 평가기의 \fastid{constants} 출력을 다시 받아 정확한 유리수로 계산한 값이다. \repo{results/2026-12-05/cr64-termination.json}의 값과 같다.)
+
+\ahead{표시값에 대한 주의.} Statement의 정상 build 값 $2^{-321.55}$, $2^{-321.94}$는 평가기가 \fastid{log2_radius}로 출력하는 소수 둘째 자리 표시(가장 가까운 값으로 반올림)를 그대로 옮긴 것이다. 실제 $\log_2$는 $-321.5495$, $-321.9354$이므로 두 표시값은 bound로는 아주 조금 작다. 증명은 이 두 값을 쓰지 않고 test build의 값(위로 올린 $2^{-317.28}$, $2^{-315.50}$)만 쓰므로 결과에는 영향이 없다.
+
+\ahead{어디에 쓰이는가.} $r_l$은 Lemma~\ref{lem:horner-values}(b)의 $r_r$을 거쳐 $\rho_E(kd)$에 들어간다. $kd=1056$이면 $kd\,r_l=2^{-307.24}$로, exponential의 오차에서 무시할 수 없는 몫이다. $\rho_c$는 Lemma~\ref{lem:series}의 $\rho_1$과 Lemma~\ref{lem:cf}의 $\rho_1'$에 들어가지만, $\rho_E\approx2^{-302}$보다 훨씬 작아서 영향이 작다.
+\end{annot}

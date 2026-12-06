@@ -1,0 +1,50 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:acc}]
+\ahead{증명의 생각.} Center 쪽은 ``renormalization은 합을 바꾸지 않고, 버린 꼬리는 Lemma~\ref{lem:tail}로 작다''가 전부이다. Radius 쪽은 code의 한 줄 \fastid{out.r = up(up(extra_radius + err) + dropped)}를 Lemma~\ref{lem:updown}(b)와 Lemma~\ref{lem:chain}으로 바깥부터 풀면 된다. 아래에서 단계마다 숫자를 확인한다. $\omega=1+2^{-46}$이다.
+
+\ahead{1단계: renormalization을 쓸 수 있다.} Lemma~\ref{lem:renorm}의 가정은 셋이다. 항의 수 $n\le2^{20}$, $\sum\abs{v_i}<2^{1000}$, 배열 크기 $\mathrm{cap}\ge\max(n,40)$. 한 연산이 모으는 항은 많아야 $2N^2=72$개(\fastid{mul})이므로 $n\le72$이다. 항마다 $2^{601}$ 미만이므로 $\sum\abs{v_i}<72\cdot2^{601}=2^{607.17}<2^{1000}$이다. 배열 크기는 $\mathrm{kCap}=2\cdot36+48+16+40=176\ge72$이다. 또 \fastid{add}는 $n$이 \fastid{kCap}에 닿을 때만 중간 renormalization을 하고, 그래도 가득 차 있으면 ``accumulator overflow''를 던진다(\repo{src/multiword_ball.hpp} 269--274행). $n\le72<176$이므로 두 경우 모두 일어나지 않는다. 따라서 \fastid{finish}의 renormalization 하나만 있고, 그 출력 $v_0,\dots,v_{k-1}$은 $k\le40$, ulp-nonoverlapping이며 합이 정확히 $S$이다.
+
+\ahead{2단계: $\abs{M-S}\le D$.} 합이 보존되므로 $S-M=\sum_{i\ge6}v_i$이고, 삼각부등식으로 $\abs{M-S}\le\sum_{i\ge6}\abs{v_i}=D$이다. $k\le6$이면 $D=0$이고 center는 정확하다.
+
+\ahead{3단계: $D$의 bound.} Lemma~\ref{lem:tail}에 $j=6$을 넣고 둘째 부등식을 첫째에 넣는다.
+\begin{align*}
+ D&\le\frac{2^{-312}}{1-2^{-52}}\abs{v_0}+40\cdot2^{-1074}
+ \le2^{-312}\,\frac{1+2^{-51}}{1-2^{-52}}\,\abs S+\frac{2^{-312}\cdot2^{-1067}}{1-2^{-52}}+40\cdot2^{-1074}.
+\end{align*}
+계수는 $(1+2^{-51})/(1-2^{-52})=1+3\cdot2^{-52}/(1-2^{-52})=1+2^{-50.415}\le1+2^{-50}$이다. Absolute 항은 $40\cdot2^{-1074}=2^{-1068.68}$이 대부분이고 가운데 항은 $2^{-1379}$ 정도라 보이지 않는다. 합해도 $2^{-1066}$ 이하이다. 따라서 $D\le2^{-312}(1+2^{-50})\abs S+2^{-1066}$이다.
+
+\ahead{4단계: \fastid{dropped}.} Code는 $s_0=0$, $s_i=\up(\fl(s_{i-1}+\abs{v_{5+i}}))$이고 이것이 정확히 Lemma~\ref{lem:chain}의 꼴이다. 항은 $k-6\le34$개이므로
+\[
+ \mathrm{dropped}\le\omega^{34}D+34\,\omega^{34}2^{-1068}\le\omega^{34}D+2^{-1062}
+\]
+이다. $34\cdot2^{-1068}=2^{-1062.91}$이고 $\omega^{34}$는 이 값을 $2^{-1062}$ 위로 올리지 못한다.
+
+\ahead{5단계: \fastid{finish}의 두 \fastid{up}.} $A=\up(\fl(e_x+\mathrm{err}))$로 두면 $r=\up(\fl(A+\mathrm{dropped}))$이다. Lemma~\ref{lem:updown}(b)의 $\up(\fl(w))\le\omega w+2^{-1068}$을 두 번 쓴다.
+\begin{align*}
+ A&\le\omega(e_x+\mathrm{err})+2^{-1068},\\
+ r&\le\omega(A+\mathrm{dropped})+2^{-1068}
+ \le\omega^2(e_x+\mathrm{err})+\omega2^{-1068}+\omega\,\mathrm{dropped}+2^{-1068}.
+\end{align*}
+4단계와 3단계를 넣으면
+\[
+ \omega\,\mathrm{dropped}\le\omega^{35}D+\omega2^{-1062}\le\omega^{35}2^{-312}(1+2^{-50})\abs S+\omega^{35}2^{-1066}+\omega2^{-1062}
+\]
+이다. 여기서 핵심 숫자는 $\omega^{35}(1+2^{-50})=1+2^{-40.868}\le1+2^{-40}$이다(\S\ref{b:sec:products}의 예 2. Lemma~\ref{b:lem:product-tools}(c)로 $\omega^{35}\le1/(1-35\cdot2^{-46})$이다). 그러면 첫 항은 $2^{-312}(1+2^{-40})\abs S=\theta_0\abs S$ 이하이다. 남은 absolute 항을 $2^{-1068}$ 단위로 세면
+\[
+ \underbrace{\omega}_{A\text{의 }2^{-1068}}+\underbrace{1}_{r\text{의 }2^{-1068}}+\underbrace{64\,\omega}_{\omega2^{-1062}}+\underbrace{4\,\omega^{35}}_{\omega^{35}2^{-1066}}\approx70,
+\]
+곧 $70\cdot2^{-1068}=2^{-1061.87}\le2^{-1059}$이다. 정리하면 $r\le\omega^2(e_x+\mathrm{err})+\theta_0\abs S+2^{-1059}$이다. $2^{-1059}$에는 약 7배의 여유가 있다.
+
+\ahead{6단계: 작은 곱.} 쪼개지 않은 곱은 $p=\fl(ab)$가 $\abs p<2^{-960}$인 경우이다. $2^{-960}$은 binary64 수이므로 RN의 단조성(Lemma~\ref{b:lem:rn-mono})에 따라 $\abs{ab}<2^{-960}$이기도 하다. Lemma~\ref{lem:updown}의 (a)와 (b)로
+\[
+ \abs{ab}\le\up(\abs p)\le\omega\abs{ab}+2^{-1068}\le2^{-960}\omega+2^{-1068}
+\]
+이다. 왼쪽 부등식이 soundness이고, 오른쪽이 이 lemma에 필요한 크기이다. \fastid{err}는 $x_i=\up(\abs{p_i})$의 up chain이므로 Lemma~\ref{lem:chain}으로 $m\le36$개이면
+\[
+ \mathrm{err}\le\omega^{36}\cdot36\bigl(2^{-960}\omega+2^{-1068}\bigr)+36\,\omega^{36}2^{-1068}\approx36\cdot2^{-960}=2^{-954.83}\le2^{-954}
+\]
+이다. 참값의 합은 $\sum\abs{a_ib_i}\le\sum x_i\le36(2^{-960}\omega+2^{-1068})$이므로 역시 $2^{-954}$ 이하이다. 36은 \fastid{mul}의 곱의 수 $N^2$이고, 다른 연산은 더 적다.
+
+\ahead{$2^{-312}$은 줄일 수 없다.} 3단계의 계수가 거의 정확하다는 것을 예로 보자. $v_i=2^{-52i}$($i=0,\dots,19$)는 $\abs{v_{i+1}}=\ulp(v_i)$이므로 ulp-nonoverlapping이다(등호도 허용된다). 이때 $D/\abs S=2^{-312}(1-2^{-728})/(1-2^{-1040})$이므로 $D/\abs S$는 $2^{-312}$과 거의 같다. 반대로 앞 절 해설의 $1/9$는 component가 54비트씩 내려가서 relative $2^{-324}$만 잃는다. Bound는 최악의 경우를 위한 것이고, 실제 kernel의 값은 그 중간 어디쯤이다.
+
+\ahead{이 증명에서 나온 상수.} $\theta_0$의 $1+2^{-40}$은 5단계의 $\omega^{35}(1+2^{-50})$에서, 그 35는 4단계의 $40-6=34$와 \fastid{finish}의 마지막 \fastid{up} 하나에서 왔다. Renormalization의 출력 길이 상한 40이 바뀌면 $\theta_0$도 바뀐다. 6단계의 $2^{-954}$는 Lemma~\ref{lem:ops}에서 $\eta=2^{-950}$에 흡수된다(약 16배의 여유).
+\end{annot}

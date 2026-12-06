@@ -1,0 +1,47 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:exp}]
+\ahead{전체 그림.} 세 부분이다. (1) Horner 동안은 radius를 \emph{absolute}로 추적한다. $\mathrm{mul}(u,e)$의 center $UE_{n+1}$은 $R\approx0$이면 0에 가까워 relative radius가 의미 없기 때문이다. (2) Horner가 끝나면 $e_1\approx1$이므로 radius를 $h_{\min}$으로 나누어 relative radius로 바꾼다. (3) Squaring은 relative rule (R3)으로 추적한다.
+
+\ahead{(1) Horner 한 step.} $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$를 세 연산으로 나눈다. $r_{n+1}$은 $e_{n+1}$의 radius이고, $\abs U\le\mathrm{ub}^+$, $\abs{E_{n+1}}\le h_{\max}$이다(Lemma~\ref{lem:horner-values}(c), (d)).
+\begin{enumerate}
+ \item \fastid{mul(u, e)}: Lemma~\ref{lem:ops}의 표에서 $T=UE_{n+1}$, $R=\abs Ur_{n+1}+\abs{E_{n+1}}r_u+r_ur_{n+1}$이다. 출력 $w$의 radius는
+ \[
+  r_w\le(1+\lambda_1)\bigl(\mathrm{ub}^+r_{n+1}+h_{\max}r_u+r_ur_{n+1}\bigr)+\theta_0\,\mathrm{ub}^+h_{\max}+\eta
+ \]
+ 이고, center $W$는 $\abs W\le(1+\theta_0)\mathrm{ub}^+h_{\max}+\eta$이다.
+ \item \fastid{div_d(w, n)}: Lemma~\ref{lem:divd}로 radius는 $(1+\lambda_1)(r_w+\abs{\mathrm{Rem}})/n+\theta_0(\abs W/n+\abs{\mathrm{Rem}}/n)+\eta$ 이하이다. 여기서 $\abs{\mathrm{Rem}}\le(3u(1+2^{-50}))^6\abs W+2^{-899}n$이다. Long division이 6자리까지만 몫을 만들기 때문에 남는 나머지이고, 상대 크기는 $(3u)^6\approx2^{-308.5}$이다. 이것이 $\theta_D$의 주성분이다.
+ \item \fastid{add(1, d)}: 1은 radius 0이므로 전파된 radius는 \fastid{div_d} 출력의 radius이고, $\abs T\le h_{\max}$이다. Truncation 항은 $\theta_0h_{\max}$이다.
+\end{enumerate}
+세 bound를 차례로 넣고 $1/n\le1$로 두면 $r_{n+1}$의 계수는 $(1+\lambda_1)^3(\mathrm{ub}^++r_u)\le q$이다. 나머지를 모으면 다음과 같다.
+\begin{itemize}
+ \item $(1+\lambda_1)^3h_{\max}r_u$: $u$의 radius가 들어온 항.
+ \item $\mathrm{ub}^+h_{\max}$에 곱해지는 항: \fastid{mul}의 $\theta_0$, \fastid{div_d}의 $\theta_0$(둘을 합쳐 $2\theta_a$), \fastid{div_d}의 나머지 $(3u(1+2^{-50}))^6$. 마지막 것은 $(1+\theta_0)$배와 $\eta$를 포함해도 $\theta_D=(3u)^6(1+3\nu)^6(1+\lambda)+2^{-370}$에 들어간다. 증명의 ``$2^{-629}$ 이하의 차이''가 이것이다.
+ \item $\theta_0h_{\max}$: \fastid{add}의 truncation. $\theta_ah_{\max}(1+\lambda)$로 넉넉히 잡는다.
+ \item $\eta$ 세 개와 $2^{-899}$: $4\eta_a=4\cdot2^{-890}$에 들어간다.
+\end{itemize}
+따라서 $r_n\le q\,r_{n+1}+c$이다.
+
+\ahead{(1') 점화식을 푼다.} $e_{M+1}=\mathrm{ball}(1.0)$은 정확하므로 $r_{M+1}=0$이다. 그러면
+\[
+ r_n\le c+q\,r_{n+1}\le c+qc+q^2c+\cdots+q^{M-n}c\le\frac c{1-q}
+\]
+이다. 핵심은 이 bound가 $M$과 무관하다는 것이다. Step마다 새 오차 $c$가 생기지만, 앞 step의 오차는 $\abs u/n\le2^{-9.5}$배로 줄어든다. 그래서 오차가 step 수만큼 쌓이지 않고 $c$의 약 $1+2^{-9.5}$배에서 멈춘다. $kd=1056$에서도 $c/(1-q)=2^{-310.0}\le2^{-290}$이므로, 위 계산에 쓴 귀납 가정 $r_{n+1}\le2^{-290}$이 다음 step에서도 유지된다.
+
+\ahead{(2) Tail과 relative radius.} 92행은 \fastid{e.r = up(e.r + 2 * next)}이다. $2\,\mathrm{next}$는 2를 곱한 것이라 정확하고, 덧셈의 rounding과 \fastid{up}은 Lemma~\ref{lem:updown}(b)로 $\omega$배와 $2^{-1068}$을 더할 뿐이다. 그래서 radius는 $(1+\lambda)(c/(1-q)+2\cdot2^{-334})=\varepsilon_t$ 이하이다. Lemma~\ref{lem:horner-values}(d)로 $e_1$의 center는 $h_{\min}=0.9986$ 이상이므로 relative radius는 $\varepsilon_t/h_{\min}=\rho^{(0)}$ 이하이다.
+
+\ahead{(3) Squaring.} \fastid{mul(e, e)}에 (R3)을 $\rho_a=\rho_b=\rho^{(j)}$로 쓰면 $\rho^{(j+1)}=(1+\lambda)(2\rho^{(j)}+(\rho^{(j)})^2)+\theta$이다. (R3)의 크기 조건은 $\abs T=E_j^2\in[2^{-520},2^{600}]$이다. 이것을 확인하는 것이 증명의 Squaring 단락이다.
+\begin{itemize}
+ \item $j$번 squaring한 ball이 담는 값은 $(e^{u^*})^{2^j}=e^{-R\cdot2^j/256}$이다. $\abs{R2^j/256}\le\abs R\le r_{\max}<0.3466$이므로 값은 $[e^{-0.3466},e^{0.3466}]\subset[0.70708,1.41426]$에 있다.
+ \item Relative radius가 $2^{-280}$보다 훨씬 작으므로 center는 값에서 relative $2^{-280}$ 이내이고, 따라서 $[0.707,1.415]$에 있다. 제곱은 $[0.4998,2.003]$에 있어 크기 조건이 성립한다.
+\end{itemize}
+마지막 squaring 뒤의 ball이 $E$이므로 center의 범위도 같은 논증으로 얻는다. \repo{scripts/check_cr64_range.py}의 \fastid{cf_value_inputs}는 $e^{-0.3466}$의 유리수 bound로 $[0.70708,1.41426]$과 $[0.707,1.415]$를 정확히 확인한다.
+
+\ahead{(4) 수치의 독립 계산.} 이 책에서 \repo{scripts/check_cr64_termination.py}의 \fastid{exp_rho}와 별도로 같은 식을 \fastid{Fraction}으로 다시 계산했다. $r_l$은 Lemma~\ref{lem:constants}의 $2^{-317.28431}$(평가기 출력을 정확히 읽은 값)이다.
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+ & 이 책의 계산 & \repo{results/2026-12-05/cr64-termination.json}\\\midrule
+$\log_2\rho_E(27)$ & $-302.93212344701$ & $-302.9321234470117$\\
+$\log_2\rho_E(1056)$ & $-301.67872561456$ & $-301.6787256145617$\\\bottomrule
+\end{tabular}
+\end{center}
+두 값은 표시한 자리까지 같다. $kd=0,50,100,\dots,1050$과 $26,27,1055,1056$에서 계산한 $\rho_E(kd)$는 $kd$에 대해 증가했다. 식의 모든 계수가 양수이므로 당연한 결과이다.
+\end{annot}

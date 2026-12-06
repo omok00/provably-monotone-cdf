@@ -1,0 +1,425 @@
+\chapter{오차 전파의 도구}\label{b:ch:propagation}
+
+\begin{annot}[이 장의 역할]
+Termination의 정량 분석(\ref{ch:ops}--\ref{ch:assembly}장)이 보이려는 것은 부등식 하나이다. 6-word phase의 마지막 ball의 relative radius가 tail table 밖의 모든 입력에서 $2^{-235}$ 이하라는 것이다(Theorem~\ref{thm:final}, \S\ref{sec:proof-main}의 Width 단락). 그 ball은 수백 번의 ball 연산으로 만들어지고, 연산마다 radius가 조금씩 커진다. 이 장은 그 증가를 입력 $x$와 무관하게 \emph{미리}(a priori) bound하는 도구를 모은다.
+\begin{itemize}
+ \item \S\ref{b:sec:abs-rel}: absolute radius와 relative radius, 그리고 하나를 다른 하나로 바꾸는 조건.
+ \item \S\ref{b:sec:rel-rules}: rounding이 없는 이상적인 ball 산술에서 relative radius가 전파되는 규칙. Lemma~\ref{lem:rules}의 (R1)--(R6)의 뼈대이다.
+ \item \S\ref{b:sec:one-op}: 이 구현에서 연산 한 번이 더하는 비용 $\theta$, $\lambda$, $\eta$. Lemma~\ref{lem:acc}, \ref{lem:ops}, \ref{lem:rules}의 요약이다.
+ \item \S\ref{b:sec:recurrences}: 반복 계산의 bound(contraction, 선형 증가, squaring)와 bound 식의 단조성. \ref{ch:kernels}장과 Theorem~\ref{thm:final}의 증명이 쓴다.
+ \item \S\ref{b:sec:products}: $(1+2^{-46})^{435}\le1+2^{-37.2}$ 같은 곱의 bound를 얻는 방법.
+ \item \S\ref{b:sec:log2}: ``$\rho_p\le2^{-300.49}$'' 같은 표기의 뜻과, script가 유리수를 2의 거듭제곱과 정확히 비교하는 방법.
+ \item \S\ref{b:sec:dataflow}: constants에서 최종 bound까지의 수치 흐름을 한 그림으로.
+\end{itemize}
+처음 읽을 때는 \S\ref{b:sec:abs-rel}--\ref{b:sec:one-op}와 그림~\ref{b:fig:dataflow}를 읽으면 된다. \S\ref{b:sec:products}와 \S\ref{b:sec:log2}는 \ref{ch:ops}장의 해설에서 그 계산이 나올 때 돌아와 읽어도 된다. 미리 알아야 할 것은 ball의 정의와 연산(\ref{b:ch:ball}장), standard model과 \fastid{up}(\S\ref{b:sec:stdmodel}, \S\ref{b:sec:updown}), expansion의 truncation(\S\ref{b:sec:truncation})이다. 상수 $u,\nu,\omega,\lambda,\lambda_1,\theta_0,\eta,\theta,\theta_D$는 Definition~\ref{def:constants}의 것이다.
+\end{annot}
+
+%======================================================================
+\section{Absolute radius와 relative radius}\label{b:sec:abs-rel}
+
+Ball $\langle M,r\rangle=\{v\in\R:\abs{v-M}\le r\}$의 radius $r$을 \emph{absolute radius}라고도 부른다(Definition~\ref{def:ball}, \S\ref{b:sec:ball-def}). Center가 0이 아니면 radius를 center의 크기와 비교할 수 있다.
+
+\begin{definition}[relative radius]\label{b:def:relrad}
+Center $M\ne0$, radius $r\ge0$인 ball의 \emph{relative radius}는 $\rho=r/\abs M$이다. Center와 radius가 모두 0인 ball(정확한 0)은 $\rho=0$으로 둔다. Center가 0이고 radius가 양수이면 relative radius는 정의하지 않는다.
+\end{definition}
+
+두 번째 약속은 Lemma~\ref{lem:rules}의 약속과 같다. 예를 들어 continued fraction의 처음 값 $P_0=0$, $Q_{-1}=0$은 radius 0의 정확한 ball이고 relative radius 0으로 센다(Lemma~\ref{lem:cf-loop}(e)).
+
+\begin{lemma}[relative radius의 뜻]\label{b:lem:relrad-meaning}
+Ball $\langle M,r\rangle$의 relative radius가 $\rho<1$이면 모든 원소 $v$는 $M$과 sign이 같고
+\[
+ (1-\rho)\abs M\le\abs v\le(1+\rho)\abs M,\qquad\abs{v-M}\le\rho\abs M\le\frac{\rho}{1-\rho}\abs v
+\]
+를 만족한다.
+\end{lemma}
+\begin{proof}
+$\abs{v-M}\le r=\rho\abs M<\abs M$이므로 $v$는 열린 구간 $(M-\abs M,\,M+\abs M)$에 있다. 이 구간은 한쪽 끝이 0이므로 0을 담지 않고, 그 안의 모든 수는 $M$과 sign이 같다. 삼각부등식으로 $\abs M-r\le\abs v\le\abs M+r$이다. 왼쪽 부등식 $(1-\rho)\abs M\le\abs v$를 $\rho\abs M$에 쓰면 마지막 부등식이 나온다.
+\end{proof}
+
+이 장에서 다루는 relative radius는 $2^{-300}$ 근처이므로 $\rho$와 $\rho/(1-\rho)$의 차이는 $2^{-600}$ 정도이다. 곧 relative radius는 center에 대한 relative error의 bound이면서, 사실상 참값에 대한 relative error의 bound이다.
+
+\paragraph{Termination이 relative radius를 요구하는 이유.} Correct rounding을 결정하려면 enclosure가 binary64 수 사이의 간격보다 충분히 좁아야 한다. 그 간격은 값의 크기에 비례한다. Normal range에서 $2^q\le F<2^{q+1}$이면 간격은 $\ulp(F)=2^{q-52}$이고, 이 값은 $2^{-53}F$보다 크고 $2^{-52}F$ 이하이다(Definition~\ref{def:gap}). 따라서 필요한 정밀도는 relative이다. Lemma~\ref{lem:nomid}의 조건 $r\le2^{e-234}$($2^{e-1}\le\mathrm{abs\_lower}(m)<2^e$)는 relative radius로 바꾸면 대략 $\rho\le2^{-234}$이고, $\rho\le2^{-235}$이면 충분하다. \S\ref{sec:proof-main}의 Width 단락은 실제로 $\rho\le2^{-271.58}$과 $\mathrm{abs\_lower}(m)\ge M(1-2^{-44})$에서 $r\le2^{-271}\,\mathrm{abs\_lower}(m)<2^{e-234}$을 얻는다. Theorem~\ref{thm:final}의 표가 ``$2^{-235}$ 대비 여유''를 적는 이유이다(\S\ref{b:sec:width}).
+
+\begin{example}
+$\Phi(-6)=9.8659\times10^{-10}\approx2^{-29.92}$이다. 이 값을 relative radius $2^{-235}$로 감싸려면 absolute radius가 $2^{-264.92}$ 이하여야 하고, $\Phi(x)\approx\tfrac12$이면 $2^{-236}$ 이하이면 된다. 같은 relative radius가 absolute radius로는 약 29비트 다르다. Absolute radius 하나를 기준으로 삼으면 작은 값에서는 부족하고 큰 값에서는 지나치다.
+\end{example}
+
+\paragraph{Absolute radius가 자연스러운 곳.} Relative radius는 center가 0에 가까우면 쓸 수 없다. 그래서 증명은 다음 경우에 absolute radius를 쓴다(\ref{ch:kernels}장의 첫 단락).
+\begin{itemize}
+ \item \emph{0일 수 있는 값.} \fastid{exp_neg}의 range reduction $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,kd))$의 참값 $R=y-kd\ln2$는 $\abs R\le0.346574$이지만 0에 얼마든지 가까울 수 있고, $kd=0$이면 \fastid{mul_d}의 출력은 center가 정확히 0이다. 그래서 Lemma~\ref{lem:horner-values}는 $r$과 $u$의 radius만 bound한다($r_r\le2^{-302.4}$, $r_u\le2^{-310.4}$).
+ \item \emph{Contraction이 있는 반복.} Exponential의 Horner step은 앞 ball의 오차에 $\abs u\le\mathrm{ub}^+=0.0013811\approx2^{-9.5}$를 곱한다. Absolute 오차가 step마다 줄어들므로 step 수와 무관한 상수로 막힌다(Lemma~\ref{b:lem:contraction}).
+ \item \emph{0으로 가는 양.} Newton iteration의 residual $\varepsilon_j=1-BY_j$는 0으로 수렴한다. Lemma~\ref{lem:inv}는 $\abs{\varepsilon_j}$를 absolute로 다룬다.
+\end{itemize}
+
+\paragraph{두 radius 사이의 변환.} Relative radius를 absolute로 바꾸는 것은 언제나 된다: $r=\rho\abs M$. 반대 방향은 크기의 lower bound가 있어야 한다. 한 연산이 남기는 absolute 항 $\eta=2^{-950}$(\S\ref{b:sec:one-op})은 정확한 결과가 $\abs T\ge2^{-520}$이면 relative로 $\eta/\abs T\le2^{-950}/2^{-520}=2^{-430}$이다. Lemma~\ref{lem:rules}가 $\abs T\ge2^{-520}$을 가정하고, \ref{ch:kernels}장이 relative rule을 쓰는 곳마다 ``정확한 결과의 크기가 $[2^{-520},2^{600}]$에 있다''를 함께 보이는 이유이다. 위쪽 $2^{600}$은 overflow를 막는 Lemma~\ref{lem:ops}의 조건이다. 표~\ref{b:tab:abs-rel}은 증명에서 두 radius가 쓰이는 곳이다.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+radius & 증명에서 쓰는 곳\\\midrule
+absolute & Lemma~\ref{lem:acc}, \ref{lem:ops}, \ref{lem:divd}(연산 한 번의 원래 bound); Lemma~\ref{lem:horner-values}의 $r_r$, $r_u$; Lemma~\ref{lem:exp}의 Horner; Lemma~\ref{lem:inv}의 residual $\varepsilon_j$\\
+relative & Lemma~\ref{lem:rules}의 (R1)--(R6); Lemma~\ref{lem:exp}의 squaring; Lemma~\ref{lem:series-loop}, \ref{lem:series}, \ref{lem:cf-loop}(e), \ref{lem:cf}; Theorem~\ref{thm:final}\\\bottomrule
+\end{tabularx}
+\caption{증명에서 absolute radius와 relative radius가 쓰이는 곳.}\label{b:tab:abs-rel}
+\end{table}
+
+%======================================================================
+\section{정확한 산술에서의 전파 규칙}\label{b:sec:rel-rules}
+
+이 절은 rounding도 truncation도 없는 \emph{정확한 ball 산술}을 생각한다. 연산이 center에는 정확한 결과 $T$를, radius에는 정확한 전파 radius $R$를 준다고 하자. 그러면 결과의 relative radius는 $R/\abs T$이다. 다음 절에서 보듯 실제 구현의 relative radius는 이 값에 $1+\lambda$를 곱하고 $\theta$를 더한 것 이하이다(Lemma~\ref{b:lem:abs-to-rel}). 따라서 이 절의 식이 Lemma~\ref{lem:rules}의 뼈대이다.
+
+\begin{lemma}[정확한 전파 규칙]\label{b:lem:relrules-exact}
+Ball $a=\langle A,r_a\rangle$, $b=\langle B,r_b\rangle$($A,B\ne0$)의 relative radius를 $\rho_a=r_a/\abs A$, $\rho_b=r_b/\abs B$라 하고 $v_a\in a$, $v_b\in b$라 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item (곱) $\abs{v_av_b-AB}\le\abs Ar_b+\abs Br_a+r_ar_b=:R$이고 $R/\abs{AB}=\rho_a+\rho_b+\rho_a\rho_b$이다.
+ \item (상수배와 상수로 나누기) $d\ne0$이면 $\abs{dv_a-dA}\le\abs d\,r_a$, $\abs{v_a/d-A/d}\le r_a/\abs d$이고, 두 경우 모두 relative radius는 $\rho_a$이다.
+ \item (reciprocal) $\rho_b<1$이면 $\abs{1/v_b-1/B}\le r_b/\bigl(\abs B(\abs B-r_b)\bigr)$이고, 이것을 $\abs{1/B}$로 나눈 값은 $\rho_b/(1-\rho_b)$이다. $\rho_b\le\tfrac12$이면 $\rho_b/(1-\rho_b)\le\rho_b(1+2\rho_b)$이다.
+ \item (같은 sign의 합) $A$와 $B$의 sign이 같으면 $(r_a+r_b)/\abs{A+B}\le\max(\rho_a,\rho_b)$이다.
+ \item (일반적인 합과 차) $A\pm B\ne0$이면
+ \[
+  \frac{r_a+r_b}{\abs{A\pm B}}=\frac{\abs A\rho_a+\abs B\rho_b}{\abs{A\pm B}}\le\kappa\max(\rho_a,\rho_b),\qquad\kappa:=\frac{\abs A+\abs B}{\abs{A\pm B}}\ge1.
+ \]
+ \item (양의 계수의 일차결합) $s,t>0$이고 $A,B>0$이면 $(sr_a+tr_b)/(sA+tB)\le\max(\rho_a,\rho_b)$이다.
+ \item (제곱) $b=a$이면 (a)의 값은 $2\rho_a+\rho_a^2=(1+\rho_a)^2-1$이다. 이 식으로 $k$번 거듭 제곱하면 $(1+\rho_a)^{2^k}-1$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $v_av_b-AB=A(v_b-B)+B(v_a-A)+(v_a-A)(v_b-B)$이고 세 항의 절댓값은 각각 $\abs Ar_b$, $\abs Br_a$, $r_ar_b$ 이하이다. $\abs{AB}$로 나누면 $r_b/\abs B+r_a/\abs A+(r_a/\abs A)(r_b/\abs B)$이다.
+(b) 정의에서 바로 나온다. $\abs{dA}$나 $\abs{A/d}$로 나누면 $\abs d$가 약분된다.
+(c) $\abs{v_b}\ge\abs B-r_b>0$이므로 $\abs{1/v_b-1/B}=\abs{B-v_b}/(\abs{v_b}\abs B)\le r_b/\bigl((\abs B-r_b)\abs B\bigr)$이다. $\abs B$를 곱하면 $r_b/(\abs B-r_b)=\rho_b/(1-\rho_b)$이다. $0\le\rho\le\tfrac12$이면 $(1+2\rho)(1-\rho)=1+\rho(1-2\rho)\ge1$이므로 $1/(1-\rho)\le1+2\rho$이다.
+(d) $\abs{A+B}=\abs A+\abs B$이고 $r_a+r_b=\rho_a\abs A+\rho_b\abs B\le\max(\rho_a,\rho_b)(\abs A+\abs B)$이다.
+(e) 등식은 $r_a=\rho_a\abs A$, $r_b=\rho_b\abs B$이고, 분자는 $\max(\rho_a,\rho_b)(\abs A+\abs B)$ 이하이다.
+(f) (d)와 같다: $sr_a+tr_b=s\rho_aA+t\rho_bB\le\max(\rho_a,\rho_b)(sA+tB)$.
+(g) $1+\rho$가 한 번에 제곱되므로 $k$에 대한 귀납으로 $1+\rho^{(k)}=(1+\rho_a)^{2^k}$이다.
+\end{proof}
+
+이 lemma에서 볼 것은 세 가지이다. 곱셈과 나눗셈에서는 relative radius가 \emph{더해진다}. 곱의 $\rho_a\rho_b$는 두 오차의 곱이라 $\rho\approx2^{-300}$이면 $2^{-600}$ 정도로 보이지 않는다. 같은 sign의 합과 양의 일차결합에서는 relative radius가 가중평균이라 \emph{커지지 않는다}. 일반적인 합과 차에서는 absolute radius가 더해지고, 결과가 작아진 만큼 relative radius가 \emph{condition number} $\kappa$배까지 커진다. 이것이 cancellation의 비용이다(\S\ref{b:sec:cancellation}). (g)의 ball은 같은 ball을 두 번 쓴 것이라 실제 집합 $\{v^2\}$보다 넓게 잡지만(\fastid{mul}은 두 인수가 같은지 모른다), bound로는 충분하다.
+
+\begin{example}[곱과 차]
+$a=\langle3,\,0.003\rangle$($\rho_a=10^{-3}$), $b=\langle2,\,0.004\rangle$($\rho_b=2\times10^{-3}$)이면 곱의 $R=3\cdot0.004+2\cdot0.003+0.003\cdot0.004=0.018012$이고 $R/6=0.003002=\rho_a+\rho_b+\rho_a\rho_b$이다. 한편 $a'=\langle1,\,10^{-3}\rangle$과 $b'=\langle0.99,\,0.99\times10^{-3}\rangle$은 둘 다 relative radius가 $10^{-3}$이지만, 차의 radius $1.99\times10^{-3}$을 $T=0.01$로 나누면 $0.199$이다. $\kappa=1.99/0.01=199$배가 된 것이다.
+\end{example}
+
+\begin{example}[$\tfrac12-p$의 cancellation]
+Series kernel은 $x<0$에서 $\Phi(x)=\tfrac12-p$, $p=\phi(a)S(a)$를 계산한다(\S\ref{b:sec:cancellation}). $\tfrac12$은 radius 0의 정확한 ball이므로 (e)에서 결과의 relative radius는 $r_p/(\tfrac12-P)=\rho_p\cdot P/(\tfrac12-P)$이다. $x\to-6^+$에서 $P\to\tfrac12-\Phi(-6)$이므로 배율 $P/(\tfrac12-P)$는 $0.5/\Phi(-6)=506{,}797{,}345.897\ldots\approx2^{28.92}$보다 조금 작은 값에 가까워진다. Lemma~\ref{lem:series}의 $\kappa$는 이 값을 $10^{-6}$ 단위로 올리고 $1+2^{-200}$을 곱한 것이다. 최종 bound $2^{-271.583}$이 같은 kernel의 $x>0$($2^{-300.499}$)보다 29비트 가까이 큰 이유이다.
+\end{example}
+
+\paragraph{Study guide와의 대응.} 예전 study guide(\repo{docs/NORMAL_CR64_STUDY_GUIDE_KO.pdf})의 8장 ``Error propagation''도 relative radius의 규칙을 (R1)--(R7)로 정리했다. 그 번호는 Lemma~\ref{lem:rules}의 (R1)--(R6)과 다르다. \textbf{이 책에서 (R1)--(R6)은 언제나 Lemma~\ref{lem:rules}를 가리킨다.} 표~\ref{b:tab:guide-rules}이 대응이다.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l L{0.30\linewidth} Y}\toprule
+study guide & 내용 & 이 책\\\midrule
+(R1) & 같은 sign의 합 & Lemma~\ref{lem:rules}의 (R1); 정확한 형태는 Lemma~\ref{b:lem:relrules-exact}(d)\\
+(R2) & 차, condition number & (R2); Lemma~\ref{b:lem:relrules-exact}(e)\\
+(R3) & 곱 & (R3)의 \fastid{mul} 부분; Lemma~\ref{b:lem:relrules-exact}(a)\\
+(R4) & 정수 $d$로 long division & (R4)와 Lemma~\ref{lem:divd}; Lemma~\ref{b:lem:relrules-exact}(b)\\
+(R5) & Newton reciprocal & Lemma~\ref{lem:inv}; Lemma~\ref{b:lem:relrules-exact}(c)\\
+(R6) & $k$번 squaring & (R3)을 \fastid{mul(e,e)}에 쓴 것(Lemma~\ref{lem:exp}); Lemma~\ref{b:lem:squaring-recurrence}\\
+(R7) & 양의 계수의 linear recurrence & (R5)의 반복(Lemma~\ref{lem:cf-loop}(e)); Lemma~\ref{b:lem:lin-recurrence}\\
+없음 & & (R3)의 \fastid{mul_d}, (R6)의 \fastid{scale2}, Lemma~\ref{lem:hull}\\\bottomrule
+\end{tabularx}
+\caption{Study guide의 규칙 번호와 이 책의 대응.}\label{b:tab:guide-rules}
+\end{table}
+
+%======================================================================
+\section{연산 한 번의 비용}\label{b:sec:one-op}
+
+실제 연산은 정확한 산술이 아니다. \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}는 모두 같은 틀을 따른다(\S\ref{b:sec:acc}, \S\ref{b:sec:ball-ops}). Center의 항을 accumulator \fastid{Acc<6>}에 정확히 모으고(곱은 TwoProd로 두 항이 된다), \fastid{finish(e_x)}가 renormalization을 한 뒤 앞 6개 component를 center로 남긴다. 버린 component의 크기와, 연산이 계산한 전파 radius $e_x$와, 쪼개지 않은 작은 곱의 크기 \fastid{err}가 radius에 들어간다. \repo{src/multiword_ball.hpp} 286--294행의 \fastid{finish}는 다음과 같다.
+\begin{lstlisting}[language=C++]
+  Ball<N> finish(double extra_radius) {
+    n = renorm(v, n, kCap);
+    Ball<N> out{};
+    for (int i = 0; i < N && i < n; ++i) out.c[i] = v[i];
+    double dropped = 0;
+    for (int i = N; i < n; ++i) dropped = up(dropped + std::fabs(v[i]));
+    out.r = up(up(extra_radius + err) + dropped);
+    return out;
+  }
+\end{lstlisting}
+이 과정이 radius에 더하는 비용은 세 종류이다.
+
+\paragraph{(1) Truncation: relative $2^{-312}$.} Renormalization의 출력 $v_0,\dots,v_{k-1}$($k\le40$)은 ulp-nonoverlapping이다. 곧 $\abs{v_{i+1}}\le\ulp(v_i)$이다(Definition~\ref{def:nonoverlap}, Lemma~\ref{lem:renorm}). Normal number $v$는 $2^q\le\abs v<2^{q+1}$에서 $\ulp(v)=2^{q-52}\le2^{-52}\abs v$이므로, component마다 크기가 $2^{-52}$배 이하로 줄어든다. 6개를 남기면 버린 꼬리는 처음 component의 $2^{-52\cdot6}=2^{-312}$배 정도이다. 정확히는 Lemma~\ref{lem:tail}($j=6$)과 $\abs{v_0}\le(1+2^{-51})\abs S+2^{-1067}$($S$는 정확한 합)에서
+\[
+ D=\sum_{i\ge6}\abs{v_i}\le\frac{2^{-312}}{1-2^{-52}}\bigl((1+2^{-51})\abs S+2^{-1067}\bigr)+40\cdot2^{-1074}\le2^{-312}(1+2^{-50})\abs S+2^{-1066}
+\]
+이다(Lemma~\ref{lem:acc}, \S\ref{b:sec:truncation}). Absolute 항 $40\cdot2^{-1074}$은 subnormal component 때문이다. Subnormal range에서는 간격이 $2^{-1074}$로 고정되어 비율로 줄지 않는다.
+
+\begin{example}[$1/3$의 truncation]
+$S=1/3$을 $v_i=\RN\bigl(S-\sum_{j<i}v_j\bigr)$로 펼치면 $\abs{v_i}=2^{-1.585-54i}$ 정도이다. $1/3=0.010101\ldots_2$라서 component 하나가 53비트를 담고 다음 component는 한 비트 더 아래에서 시작하기 때문이다. 앞 2개를 남기면 relative truncation은 정확히 $2^{-108}$, 6개면 $2^{-324}$이다. Bound $2^{-104}(1+2^{-50})$과 $2^{-312}(1+2^{-50})$은 최악의 경우를 위한 것이다. 최악의 경우는 component의 significand가 $1$에 가까워 비율이 $2^{-52}$에 가까운 경우이다.
+\end{example}
+
+\paragraph{(2) Radius rounding: $\omega=1+2^{-46}$.} Radius는 binary64로 계산하고, round-to-nearest 한 번 뒤마다 \fastid{up}으로 올린다(\S\ref{b:sec:updown}). Lemma~\ref{lem:updown}(b)에 따라 $v=\fl(w)$이면 $\up(v)\le\omega w+2^{-1068}$이다. 한 연산의 radius는 이런 단계를 여러 번 거치므로 $\omega^k$가 곱해진다(Lemma~\ref{lem:chain}). 표~\ref{b:tab:ups}은 \repo{src/multiword_ball.hpp}에서 센 $k$이다. 가장 긴 것은 \fastid{div_d}의 44번이고, $\omega^{44}(1+2^{-50})\le1+2^{-40.5}=1+\lambda_1$이다(\S\ref{b:sec:products}). $\lambda_1=2^{-40.5}$은 이 사슬을 덮도록 고른 값이다.
+
+\begin{table}[h]\centering\small
+\begin{tabularx}{\linewidth}{l Y r}\toprule
+연산(행) & \fastid{finish}에 넘기는 $e_x$ & \fastid{up}의 수\\\midrule
+\fastid{add}, \fastid{sub}(304) & $\up(r_a+r_b)$ & $1+2=3$\\
+\fastid{mul}(321--327) & $\up(\up(\up(m_ar_b)+\up(m_br_a))+\up(r_ar_b))$, $m_a$는 $\sum_i\abs{a.c_i}$의 up chain 6번 & $6+3+2=11$\\
+\fastid{mul_d}(334) & $\up(r_a\abs d)$ & $1+2=3$\\
+\fastid{lin2}(356) & $\up(\up(r_a\abs s)+\up(r_b\abs t))$ & $2+2=4$\\
+\fastid{div_d}(382--384) & $\up(\up(\mathrm{rest}/d)+\up(r_a/d))$, \fastid{rest}는 up chain 40번 이하 & $40+2+2=44$\\
+버린 꼬리(291--292) & \fastid{dropped}는 up chain 34번 이하, 그 뒤 \fastid{finish}의 마지막 \fastid{up} & $34+1=35$\\\bottomrule
+\end{tabularx}
+\caption{한 연산의 radius가 거치는 \fastid{up}의 수. ``$+2$''는 \fastid{finish}의 두 \fastid{up}이다.}\label{b:tab:ups}
+\end{table}
+
+\paragraph{(3) Absolute 바닥: $\eta=2^{-950}$.} Relative로 줄일 수 없는 작은 항도 있다. TwoProd는 $\abs{\fl(ab)}\ge2^{-960}$일 때만 정확하다고 가정하므로(G3), 그보다 작은 곱은 쪼개지 않고 $\up(\abs{\fl(ab)})$를 \fastid{err}에 더한다. \fastid{mul}의 곱 36개가 모두 그렇더라도 $\mathrm{err}\le2^{-954}$이다(Lemma~\ref{lem:acc}). 여기에 \fastid{up}마다 더하는 $2^{-1070}$과 subnormal component의 몫이 붙는다. Lemma~\ref{lem:ops}는 이것들을 모두 $\eta=2^{-950}$ 하나로 덮는다. 실제 합은 $2^{-954}$ 정도라서 $2^4$배의 여유가 있다.
+
+\paragraph{한 연산의 absolute bound.} 세 비용을 모은 것이 Lemma~\ref{lem:ops}이다. 정확한 center 결과 $T$와 정확한 전파 radius $R$(Lemma~\ref{b:lem:relrules-exact}의 $R$)에 대해
+\[
+ \abs{M-T}\le\theta_0\abs T+\eta,\qquad r\le(1+\lambda_1)R+\theta_0\abs T+\eta,\qquad\theta_0=2^{-312}(1+2^{-40}).
+\]
+$\theta_0$의 $1+2^{-40}$은 버린 꼬리가 radius에 들어갈 때 곱해지는 $\omega^{35}$와 $1+2^{-50}$을 덮는다: $\omega^{35}(1+2^{-50})\le1+2^{-40}$(\S\ref{b:sec:products}). 이 bound를 relative radius로 바꾸는 것이 다음 lemma이다. Lemma~\ref{lem:rules}의 증명 첫 줄과 같은 계산이다.
+
+\begin{lemma}[absolute bound에서 relative rule로]\label{b:lem:abs-to-rel}
+한 연산의 정확한 center 결과를 $T$, 정확한 전파 radius를 $R$, 출력 ball을 $\langle M,r\rangle$이라 하고
+\[
+ \abs{M-T}\le\theta_0\abs T+\eta,\qquad r\le(1+\lambda_1)R+\theta_0\abs T+\eta,\qquad\abs T\ge2^{-520}
+\]
+이라 하자. 그러면 $\abs M\ge\abs T(1-\theta_0-2^{-430})>0$이고
+\[
+ \rho=\frac r{\abs M}\le(1+\lambda_1)(1+2^{-310})\frac R{\abs T}+\theta_0(1+2^{-310})+2^{-429}\le(1+\lambda)\frac R{\abs T}+\theta
+\]
+이다.
+\end{lemma}
+\begin{proof}
+$\abs M\ge\abs T-\abs{M-T}\ge\abs T(1-\theta_0)-\eta=\abs T(1-\theta_0-\eta/\abs T)$이고 $\eta/\abs T\le2^{-950+520}=2^{-430}$이다. $x=\theta_0+2^{-430}$으로 두면 $x\le2^{-311}$이고, $0\le x\le\tfrac12$에서 $(1+2x)(1-x)=1+x(1-2x)\ge1$이므로 $1/(1-x)\le1+2x\le1+2^{-310}$이다. 따라서
+\[
+ \rho\le\frac{(1+\lambda_1)R+\theta_0\abs T+\eta}{\abs T(1-x)}\le(1+2^{-310})\Bigl((1+\lambda_1)\frac R{\abs T}+\theta_0+2^{-430}\Bigr)
+\]
+이고 $2^{-430}(1+2^{-310})\le2^{-429}$이다. 마지막 부등식은 $(1+\lambda_1)(1+2^{-310})\le1+2^{-40}=1+\lambda$와
+\[
+ \theta-\theta_0(1+2^{-310})=2^{-312}(1+2^{-40})\bigl(2^{-39}-2^{-310}\bigr)+2^{-370}\ge2^{-429}
+\]
+에서 나온다($\theta=\theta_a+2^{-370}$, $\theta_a=2^{-312}(1+2^{-39})(1+\lambda)$).
+\end{proof}
+
+이 lemma와 Lemma~\ref{b:lem:relrules-exact}를 합치면 Lemma~\ref{lem:rules}의 (R1)--(R3), (R5)가 나온다. 예를 들어 \fastid{mul}은 $R/\abs T=\rho_a+\rho_b+\rho_a\rho_b$이므로 $\rho\le(1+\lambda)(\rho_a+\rho_b+\rho_a\rho_b)+\theta$이다. 한 줄로 요약하면 다음과 같다.
+\begin{center}
+\emph{실제 연산의 relative radius} $\le$ $(1+\lambda)\times$\emph{정확한 산술의 relative radius} $+\,\theta$.
+\end{center}
+\fastid{div_d}만 예외로 $\theta_D$가 더 붙는다. 6자리 long division의 나머지 때문이고(Lemma~\ref{lem:divd}), 자리마다 나머지가 $3u(1+2^{-50})$배 이하로 줄어서 $\theta_D\approx(3u)^6=\tfrac{729}{64}2^{-312}\approx2^{-308.49}$, 곧 $\theta$의 약 11.4배이다.
+
+\paragraph{숫자의 감각.} $\theta\approx2^{-312}$이고 $\lambda=2^{-40}$이다. 연산 한 번은 들어온 relative radius를 많아야 $1+2^{-40}$배 하고 약 $2^{-312}$를 더한다. Cancellation 없이 연산 $n$개가 차례로 이어지면 결과는 대략 $n\theta$이다($n\ll2^{40}$이면 $(1+\lambda)^n\approx1$이고, \fastid{div_d}가 끼면 그때마다 $\theta_D\approx11.4\,\theta$가 더 붙는다). 목표 $2^{-235}$은 $\theta$의 $2^{77}$배이므로 여유가 크다. 실제 최종 bound는 series의 $x>0$과 continued fraction의 $x<0$이 $\theta$의 약 $2^{11.5}$배(약 3000배), continued fraction의 $x>0$이 약 1배이고, cancellation이 있는 series의 $x<0$만 $2^{40.4}$배이다. 이 배율의 출처가 \S\ref{b:sec:dataflow}의 그림이다.
+
+\paragraph{증명용 상수와 계산용 상수.} Definition~\ref{def:constants}는 증명에서 바로 얻는 $\theta_0,\eta,\lambda_1$과 계산에 쓰는 조금 큰 $\theta_a\ge\theta_0$, $\eta_a\ge\eta$, $\lambda\ge\lambda_1$을 구분한다. 큰 쪽의 여유는 Lemma~\ref{b:lem:abs-to-rel}의 $1+2^{-310}$과 $2^{-429}$, \fastid{div_d}의 $2^{-899}/\abs T\le2^{-379}$, 그리고 연산 뒤에 \fastid{scale2}를 한 번 더 하는 경우(Lemma~\ref{lem:rules}의 마지막 문장)를 덮는다. $\theta=\theta_a+2^{-370}$의 $2^{-370}$도 이런 작은 absolute 항을 흡수한다.
+
+%======================================================================
+\section{점화식으로 정의된 bound}\label{b:sec:recurrences}
+
+Kernel은 같은 연산을 수십에서 수백 번 되풀이한다. 그 오차의 bound는 점화식으로 정의된다. 이 절의 세 lemma가 그 점화식을 푸는 방법이고, 마지막 lemma가 상한을 넣어도 되는 이유이다.
+
+\begin{lemma}[contraction]\label{b:lem:contraction}
+$0\le q<1$, $c\ge0$이고 $r_{M+1}\le c/(1-q)$이며 $n=M,M-1,\dots,1$에서 $r_n\le q\,r_{n+1}+c$라 하자. 그러면 모든 $n$에서 $r_n\le c/(1-q)$이다. 이 bound는 $M$과 무관하다.
+\end{lemma}
+\begin{proof}
+$n$에 대한 내림 귀납이다. $r_{n+1}\le c/(1-q)$이면 $r_n\le qc/(1-q)+c=c/(1-q)$이다.
+\end{proof}
+
+\fastid{exp_neg}의 Horner $e_n=\mathrm{add}(1,\mathrm{div\_d}(\mathrm{mul}(u,e_{n+1}),n))$에서 $e_{n+1}$의 radius $r_{n+1}$은 \fastid{mul}에서 $\abs U\le\mathrm{ub}^+$배가 되고 $n\ge1$로 나뉜다. 그래서 Lemma~\ref{lem:exp}의 $r_n\le q\,r_{n+1}+c$에서 $q=(1+\lambda)^3(\mathrm{ub}^++r_u)\approx2^{-9.5}$이고, $c$는 한 step이 새로 만드는 오차이다. $kd\le27$이면 $c\approx2^{-311.87}$, $c/(1-q)\approx2^{-311.864}$이다. Taylor 차수 $M\le25$와 무관하게 앞 step의 오차는 거의 남지 않는다. Relative radius로는 이렇게 할 수 없다. $u$의 center는 0일 수 있기 때문이다(\S\ref{b:sec:abs-rel}).
+
+\begin{lemma}[선형 증가]\label{b:lem:lin-recurrence}
+$\alpha\ge1$, $\beta\ge0$, $x_0=0$, $x_n=\alpha x_{n-1}+\beta$이면 $x_n=\beta(1+\alpha+\dots+\alpha^{n-1})$이고 $n\beta\le x_n\le n\beta\alpha^{n-1}$이다.
+\end{lemma}
+\begin{proof}
+등식은 $n$에 대한 귀납이다: $\alpha\beta(1+\dots+\alpha^{n-2})+\beta=\beta(1+\alpha+\dots+\alpha^{n-1})$. 합의 각 항이 $1$ 이상 $\alpha^{n-1}$ 이하이다.
+\end{proof}
+
+증명의 세 점화식이 이 꼴이다.
+\begin{itemize}
+ \item \emph{Continued fraction}(Lemma~\ref{lem:cf-loop}(e)). $\mathrm{RR}_i=(1+\lambda)^2\mathrm{RR}_{i-1}+\theta$. Step마다 \fastid{lin2} 하나에 (R5)를 쓰면(rescaling한 step은 Lemma~\ref{lem:rules}의 마지막 문장으로 같은 식이다) $(1+\lambda)\max(\rho_{i-1},\rho_{i-2})+\theta\le(1+\lambda)\mathrm{RR}_{i-1}+\theta$이므로 두 번째 $1+\lambda$는 여유이다. $\alpha=(1+\lambda)^2$, $\beta=\theta$에서 $435\theta\le\mathrm{RR}_{435}\le435\theta(1+\lambda)^{868}\le435\theta(1+2^{-30.2})$이고, 값은 $\mathrm{RR}_{435}\approx2^{-303.24}$이다.
+ \item \emph{Series term}(Lemma~\ref{lem:series-loop}). $\mathrm{term}_n=\mathrm{div\_d}(\mathrm{mul}(\mathrm{term}_{n-1},a^2),2n+1)$이고 $a^2$는 radius 0이므로 (R3) 뒤에 (R4)를 쓰면 $\mathrm{RT}_n=(1+\lambda)\bigl((1+\lambda)\mathrm{RT}_{n-1}+\theta\bigr)+\theta_D+\theta$이다. $\alpha=(1+\lambda)^2$, $\beta=(2+\lambda)\theta+\theta_D\approx13.4\,\theta$이므로 $\mathrm{RT}_{176}\approx176(2\theta+\theta_D)\approx2^{-300.80}$이다.
+ \item \emph{Series 합}. $\mathrm{sum}_n=\mathrm{add}(\mathrm{sum}_{n-1},\mathrm{term}_n)$은 양수의 합이므로 (R1)에서 $\mathrm{RS}_n=(1+\lambda)\max(\mathrm{RS}_{n-1},\mathrm{RT}_n)+\theta$이다. $\mathrm{RT}_n$이 step마다 약 $13.4\,\theta$씩 커지고 $\mathrm{RS}_n$은 $\theta$만 더하므로 max는 늘 $\mathrm{RT}_n$이고, $\mathrm{RS}_n\approx\mathrm{RT}_n+\theta$이다. $\mathrm{RS}_{176}/\mathrm{RT}_{176}\approx1.0004$이다.
+\end{itemize}
+세 경우 모두 오차는 step 수에 \emph{비례}한다. 같은 sign의 합과 양의 일차결합에는 cancellation이 없어서 relative radius가 커지지 않고(Lemma~\ref{b:lem:relrules-exact}(d), (f)), 연산마다 $\theta$ 정도만 쌓이기 때문이다.
+
+\begin{lemma}[squaring]\label{b:lem:squaring-recurrence}
+$\rho^{(j+1)}=(1+\lambda)\bigl(2\rho^{(j)}+(\rho^{(j)})^2\bigr)+\theta$이고 $\rho^{(0)},\dots,\rho^{(k-1)}\le2^{-290}$이면, $\gamma=2(1+\lambda)(1+2^{-291})$에 대해
+\[
+ \rho^{(k)}\le\gamma^k\rho^{(0)}+\theta\,(1+\gamma+\dots+\gamma^{k-1})
+\]
+이다. 특히 $k=8$이면 $\rho^{(8)}\approx256\rho^{(0)}+255\theta$이다.
+\end{lemma}
+\begin{proof}
+$\rho\le2^{-290}$이면 $2\rho+\rho^2=2\rho(1+\rho/2)\le2\rho(1+2^{-291})$이므로 $\rho^{(j+1)}\le\gamma\rho^{(j)}+\theta$이다. $k$에 대한 귀납으로 결론이 나온다. $\gamma^8=256(1+\lambda)^8(1+2^{-291})^8$은 $256$과 relative $2^{-37}$ 정도만 다르다.
+\end{proof}
+
+\fastid{exp_neg}는 $e^{-R}=(e^{u})^{256}$, $u=-R/256$으로 계산한다. 인수를 작게 만들면 Taylor 차수가 줄지만($M\le25$), squaring 한 번마다 relative radius가 두 배가 된다(Lemma~\ref{b:lem:relrules-exact}(g)). 8번이면 $2^8=256$배, 곧 8비트를 잃는다. $kd\le27$에서 $\rho^{(0)}\approx2^{-311.86}$이고 $256\rho^{(0)}+255\theta\approx2^{-302.93}=\rho_E(27)$이다. $\rho^{(8)}/\rho^{(0)}\approx488$이 256보다 큰 것은 squaring마다 더하는 $\theta$가 $\rho^{(0)}$와 비슷한 크기이기 때문이다.
+
+\begin{lemma}[bound 식의 단조성]\label{b:lem:monotone-bounds}
+\begin{enumerate}[label=(\alph*)]
+ \item $[0,\infty)$에서 $x+y$, $xy$, $\max(x,y)$, $x+y+xy$와 $x(1+2x)$, $(1+\lambda)x+\theta$는 각 변수에 대해 nondecreasing이다. $c\ge0$, $0\le q<1$에서 $c/(1-q)$는 $c$와 $q$에 대해 nondecreasing이다. Nondecreasing 함수를 합성해도 nondecreasing이다.
+ \item 위의 $\mathrm{RR}_i$, $\mathrm{RT}_n$, $\mathrm{RS}_n$, $\rho^{(j)}$는 nondecreasing 수열이고, 처음 값과 $\theta$, $\theta_D$, $\lambda$에 대해서도 nondecreasing이다.
+ \item 실제 relative radius가 $\rho\le f(\rho_a,\rho_b)$를 만족하고 $f$가 (a)의 함수를 합성한 식이면, $\rho_a\le\bar\rho_a$, $\rho_b\le\bar\rho_b$에서 $\rho\le f(\bar\rho_a,\bar\rho_b)$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) 처음 다섯 식은 nonnegative 계수의 다항식이거나 max이다. $c/(1-q)$는 분자가 nondecreasing이고 분모가 양수이며 감소한다. (b) 각 점화식은 $x_n=g(x_{n-1})$ 꼴이고 $g$는 (a)에 따라 nondecreasing이며 $g(x)\ge x$이다(계수가 1 이상이고 더하는 항이 nonnegative이다). 따라서 수열은 nondecreasing이다. 처음 값이나 계수를 키우면 매 step의 $g$가 커지므로 귀납으로 모든 항이 커진다. (c) (a)의 직접적인 결과이다.
+\end{proof}
+
+Theorem~\ref{thm:final}의 증명에 있는 문장 ``모든 식은 relative radius와 step 수에 대해 단조 증가하므로 상한을 넣으면 된다''가 이 lemma이다. 실제로 넣는 상한은 다음과 같다.
+\begin{itemize}
+ \item Step 수: series는 $n_s\le176$이므로 $\mathrm{RT}_{n_s}\le\mathrm{RT}_{176}$, $\mathrm{RS}_{n_s}\le\mathrm{RS}_{176}$이다. Continued fraction은 $i_s\le435$이므로 $\mathrm{RR}_{i}\le\mathrm{RR}_{435}$($i\le i_s$)이다.
+ \item 입력값: $kd\le27$(series)과 $kd\le1056$(continued fraction). $\rho_E(kd)$는 $r_r$을 거쳐 $kd$에 대해 nondecreasing이다(Lemma~\ref{lem:exp}의 ``$kd$가 작을수록 bound도 작다'').
+ \item Constants: $r_l\le2^{-317.28}$, $\rho_c\le2^{-315.50}$(Lemma~\ref{lem:constants}).
+ \item Script는 점화식을 0 대신 $2^{-1000}$에서 시작한다(\repo{scripts/check_cr64_termination.py} 248, 261행). (b)에 따라 결과가 커질 뿐이므로 여전히 bound이다.
+\end{itemize}
+단조성만으로 끝나지는 않는다. 각 lemma의 \emph{가정}도 넣은 값에서 확인해야 한다. 예를 들어 Lemma~\ref{lem:hull}은 $\rho\le2^{-280}$, Lemma~\ref{lem:inv}는 $\rho_b\le2^{-200}$, Lemma~\ref{lem:rules}는 크기 조건 $[2^{-520},2^{600}]$을 가정한다. 증명은 계산된 bound($\rho_f\le2^{-302.22}$, $\mathrm{RR}_{435}\approx2^{-303.24}$ 등)로 이 가정을 확인한다.
+
+%======================================================================
+\section{곱의 bound}\label{b:sec:products}
+
+증명에는 $(1+2^{-46})^{435}\le1+2^{-37.2}$처럼 $1$에 가까운 수의 거듭제곱과 곱이 자주 나온다. 다음 부등식으로 다룬다.
+
+\begin{lemma}[곱을 다루는 부등식]\label{b:lem:product-tools}
+\begin{enumerate}[label=(\alph*)]
+ \item $x>-1$이면 $\ln(1+x)\le x$이다. 따라서 $x\ge0$, $n\ge0$이면 $(1+x)^n\le e^{nx}$이다.
+ \item $0\le y\le1$이면 $e^y\le1+y+y^2$이다.
+ \item $x\ge0$, $nx<1$이면 $(1+x)^n\le1/(1-nx)$이다.
+ \item $0\le x\le\tfrac12$이면 $1/(1-x)\le1+2x$이다.
+ \item $x>0$, 정수 $p$와 $q>0$에 대해 $x\le2^{p/q}\iff x^q\le2^p$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $f(x)=x-\ln(1+x)$는 $f(0)=0$이고 $f'(x)=x/(1+x)$가 $x<0$에서 음수, $x>0$에서 양수이므로 $f\ge0$이다. 그러면 $(1+x)^n=e^{n\ln(1+x)}\le e^{nx}$이다.
+(b) $k\ge2$이면 $y^k\le y^2$이므로 $e^y=1+y+\sum_{k\ge2}y^k/k!\le1+y+y^2(e-2)\le1+y+y^2$이다.
+(c) Bernoulli 부등식 $(1+t)^n\ge1+nt$($t\ge-1$)는 귀납으로 나온다: $(1+t)^{n+1}\ge(1+nt)(1+t)=1+(n+1)t+nt^2$. $t=-x/(1+x)\in(-1,0]$에 쓰면 $(1+x)^{-n}=(1+t)^n\ge1-nx/(1+x)\ge1-nx>0$이다. 역수를 취한다.
+(d) $(1+2x)(1-x)=1+x(1-2x)\ge1$이다.
+(e) $t\mapsto t^q$가 $(0,\infty)$에서 strictly increasing이다.
+\end{proof}
+
+(e)는 exponent가 정수가 아닌 2의 거듭제곱과의 비교를 정수 비교로 바꾼다. 예를 들어 $x>1$이면 $x\le1+2^{-40.5}$는 $(x-1)^2\le2^{-81}$과 같다. 아래 예는 모두 이 책을 위해 정확한 유리수로 다시 확인한 것이다.
+
+\begin{example}[증명에 나오는 곱]\leavevmode
+\begin{enumerate}[label=\arabic*.]
+ \item $\omega^2=(1+2^{-46})^2=1+2^{-45}+2^{-92}$. 이항 전개이다(Lemma~\ref{lem:rules}의 (R6)).
+ \item $\omega^{35}(1+2^{-50})\le1+2^{-40}$(Lemma~\ref{lem:acc}). $z=35\cdot2^{-46}=\tfrac{35}{64}2^{-40}$이고 (c)에서 $\omega^{35}\le1/(1-z)=1+z/(1-z)\le1+0.54688\cdot2^{-40}$이다. $1+2^{-50}$을 곱해도 $1+0.5479\cdot2^{-40}$ 이하이다. 정확한 값은 $1+2^{-40.868}$이다.
+ \item $(1+2^{-46})^{435}\le1+2^{-37.2}$(Lemma~\ref{lem:cf-loop}(c)). $y=435\cdot2^{-46}=2^{-37.2351}$이고 (a), (b)에서 $(1+2^{-46})^{435}\le e^y\le1+y(1+y)$이다. $2^{-37.2}/y=2^{0.0351}>1.02>1+y$이므로 성립한다.
+ \item $(1+2u)^{2^{24}}\le1+2^{-27}$(Lemma~\ref{lem:renorm}). $y=2^{24}\cdot2^{-52}=2^{-28}$이고 $e^y\le1+2^{-28}+2^{-56}\le1+2^{-27}$이다.
+ \item $\omega^{44}(1+2^{-50})\le1+\lambda_1=1+2^{-40.5}$(Lemma~\ref{lem:divd}). $z=44\cdot2^{-46}=0.6875\cdot2^{-40}$이고 (c)와 $1+2^{-50}$에서 $1+0.6885\cdot2^{-40}$ 이하이다. $2^{-40.5}=0.70711\cdot2^{-40}$이므로 성립하고, (e)로는 $(0.6885)^2\cdot2^{-80}\le2^{-81}$이다. 정확한 값은 $1+2^{-40.5385}$로, 여유가 0.04비트뿐이다.
+ \item $(1+2^{-42})(1+2^{-50})=1+2^{-42}+2^{-50}+2^{-92}=1+2^{-41.9944}\le1+2^{-41.9}$(Lemma~\ref{lem:inv}, \fastid{abs_upper}의 계수).
+\end{enumerate}
+\end{example}
+
+한 가지 주의할 점이 있다. bound는 언제나 안전한 쪽으로 근사해야 한다. 예를 들어 $1/(1-x)\ge1+x$이므로 $1/(1-x)$의 upper bound로 $1+x$를 쓰면 틀린다. (d)의 $1+2x$나 $1+x/(1-x)$를 써야 한다. 반대로 $1/(1+x)$의 lower bound로는 $1-x$를 쓸 수 있다($(1-x)(1+x)\le1$).
+
+%======================================================================
+\section{\texorpdfstring{$\log_2$}{log2} 표기와 정확한 비교}\label{b:sec:log2}
+
+\paragraph{표기의 뜻.} ``$\rho_p\le2^{-300.49}$''는 정확한 유리수 하나에 대한 주장이다. $\rho_p$는 Lemma~\ref{lem:series}의 식에 상한들을 넣어 얻은 수이고, 그 $\log_2$는 $-300.49990\ldots$이다. 표시된 exponent $-300.49$는 $\log_2$를 소수 둘째 자리에서 \emph{위로}($+\infty$ 쪽으로) 올린 값이므로 $2^{-300.49}$은 $\rho_p$보다 크다. 곧 표시값은 다시 upper bound이다. 가장 가까운 쪽으로 맞추어(round to nearest) $-300.50$으로 쓰면 $2^{-300.50}<\rho_p$이므로 틀린 주장이 된다. 반대로 ``여유 65.49비트''처럼 여유를 적을 때는 \emph{아래로} 내린다. ``$\approx$''로 적은 값은 bound가 아니다. 예를 들어 $\theta=2^{-312}(1+2^{-39})(1+2^{-40})+2^{-370}$은 $2^{-312}$보다 조금 크므로 $\theta\le2^{-312}$은 거짓이고, 증명은 $\theta\approx2^{-312.0}$으로 적는다.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{l r l l}\toprule
+양 & script의 $\log_2$ & 증명의 표시 & 표시와의 차\\\midrule
+$\rho_E(27)$ & $-302.93212$ & $\le2^{-302.93}$ & $0.0021$\\
+$\rho_E(1056)$ & $-301.67873$ & $\le2^{-301.67}$ & $0.0087$\\
+$\rho_{\mathrm{sum}}$ & $-300.79680$ & $\le2^{-300.79}$ & $0.0068$\\
+$\rho_p$ & $-300.49990$ & $\le2^{-300.49}$ & $0.0099$\\
+$\rho_f$ & $-302.22686$ & $\le2^{-302.22}$ & $0.0069$\\
+$\rho_R$ & $-301.22604$ & $\le2^{-301.22}$ & $0.0060$\\
+series, $x<0$ & $-271.58307$ & $\le2^{-271.583}$, 여유 36.58비트 & $0.00007$\\
+series, $x>0$ & $-300.49941$ & $\le2^{-300.499}$, 여유 65.49비트 & $0.0004$\\
+continued fraction, $x<0$ & $-300.43370$ & $\le2^{-300.433}$, 여유 65.43비트 & $0.0007$\\
+continued fraction, $x>0$ & $-311.99999$ & $\le2^{-311.999}$, 여유 76.99비트 & $0.0010$\\\bottomrule
+\end{tabular}
+\caption{\texttt{results/2026-12-05/cr64-termination.json}의 값과 증명(Theorem~\ref{thm:final}과 그 증명)의 표시. 차는 표시된 exponent에서 script의 $\log_2$를 뺀 값이다.}\label{b:tab:display}
+\end{table}
+
+\paragraph{Script가 하는 일.} \repo{scripts/check_cr64_termination.py}의 모든 양은 Python의 \fastid{fractions.Fraction}, 곧 분자와 분모가 임의 크기 정수인 정확한 유리수이다. 덧셈, 곱셈, 나눗셈은 rounding 없이 계산된다. \fastid{bounds} 함수(217--284행)는 증명의 식을 그대로 옮긴 것이다. 상수 $\lambda,\theta_a,\eta_a,\theta,\theta_D$(218--223행), (R3)과 Lemma~\ref{lem:inv}의 식(\fastid{mul}, \fastid{inv}, 225--229행), exponential(\fastid{exp_rho}, 235--244행), series(247--257행), continued fraction(260--269행)이다. 결정적인 비교는 모두 유리수와, exponent가 \emph{정수}인 2의 거듭제곱 사이의 비교이다.
+\begin{itemize}
+ \item 최종 bound: \code{v <= need}, \code{need = Fr(1, 2 ** 235)}(271, 283행).
+ \item Loop bound: \code{lhs < Fr(1, 2 ** 334)}(series, 173행), \code{nxt < Fr(1, 2 ** (53 * N + 16))}(Taylor, 183행), \code{Fr(fact, q * q_old) <= goal}(continued fraction, 199행).
+\end{itemize}
+\fastid{Fraction}은 $b,d>0$일 때 $a/b\le c/d$를 정수 부등식 $ad\le cb$로 판정한다. 따라서 이 비교에는 오차가 없다. JSON의 $\log_2$ 값은 59--62행의 \code{math.log2(q.numerator) - math.log2(q.denominator)}로 계산한 float이고, 표시용이다. CPython의 \fastid{math.log2}는 float로 바꿀 수 없는 큰 정수를 $m\cdot2^e$($\tfrac12\le m<1$)로 나누어 $\log_2m+e$를 계산하므로 overflow 없이 값을 준다. 분자와 분모는 50만 비트를 넘기도 하지만(squaring 한 번이 bit length를 두 배로 만든다), 결과의 오차는 대략 $e$의 ulp, 곧 $10^{-10}$ 정도이다. 표~\ref{b:tab:display}의 차는 가장 작은 것도 $7\times10^{-5}$이므로 표시가 이 오차에 흔들리지 않는다.
+
+\paragraph{정확한 비교의 방법.} 양의 정수 $a$의 bit length를 $\ell(a)$라 하면 $2^{\ell(a)-1}\le a<2^{\ell(a)}$이다. 따라서 $q=a/b$에서 $\ell(a)-\ell(b)-1<\log_2q<\ell(a)-\ell(b)+1$이고, $\log_2q$의 정수 부분이 두 후보로 좁혀진다. 예를 들어 $q=(3/1000)^7$은 $a=2187$($\ell=12$), $b=10^{21}$($\ell=70$)이고 $\log_2q=-58.67\in(-59,-57)$이다. 정수 $k$에 대해 $q\le2^k$는 shift 한 번과 정수 비교 $a\le b\cdot2^k$(또는 $a\cdot2^{-k}\le b$)이다. Exponent가 정수가 아니면 Lemma~\ref{b:lem:product-tools}(e)를 쓴다. \repo{scripts/check_cr64_range.py}의 \fastid{le_pow2}(74--77행)가 그렇게 $q\le2^{p/q'}$를 $q^{q'}\le2^p$로 판정한다. 예를 들어 Lemma~\ref{lem:horner-values}의 $r_r\le2^{-302.4}$는 $r_r^{10}\le2^{-3024}$로 확인한다. 분자가 큰 유리수를 높은 차수로 올리는 것이 부담스러우면, $2^{p/q'}$ 아래의 짧은 유리수 $s=m2^e$($m<2^{62}$)를 골라 $s^{q'}\le2^p$를 확인한 뒤 $q\le s$를 보이면 된다. 이 책을 위해 lemma의 식을 따로 계산하고($r_l$과 $\rho_c$에는 표시된 bound $2^{-317.28}$, $2^{-315.50}$을 넣었다) 표~\ref{b:tab:display}의 모든 표시값을 이 방법으로 정확히 다시 확인했다.
+
+\paragraph{작은 여유가 괜찮은 이유.} 정수 비교 $ad\le cb$가 성립하면 그것으로 증명이 끝난다. $cb-ad$가 1이어도 결론은 같다. Floating-point로 확인했다면 비교마다 쌓인 rounding error보다 큰 여유가 필요했을 것이다. 그래서 증명에는 여유가 아주 작은 비교가 그대로 남아 있다. \S\ref{sec:computation}의 $S(6)\le2^{26.3}$과 Newton majorant(약 0.006비트), 위 예의 $\omega^{44}(1+2^{-50})\le1+2^{-40.5}$(0.04비트), Lemma~\ref{lem:hull}의 증명에서 \fastid{half_gap}의 계수(이 책의 계산으로 $1+2^{-41.907}\le1+2^{-41.9}$)가 그렇다. 반대로 최종 bound의 여유 36.58비트는 계산의 여유가 아니라 \emph{bound 자체}의 여유이다. Bound 식이 연산마다 $\lambda$와 $\theta$를 넉넉히 잡았으므로 실제 relative radius는 bound보다 더 작다.
+
+%======================================================================
+\section{Termination의 dataflow}\label{b:sec:dataflow}
+
+그림~\ref{b:fig:dataflow}은 Theorem~\ref{thm:final}의 네 bound가 어디서 오는지를 보인다. 위에서 아래로 연산이 진행되고, 화살표는 한 bound가 다음 bound의 입력이 된다는 뜻이다. ``$\le$''로 적은 값은 증명에 나오는 bound이고(Lemma~\ref{lem:constants}, \ref{lem:exp}, Theorem~\ref{thm:final}과 그 증명), ``$\approx$''로 적은 값은 같은 식을 이 책을 위해 계산한 참고값이다.
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  side/.style={draw, rounded corners=2pt, inner sep=3pt, align=center, text width=4.25cm},
+  mid/.style={draw, rounded corners=2pt, inner sep=3pt, align=center, text width=3.5cm, fill=blue!5},
+  final/.style={draw, very thick, rounded corners=2pt, inner sep=3pt, align=center, text width=4.25cm, fill=orange!10},
+  goal/.style={draw, double, rounded corners=2pt, inner sep=4pt, align=center, text width=5.2cm, fill=green!6},
+  arr/.style={-{Stealth[length=2mm]}, semithick}]
+% middle column
+\node[mid, anchor=north] (const) at (0,0) {\textbf{Constants}\\(Lemma~\ref{lem:constants})\\$\ln2$: $r_l\le2^{-317.28}$\\$1/\sqrt{2\pi}$: $\rho_c\le2^{-315.50}$};
+\node[mid, anchor=north] (exp) at (0,-3.6) {\textbf{Exponential}(Lemma~\ref{lem:exp})\\range reduction, Horner,\\8번 squaring\\$kd\le27$: $\rho^{(0)}\approx2^{-311.86}$\\$\to\rho_E(27)\le2^{-302.93}$\\$kd\le1056$: $\rho^{(0)}\approx2^{-310.00}$\\$\to\rho_E(1056)\le2^{-301.67}$};
+% series column
+\node[side, anchor=north] (s1) at (-4.75,0) {\textbf{Series}, $\abs x<6$\\(Lemma~\ref{lem:series-loop})\\$\mathrm{RT}_n,\mathrm{RS}_n$, $n\le176$\\$\mathrm{RS}_{176}\approx176(2\theta+\theta_D)\approx2^{-300.80}$};
+\node[side, below=5mm of s1] (s2) {tail을 더한 합(Lemma~\ref{lem:series})\\$\rho_{\mathrm{sum}}\le2^{-300.79}$};
+\node[side, below=5mm of s2] (s3) {$p=\mathrm{scale2}(c\cdot E\cdot\mathrm{sum},-k)$\\(R3) 두 번, (R6)\\$\rho_1=\rho(c\cdot E)\approx2^{-302.93}$\\$\rho_p\le2^{-300.49}$};
+\node[final, below=5mm of s3] (s4) {$x>0$: $\tfrac12+p$, (R1)\\$\le2^{-300.499}$};
+\node[final, below=4mm of s4] (s5) {$x<0$: $\tfrac12-p$, (R2)\\배율 $\kappa\approx2^{28.92}$\\$\le2^{-271.583}$(최악)};
+% continued fraction column
+\node[side, anchor=north] (c1) at (4.75,0) {\textbf{Continued fraction}, $6\le\abs x<38.25$\\(Lemma~\ref{lem:cf-loop})\\$\mathrm{RR}_i$, $i\le435$\\$\mathrm{RR}_{435}\approx435\theta\approx2^{-303.24}$};
+\node[side, below=5mm of c1] (c2) {\fastid{inv}(Lemma~\ref{lem:inv}): $\rho_I\approx2^{-303.22}$\\\fastid{div}$=$\fastid{mul}, (R3): $\rho_f\le2^{-302.22}$};
+\node[side, below=5mm of c2] (c3) {\fastid{hull}(Lemma~\ref{lem:hull})\\$2\rho_f$ + gap $2^{-330.96}$ + $\theta$\\$\rho_R\le2^{-301.22}$};
+\node[final, below=5mm of c3] (c4) {$m=c\cdot E\cdot R$, (R3) 두 번\\$\rho_1'\approx2^{-301.68}$\\$x<0$: $\rho_m\le2^{-300.433}$};
+\node[final, below=4mm of c4] (c5) {$x>0$: $1-2^{-k}m$, (R2)\\배율 $2^{-29}$\\$\le2^{-311.999}$};
+% goal, below both columns (the bounding box is symmetric about x = 0)
+\path (current bounding box.south) ++(0,-8mm) node[goal, anchor=north] (goal) {\textbf{목표}: $\rho\le2^{-235}$\\(Lemma~\ref{lem:nomid}, \S\ref{sec:proof-main})\\여유 36.58 / 65.49 / 65.43 / 76.99비트};
+% arrows
+\draw[arr] (const) -- node[right, font=\scriptsize]{$r_l$} (exp);
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr] (s4) -- (s5);
+\draw[arr] (c1) -- (c2);
+\draw[arr] (c2) -- (c3);
+\draw[arr] (c3) -- (c4);
+\draw[arr] (c4) -- (c5);
+\draw[arr] (exp.west) -- node[above, font=\scriptsize, sloped]{$\rho_E(27)$} (s3.east);
+\draw[arr] (exp.east) -- node[above, font=\scriptsize, sloped]{$\rho_E(1056)$} (c4.west);
+\draw[arr] (s5.south) -- (goal);
+\draw[arr] (c5.south) -- (goal);
+\end{tikzpicture}
+\caption{Termination의 수치 흐름. 가운데 열은 두 kernel이 함께 쓰는 값이고, $\rho_c$는 두 곱($\rho_1$, $\rho_1'$)에 들어간다. 바깥 테두리가 굵은 상자가 Theorem~\ref{thm:final}의 네 경우이다.}\label{b:fig:dataflow}
+\end{figure}
+
+그림의 각 단계를 증명의 식과 함께 따라가면 다음과 같다.
+
+\paragraph{Constants와 exponential.} $\ln2$와 $1/\sqrt{2\pi}$의 6-word ball은 $x$와 무관한 deterministic computation이고, radius는 compile한 평가기의 출력을 정확한 유리수로 읽은 값이다(Lemma~\ref{lem:constants}). $r_l$은 range reduction $r=y-kd\cdot\ln2$의 radius에 $kd$배로 들어간다: $r_r\le(1+\lambda)^2kd\,r_l+\theta_a(1+\lambda)(kd\cdot0.69315+r_{\max})+3\eta_a$(Lemma~\ref{lem:horner-values}(b)). $kd=27$이면 $r_r\approx2^{-307.70}$, $kd=1056$이면 $r_r\approx2^{-302.43}$이다. $u=-r/256$의 radius는 그 $1/256$이다. Horner는 contraction으로 $c/(1-q)$에 머물고(Lemma~\ref{b:lem:contraction}), Taylor tail $2\cdot2^{-334}$을 더해 $\rho^{(0)}$이 된다. 8번의 squaring이 이것을 약 $2^8$배 한다(Lemma~\ref{b:lem:squaring-recurrence}).
+
+\paragraph{Series($\abs x<6$).} Term과 합의 점화식(Lemma~\ref{b:lem:lin-recurrence})이 $\mathrm{RS}_{176}\approx2^{-300.80}$을 준다. Tail $2\cdot\mathrm{next}$를 더하면 $\rho_{\mathrm{sum}}=(1+\lambda)\bigl(\mathrm{RS}_{176}+1.4(1+\lambda)(1+3\nu)2^{-334}\bigr)\le2^{-300.79}$이다. 곱 $c\cdot E\cdot\mathrm{sum}$에 (R3)을 두 번 쓰면 relative radius가 더해져
+\[
+ \rho_p\le(1+\lambda)\bigl((1+\lambda)(\rho_1+\rho_{\mathrm{sum}}+\rho_1\rho_{\mathrm{sum}})+\theta\bigr),\qquad\rho_1=(1+\lambda)(\rho_c+\rho_E+\rho_c\rho_E)+\theta
+\]
+이고 앞의 $1+\lambda$는 \fastid{scale2}의 몫이다(Lemma~\ref{lem:rules}의 마지막 문장). 값은 $\rho_p\le2^{-300.49}$이다. $x>0$이면 $\tfrac12+p$는 같은 sign의 합이라 (R1)로 $(1+\lambda)\rho_p+\theta\le2^{-300.499}$이다. $x<0$이면 (R2)의 cancellation으로 $(1+\lambda)\kappa\rho_p+\theta\le2^{-271.583}$이다. 네 경우 중 최악이다.
+
+\paragraph{Continued fraction($6\le\abs x<38.25$).} $P_i$와 $Q_i$의 점화식은 양의 일차결합이라 $\mathrm{RR}_{435}\approx435\theta$이다. \fastid{div}$(p,q)=$\fastid{mul}$(p,\mathrm{inv}(q))$에서 \fastid{inv}는 $\rho_b(1+2\rho_b)$에 약 $4\theta$를 더하고(Lemma~\ref{lem:inv}), (R3)이 $\rho_f=(1+\lambda)(\mathrm{RR}_{435}+\rho_I+\mathrm{RR}_{435}\rho_I)+\theta\le2^{-302.22}$을 준다. \fastid{hull}은 두 convergent를 감싸며 relative radius를 두 배로 하고 반폭 $G/(2m)\le2^{-331}\cdot\tfrac{37}{36}(1+2^{-200})\approx2^{-330.96}$을 더한다(Lemma~\ref{lem:hull}, \ref{lem:cf}): $\rho_R\le2^{-301.22}$. 마지막 곱 $c\cdot E\cdot R$에 (R3)을 두 번 쓰면 $x<0$의 $\rho_m\le2^{-300.433}$이다. $x>0$이면 $1-2^{-k}m$에서 작은 값 $2^{-k}m<2^{-29.9}$의 radius가 $1$ 근처의 결과에 대해 $2^{-29}$배로 줄어 $(1+\lambda)\rho_m2^{-29}+\theta\le2^{-311.999}$, 곧 거의 $\theta$ 하나이다.
+
+\paragraph{목표와 비교.} 네 값을 $\theta\approx2^{-312}$ 단위로 보면 series의 $x>0$과 continued fraction의 $x<0$은 약 2900--3000배, continued fraction의 $x>0$은 1배, series의 $x<0$은 $2^{40.4}$배이다. 처음 둘은 연산 수천 번의 $\theta$가 쌓인 것이고, 마지막은 거기에 cancellation 배율 $2^{28.92}$이 곱해진 것이다. 목표 $2^{-235}$과의 차가 표~\ref{b:tab:display}의 여유 36.58, 65.49, 65.43, 76.99비트이다.
+
+%======================================================================
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:propagation-1}
+$a=\langle2,\,2^{-20}\rangle$, $b=\langle-1.5,\,3\cdot2^{-22}\rangle$이라 하자. (1) $\rho_a$, $\rho_b$를 구하라. (2) 정확한 산술에서 $ab$의 relative radius를 구하라. (3) $a+b$의 relative radius와 condition number $\kappa$를 구하고 Lemma~\ref{b:lem:relrules-exact}(e)의 부등식이 등호로 성립함을 확인하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:propagation-2}
+Lemma~\ref{b:lem:abs-to-rel}에서 가정 $\abs T\ge2^{-520}$을 $\abs T\ge2^{-900}$으로 약하게 하면 $2^{-430}$과 $2^{-429}$ 자리에 무엇이 오는가? 그때 relative rule이 쓸모 있는가? 크기의 lower bound가 왜 필요한지 설명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:propagation-3}
+$x_0=0$, $x_n=(1+\lambda)^2x_{n-1}+\theta$($\lambda=2^{-40}$)일 때 $435\theta\le x_{435}\le435\theta(1+2^{-30.2})$임을 Lemma~\ref{b:lem:lin-recurrence}와 Lemma~\ref{b:lem:product-tools}로 보여라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:propagation-4}
+$\rho^{(0)}=2^{-311.86}$, $\theta=2^{-312}$으로 두고 $256\rho^{(0)}+255\theta$를 계산하여 $\rho_E(27)\le2^{-302.93}$과 비교하라. \fastid{exp_neg}가 같은 $\rho^{(0)}$에서 10번 squaring했다면 대략 몇 비트를 더 잃는가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:propagation-5}
+$\omega^{44}(1+2^{-50})\le1+2^{-40.5}$을 Lemma~\ref{b:lem:product-tools}(c), (e)로 증명하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:propagation-6}
+Script가 series $x>0$의 최종 bound에 대해 $\log_2\rho=-300.49940590694314$를 출력했다. (1) 소수 셋째 자리까지의 표시를 upper bound로 쓰고, $2^{-235}$ 대비 여유를 소수 둘째 자리까지 lower bound로 써라. (2) $\rho=a/b$일 때 ``$\rho\le2^{-300.499}$''를 정확히 확인하는 정수 부등식을 써라. (3) $\rho\le2^{-300.50}$이라고 쓰면 왜 틀리는가?
+\end{exercise}

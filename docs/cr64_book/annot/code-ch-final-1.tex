@@ -1,0 +1,22 @@
+\begin{annot}[재현 명령을 실행하기 전에]
+\ahead{세 줄의 성격.} 앞의 두 줄은 증명의 일부(finite computation)이고, 셋째 줄은 test이다. 셋째 줄이 실패하면 어딘가 틀렸다는 신호이지만, 성공해도 증명에 보태는 것은 없다(\S\ref{b:sec:layers}의 ``Test''). 필요한 도구(Python~3과 mpmath, g++, MPFR, GMP)와 먼저 만들어 둘 object 파일, 결과 JSON을 읽는 법은 \S\ref{b:sec:scripts}에 있다. 여기서는 실행할 때 주의할 점과 성공했을 때의 모습만 적는다.
+
+\ahead{순서.} Termination script를 먼저 돌린다. Range script는 termination JSON에서 $\kappa$를 읽어 자기가 다시 계산한 값과 비교하기 때문이다.
+
+\ahead{덮어쓰기 주의.} 세 script 모두 \repo{results/} 아래에 쓴다. 앞의 두 script는 \repo{results/2026-12-05/}의 정해진 파일을 덮어쓰고, test script는 \repo{results/<date>/normal-cr64.json}(기본값 \code{--date 2026-12-05})과 입력 파일 \repo{results/raw/normal-cr64/}를 다시 쓴다. 기록된 결과를 그대로 두고 확인하려면 저장소를 다른 폴더에 복사해서 그곳에서 실행하고, 두 결과를 비교한다. 비교하는 한 줄 명령은 \S\ref{b:sec:scripts}에 있다.
+
+\ahead{성공했을 때의 모습.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.20\linewidth} L{0.12\linewidth} Y}\toprule
+명령 & 시간 & 성공의 표시와 기록된 값\\\midrule
+termination & 약 20초 & exit code 0, JSON의 \fastid{ok}가 \texttt{true}. 여유(\fastid{margin_bits})는 네 경우 36.58, 65.50, 65.43, 77.00비트.\\
+range & 1초 미만 & record마다 한 줄씩 62줄, 마지막 줄 \code{all checks passed; wrote ...}. 실패하면 \fastid{AssertionError}로 멈추고 JSON을 쓰지 않는다.\\
+test & 약 135초 & exit code 0. 입력 499{,}796개에서 MPFR과 다른 값 0, error 0, 6-word phase만 강제한 실행의 미결정 0. 무작위와 격자 입력 220{,}000개는 모두 2-word phase에서 결정되었다.\\\bottomrule
+\end{tabularx}
+\end{center}
+Test의 시간은 실행한 기계와 \code{--jobs}에 따라 다르다. 기록된 run에서 \fastid{normal_cdf_cr64}는 호출당 약 $12.5\,\mu$s, 비교 기준인 256비트 MPFR 평가기는 약 $928\,\mu$s였다.
+
+\ahead{Test 기록 읽기.} Test JSON의 \fastid{summary}에서 \fastid{agree}는 499{,}795로 입력 수보다 하나 적다. 그 하나는 \fastid{undecided_forced_lower}이다. 2-word나 3-word phase만 강제로 실행했을 때 결정하지 못한 입력이 하나 있었다는 뜻이고, 이것은 허용된다. 그런 phase는 실패해도 되고, 실제 호출에서는 다음 phase가 결정하기 때문이다(Theorem~\ref{thm:cr}의 증명 해설, 3단계). Script가 실패로 보는 것은 MPFR과 다른 값(\fastid{disagree}), 실행 오류(\fastid{errors}), 6-word phase의 미결정(\fastid{undecided_forced_6}), 상수의 MPFR 비교 실패뿐이다. 특히 6-word phase의 미결정은 Theorem~\ref{thm:main}에 따르면 일어날 수 없는 사건이므로, 0이 아니면 증명이나 가정 어딘가가 틀린 것이다.
+
+\ahead{Test가 증명 밖에서 보는 것.} Test는 증명이 다루지 않는 build도 돌린다. Hardware FMA를 쓰는 \code{-mfma} build(TwoProd가 FMA 판이 된다)와, exact renormalization을 늘 쓰는 \fastid{MW_FORCE_EXACT_RENORM} build이다. 또 midpoint에 가까운 입력 25{,}765개, 깊은 탐색에서 midpoint에 가장 가까웠던 입력들, method가 바뀌는 경계와 표의 경계를 넣는다. 이런 입력에서 틀린 값이 나온다면 증명이나 가정 어딘가가 틀린 것이다. 기록된 run에서는 그런 입력이 없었다.
+\end{annot}

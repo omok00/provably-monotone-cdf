@@ -1,0 +1,39 @@
+\begin{annot}[Lemma~\ref{lem:ops}의 문장 읽기]
+\ahead{가정마다 하는 일.} 가정이 많지만 각각 증명의 한 곳을 위해 있다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.36\linewidth} Y}\toprule
+가정 & 쓰이는 곳\\\midrule
+center가 well formed & Lemma~\ref{lem:wellformed}로 $\sum_i\abs{c_i}\le(1+2^{-50})\abs A+2^{-1067}$. \fastid{mul}의 $m_a$와 component의 크기 bound에 쓰인다.\\
+$\abs A,\abs B\le2^{600}$ & component가 $(1+2^{-51})2^{600}<2^{601}$ 미만이라 Lemma~\ref{lem:acc}의 가정이 성립한다.\\
+$r_a,r_b\le1$ & \fastid{mul}에서 $m_a$의 absolute 항(약 $2^{-1064}$)에 $r_b$가 곱해진다. $r_b\le1$이면 이 항이 $2^{-1060}$ 아래에 머문다.\\
+$\abs d,\abs s,\abs t<2^{995}$ & TwoProd의 인수 조건 (G3).\\
+$\abs A\abs B,\ \abs{dA},\ \abs{sA},\ \abs{tB}<2^{599}$ & component 곱이 $2^{599}(1+2^{-50})$ 이하라서 TwoProd의 결과가 $2^{1000}$ 아래이고, 모이는 항이 $2^{601}$ 미만이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+6-word phase에서 실제 값은 이 범위의 한참 안쪽이다. Ball의 크기는 $2^{210}$ 이하, scalar는 $2^{11}$ 미만, radius는 $2^{-61}$ 이하이다(\ref{ch:kernels}장 첫 단락의 (A)--(E)). 그래서 가정의 숫자는 넉넉하게 잡은 것이고, 확인할 때 어려움이 없다.
+
+\ahead{결론 읽기.} 표의 $T$와 $R$은 정확한 ball 산술의 center와 radius이다(Lemma~\ref{b:lem:relrules-exact}, 표~\ref{b:tab:ops}). 결론은 실제 출력이 이 이상적인 ball에서 얼마나 벗어나는지를 말한다.
+\begin{itemize}
+ \item $\abs{M-T}\le\theta_0\abs T+\eta$. Center는 정확한 결과에서 relative 약 $2^{-312}$와 absolute $2^{-950}$ 이내이다.
+ \item $r\le(1+\lambda_1)R+\theta_0\abs T+\eta$. Radius는 이상적인 $R$의 $1+2^{-40.5}$배에 center를 자른 몫을 더한 것 이하이다.
+ \item \fastid{neg}은 component의 sign만 바꾸므로 center와 radius가 정확하다.
+ \item \fastid{scale2(a,k)}는 accumulator를 쓰지 않는다. Component마다 \fastid{ldexp}를 하므로 truncation이 없고, radius의 bound에도 $\theta_0\abs T$가 없다. $r\le\omega^22^kr_a+2^{-1065}$의 $\omega^2$는 \fastid{up} 두 번이다.
+ \item \fastid{scale2}의 center. $k<0$이면 \fastid{ldexp}의 결과가 subnormal range로 떨어져 아래 비트를 잃을 수 있다. 이때 잃는 양은 component 하나마다 $2^{-1075}$(subnormal 간격의 절반) 이하이다. Code는 \fastid{ldexp(out.c[i], -k) != a.c[i]}로 이것을 감지하고 \fastid{extra}에 $2^{-1074}$를 더한다. 그래서 soundness가 유지되고 center는 $2^kA$에서 $6\cdot2^{-1075}$ 이내이다. 예~\ref{b:exa:scale2}가 이 경우이다.
+\end{itemize}
+
+\ahead{상수의 분담.} $\lambda_1=2^{-40.5}$은 \fastid{up} 사슬을 덮는다. 이 lemma에서 가장 긴 사슬은 \fastid{mul}의 $\omega^{11}(1+2^{-50})=1+2^{-42.53}$이라서 $\lambda_1$에 2비트 정도 여유가 있다. $\lambda_1$을 이 값으로 고른 것은 \fastid{div_d}의 $\omega^{44}(1+2^{-50})=1+2^{-40.54}$ 때문이다(Lemma~\ref{lem:divd}). $\theta_0$는 Lemma~\ref{lem:acc}에서 그대로 온다. $\eta=2^{-950}$은 실제 합 약 $2^{-954}$보다 16배 크다.
+
+\ahead{쓰이는 곳.}
+\begin{itemize}
+ \item Lemma~\ref{lem:rules}. 이 lemma의 bound를 $\abs T$로 나누면 (R1)--(R3), (R5)가 되고, \fastid{scale2}의 bound에서 (R6)이 나온다.
+ \item Center가 0에 가까울 수 있는 ball. Lemma~\ref{lem:horner-values}(b)는 \fastid{mul_d(ln2, kd)}의 radius를 $(1+\lambda_1)kd\,r_l+\theta_0kd\abs L+\eta$로, Lemma~\ref{lem:exp}는 Horner의 \fastid{mul(u, e)}를 $R=\abs Ur_{n+1}+\abs{E_{n+1}}r_u+r_ur_{n+1}$로 bound한다.
+ \item Lemma~\ref{lem:inv}의 Newton step과 Lemma~\ref{lem:hull}의 \fastid{add}, \fastid{sub}, \fastid{scale2}.
+ \item Lemma~\ref{lem:series}, \ref{lem:cf}. \fastid{scale2}의 center가 $2^kA$에서 $6\cdot2^{-1075}$ 이내라는 문장을 쓴다.
+\end{itemize}
+
+\ahead{예: 실제 \fastid{mul}.} $s=\langle M_s,2^{-300}\rangle$, $M_s=(1-2^{-324})/3$(1/3의 6-word 근사)로 \fastid{mul(s, s)}를 실행하면 $T=M_s^2$, $R=2M_s2^{-300}+2^{-600}\approx2^{-300.585}$이다. 실제 radius는 \hex{0x1.5555558e38f2p-301}이고
+\[
+ r=R\,(1+2^{-26.585}+\delta),\qquad \delta\approx2^{-44.6}
+\]
+이다. $2^{-26.585}$은 버린 꼬리 $\abs{M-T}=2^{-327.17}$을 $R$로 나눈 것이고, $\delta$는 \fastid{up}들이 보탠 몫이다. Lemma의 bound는 $R(1+2^{-40.5})+\theta_0\abs T+\eta\approx R(1+2^{-14.585})$이다. Truncation이 최악의 경우보다 12비트 작고, \fastid{up}의 몫 $2^{-44.6}$은 bound의 $\omega^{11}(1+2^{-50})-1=2^{-42.53}$보다 작다.
+\end{annot}

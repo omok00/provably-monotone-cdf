@@ -1,0 +1,224 @@
+\chapter{기호와 상수}\label{b:app:notation}
+
+이 부록은 증명과 배경 장에서 쓰는 기호를 모은다. ``정의된 곳''에는 정확한 정의가 있는 증명의 statement와, 설명이 있는 배경 절을 적었다. 값의 $\log_2$는 증명에서처럼 bound가 되는 쪽으로 반올림한 표시값이다. 같은 글자가 여러 뜻으로 쓰이는 경우는 마지막 절(표~\ref{b:tab:overload})에 모았다.
+
+\section{집합과 입력}
+
+\begingroup\small
+\begin{longtable}{@{}L{2.3cm} L{6.4cm} L{3.0cm} L{3.2cm}@{}}
+\toprule
+기호 & 뜻 & 값 & 정의된 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻 & 값 & 정의된 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$\F$ & 유한 binary64 수의 집합(normal number, subnormal number, $\pm0$) & $\max\F=(2-2^{-52})2^{1023}$ & \ref{ch:rounding}장, \S\ref{b:sec:format}\\
+$A$ & active domain $\{x\in\F:\ -40<x<9,\ \abs x>2^{-55}\}$ & 533{,}113{,}605{,}889{,}982{,}462개 & \ref{ch:statement}장, \S\ref{b:sec:shortcuts}\\
+$D$ & tail table이 처리하는 입력 $\{x\ge7.5\}\cup\{x\le-38.25\}$($\pm\infty$ 포함) & block 4{,}498개 & \ref{ch:statement}장, Lemma~\ref{lem:tailtable}, \S\ref{b:sec:tail-table}\\
+$A\setminus D$ & phase가 실행되는 입력: $2^{-55}<\abs x$, $-38.25<x<7.5$ & 531{,}741{,}415{,}378{,}518{,}014개 & \ref{ch:statement}장\\
+$A\cap D$ & $7.5\le x<9$ 또는 $-40<x\le-38.25$ & 1{,}372{,}190{,}511{,}464{,}448개 & \S\ref{sec:cert}\\
+$\mathcal M$ & $[0,1]$에서 이웃한 두 nonnegative binary64의 midpoint 전체($2^{-1075}$ 포함) & & Definition~\ref{def:hard}\\
+$\rho(x)$ & $\Phi(x)$에서 가장 가까운 midpoint까지의 거리 $\min_{\mu\in\mathcal M}\abs{\Phi(x)-\mu}$ & & Definition~\ref{def:hard}\\
+$H_m$ & hard set $\{x\in A:\ \rho(x)\le2^{-m}g(\Phi(x))\}$ & (G4b): $H_{180}\setminus D=\varnothing$ & Definition~\ref{def:hard}, \S\ref{b:sec:tmd}\\
+$\langle M,r\rangle$, $\langle b\rangle$ & ball이 나타내는 실수의 집합 $\{v:\ \abs{v-M}\le r\}$ & & Definition~\ref{def:ball}, \S\ref{b:sec:ball-def}\\
+\end{longtable}
+\endgroup
+
+\section{Binary64와 rounding}
+
+\begingroup\small
+\begin{longtable}{@{}L{2.3cm} L{6.4cm} L{3.0cm} L{3.2cm}@{}}
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$\RN(w)$ & ties-to-even의 round-to-nearest: $\F$에서 $w$에 가장 가까운 원소, 둘이면 significand가 짝수인 쪽 & $\RN(1+2^{-53})=1$ & Definition~\ref{def:cell}, \S\ref{b:sec:rounding}\\
+$\RD$, $\RU$, $\RZ$ & $-\infty$ 쪽, $+\infty$ 쪽, 0 쪽으로의 directed rounding & & \S\ref{b:sec:rounding}\\
+$\fl(w)$ & 정확한 결과가 $w$인 binary64 연산 한 번이 계산한 값. (G1) 아래에서 $\RN(w)$ & & \ref{ch:rounding}장, \S\ref{b:sec:stdmodel}\\
+standard model & $\abs{\fl(w)-w}\le u\abs w+2^{-1075}$(overflow가 없을 때) & & \ref{ch:rounding}장, Theorem~\ref{b:thm:stdmodel}\\
+$\ulp(x)$ & $x$ 근처의 binary64 간격 & $2^q\le\abs x<2^{q+1}$, $q\ge-1022$이면 $2^{q-52}$; 그 아래는 $2^{-1074}$ & \S\ref{b:sec:ulp}\\
+$g(F)$ & gap function $\max(2^{-1074},\,2^{\lfloor\log_2F\rfloor-52})$ & $0<F<1$이면 $\ulp(F)$ & Definition~\ref{def:gap}\\
+$\predf(y)$, $\succf(y)$ & $y$ 바로 아래, 바로 위의 binary64 & $\predf(1)=1-2^{-53}$, $\succf(1)=1+2^{-52}$ & \ref{ch:rounding}장, \S\ref{b:sec:neighbors}\\
+$\mu^-(y)$, $\mu^+(y)$ & $y$의 두 midpoint $(\predf(y)+y)/2$, $(y+\succf(y))/2$ & $\mu^-(1)=1-2^{-54}$, $\mu^+(1)=1+2^{-53}$ & Definition~\ref{def:cell}\\
+$(\mu^-(y),\mu^+(y))$ & $y$의 open rounding cell: 이 안의 실수는 모두 $y$로 rounding된다 & & Definition~\ref{def:cell}, Lemma~\ref{lem:cell}\\
+$\up(v)$, $\down(v)$ & radius를 위, 아래로 rounding: $v+v\cdot2^{-48}+2^{-1070}$과 $\max(v-v\cdot2^{-48}-2^{-1070},0)$(왼쪽부터 binary64로 계산) & $\up(\fl(w))\le\omega w+2^{-1068}$ & Lemma~\ref{lem:upsound}, \ref{lem:updown}, \S\ref{b:sec:updown}\\
+up chain & $s_k=\up(\fl(s_{k-1}+x_k))$로 nonnegative 수를 더한 것 & $\le\omega^n\sum x_k+n\omega^n2^{-1068}$ & Lemma~\ref{lem:chain}\\
+$2^{-1074}$ & 가장 작은 양의 subnormal number(\fastid{denorm_min}) & & \S\ref{b:sec:format}\\
+$2^{-1022}$ & 가장 작은 양의 normal number(\fastid{DBL_MIN}) & & \S\ref{b:sec:format}\\
+$2^{-1075}$ & 0과 $2^{-1074}$의 midpoint. $0\le w<2^{-1075}$이면 $\RN(w)=0$ & & Lemma~\ref{lem:cell}(b)\\
+\end{longtable}
+\endgroup
+
+\section{해석학}
+
+\begingroup\small
+\begin{longtable}{@{}L{2.3cm} L{6.4cm} L{3.0cm} L{3.2cm}@{}}
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$\phi(t)$ & standard normal density $e^{-t^2/2}/\sqrt{2\pi}$ & $\phi(0)=0.398942\ldots$ & \ref{ch:statement}장, \S\ref{b:sec:phi-basics}\\
+$\Phi(x)$ & $\int_{-\infty}^x\phi$, $\Phi(-\infty)=0$, $\Phi(+\infty)=1$ & $\Phi(-6)=2^{-29.9168}$ & \ref{ch:statement}장, \S\ref{b:sec:phi-basics}\\
+$a$ & $\abs x$ & & Lemma~\ref{lem:seriesid}, \S\ref{sec:exp}\\
+$t_n(a)$ & series의 항 $a^{2n+1}/(2n+1)!!$ & $t_{n+1}/t_n=a^2/(2n+3)$ & Lemma~\ref{lem:seriesid}\\
+$(2n+1)!!$ & $1\cdot3\cdot5\cdots(2n+1)$, $(-1)!!=1$ & $5!!=15$ & Lemma~\ref{lem:seriesid}\\
+$S(a)$ & $\sum_{n\ge0}t_n(a)$. $\Phi(a)=\tfrac12+\phi(a)S(a)$ & $S(6)=2^{26.294}$ & Lemma~\ref{lem:seriesid}, \S\ref{b:sec:series-identity}\\
+$R(t)$ & Mills ratio $(1-\Phi(t))/\phi(t)$, $t>0$ & $R(6)=0.162378\ldots$ & Lemma~\ref{lem:mills}, \S\ref{b:sec:mills}\\
+$a_i$ & continued fraction의 계수: $a_1=1$, $a_i=i-1$($i\ge2$) & & Lemma~\ref{lem:mills}\\
+$P_i$, $Q_i$ & convergent의 분자와 분모: $P_i=tP_{i-1}+a_iP_{i-2}$, $Q_i$도 같은 점화식 & $P_{-1}=1$, $P_0=0$, $Q_{-1}=0$, $Q_0=1$ & Lemma~\ref{lem:mills}, \S\ref{b:sec:cf-basics}\\
+$f_i$ & $i$번째 convergent $P_i/Q_i$ & $f_1=1/t$, $f_2=t/(t^2+1)$, $f_3=(t^2+2)/(t^3+3t)$ & Lemma~\ref{lem:mills}\\
+$\rho_i$ & continued fraction의 tail: $\rho_0=R(t)$, $\rho_{i-1}=a_i/(t+\rho_i)$ & $\rho_i\ge0$(G5) & Lemma~\ref{lem:mills}, \S\ref{b:sec:mills}\\
+$G_i(t)$ & 이웃한 두 convergent의 차 $\abs{f_i-f_{i-1}}=(i-1)!/(Q_iQ_{i-1})$ & & Lemma~\ref{lem:cf-loop}\\
+$e_t$ & $t\in[2^{e_t-1},2^{e_t})$인 정수 & $3\le e_t\le6$ & \S\ref{sec:cf}\\
+$y$, $Y$, $Y_0$ & ball $y=a^2/2$(정확한 두 word), 그 값, 그 leading component & $Y<731.6$ & \S\ref{sec:exp}, Lemma~\ref{lem:horner-values}\\
+$k$, $kd$ & range reduction의 정수 $\mathrm{nearbyint}(\fl(Y_0c_e))$ & $0\le kd\le1056$($a<6$이면 $\le27$) & Lemma~\ref{lem:expsound}, \ref{lem:horner-values}\\
+$\varrho$, $u^*$ & $\varrho=Y-k\ln2$, $u^*=-\varrho/256$ & $\abs\varrho\le r_{\max}$ & Lemma~\ref{lem:expsound}\\
+$h_n(z)$ & Horner 다항식: $h_{M+1}=1$, $h_n=1+zh_{n+1}/n$ & $h_1(z)=\sum_{j\le M}z^j/j!$ & Lemma~\ref{lem:expsound}, \S\ref{b:sec:exp}\\
+$\mathrm{next}$ & Taylor loop가 계산하는 다음 항의 상한 & $<2^{-334}$이면 멈춘다 & Lemma~\ref{lem:taylor}\\
+\end{longtable}
+\endgroup
+
+\section{Ball과 연산}
+
+\begingroup\small
+\begin{longtable}{@{}L{2.3cm} L{6.4cm} L{3.0cm} L{3.2cm}@{}}
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻 & 값, 예 & 정의된 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+\fastid{Ball<N>} & component $c_0,\dots,c_{N-1}$와 radius $r$ & $N\in\{2,3,6\}$ & Definition~\ref{def:ball}, \S\ref{b:sec:ball-def}\\
+$M$, $M(b)$, $A$, $B$ & center $\sum_ic_i$(정확한 합) & & Definition~\ref{def:ball}, \ref{ch:ballsound}장\\
+$r$, $r_b$ & radius($\ge0$) & & Definition~\ref{def:ball}\\
+$\rho$, $\rho_a$ & relative radius $r/\abs M$ & & Definition~\ref{def:ball}, \S\ref{b:sec:abs-rel}\\
+well formed & 0 아닌 component가 앞에 모여 있고 절댓값이 감소하며 $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$ & & Definition~\ref{def:ball}, Lemma~\ref{lem:wellformed}\\
+$\Mag(b)$ & $\sum_i\abs{c_i}+r_b$. $\langle b\rangle$의 원소의 절댓값 상한 & & \ref{ch:ballsound}장\\
+$\mathrm{abs\_upper}$, $\mathrm{abs\_lower}$ & $\langle b\rangle$의 원소의 절댓값의 위, 아래 bound(binary64) & & Lemma~\ref{lem:abssound}, \ref{lem:wellformed}\\
+$(m,K)$ & phase의 결과: ball $m$과 정수 $K\ge0$, $2^K\Phi(x)\in\langle m\rangle$ & & \ref{ch:statement}장, Lemma~\ref{lem:enclosure}\\
+$L_N$ & $N$-word phase의 series 경계. $\abs x<L_N$이면 series & $L_2=5$, $L_3=L_6=6$ & \ref{ch:statement}장, \S\ref{b:sec:code-phase}\\
+in range & 계산의 모든 binary64 값이 유한하고 절댓값이 $2^{400}$ 미만 & & Definition~\ref{def:range}\\
+$\mathrm{Op}^+$ & 연산 결과 크기의 crude 상한 & & Lemma~\ref{lem:crude}\\
+(C1), (C2) & crude bound. (C1)은 $\Mag(o)\le(1+2^{-39})\mathrm{Op}^++2^{-880}$ & & Lemma~\ref{lem:crude}\\
+$S$, $D$ & accumulator에 모인 항의 정확한 합, 버린 component의 합 $\sum_{i\ge6}\abs{v_i}$ & $D\le2^{-312}(1+2^{-50})\abs S+2^{-1066}$ & Lemma~\ref{lem:acc}\\
+$e_x$, $\mathrm{err}$, $\mathrm{dropped}$ & \fastid{finish}에 넘기는 radius, 작은 곱의 크기의 합, 버린 component의 up chain & & \ref{ch:ops}장, Lemma~\ref{lem:acc}\\
+$T$, $R$ & 연산의 center의 정확한 결과, 전파된 radius & & Lemma~\ref{lem:ops}\\
+$\mathrm{Rem}$ & long division의 remainder: $A=d\sum q_i+\mathrm{Rem}$ & & Lemma~\ref{lem:divsound}, \ref{lem:divd}\\
+(R1)--(R6) & relative rule & & Lemma~\ref{lem:rules}, \S\ref{b:sec:rel-rules}\\
+\fastid{kNormMax} & renormalization 출력 길이의 상한 & 40 & Lemma~\ref{lem:renorm}\\
+\end{longtable}
+\endgroup
+
+\section{상수}
+
+Definition~\ref{def:constants}의 상수와, 증명의 여러 곳에서 쓰는 고정된 수이다.
+
+\begingroup\small
+\begin{longtable}{@{}L{2.3cm} L{5.0cm} L{4.0cm} L{3.6cm}@{}}
+\toprule
+기호 & 정의 & 값, 뜻 & 쓰이는 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 정의 & 값, 뜻 & 쓰이는 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$u$, $\nu$ & $2^{-53}$, $2^{-52}$ & unit roundoff, $\ulp(1)$ & Definition~\ref{def:constants}\\
+$\omega$ & $1+2^{-46}$ & \fastid{up} 한 번의 계수 & Lemma~\ref{lem:updown}(b), \ref{lem:chain}\\
+$\lambda$, $\lambda_1$ & $2^{-40}$, $2^{-40.5}$ & radius 전파의 계수 & Lemma~\ref{lem:ops}, \ref{lem:rules}\\
+$\theta_0$ & $2^{-312}(1+2^{-40})$ & accumulation 한 번의 relative 오차 & Lemma~\ref{lem:acc}, \ref{lem:ops}\\
+$\eta$ & $2^{-950}$ & 연산 한 번의 absolute 오차 & Lemma~\ref{lem:ops}\\
+$\theta_a$, $\eta_a$ & $2^{-312}(1+2^{-39})(1+\lambda)$, $2^{-890}$ & 계산에 쓰는 조금 큰 값 & Definition~\ref{def:constants}\\
+$\theta$ & $\theta_a+2^{-370}$ & $\approx2^{-312.0}$ & Lemma~\ref{lem:rules}\\
+$\theta_D$ & $(3u)^6(1+3\nu)^6(1+\lambda)+2^{-370}$ & $\approx2^{-308.49}$; long division의 remainder & Lemma~\ref{lem:rules}(R4), \ref{lem:divd}\\
+$\kappa$ & $\bigl(\lfloor10^6\cdot0.5/\Phi(-6)\rfloor+1\bigr)10^{-6}(1+2^{-200})$ & $506797345.897125(1+2^{-200})\approx2^{28.92}$; cancellation 계수 & Lemma~\ref{lem:series}\\
+$c_e$ & $\fl(1/\ln2)$ & & \S\ref{sec:exp}, Lemma~\ref{lem:horner-values}\\
+$r_{\max}$ & $\abs{y-kd\ln2}$의 상한 & $0.346574$ & Lemma~\ref{lem:horner-values}(a)\\
+$\mathrm{ub}$, $\mathrm{ub}^+$ & $\mathrm{abs\_upper}(u)$와 그 상한 & $\mathrm{ub}<0.0013540\le\mathrm{ub}^+=0.0013811$ & Lemma~\ref{lem:horner-values}(c)\\
+$h_{\min}$, $h_{\max}$ & Horner 값의 범위 & $1-0.0014$, $1+0.0014$ & Lemma~\ref{lem:horner-values}(d)\\
+$L$, $r_l$ & 6-word $\ln2$ ball의 center와 radius & $\abs L\le0.69315$, $r_l\le2^{-317.28}$ & Lemma~\ref{lem:horner-values}, \ref{lem:constants}\\
+$C$, $\rho_c$ & $1/\sqrt{2\pi}$ ball의 center와 relative radius $r/(C-r)$ & $C=0.398942\ldots$, $\rho_c\le2^{-315.50}$ & Lemma~\ref{lem:constants}\\
+$2^{-180}$ & certificate의 거리($g$ 단위) & & (G4b), Definition~\ref{def:hard}\\
+$2^{-235}$ & 마지막 ball에 요구하는 relative radius & & Lemma~\ref{lem:decide}, \S\ref{sec:proof-main}\\
+$2^{-334}$ & loop를 멈추는 기준 & & Lemma~\ref{lem:taylor}, \ref{lem:series-loop}\\
+$2^{400}$ & range condition의 크기 상한 & & Definition~\ref{def:range}\\
+$2^{-960}$, $2^{995}$, $2^{1000}$ & TwoProd가 정확한 조건: $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$ & & (G3)\\
+$2^{-55}$, $-40$, $9$ & analytic shortcut의 경계 & & Lemma~\ref{lem:shortcut}\\
+$7.5$, $-38.25$ & tail table의 경계 & & Lemma~\ref{lem:tailtable}\\
+\end{longtable}
+\endgroup
+
+\section{Termination의 bound}
+
+\begingroup\small
+\begin{longtable}{@{}L{2.6cm} L{6.1cm} L{3.0cm} L{3.2cm}@{}}
+\toprule
+기호 & 뜻 & 값 & 정의된 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻 & 값 & 정의된 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$r_r$, $r_u$ & exponential의 ball $r$, $u$의 radius & $\le2^{-302.4}$, $\le2^{-310.4}$ & Lemma~\ref{lem:horner-values}(b), (c)\\
+$q$, $c$, $\varepsilon_t$ & Horner의 radius 점화식 $r_n\le qr_{n+1}+c$와 Taylor tail을 더한 결과 & & Lemma~\ref{lem:exp}\\
+$\rho^{(j)}$ & squaring $j$번 뒤의 relative radius & $\rho^{(j+1)}=(1+\lambda)(2\rho^{(j)}+\rho^{(j)2})+\theta$ & Lemma~\ref{lem:exp}\\
+$\rho_E(kd)$ & \fastid{exp_neg} 결과의 relative radius $\rho^{(8)}$ & $\rho_E(27)\le2^{-302.93}$, $\rho_E(1056)\le2^{-301.67}$ & Lemma~\ref{lem:exp}\\
+$M^*$ & Taylor 차수의 상한 & 25 & Lemma~\ref{lem:taylor}\\
+$n_s$, $n^*$ & series loop가 멈추는 step과 그 상한 & $n_s\le n^*=176$ & Lemma~\ref{lem:series-loop}\\
+$\mathrm{RT}_n$, $\mathrm{RS}_n$ & series의 \fastid{term}과 \fastid{sum}의 relative radius bound & & Lemma~\ref{lem:series-loop}\\
+$\rho_{\mathrm{sum}}$, $\rho_1$, $\rho_p$ & series 합, $c\cdot E$, $p$의 relative radius & $\rho_{\mathrm{sum}}\le2^{-300.79}$, $\rho_p\le2^{-300.49}$ & Lemma~\ref{lem:series}\\
+$i_s$, $i^*(e_t)$ & continued fraction loop가 멈추는 step과 그 상한 & $i^*=435,271,108,61$($e_t=3,4,5,6$) & Lemma~\ref{lem:cf-loop}\\
+$\sigma_i$ & step $i$ 뒤의 rescaling 지수 \fastid{scale} & & Lemma~\ref{lem:cfsound}\\
+$\mathrm{RR}_i$ & $P_i$, $Q_i$ ball의 relative radius bound & $\mathrm{RR}_{435}\approx2^{-303.24}$ & Lemma~\ref{lem:cf-loop}(e)\\
+$\rho_I$, $\rho_f$ & \fastid{inv}의 결과와 convergent ball의 relative radius & $\rho_f\le2^{-302.22}$ & Lemma~\ref{lem:cf}\\
+$\rho_R$ & \fastid{mills_cf}의 결과(hull)의 relative radius & $\le2^{-301.22}$ & Lemma~\ref{lem:cf}\\
+$\rho_1'$, $\rho_m$ & continued fraction 경로의 $c\cdot E$와 마지막 ball의 relative radius & $\rho_m\le2^{-300.43}$ & Lemma~\ref{lem:cf}\\
+최종 bound & 6-word phase의 마지막 ball의 relative radius & 최악 $2^{-271.58}$ & Theorem~\ref{thm:final}\\
+\end{longtable}
+\endgroup
+
+\section{같은 글자의 여러 뜻}
+
+증명은 짧은 기호를 쓰므로 같은 글자가 문맥에 따라 다른 것을 가리킨다. 표~\ref{b:tab:overload}에서 문맥으로 구별한다.
+
+\begingroup\small
+\begin{longtable}{@{}L{1.6cm} L{13.4cm}@{}}
+\caption{여러 뜻으로 쓰이는 기호.}\label{b:tab:overload}\\
+\toprule
+기호 & 뜻과 나오는 곳\\\midrule
+\endfirsthead
+\toprule
+기호 & 뜻과 나오는 곳\\\midrule
+\endhead
+\bottomrule
+\endfoot
+$g$ & (1) gap function $g(F)$(Definition~\ref{def:gap}). (2) \fastid{inv_sqrt}의 Newton 사상 $g(Z)=Z(3-VZ^2)/2$(Lemma~\ref{lem:constsound}의 증명). (3) Lemma~\ref{lem:hull}에서 두 번째 ball이 담는 값(Lemma~\ref{lem:cf}의 증명에서는 $f_{i_s-1}$).\\
+$\rho$ & (1) relative radius $r/\abs M$(Definition~\ref{def:ball})와 그 bound $\rho_E,\rho_c,\rho_p,\ldots$. (2) midpoint까지의 거리 $\rho(x)$(Definition~\ref{def:hard}). (3) continued fraction의 tail $\rho_i$(Lemma~\ref{lem:mills}). (4) squaring 점화식의 $\rho^{(j)}$(Lemma~\ref{lem:exp}).\\
+$R$ & (1) Mills ratio $R(t)$(Lemma~\ref{lem:mills}). (2) 전파된 radius $R$(Lemma~\ref{lem:ops}). (3) 정확한 $R=y-kd\ln2$(Lemma~\ref{lem:horner-values}(a)). (4) Lean \fastid{decide_sound}의 nearest rounding \fastid{R}.\\
+$D$ & (1) tail table의 입력 집합 $D$(\ref{ch:statement}장). (2) accumulation에서 버린 부분 $D$(Lemma~\ref{lem:acc}). (3) determinant $D_i=P_iQ_{i-1}-P_{i-1}Q_i$(Lemma~\ref{lem:mills}의 증명).\\
+$u$ & (1) unit roundoff $2^{-53}$. (2) \fastid{exp_neg}의 ball $u=\mathrm{scale2}(\mathrm{neg}(r),-8)$(\S\ref{sec:exp}).\\
+$M$ & (1) ball의 center. (2) Taylor 차수 $M$과 그 상한 $M^*$(Lemma~\ref{lem:taylor}, Lemma~\ref{lem:range}(2)의 $M\le52$).\\
+$K$, $k$ & (1) phase 결과의 scaling 지수 $K$. (2) \fastid{exp_neg}의 정수 $k=kd$. (3) \fastid{scale2(a,k)}의 2의 지수 $k$.\\
+$e$ & (1) \fastid{frexp}의 지수 $e$(Lemma~\ref{lem:nomid}, Lean \fastid{final_width}). (2) Horner의 ball $e_n$. (3) TwoSum, TwoProd의 오차항 $e$. (4) \fastid{finish}의 인자 $e_x$. 대문자 $E$는 \fastid{exp_neg}의 결과 ball이다.\\
+$c$ & (1) component $c_i$. (2) $1/\sqrt{2\pi}$ ball $c$(Lemma~\ref{lem:series}). (3) Lemma~\ref{lem:exp}의 상수 $c$. (4) $c_e=\fl(1/\ln2)$. (5) range script의 \fastid{c1}~$=1+2^{-39}$.\\
+$q$ & (1) binary64 $m2^q$의 지수. (2) Lemma~\ref{lem:exp}의 $q$. (3) long division의 몫 $q=\fl(\mathrm{rem}_0/d)$(Lemma~\ref{lem:divsound}).\\
+$m$ & (1) binary64 $m2^q$의 정수 significand. (2) phase 결과의 ball $m$. (3) \fastid{arctan_inverse}의 정수 $m$(3, 5, 239). (4) Lemma~\ref{lem:hull}의 $m=\min(f,g)$.\\
+$S$, $T$ & $S(a)$는 series, Lemma~\ref{lem:acc}의 $S$는 accumulator의 정확한 합. $T$는 Lemma~\ref{lem:ops}의 정확한 결과이고, $\mathrm{RT}_n$의 T는 term이다.\\
+$t$, $a$ & $t=\abs x$(continued fraction), $t_n(a)$(series의 항), \fastid{lin2}의 scalar $t$. $a=\abs x$, $a_i$(continued fraction의 계수), 인자 ball $a$와 그 component $a_i$.\\
+$L$ & (1) $\ln2$ ball의 center(Lemma~\ref{lem:horner-values}). (2) series 경계 $L_N$.\\
+$\Phi$ & 증명에서는 standard normal CDF. Lean의 \fastid{Cr64.lean}에서 \texttt{Phi}는 임의의 실수 변수이다(\S\ref{b:sec:lean}).\\
+\end{longtable}
+\endgroup

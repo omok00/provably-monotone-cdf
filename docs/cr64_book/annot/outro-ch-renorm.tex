@@ -1,0 +1,23 @@
+\begin{annot}[이 장의 정리]
+\ahead{얻은 것.}
+\begin{itemize}
+ \item \textbf{정규형}(Definition~\ref{def:nonoverlap}). 다음 component는 앞 component의 $\ulp$를 넘지 않는다. 절댓값은 증가하지 않고, 같은 절댓값은 $\pm2^{-1074}$에서만 나온다.
+ \item \textbf{\fastid{renorm}은 total하고 정확하다}(Lemma~\ref{lem:renorm}). 합은 보존되고, 출력은 40개 이하의 ulp-nonoverlapping 목록이며, exception이 없다. Fast path는 매 pass의 검사로 결론을 확인하고, 실패하면 정수 limb로 합을 정확히 계산하는 fallback이 정규형을 만든다. Fallback의 출력은 sign이 모두 같고 부등식이 엄격하며 $S$만으로 정해진다.
+ \item \textbf{꼬리는 작다}(Lemma~\ref{lem:tail}). $\sum_{i\ge j}\abs{v_i}$는 relative $2^{-52j}$ 정도이고, $v_0$는 $S$의 relative $2^{-52}$ 근삿값이다. 6-word에서 버리는 부분이 relative $2^{-312}$ 정도라는 것이 여기서 나온다.
+ \item \textbf{Sign은 정확하다}(Lemma~\ref{lem:sign}). 대개 $\mathrm{rest}<\abs{v_0}$ 한 번의 비교로 끝나고, 아주 작은 합에서만 \fastid{exact_renorm}이 다시 불린다.
+ \item \textbf{결정성}(Lemma~\ref{lem:determinism}). 한 build 안에서 모든 값은 $x$만의 함수이다. Constants의 radius를 측정값으로 쓸 수 있는 근거이다.
+\end{itemize}
+
+\ahead{다음 장.} \ref{ch:ballsound}장은 Lemma~\ref{lem:renorm}의 합 보존으로 accumulator의 soundness(Lemma~\ref{lem:accsound})를 증명하고, 그것으로 모든 ball 연산의 soundness를 얻는다. \ref{ch:range}장은 이 장의 크기 bound($(1+2^{-26})$배, limb $<2^{78}$)를 Lemma~\ref{lem:crude}에 쓰고, \ref{ch:soundness}장의 Lemma~\ref{lem:decide-sound}가 Lemma~\ref{lem:sign}을 쓴다. Termination 쪽에서는 Lemma~\ref{lem:acc}, \ref{lem:divd}가 Lemma~\ref{lem:tail}을, Lemma~\ref{lem:constants}가 Lemma~\ref{lem:determinism}을 쓴다.
+
+\ahead{Lean과 종이.} Lean은 TwoSum sweep 한 번의 합 보존(\fastid{sweep_sum}, \fastid{renorm_pass_sum}, TwoSum의 정확성은 hypothesis \fastid{hts}), truncation의 soundness(\fastid{truncate_sound}), leading component로 sign을 정하는 단계(\fastid{sign_of_leading})를 검사한다. \fastid{exact_renorm}의 limb 계산, Lemma~\ref{lem:tail}, Lemma~\ref{lem:determinism}, Lemma~\ref{lem:sign}의 exact fallback은 종이 위의 증명이다(\S\ref{sec:limits}).
+
+\ahead{스스로 확인하기.} 답은 괄호 안에 있다.
+\begin{enumerate}
+ \item $(1,\,2^{-53},\,2^{-106})$을 \fastid{renorm}에 넣으면 무엇이 나오는가? $v_0=\RN(S)$인가? (두 TwoSum이 모두 tie이고 ties-to-even으로 위 component가 그대로 남으므로 입력이 그대로 나온다. $S>1+2^{-53}$이므로 $\RN(S)=1+2^{-52}\ne v_0$이다.)
+ \item Lemma~\ref{lem:renorm}에서 $n\le2^{20}$은 어디에 쓰이는가? (TwoSum이 $2^{24}$번 미만이라 절댓값 합이 $(1+2u)^{2^{24}}\le1+2^{-27}$배 이하로 자라는 것, 그리고 limb가 $2^{48}$ 미만이라 정확하다는 것.)
+ \item \fastid{exact_renorm}의 출력이 41개가 될 수 없는 이유는? ($\abs S<2^{1000}$이라 처음 leading bit가 2073 이하이고, window마다 53 이상 내려가므로 40개 이하이다. Exercise~\ref{b:ex:expansion-4}.)
+ \item \fastid{sign_of_sum}이 fast path의 $v_0$의 sign을 그대로 믿을 수 없는 예는? ($S=-2^{-1074}$인데 fast path가 $(2^{-1074},-2^{-1074},-2^{-1074})$을 내는 예. Lemma~\ref{lem:sign}의 해설.)
+ \item \fastid{std::sort}를 다른 정렬 algorithm으로 바꾸면 결과가 달라지는가? (아니다. 비교 함수의 tie는 같은 값뿐이고 0은 미리 지우므로 정렬된 배열은 bit 단위로 하나이다.)
+\end{enumerate}
+\end{annot}

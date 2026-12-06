@@ -1,0 +1,72 @@
+\begin{annot}[증명 풀어 읽기: Theorem~\ref{thm:main}]
+\ahead{1. Exception 목록을 숫자로 읽기.} 증명의 첫 단락은 \fastid{run_phase<6>}가 지나가는 모든 \fastid{throw}를 하나씩 막는다. 모든 \fastid{throw}의 목록은 \S\ref{b:sec:code-exceptions}에 있으므로, 여기서는 각 항목의 조건과 6-word phase의 실제 bound를 나란히 놓는다. ``ball''은 \repo{src/multiword_ball.hpp}, 나머지 행 번호는 \repo{src/normal_cr64.cpp}이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.12\linewidth} L{0.27\linewidth} L{0.34\linewidth} Y}\toprule
+곳 & 던지는 조건 & 6-word phase & 근거\\\midrule
+79 & $\mathrm{ub}\le0.25$가 아님 & $\mathrm{ub}\le0.0013811$(181배 여유) & Lemma~\ref{lem:horner-values}\\
+137 & $n>100000$ & $n\le176$ & Lemma~\ref{lem:series-loop}\\
+167 & $i>200000$ & $i\le435$ & Lemma~\ref{lem:cf-loop}\\
+ball 364 & divisor $d\le0$ & $d=n\ge1$(Horner), $2n+1\ge3$(series) & code\\
+ball 402, 414 & $\mathrm{abs\_lower}(q)\le0$, Newton residual $\ge\tfrac12$ & $\rho(q)\le\mathrm{RR}_{435}\approx2^{-303.24}$, $\abs Q\in[2^{-10},2^{210}]$ & Lemma~\ref{lem:inv}\\
+ball 145 & 합이 정수 limb 범위를 넘음($\abs S\ge2^{1214}$) & $\sum\abs{v_i}\le176\cdot2^{210}=2^{217.46}$ & Lemma~\ref{lem:renorm}\\
+ball 150, 272 & 출력이 배열 크기만큼 길어짐 & 출력 40개 이하, 크기 49, 62, 176 & Lemma~\ref{lem:renorm}, \ref{lem:acc}\\
+241 & midpoint scaling이 부정확 & --- & Lemma~\ref{lem:decide}\\
+321, 323 & \fastid{decide}가 실패 & --- & Lemma~\ref{lem:decide}\\
+ball 431, 442 & \fastid{inv_sqrt} 실패 & constants에서만 실행 & Lemma~\ref{lem:constants}\\\bottomrule
+\end{tabularx}
+\end{center}
+\begin{itemize}
+ \item \emph{Loop 상한.} Code의 상한 100000과 200000은 무한 loop를 막는 안전장치일 뿐이다. 증명된 횟수 176과 435는 그보다 각각 568배, 459배 작다.
+ \item \emph{Renormalization의 두 조건.} 배열 크기는 accumulator가 $2N^2+8N+16+40=176$(ball 265행), \fastid{div_d}의 remainder가 $3N+4+40=62$(ball 365행), \fastid{compare_edge}가 $N+3+40=49$(248행)로 모두 40 이상이다. 값의 bound $2^{210}$은 \ref{ch:kernels}장 첫 단락의 ``모든 ball의 크기는 $2^{210}$ 이하''에서 온다. 크기가 가장 큰 곳은 continued fraction의 \fastid{lin2}이다. Rescaling 검사 뒤의 component는 $2^{200}(1+2^{-49})$ 이하이고 $t<38.25$, $a_i\le434$이므로, 두 곱의 합도 $472.25\cdot2^{200}(1+2^{-49})\approx2^{208.88}$으로 $2^{209}$ 미만이다. 이 값으로 Lemma~\ref{lem:renorm}의 가정 $\sum_i\abs{v_i}<2^{1000}$이 782비트 여유로 성립한다. Code 자체의 한계는 더 크다. \fastid{exact_renorm}은 26비트 limb 90개를 쓰므로, ``out of range''는 $\abs S\ge2^{26\cdot88-1074}=2^{1214}$일 때만 난다. Lemma의 $2^{1000}$은 fast path의 TwoSum이 overflow하지 않도록 둔 더 엄격한 조건이다. Accumulator의 ``overflow''(ball 272행)는 가득 찬 배열을 renormalization한 뒤에도 가득 차 있을 때만 나는데, 출력은 40개 이하이므로 일어나지 않는다.
+ \item \emph{배열에 들어가지 않는 값.} 증명의 예 둘은 renormalization을 거치지 않으므로 $2^{1000}$ 조건과 무관하고 유한하기만 하면 된다. \fastid{inv}의 $r_2$ 분모는 Lemma~\ref{lem:range}의 증명에서 $(1-2^{-48})2^{400}$ 미만이다(실제로 $x=-19.0015875$에서 $2^{399.9955}$). Dekker 판 TwoProd의 \code{134217729.0 * a}는 $a\le2^{200}(1+2^{-49})$에서 $2^{227}$ 정도이다. 이런 TwoProd 내부 값은 in range의 정의에서 따로 다루고 $2^{428}$ 미만이다.
+ \item \emph{Constants.} \fastid{constants<6>()}(61행)는 process마다 한 번 실행되는 static 초기화이고 $x$를 쓰지 않는다. Lemma~\ref{lem:determinism}에 따라 같은 build에서는 언제나 같은 bit를 내므로, Lemma~\ref{lem:constants}의 radius를 얻은 실행이 성공했다는 것은 모든 실행이 성공한다는 뜻이다. 그래서 \fastid{inv_sqrt}의 두 \fastid{throw}와 arctan 급수 안의 연산은 따로 막을 필요가 없다.
+ \item \emph{Runtime의 할당.} 소스에는 \fastid{new}나 container가 없지만 runtime은 할당을 한다. MinGW-w64 GCC에서 \fastid{thread_local} 변수는 emutls로 구현되므로, ball 85행의 counter는 thread마다 처음 쓸 때 memory를 할당한다. 또 \fastid{constants<6>()}의 static 초기화 guard는 winpthreads의 mutex와 condition variable을 쓴다. 이 할당의 성공은 증명할 수 없는 자원의 문제이므로 (G6)의 가정이다. 위의 \fastid{throw}는 하나도 실행되지 않으므로 exception 객체를 할당하는 일도 없다.
+ \item \emph{그 밖의 exception.} 365행과 414행의 \fastid{std::invalid_argument}는 진단 함수에만 있다. 곧 \fastid{normal_cr64_phase}와 \fastid{normal_cr64_constant}이다. \fastid{normal_cdf_cr64}와 \fastid{run_phase}는 이 함수들을 부르지 않는다.
+\end{itemize}
+
+\ahead{2. Enclosure 단락.} 이 단락의 두 lemma는 soundness 쪽 결과이고 certificate를 쓰지 않는다. 먼저 Lemma~\ref{lem:range}($N=6$)는 모든 값이 $2^{400}$ 미만으로 유한하고 계산이 끝난다는 것이다. Soundness의 lemma들은 이 range condition을 가정하므로 먼저 필요하다. Lemma~\ref{lem:enclosure}는 마지막 ball이 $2^K\Phi(x)$를 담는다는 것이다. $K$는 series와 $x>0$인 continued fraction에서 0이고, $x<0$인 continued fraction에서는 \fastid{exp_neg}의 $k=\mathrm{nearbyint}(1.4426950408889634\,t^2/2)\ge26$이다($t\ge6$에서 $18\log_2e\approx25.97$).
+
+\ahead{3. Width 단락을 한 줄씩.} 목표는 Lemma~\ref{lem:nomid}를 쓰는 데 필요한 두 조건
+\[
+ 2^{e-1}\le M-r,\qquad r\le\max(2^{K-1255},2^{e-234})
+\]
+이다. 단계는 다음과 같다.
+\begin{enumerate}
+ \item \emph{$M>0$.} Theorem~\ref{thm:final}에서 $r\le2^{-271.58}\abs M<\abs M$이므로 ball $\langle M,r\rangle$은 0을 담지 않는다. $M<0$이면 ball의 모든 원소가 $M+r<0$ 이하이므로 양수 $2^K\Phi(x)$를 담을 수 없다. 따라서 $M>0$이다.
+ \item \emph{$M\ge2^{-31}$.} $K=0$이면 $M(1+2^{-271.58})\ge M+r\ge\Phi(x)>\Phi(-6)\approx2^{-29.92}$이다. $x<0$인 continued fraction에서는 $M\ge2^{-7.2}$이다. 이 범위의 출처는 Lemma~\ref{lem:cf}의 증명(조립 단락)이고, 증명이 인용한 Lemma~\ref{lem:decide}의 증명도 그것을 다시 쓴 것이다.
+ \item \emph{$\mathrm{lb}$의 아래 bound.} $M\ge2^{-31}$이므로 $2^{-1060}\le2^{-46}M$이다. Lemma~\ref{lem:wellformed}의 \fastid{abs_lower} 아래쪽 bound에 넣으면
+ \[
+  \mathrm{lb}=\mathrm{abs\_lower}(m)\ \ge\ \bigl(1-2^{-45}-(1+2^{-42})2^{-271.58}-2^{-46}\bigr)M\ \ge\ (1-2^{-44})M
+ \]
+ 이다. $2^{-45}+2^{-46}=0.75\cdot2^{-44}$이므로 마지막 부등식에 여유가 있다.
+ \item \emph{$e$를 정한다.} $2^{e-1}\le\mathrm{lb}<2^e$인 정수 $e$를 잡는다. Code에서는 296--302행의 \fastid{log2_allowed_radius}가 같은 $e$를 \fastid{frexp}로 구한다.
+ \item \emph{$r$의 조건.} $2^{-0.58}/(1-2^{-44})<1$이므로
+ \[
+  r\ \le\ 2^{-271.58}M\ \le\ \frac{2^{-271.58}}{1-2^{-44}}\,\mathrm{lb}\ \le\ 2^{-271}\,\mathrm{lb}\ <\ 2^{e-271}\ \le\ 2^{e-234}\ \le\ \max(2^{K-1255},2^{e-234})
+ \]
+ 이다. $K$ 항은 쓰지 않는다(\S\ref{b:sec:width}의 ``두 항 중 어느 것이 쓰이는가'').
+ \item \emph{$2^{e-1}\le M-r$.} $\mathrm{lb}>0$이므로 Lemma~\ref{lem:abssound}로 $\mathrm{lb}\le\abs M-r=M-r$이고, $2^{e-1}\le\mathrm{lb}$이다.
+ \item \emph{결론.} 두 조건과 (G4b)에서 Lemma~\ref{lem:nomid}에 따라 enclosure에는 midpoint가 없다.
+\end{enumerate}
+5단계에서 보듯 증명이 보장하는 것은 $r<2^{e-271}$, 곧 허용치 $2^{e-234}$보다 37비트 이상 작다는 것이다. 정상 build에서 두 입력의 실제 값을 보면 다음과 같다. 허용치는 $\max(2^{K-1255},2^{e-234})$이고, 여유는 허용치의 exponent에서 $\log_2r$을 뺀 값이다.
+\begin{center}\small
+\begin{tabular}{lrrrrrr}\toprule
+$x$ & $K$ & $\log_2\mathrm{lb}$ & $e$ & 허용치 & $\log_2r$ & 여유\\\midrule
+$-5.999$ & 0 & $-29.908$ & $-29$ & $2^{-263}$ & $-316.75$ & 53.75\\
+$-38$ & 1042 & $-6.200$ & $-6$ & $2^{-213}$ & $-317.71$ & 104.71\\\bottomrule
+\end{tabular}
+\end{center}
+$x=-38$에서 $e$ 항만 쓰면 여유는 77.71비트이다.
+
+Lemma~\ref{lem:nomid}는 Lean에서도 검사되었다. 파일은 \repo{formal/CdfProof/Cr64.lean}이고, 정리는 \fastid{final_width}와 \fastid{final_phase_meets_no_midpoint}이다. 그 hypothesis는 width 단락의 단계와 다음처럼 대응한다(\S\ref{b:sec:lean}).
+\begin{itemize}
+ \item \fastid{hlb}: 6단계의 $2^{e-1}\le M-r$.
+ \item \fastid{hr}: 5단계의 $r\le\max(2^{K-1255},2^{e-234})$.
+ \item \fastid{hcert}: certificate (G4b).
+\end{itemize}
+곧 이 width 단락이 Lean 정리와 C++ 실행을 잇는 다리이다.
+
+\ahead{4. Decide 단락.} Lemma~\ref{lem:decide}의 네 가정이 모두 채워졌다. Enclosure는 2절, $M>0$은 3절의 1단계, $r\le2^{-235}M$은 Theorem~\ref{thm:final}($2^{-271.58}\le2^{-235}$), midpoint가 없다는 것은 3절의 7단계이다. 따라서 \fastid{decide}는 \texttt{true}와 $\RN(\Phi(x))$를 반환하고, \fastid{run_phase<6>}의 조건 \code{!ok && last}가 거짓이라 321, 323행은 실행되지 않는다. 반환값이 맞다는 것은 Theorem~\ref{thm:sound}로도 따로 나온다. 그쪽 증명은 certificate를 쓰지 않는다.
+
+\ahead{5. Certificate가 틀렸다면.} (G4b)가 어떤 $x$에서 거짓이라고 해 보자. 곧 $\Phi(x)$가 어떤 midpoint에서 $2^{-180}$ ulp 이내에 있고 enclosure가 그 midpoint를 담는다. 그러면 \fastid{decide}는 282행이나 288행에서 \texttt{false}를 반환한다. 이때도 Theorem~\ref{thm:final}과 위의 1--6단계는 certificate를 쓰지 않으므로 $r<2^{e-271}$이고, \fastid{run_phase}가 진단으로 계산하는 slack은 37비트 이상이다. 따라서 321행의 ``undecided although the enclosure is within the certified $2^{-180}$ ulp bound (certificate contradiction)'' exception이 난다. Certificate의 오류는 잘못된 값이 아니라 이 exception으로 드러난다(Theorem~\ref{thm:sound}). 323행의 ``final enclosure wider than the certified bound''는 반대로 Theorem~\ref{thm:final}의 bound가 실행에서 깨졌다는 뜻이다. 그것은 가정 (G1)--(G3), (G6) 중 하나가 깨진 경우, 예를 들어 binary가 소스대로 동작하지 않는 경우에만 볼 수 있다.
+\end{annot}

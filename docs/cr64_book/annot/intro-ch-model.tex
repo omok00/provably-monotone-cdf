@@ -1,0 +1,33 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 3장이다. 장 안의 번호와 문장은 증명 문서와 같다.
+
+\ahead{무엇을 하는가.} 뒤의 정량 분석(\ref{ch:range}장, \ref{ch:ops}장, \ref{ch:kernels}장)이 쓰는 도구를 모은다.
+\begin{enumerate}
+ \item 상수(Definition~\ref{def:constants}). 증명 전체에 흩어진 오차 계수에 이름을 붙인다.
+ \item \fastid{up}과 \fastid{down}의 \emph{양쪽} bound(Lemma~\ref{lem:updown}). $\up(v)\ge w$(soundness)뿐 아니라 $\up(\fl(w))\le\omega w+2^{-1068}$, 곧 너무 많이 올리지 않는다는 것도 보인다.
+ \item Up chain(Lemma~\ref{lem:chain}). Nonnegative 값을 더할 때마다 \fastid{up}을 씌우면 정확한 합 이상이고, 그 합의 $\omega^n$배를 크게 넘지 않는다.
+ \item Ball과 well formed center(Definition~\ref{def:ball}, Lemma~\ref{lem:wellformed}). Center의 첫 component $c_0$가 center $M$의 좋은 근삿값이라는 것과, \fastid{abs_upper}, \fastid{abs_lower}의 bound이다.
+\end{enumerate}
+
+\ahead{Soundness와 termination.} Soundness(``값을 반환하면 맞다'')에는 한쪽 방향, 곧 radius가 충분히 크다는 것만 필요하다. \ref{ch:rounding}장의 Lemma~\ref{lem:upsound}가 그것이다. Termination(``언젠가 반드시 값을 반환한다'')에는 반대 방향, 곧 radius가 충분히 작다는 것이 필요하다. 이 장의 위쪽 bound($\omega$, $\lambda$, $\theta$ 등)가 그 출발점이다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item standard model과 $u$, $\nu$: \S\ref{b:sec:stdmodel}, Lemma~\ref{b:lem:relspacing}
+ \item \fastid{up}, \fastid{down}과 up chain의 수치 예: \S\ref{b:sec:updown}
+ \item ulp-nonoverlapping expansion(well formed center의 바탕): \ref{b:ch:expansion}장
+ \item ball arithmetic의 기본: \ref{b:ch:ball}장
+\end{itemize}
+
+\ahead{이 장의 statement.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.22\linewidth} Y L{0.28\linewidth}}\toprule
+statement & 내용 & 쓰이는 곳\\\midrule
+Definition~\ref{def:constants} & $u,\nu,\omega,\lambda,\lambda_1,\theta_0,\eta,\theta_a,\eta_a,\theta,\theta_D$ & \ref{ch:ops}장 이후 전체\\
+Lemma~\ref{lem:updown} & \fastid{up}, \fastid{down}의 soundness와 크기 & Lemma~\ref{lem:chain}, \ref{lem:range}, \ref{lem:inv}\\
+Lemma~\ref{lem:chain} & up chain의 양쪽 bound & Lemma~\ref{lem:wellformed}, \ref{lem:sign}, \ref{lem:crude} 등\\
+Definition~\ref{def:ball} & ball, center, relative radius, well formed & \ref{ch:ballsound}장 이후 전체\\
+Lemma~\ref{lem:wellformed} & $c_0\approx M$, \fastid{abs_upper}, \fastid{abs_lower} & Lemma~\ref{lem:ops}, \ref{lem:inv}, \ref{lem:decide} 등\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

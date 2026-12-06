@@ -1,0 +1,9 @@
+\begin{annot}[이 절의 논리]
+\fastid{decide}는 phase의 마지막 ball $(m,K)$에서 $\RN(\Phi(x))$를 확정하는 함수이다(algorithm은 \S\ref{b:sec:decide-algo}, code는 \S\ref{b:sec:code-decide}). 이 절의 두 lemma는 ``\fastid{decide}가 \texttt{true}이면 그 값은 맞다''를 세 조각으로 나누어 보인다.
+\begin{enumerate}
+ \item Lemma~\ref{lem:scaledmid}: 비교할 midpoint $2^K\mu^\pm(y)$를 rounding error 없이 binary64 두 개의 합으로 만든다.
+ \item Lemma~\ref{lem:sign}(\ref{ch:renorm}장): enclosure의 끝점 $M\pm r$와 그 midpoint의 차의 sign을 rounding error 없이 계산한다.
+ \item Lemma~\ref{lem:decide-sound}: 두 비교가 모두 ``enclosure가 안쪽에 있다''이면 $\Phi(x)$는 $y$의 open rounding cell 안에 있으므로, Lemma~\ref{lem:cell}(a)로 답이 $y$이다.
+\end{enumerate}
+비교 자체에 오차가 없으므로, 흔한 floating-point rounding test와 달리 ``test가 보수적인가''를 따로 분석할 필요가 없다(\S\ref{b:sec:ziv}의 ``Rounding test''). 또 이 절은 ball이 얼마나 좁은지, \fastid{decide}가 언제 성공하는지를 묻지 않는다. 그것은 termination의 문제이고 \ref{ch:assembly}장의 Lemma~\ref{lem:decide}가 다룬다.
+\end{annot}

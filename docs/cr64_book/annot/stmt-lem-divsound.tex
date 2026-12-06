@@ -1,0 +1,7 @@
+\begin{annot}[Lemma~\ref{lem:divsound}이 말하는 것]
+\ahead{쉬운 말로.} Ball을 정확한 binary64 $d\ge1$로 나눈 \fastid{div_d(a,d)}는 모든 $v/d$($v\in\langle a\rangle$)를 담는다. 평가기의 $d$는 작은 양의 정수이다. Arctan series의 $m=3,5,239$와 $m^2=9,25,57121$, $2k+1$(Lemma~\ref{lem:constsound}), Horner의 $n$(Lemma~\ref{lem:expsound}), series의 $2n+1$(Lemma~\ref{lem:seriessound})이다.
+
+\ahead{가정 $d\ge1$의 역할.} 증명에서 ``$\abs q\ge2^{-900}$이면 $\abs{\fl(qd)}\ge2^{-900}\ge2^{-960}$이라 TwoProd가 정확하다''를 쓰기 위해서이다. $d<1$이면 $q$가 문턱을 넘어도 $qd$가 $2^{-960}$ 아래로 내려갈 수 있다. Code는 $d>0$만 검사하고(아니면 exception), $d\ge1$은 호출하는 쪽이 지킨다. 위 목록의 $d$는 모두 1 이상이다.
+
+\ahead{숫자 예.} $\mathrm{div\_d}(\mathrm{ball}(1),3)$($N=2$)은 center $(1-2^{-108})/3$, radius $\hex{0x1.55555555555bfp-110}\approx2^{-109.585}$인 ball이고, $1/3$과 center의 거리는 정확히 $2^{-108}/3\approx2^{-109.585}$이다. Radius가 이것을 relative $2^{-45}$ 정도의 여유로 덮는다(Example~\ref{b:exa:div3}, Exercise~\ref{b:ex:ball-4}). $N=6$이면 거리와 radius가 모두 $2^{-325.585}$ 정도이다.
+\end{annot}

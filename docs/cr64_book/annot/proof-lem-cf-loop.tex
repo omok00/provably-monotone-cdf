@@ -1,0 +1,41 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:cf-loop}]
+\ahead{(a) 다항식과 determinant.} 점화식을 몇 번 돌리면
+\begin{gather*}
+ Q_1=t,\qquad Q_2=t^2+1,\qquad Q_3=t^3+3t,\qquad Q_4=t^4+6t^2+3,\\
+ P_1=1,\qquad P_2=t,\qquad P_3=t^2+2,\qquad P_4=t^3+5t
+\end{gather*}
+이다. $Q_i=tQ_{i-1}+a_iQ_{i-2}$에서 $t$를 곱하고 양의 정수 $a_i$를 곱해 더하므로 계수는 귀납으로 nonnegative 정수이다. $i\ge1$이면 최고차항 $t^i$의 계수가 1이므로 $t>0$에서 $Q_i>0$이고, 계수가 모두 nonnegative이므로 $t$에 대해 증가한다. 분자 $a_1a_2\cdots a_i=1\cdot1\cdot2\cdots(i-1)=(i-1)!$은 $t$와 무관하다. Determinant identity $P_iQ_{i-1}-P_{i-1}Q_i=(-1)^{i-1}a_1\cdots a_i$(Lemma~\ref{lem:mills})를 $Q_iQ_{i-1}$로 나누면 $\abs{f_i-f_{i-1}}=(i-1)!/(Q_iQ_{i-1})$이다. 분모가 $t$에 대해 증가하므로 $G_i(t)$는 감소한다. 예: $t=6$이면 $Q_4=1296+216+3=1515$, $P_4=216+30=246$이다.
+
+\ahead{(b) Test가 통과하면 $G_i\le2^{\mathrm{goal}}$.} 부등식 사슬의 각 고리가 어디서 오는지 적으면 다음과 같다.
+\begin{enumerate}
+ \item $\mathrm{num\_m}\,2^{\mathrm{num\_e}}\ge(i-1)!$: 매 step의 \fastid{up(num_m * a_i)}는 정확한 곱 이상이고(Lemma~\ref{lem:updown}(a)), \fastid{frexp}는 정확하다(G2). 귀납이다.
+ \item $\mathrm{ql}\le2^{-\mathrm{scale}}Q_i$, $\mathrm{qol}\le2^{-\mathrm{scale}}Q_{i-1}$: ball \fastid{q}는 $2^{-\mathrm{scale}}Q_i$를 담고(Lemma~\ref{lem:cfsound}의 증명), \fastid{abs_lower}는 ball의 모든 원소의 절댓값 이하이다(Lemma~\ref{lem:abssound}).
+ \item $m_1m_2\ge\down(\fl(m_1m_2))$이므로 $b=\up(\fl(\mathrm{num\_m}/\down(\cdots)))\ge\mathrm{num\_m}/(m_1m_2)$이다.
+ \item \fastid{frexp(b, &eb)}는 $b=m_b2^{e_b}$, $m_b<1$이므로 $b<2^{e_b}$이다.
+\end{enumerate}
+모으면
+\[
+ G_i=\frac{(i-1)!}{Q_iQ_{i-1}}\le\frac{\mathrm{num\_m}\,2^{\mathrm{num\_e}}}{\mathrm{ql}\,2^{\mathrm{scale}}\cdot\mathrm{qol}\,2^{\mathrm{scale}}}=\frac{\mathrm{num\_m}}{m_1m_2}\,2^{\mathrm{num\_e}-e_1-e_2-2\,\mathrm{scale}}\le b\,2^{\cdots}<2^X\le2^{\mathrm{goal}}
+\]
+이다. 모든 고리가 directed rounding이나 정확한 연산이므로, ball의 radius가 얼마나 정확한지와 상관없이 성립한다.
+
+\ahead{(c) $G_i$가 충분히 작으면 test가 통과한다.} 이번에는 같은 사슬을 반대 방향으로 bound한다.
+\begin{enumerate}
+ \item $\mathrm{num\_m}\,2^{\mathrm{num\_e}}\le(i-1)!(1+2^{-46})^i$: $\mathrm{num\_m}\cdot a_i\ge\tfrac12$이므로 \fastid{up}의 absolute 항은 무시할 수 있고, 곱의 rounding과 \fastid{up}이 합쳐 한 step에 $(1+2^{-46})$배 이하이다. $i\le435$이면 $(1+2^{-46})^{435}\le1+2^{-37.2}$이다($\log_2$로 $2^{-37.235}$).
+ \item $\mathrm{ql}\ge2^{-\mathrm{scale}}Q_i(1-2^{-44})$: Lemma~\ref{lem:wellformed}의 \fastid{abs_lower} 아래쪽 bound $(1-2^{-45})\abs M-(1+2^{-42})r-2^{-1060}$에 (e)의 $r\le\mathrm{RR}_i\abs M\le2^{-303}\abs M$과 $\abs M\ge2^{-1}$을 넣는다. $\mathrm{qol}$도 같다($\abs M\ge2^{-10}$).
+ \item $b\le(1+2^{-44.9})\mathrm{num\_m}/(m_1m_2)$: \fastid{down}과 \fastid{up}, 두 번의 rounding이 각각 $2^{-47}$, $2^{-46}$, $u$ 정도씩만 바꾼다.
+ \item $2^{e_b}\le2b$: $b\ge2^{e_b-1}$이기 때문이다. 정수로 올리면서 잃는 것이 이 2배이다.
+\end{enumerate}
+모으면 $2^X\le2(1+2^{-44.9})(1+2^{-37.2})(1-2^{-44})^{-2}G_i\le2(1+2^{-37})G_i$이다. $G_i\le2^{-331-e_t}(1-2^{-30})$이면 $2^X\le(1+2^{-37})(1-2^{-30})2^{-330-e_t}<2^{-330-e_t}$이므로 정수 $X$는 $\mathrm{goal}=-330-e_t$보다 작고, test $X\le\mathrm{goal}$이 통과한다. Code가 요구하는 $\mathrm{ql}>0$, $\mathrm{qol}>0$도 2번 고리에서 나온다.
+
+\ahead{(d) $i^*$의 계산.} \repo{scripts/check_cr64_termination.py}의 \fastid{cf_bound(t0, e)}는 Python 정수로 $Q_0=1$, $Q_1=t_0$에서 시작해 $Q_i$와 $(i-1)!$을 정확히 만들고, \fastid{Fraction(fact, q * q_old) <= goal}($\mathrm{goal}=2^{-331-e}(1-2^{-30})$)이 처음 성립하는 $i\ge2$를 반환한다. 이 책에서 따로 계산한 결과도 435/271/108/61이고, 각 $i^*-1$에서는 부등식이 성립하지 않음도 확인했다($G_{434}(6)$, $G_{270}(8)$, $G_{107}(16)$, $G_{60}(32)$은 목표보다 크다). 그다음 논리는 다음과 같다. Binade 안의 $t\ge t_{\mathrm{lo}}$이면 (a)로 $G_{i^*}(t)\le G_{i^*}(t_{\mathrm{lo}})\le2^{-331-e_t}(1-2^{-30})$이고, (c)로 step $i^*$의 test가 통과한다. 그 전에 멈출 수도 있으므로 $i_s\le i^*(e_t)\le435$이다.
+
+\ahead{(e) 저장된 ball의 크기.} 차례로 보면 다음과 같다.
+\begin{itemize}
+ \item $Q_i\ge tQ_{i-1}\ge6Q_{i-1}$이므로 $Q_i$는 증가하고, $Q_{i-2}\le Q_{i-1}$이므로 $Q_i\le(t+a_i)Q_{i-1}$이다. $t+a_i<38.25+434=472.25<2^9$이다.
+ \item Rescaling 검사 직전의 \fastid{q}는 직전 step에서 leading component가 $2^{200}$ 이하였던 값의 $2^9$배 미만이므로 $2^{210}$보다 작다. Rescaling을 했다면 결과는 $2^{200}\cdot2^{-200}$ 근처 이상, 곧 $2^{-1}$ 이상이다. 하지 않았다면 이미 그 이상이다($Q_1=t\ge6$에서 시작하고 증가). 따라서 저장된 $Q_i\in[2^{-1},2^{210}]$이고 $Q_{i-1}\ge Q_i/2^9\ge2^{-10}$이다.
+ \item $P$는 convergent의 범위로 bound한다. $P_iQ_{i-2}-P_{i-2}Q_i=(-1)^ita_1\cdots a_{i-1}$에서 홀수번째 convergent는 감소하고 짝수번째는 증가한다. 그래서 모든 $f_i$는 $[f_2,f_1]=[t/(t^2+1),1/t]$에 있고, $t\le38.25$이면 $t/(t^2+1)\ge0.026126>1/38.3$이다. 따라서 저장된 $P_{i-1}=f_{i-1}Q_{i-1}\ge2^{-10}/38.3=2^{-15.26}\ge2^{-16}$이다. 위쪽은 $P_i\le Q_i/t\le2^{210}$이다.
+ \item Relative radius: \fastid{lin2(p, t, p_old, a_i)}에서 $s=t>0$, 두 번째 scalar $a_i>0$이고 $A,B\ge0$이므로 (R5)로 $(1+\lambda)\max(\mathrm{RR}_{i-1},\mathrm{RR}_{i-2})+\theta=(1+\lambda)\mathrm{RR}_{i-1}+\theta$이다. Rescaling한 step에서는 새 \fastid{p}, \fastid{q}에 Lemma~\ref{lem:rules}의 마지막 문장을 써서 (R5)와 \fastid{scale2}를 합친 결과도 같은 꼴이다. 옛 \fastid{p_old}, \fastid{q_old}는 \fastid{scale2}만 거치므로 relative radius가 $(1+\lambda)\mathrm{RR}_{i-1}$ 이하이다. 어느 쪽이든 $(1+\lambda)^2\mathrm{RR}_{i-1}+\theta=\mathrm{RR}_i$ 이하이다.
+\end{itemize}
+수치: $\mathrm{RR}_{435}=2^{-303.2351}$이고 $435\theta=2^{-303.2351}$이다(이 책의 계산, script는 $\mathrm{RR}_0=2^{-1000}$에서 시작하지만 결과는 같은 자리까지 같다).
+\end{annot}

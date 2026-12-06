@@ -1,0 +1,39 @@
+\begin{annot}[이 장을 읽기 전에]
+\ahead{위치.} 이 장은 증명 문서 5장이다. \ref{b:ch:ball}장에서 설명한 ball 연산 하나하나가 \emph{sound}하다는 것, 곧 ``exception을 던지지 않으면 결과 ball이 참값을 담는다''는 것을 증명한다. Interval arithmetic의 말로 하면, Theorem~\ref{b:thm:inclusion}(b)가 요구하는 inclusion property를 \repo{src/multiword_ball.hpp}의 실제 code에 대해 확인하는 장이다. 다음 \ref{ch:enclosure}장은 이 lemma들을 합성해 각 phase의 마지막 ball이 $2^K\Phi(x)$를 담는다는 것(Lemma~\ref{lem:enclosure})을 얻고, Theorem~\ref{thm:sound}(a)가 그것을 쓴다. 이 장은 radius가 \emph{얼마나 작은지}는 전혀 묻지 않는다. 그것은 \ref{ch:ops}--\ref{ch:assembly}장의 일이다(soundness와 quality의 구별, \S\ref{b:sec:quality}).
+
+\ahead{먼저 알아야 할 것.}
+\begin{itemize}
+ \item Standard model과 $\fl$(\S\ref{b:sec:stdmodel}), \fastid{up}과 \fastid{down}(\S\ref{b:sec:updown}, Lemma~\ref{lem:upsound}, \ref{lem:updown}, \ref{lem:chain}). 이 장의 radius 계산은 모두 ``\fastid{up}을 쌓으면 upper bound''라는 규칙(Lemma~\ref{b:lem:uprule})으로 읽는다.
+ \item TwoSum과 TwoProd가 언제 정확한가(가정 (G3), \ref{b:ch:eft}장, 특히 \S\ref{b:sec:twoprod}).
+ \item Renormalization이 합을 바꾸지 않는다는 것(Lemma~\ref{lem:renorm}, \S\ref{b:sec:renorm-algo}).
+ \item Ball의 정의(Definition~\ref{def:ball})와 well formed center(Lemma~\ref{lem:wellformed}).
+ \item Background \ref{b:ch:ball}장, 특히 accumulator(\S\ref{b:sec:acc})와 기본 연산(\S\ref{b:sec:ball-ops}). 이 장의 증명은 그 장의 설명을 압축한 것이다.
+\end{itemize}
+
+\ahead{첫 문단의 기호.} Center $M(b)=\sum_ic_i$는 정확한 합이고 binary64가 아니다. $\langle b\rangle=\set{v:\abs{v-M(b)}\le r_b}$이다. $\Mag(b)=\sum_i\abs{c_i}+r_b$는 ``$\langle b\rangle$의 원소의 절댓값의 upper bound''로, $v\in\langle b\rangle$이면 triangle inequality로
+\[
+ \abs v\le\abs{M(b)}+\abs{v-M(b)}\le\sum_i\abs{c_i}+r_b=\Mag(b)
+\]
+이다. 예를 들어 $b=\langle(1+2^{-30},\,2^{-80}),\,2^{-100}\rangle$이면 $\Mag(b)=1+2^{-30}+2^{-80}+2^{-100}$이다. Definition~\ref{def:ball}은 \fastid{Ball<6>}로 썼지만 2-word와 3-word phase도 같은 정의를 쓴다. Component가 적으면 Lemma~\ref{lem:wellformed}의 합 $\sum_{i\ge1}$에 들어가는 항이 줄어들 뿐이므로, 그 bound는 그대로 성립한다.
+
+\ahead{증명의 공통 패턴.} 이 장의 증명은 대부분 세 단계이다.
+\begin{enumerate}
+ \item Center의 정확한 결과 $T$가 accumulator에 들어간다는 것을 보인다. 예: \fastid{mul}은 분배법칙으로 $AB=\sum_{i,j}a_ib_j$이고, 곱 하나하나는 TwoProd로 정확히 들어간다.
+ \item 입력 radius가 결과에 전파되는 양 $\abs{\mathrm{op}(v_a,v_b)-T}$의 수학적 bound를 구하고, code가 \fastid{finish}에 넘기는 $e$가 그 이상임을 \fastid{up} 규칙으로 보인다.
+ \item Lemma~\ref{lem:accsound}로 결론을 얻는다.
+\end{enumerate}
+예외는 \fastid{neg}(정확), \fastid{scale2}(accumulator 없음), 그리고 합성된 연산인 \fastid{hull}, \fastid{inv}, \fastid{inv_sqrt}이다. 합성된 연산은 기본 연산의 lemma와 실수에 대한 부등식 하나(Lean으로 확인한 것)로 증명한다.
+
+\ahead{Roadmap.}
+\begin{itemize}
+ \item Definition~\ref{def:range}: range condition. 이 장 전체의 가정이다.
+ \item Lemma~\ref{lem:abssound}: \fastid{abs_upper}, \fastid{abs_lower}.
+ \item Lemma~\ref{lem:accsound}: accumulator. 모든 연산의 엔진이다.
+ \item Lemma~\ref{lem:opsound}: \fastid{add}, \fastid{sub}, \fastid{neg}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2}.
+ \item Lemma~\ref{lem:divsound}: \fastid{div_d}(long division).
+ \item Lemma~\ref{lem:hullsound}, \ref{lem:invsound}, \ref{lem:invsqrtsound}: \fastid{hull}, \fastid{inv}과 \fastid{div}, \fastid{inv_sqrt}.
+\end{itemize}
+의존 관계는 accumulator $\to$ 기본 연산과 long division $\to$ hull, reciprocal, inverse square root이고, 마지막 셋은 Lemma~\ref{lem:abssound}도 쓴다.
+
+\ahead{Lean과 종이.} 각 증명 끝의 Lean 이름(\fastid{inBall_mul} 등)은 \repo{formal/CdfProof/Cr64.lean}의 정리이다. Lean은 실수에 대한 부등식만 확인한다. 예를 들어 \fastid{inBall_mul}은 ``$\abs{v_a-A}\le r_a$, $\abs{v_b-B}\le r_b$, $\abs A\le S_A$, $\abs B\le S_B$, $S_Ar_b+S_Br_a+r_ar_b\le R$이면 $\abs{v_av_b-AB}\le R$''이다. Code의 binary64 계산이 그 hypothesis를 채운다는 부분(up chain, \fastid{err}, \fastid{scale2}의 보정, \fastid{inv}의 분모)은 종이 위의 증명이다(\S\ref{sec:limits}, \S\ref{b:sec:lean}). 아래 해설은 바로 그 종이 위의 부분을 한 줄씩 풀어 쓴다.
+\end{annot}

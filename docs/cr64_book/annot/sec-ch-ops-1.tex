@@ -1,0 +1,34 @@
+\begin{annot}[아래 단락 풀어 읽기: 여섯 연산의 공통 꼬리]
+\ahead{이 절의 역할.} 바로 아래 단락은 \fastid{add}, \fastid{sub}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{div_d}의 공통 구조를 네 문장으로 요약한다. Lemma~\ref{lem:acc}는 이 공통 부분만 분석하고, 연산마다 다른 것은 두 가지로만 남긴다. 하나는 연산이 \fastid{finish}에 넘기는 전파 radius $e_x$이고, 다른 하나는 작은 곱의 개수이다. 그래서 다음 절의 Lemma~\ref{lem:ops}와 \ref{lem:divd}의 증명은 ``$e_x$를 계산해서 Lemma~\ref{lem:acc}에 넣는다''로 짧아진다. 네 문장을 차례로 풀어 둔다. Code는 \repo{src/multiword_ball.hpp} 262--295행이고 그림은 그림~\ref{b:fig:acc}(\S\ref{b:sec:acc})이다.
+
+\ahead{첫 문장: ``항을 정확히 모은다''.} \fastid{Acc<6>}는 binary64 배열 \fastid{v}(크기 $\mathrm{kCap}=2N^2+8N+16+40=176$), 항의 수 \fastid{n}, 작은 곱의 몫 \fastid{err}로 이루어진다. \fastid{add(x)}는 $x$를 그대로 배열에 넣는다. \fastid{add_prod(a,b)}는 TwoProd로 $ab=s+e$를 정확히 쪼개서 $s$, $e$ 두 항을 넣는다. 둘 다 반올림이 없으므로 배열의 항의 합은 수학적으로 정확한 값이다. 이 값이 Lemma~\ref{lem:acc}의 $S$이다. 연산마다 모으는 항은 다음과 같다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l L{0.30\linewidth} c c Y}\toprule
+연산 & 모으는 것 & 항의 수 & 작은 곱 후보 & $e_x$\\\midrule
+\fastid{add} & $a.c_i$, $b.c_i$ & 12 & 0 & $\up(r_a+r_b)$\\
+\fastid{sub} & \fastid{add(a, neg(b))} & 12 & 0 & 같음\\
+\fastid{mul} & $a.c_i\cdot b.c_j$ 36개 & $\le72$ & 36 & $\up(\up(\up(m_ar_b)+\up(m_br_a))+\up(r_ar_b))$\\
+\fastid{mul_d} & $a.c_i\cdot d$ 6개 & $\le12$ & 6 & $\up(r_a\abs d)$\\
+\fastid{lin2} & $a.c_i\cdot s$, $b.c_j\cdot t$ 12개 & $\le24$ & 12 & $\up(\up(r_a\abs s)+\up(r_b\abs t))$\\
+\fastid{div_d} & 몫의 digit $q_i$ & $\le6$ & 0 & $\up(\up(\mathrm{rest}/d)+\up(r_a/d))$\\\bottomrule
+\end{tabularx}
+\end{center}
+\fastid{neg}과 \fastid{scale2}는 accumulator를 쓰지 않는다. \fastid{neg}은 component의 sign만 바꾸고, \fastid{scale2}는 component마다 \fastid{ldexp}를 한다. \fastid{inv}, \fastid{div}, \fastid{hull}은 위 연산을 조합한 합성 연산이다(\S\ref{b:sec:newton}, \S\ref{b:sec:hull}). 가장 많은 항을 모으는 것은 \fastid{mul}의 $2N^2=72$개이고, 이 숫자가 Lemma~\ref{lem:acc} 증명의 ``$72\cdot2^{601}<2^{1000}$''에 들어간다.
+
+\ahead{둘째 문장: 작은 곱.} TwoProd가 정확하려면 (G3)에 따라 $\abs{\fl(ab)}\ge2^{-960}$이어야 한다(\S\ref{b:sec:eft-g3}). 곱이 너무 작으면 오차 항 $e$가 subnormal range 아래로 내려가 그 자체가 반올림된다(예~\ref{b:exa:eft-underflow}). 그래서 code는 $p=\fl(ab)$가 $\abs p<2^{-960}$이면 쪼개지 않는다. Center에는 넣지 않고 \fastid{err = up(err + up(fabs(p)))}로 radius 쪽에 그 크기만 더한다. 따라서 $S$는 정확한 결과 $T$에서 작은 곱들을 뺀 값이고, 그 차이는 Lemma~\ref{lem:acc}의 마지막 문장으로 $2^{-954}$ 이하이다. 예를 들어 크기가 $2^{-500}$ 근처인 두 6-word 값을 곱하면 끝 component는 $2^{-760}$ 근처이고 그 곱은 $2^{-1520}$ 근처이므로 작은 곱이 된다.
+
+\ahead{셋째 문장: \fastid{finish}.} \fastid{finish}(listing은 \S\ref{b:sec:one-op})는 배열을 renormalization하고 앞 6개 component를 center로 남긴다. Radius는 code에서 \fastid{up(up(extra_radius + err) + dropped)}이다. C++의 \fastid{+}는 binary64 덧셈이므로 수식으로는 $\up(\fl(\up(\fl(e_x+\mathrm{err}))+\mathrm{dropped}))$이다. \fastid{up}이 두 번 있으므로 Lemma~\ref{lem:acc}의 $\omega^2$가 나온다.
+
+\ahead{넷째 문장: \fastid{dropped}.} 버린 component $v_6,v_7,\dots$의 절댓값을 \fastid{dropped = up(dropped + fabs(v[i]))}로 차례로 더한 up chain이다. Renormalization 출력은 길이 40 이하이므로(Lemma~\ref{lem:renorm}) 버린 component는 34개 이하이다.
+
+\ahead{기호.} Lemma~\ref{lem:acc}를 읽기 위한 기호를 모아 둔다.
+\begin{itemize}
+ \item $v_0,\dots,v_{k-1}$($k\le40$): renormalization 출력. ulp-nonoverlapping이고 합은 정확히 $S$이다.
+ \item $M=v_0+\dots+v_5$: 출력 center. 그러면 $S-M=\sum_{i\ge6}v_i$이다.
+ \item $D=\sum_{i\ge6}\abs{v_i}$: 버린 꼬리의 \emph{정확한} 크기. $\abs{M-S}\le D$이고, \fastid{dropped}는 $D$를 위로 계산한 값이다.
+ \item $e_x$: 입력 radius에서 온 몫. $\mathrm{err}$: 작은 곱의 몫.
+\end{itemize}
+Radius의 세 재료는 \S\ref{b:sec:one-op}의 세 비용과 그대로 대응한다. \fastid{dropped}는 truncation(relative $2^{-312}$), \fastid{up}의 사슬은 배율 $\omega$, \fastid{err}와 \fastid{up}마다 더하는 $2^{-1070}$은 absolute 바닥이다.
+
+\ahead{실제 예.} 6-word ball $t=\langle1/3$의 6-word 근사$,0\rangle$으로 \fastid{mul(t, t)}를 실행하면 다음과 같다. 곱 36개 중 가장 작은 것도 $c_5^2\approx2^{-543.17}\ge2^{-960}$이므로 작은 곱은 없고 72항이 모두 배열에 들어가며 $\mathrm{err}=0$, $S=T$이다. 입력 center는 정확히 $(1-2^{-324})/3$이다. 출력 center의 component는 \hex{0x1.c71c71c71c71cp-4}부터 \hex{0x1.c71c71c71c71cp-274}까지 6개($1/9$의 전개)이고 그 합은 정확히 $M=(1-2^{-324})/9$이다. 따라서 $M-S=(1-2^{-324})2^{-324}/9\approx2^{-327.17}$이고, relative로는 $(M-S)/S=2^{-324}/(1-2^{-324})$이다. Radius는 \hex{0x1.c71c71c71c7ep-328}이고 $r/\abs{M-S}=1+2^{-45.22}$이다. Radius가 버린 꼬리에 \fastid{up} 두 번의 배율 $\omega^2\approx1+2^{-45}$을 곱한 값과 거의 같다. 입력 radius가 0이므로 $e_x$는 \fastid{up(0)}$=2^{-1070}$이 쌓인 $5\cdot2^{-1070}$뿐이다.
+\end{annot}

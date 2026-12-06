@@ -1,0 +1,57 @@
+\section{\texorpdfstring{$\Phi$}{Phi}의 해석학}
+
+\ahead{Exercise~\ref{b:ex:analysis-1}.}
+$c_0=0$이므로 짝수 계수는 모두 0이고, 홀수 계수는 $c_3=c_1/3=1/3$, $c_5=c_3/5=1/15$, $c_7=c_5/7=1/105$이다. $3!!=3$, $5!!=3\cdot5=15$, $7!!=3\cdot5\cdot7=105$이므로 $c_{2n+1}=1/(2n+1)!!$과 맞는다. 둘째 식은 $(2n+1)!$을 홀수 인수와 짝수 인수로 나누어 얻는다.
+\[
+ (2n+1)!=\bigl(1\cdot3\cdots(2n+1)\bigr)\cdot\bigl(2\cdot4\cdots(2n)\bigr)=(2n+1)!!\cdot2^n\,n!
+\]
+이다. 짝수 인수 $2\cdot4\cdots(2n)$은 $2^n(1\cdot2\cdots n)=2^nn!$이기 때문이다. 따라서
+\[
+ t_n(a)=\frac{a^{2n+1}}{(2n+1)!!}=\frac{2^n\,n!\,a^{2n+1}}{(2n+1)!}
+\]
+이다. 예를 들어 $n=2$이면 $5!/(2^2\cdot2!)=120/8=15=5!!$이다.
+
+\ahead{Exercise~\ref{b:ex:analysis-2}.}
+(i) $t_{n+1}(6)/t_n(6)=36/(2n+3)$은 $2n+3<36$, 곧 $n\le16$에서 1보다 크고 $n\ge17$에서 1보다 작다. 따라서 $t_0<t_1<\cdots<t_{17}$이고 $t_{17}>t_{18}>\cdots$이므로 가장 큰 항은 $t_{17}(6)=7.756\times10^6\approx2^{22.887}$이다.
+(ii) 조건 $2\alpha\le2n+5$는 $72\le2n+5$, 곧 $n\ge33.5$이므로 가장 작은 $n$은 34이다.
+(iii) $\tau=t_{34}(6)$이면 $\tau\alpha/(2n+3)=t_{34}(6)\cdot36/71$이고, 점화식 $t_{35}=t_{34}\cdot a^2/(2\cdot34+3)$에 따라 이것은 $t_{35}(6)$이다. 따라서 bound는 $2t_{35}(6)=2\cdot7402.150=14804.30$이다. 실제 tail은 $14286.55$이므로 bound는 실제 값의 약 $1.036$배이다.
+
+\ahead{Exercise~\ref{b:ex:analysis-3}.}
+$a_1,a_2,a_3,a_4=1,1,2,3$이다. 점화식으로
+\[
+ P_1=1,\ P_2=6,\ P_3=6\cdot6+2\cdot1=38,\ P_4=6\cdot38+3\cdot6=246,\qquad Q_1=6,\ Q_2=37,\ Q_3=6\cdot37+2\cdot6=234,\ Q_4=6\cdot234+3\cdot37=1515
+\]
+이다. 따라서
+\[
+ D_4=P_4Q_3-P_3Q_4=246\cdot234-38\cdot1515=57564-57570=-6,\qquad E_4=P_4Q_2-P_2Q_4=246\cdot37-6\cdot1515=9102-9090=12
+\]
+이다. Lemma~\ref{b:lem:an-determinant}의 값은 $D_4=(-1)^3a_1a_2a_3a_4=-6$, $E_4=(-1)^4\cdot6\cdot a_1a_2a_3=12$이므로 같다. $i=4$에서 bracketing은 $f_4<R(6)<f_3$이고($i$가 짝수이므로 $f_4$가 아래쪽이다), $\Phi(-6)=\phi(6)R(6)$이므로
+\[
+ \phi(6)\cdot\frac{246}{1515}<\Phi(-6)<\phi(6)\cdot\frac{38}{234},\qquad\text{곧}\qquad 9.865790\times10^{-10}<\Phi(-6)<9.866818\times10^{-10}
+\]
+이다. 참값은 $9.865876\times10^{-10}$이고 구간의 relative 폭은 약 $1.04\times10^{-4}$이다.
+
+\ahead{Exercise~\ref{b:ex:analysis-4}.}
+$i\ge1$이면 $a_{i+1}=i$이고 $Q_i=tQ_{i-1}+a_iQ_{i-2}\ge tQ_{i-1}$이므로
+\[
+ Q_{i+1}=tQ_i+i\,Q_{i-1}\ge t^2Q_{i-1}+i\,Q_{i-1}=(t^2+i)\,Q_{i-1}
+\]
+이다. $G_i=(i-1)!/(Q_iQ_{i-1})$이므로
+\[
+ \frac{G_{i+1}}{G_i}=\frac{i!}{Q_{i+1}Q_i}\cdot\frac{Q_iQ_{i-1}}{(i-1)!}=\frac{i\,Q_{i-1}}{Q_{i+1}}\le\frac i{t^2+i}
+\]
+이다. $1-y\le e^{-y}$에서 $\frac j{t^2+j}=1-\frac{t^2}{t^2+j}\le\exp\bigl(-\frac{t^2}{t^2+j}\bigr)$이므로
+\[
+ G_i\le G_1\prod_{j=1}^{i-1}\frac j{t^2+j}\le\frac1t\exp\Bigl(-t^2\sum_{j=1}^{i-1}\frac1{t^2+j}\Bigr)
+\]
+이다. $\sum_j1/(t^2+j)$는 harmonic series처럼 발산하므로 $G_i\to0$이다. Theorem~\ref{b:thm:laplace-tail}(e)로 $\abs{R(t)-f_i}\le G_i$이므로 $f_i\to R(t)$이다. 이 bound는 느슨하다. $t=6$, $i=435$에서 곱의 bound는 $2^{-182.1}$이지만 실제 $G_{435}(6)$은 $2^{-334.0}$이다(\S\ref{b:sec:an-gap}). 수렴을 보이는 데에는 충분하다.
+
+\ahead{Exercise~\ref{b:ex:analysis-5}.}
+$\tan2\theta=2\tan\theta/(1-\tan^2\theta)$와 $\tan(\theta-\psi)=(\tan\theta-\tan\psi)/(1+\tan\theta\tan\psi)$를 쓴다. $\tan\alpha=1/5$이면
+\[
+ \tan2\alpha=\frac{2/5}{1-1/25}=\frac5{12},\qquad\tan4\alpha=\frac{5/6}{1-25/144}=\frac{120}{119},\qquad\tan\Bigl(4\alpha-\frac\pi4\Bigr)=\frac{120/119-1}{1+120/119}=\frac1{239}
+\]
+이다. $x>0$에서 $\arctan x<x$이므로 $0<4\alpha<4/5$이고 $4\alpha-\pi/4\in(-\pi/4,\,0.02)\subset(-\pi/2,\pi/2)$이다. $\arctan(1/239)$도 이 구간에 있고 $\tan$은 $(-\pi/2,\pi/2)$에서 injective이므로 $4\alpha-\pi/4=\arctan(1/239)$이다. 이것이 Machin의 공식이다. 중간에 $\tan$을 쓴 각 $2\alpha<2/5$와 $4\alpha<4/5$는 $\pi/2$보다 작으므로 공식의 분모가 0이 되지 않는다.
+
+\ahead{Exercise~\ref{b:ex:analysis-6}.}
+$200/\ln2=288.539\ldots$이므로 $k=289$이고 $\varrho=200-289\ln2=-0.319535$이다. $\abs\varrho<\ln2/2=0.346574$이다. $u^*=-\varrho/256=0.00124818\approx2^{-9.646}$이고 $2^{289}e^{-200}=e^{-\varrho}=e^{0.319535}=1.376488$이다. Bound $2\abs{u^*}^{M+1}/(M+1)!$의 $\log_2$는 $M=24$에서 $-323.83$, $M=25$에서 $-338.18$이므로 가장 작은 $M$은 25이다. 이것은 Lemma~\ref{lem:taylor}가 6-word에서 증명하는 $M\le25$와 같다. Code는 $200\cdot\fl(1/\ln2)=288.539\ldots$를 \fastid{nearbyint}해서 같은 $k=289$를 얻는다.

@@ -1,0 +1,17 @@
+\begin{annot}[``$n$번 쓴다''를 풀어 쓰기]
+$k$에 대한 귀납법이다. $X_k=x_1+\dots+x_k$로 둔다. $k$번째 단계에서 $w=s_{k-1}+x_k$(정확한 실수, nonnegative)이고 $s_k=\up(\fl(w))$이다.
+
+\ahead{왼쪽.} $s_0=0=X_0$이다. $s_{k-1}\ge X_{k-1}$이라 하면 Lemma~\ref{lem:updown}(a)로 $s_k\ge w=s_{k-1}+x_k\ge X_{k-1}+x_k=X_k$이다.
+
+\ahead{오른쪽.} $s_{k-1}\le\omega^{k-1}X_{k-1}+(k-1)\omega^{k-1}2^{-1068}$이라 하자. Lemma~\ref{lem:updown}(b)로
+\begin{align*}
+ s_k&\le\omega(s_{k-1}+x_k)+2^{-1068}\\
+ &\le\omega^kX_{k-1}+\omega x_k+(k-1)\omega^k2^{-1068}+2^{-1068}\\
+ &\le\omega^kX_k+k\,\omega^k2^{-1068}
+\end{align*}
+이다. 마지막 줄에는 $\omega x_k\le\omega^kx_k$와 $2^{-1068}\le\omega^k2^{-1068}$을 썼다. $k=n$이 결론이다.
+
+\ahead{주의할 점.} Lemma~\ref{lem:updown}(a), (b)는 ``$v$가 정확한 $w$를 \emph{한 번} rounding한 값''일 때 쓰인다. Up chain에서는 $w=s_{k-1}+x_k$가 binary64 수 두 개의 정확한 합이고 $\fl(w)$가 C의 덧셈 한 번이므로 조건이 맞는다. 앞 단계의 오차는 $s_{k-1}$ 안에 이미 들어 있으므로 다시 셀 필요가 없다. 이것이 up chain이 rounding 오차를 깔끔하게 쌓는 이유이다.
+
+\ahead{쓰이는 모습.} \fastid{abs_upper}는 $N=6$ component와 radius를 더하므로 $n=7$이고 $\omega^7\le1+2^{-42}$이다(Lemma~\ref{lem:wellformed}). \fastid{Acc::finish}의 \fastid{dropped}는 많아야 34번이다(Lemma~\ref{lem:acc}).
+\end{annot}

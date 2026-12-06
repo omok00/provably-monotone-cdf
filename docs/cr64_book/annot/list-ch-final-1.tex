@@ -1,0 +1,62 @@
+\begin{annot}[목록 읽기: 그 밖의 계산]
+\ahead{무리수가 들어오는 방법.} 처음 세 항목의 계산은 정확한 유리수 비교이므로 $\pi$, $e^{-1}$, $\ln2$, $\Phi(-6)$ 같은 무리수를 그대로 쓸 수 없다. Range script는 무리수마다 그것을 위아래에서 끼우는 유리수를 \emph{증명된 방법}으로 만든다. 핵심은 alternating series이다. 항의 절댓값이 줄어드는 alternating series의 부분합은 참값의 위와 아래를 번갈아 지나므로, 마지막 항의 번호가 홀수인 부분합과 짝수인 부분합이 참값을 끼운다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.20\linewidth} Y}\toprule
+값 & 유리수 bound를 만드는 방법(\repo{scripts/check_cr64_range.py})\\\midrule
+$e^{-1}$, $e^{-f}$ & $\sum_{k\le n}(-x)^k/k!$의 $n=81$(아래)과 $n=80$(위). $e^{-y}$는 $(e^{-1})^{\lfloor y\rfloor}e^{-f}$로 만든다($f$는 소수 부분).\\
+$\pi$ & Machin 공식 $\pi=16\arctan\tfrac15-4\arctan\tfrac1{239}$의 두 alternating series를 서로 반대 방향으로 잘라 위아래 bound를 만든다. 폭은 $2^{-900}$보다 좁다.\\
+$\ln2$ & $\ln2=2\operatorname{atanh}\tfrac13=2\sum_k1/((2k+1)3^{2k+1})$. 양수 항이므로 60개의 합이 아래 bound이고, 나머지는 비가 $1/9$ 이하인 등비급수로 위에서 막는다.\\
+$\sqrt{2\pi}$ & $\pi$의 bound에 정수 제곱근 \fastid{math.isqrt}를 써서 소수 100자리의 위아래 bound를 만든다.\\
+$R(t)$ & Laplace continued fraction의 convergent 400개 중 짝수 번째의 최댓값과 홀수 번째의 최솟값(Lemma~\ref{lem:mills}). 여기서 (G5)를 쓴다.\\
+$\Phi(-t)$ & $e^{-t^2/2}R(t)/\sqrt{2\pi}$에 위의 bound를 넣는다.\\\bottomrule
+\end{tabularx}
+\end{center}
+지수가 유리수인 비교 $q\le2^{p/n}$은 $q^n\le2^p$라는 정수 비교로 바꾸고, $(1+x)^n$은 $nx<1$일 때 $(1+x)^n\le1/(1-nx)$로 위에서 막는다. 두 방법 모두 rounding이 없다.
+
+\ahead{$\Phi$의 값이 쓰이는 곳.} 둘째 항목의 비교는 각각 한 lemma의 한 단계를 받친다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.37\linewidth} Y}\toprule
+확인하는 사실 & 쓰는 곳\\\midrule
+$\Phi(-6)=2^{-29.9168\ldots}>2^{-30}$ & Lemma~\ref{lem:series}의 cancellation, Theorem~\ref{thm:main}의 width 단락($K=0$에서 $M\ge2^{-31}$)\\
+$\Phi(-6)(1+2^{-270})+6\cdot2^{-1075}<2^{-29.9}$ & Lemma~\ref{lem:cf}에서 $x>0$일 때의 계수 $2^{-29}$\\
+$\Phi(-7.5)=2^{-44.833\ldots}$, 곧 $\Phi(7.5)<1-2^{-45}$ & Lemma~\ref{lem:decide}: candidate가 1보다 작다\\
+$\Phi(-38.25)=2^{-1061.96\ldots}>2^{-1063}$ & Lemma~\ref{lem:decide}: candidate가 0보다 크다\\\bottomrule
+\end{tabularx}
+\end{center}
+이 해설을 쓰면서 mpmath 600비트로 다시 계산한 값도 같았다. 가장 빠듯한 것은 둘째 줄이다. $\log_2\Phi(-6)=-29.9168$과 $-29.9$의 차이는 약 $0.017$비트이다. 그래도 유리수 bound의 폭(relative $2^{-100}$ 이하)에 비하면 충분히 크다. $\kappa$의 비교는 이보다도 빠듯하다(이 절 첫머리의 해설).
+
+\ahead{Tail table의 구조를 직접 확인하기.} 다섯째 항목은 다음 몇 줄로 다시 확인할 수 있다. 저장소 root에서 실행하며, 파일을 읽기만 한다.
+\begin{lstlisting}
+import re, struct
+text = open("src/normal_tail_table.hpp").read()
+for name in ("right", "left"):
+    body = text.split("Block %s[] = {" % name)[1].split("};")[0]
+    b = [tuple(int(h, 16) for h in m) for m in
+         re.findall(r"\{0x([0-9a-f]+)ULL,0x([0-9a-f]+)ULL,0x([0-9a-f]+)ULL\}", body)]
+    print(name, len(b), struct.unpack("<d", struct.pack("<Q", b[0][0]))[0], hex(b[-1][1]),
+          all(x[1] == y[0] for x, y in zip(b, b[1:])), all(f < e for f, e, v in b))
+\end{lstlisting}
+출력은 다음 두 줄이다.
+\begin{lstlisting}
+right 288 7.5 0x7ff0000000000001 True True
+left 4210 38.25 0x7ff0000000000001 True True
+\end{lstlisting}
+차례로 block의 수, 첫 block이 시작하는 수, 마지막 block의 끝 pattern, 연속성($\mathrm{end}_j=\mathrm{first}_{j+1}$), block이 비어 있지 않음이다. Lemma~\ref{lem:tailtable}의 증명에 필요한 구조가 이것으로 전부이다.
+
+\ahead{손으로 확인한 부등식.} 여섯째 항목의 네 부등식은 script에 들어 있지 않으므로, 독자가 직접 확인할 수 있게 두 방법을 적는다. 첫째는 정확한 계산이다. 다음 code는 네 줄 모두 \code{True}를 출력한다($\omega=1+2^{-46}$, 마지막 줄은 $\omega^{435}-1\le2^{-37.2}$을 5제곱한 것이다).
+\begin{lstlisting}
+from fractions import Fraction as F
+u, w = F(1, 2**53), 1 + F(1, 2**46)                           # u and omega
+print((1 + F(1, 2**48) * (1 + u)) * (1 + u)**2 <= 1 + F(1, 2**47))   # Lemma updown (b)
+print(w**35 * (1 + F(1, 2**50)) <= 1 + F(1, 2**40))                   # Lemma acc
+print(2**899 > 353**100)                                               # Lemma series-loop
+print((w**435 - 1)**5 <= F(1, 2**186))                                 # Lemma cf-loop (c)
+\end{lstlisting}
+둘째는 손 계산이다. 네 경우 모두 $(1+x)^n\le1/(1-nx)\approx1+nx$로 충분하다.
+\begin{itemize}
+ \item Lemma~\ref{lem:updown}(b): 좌변은 $1+2^{-48}+2u+(\text{아주 작은 항})=1+2^{-48}+2^{-52}+\cdots$이고, 이것은 $1+2\cdot2^{-48}=1+2^{-47}$보다 작다. 정확한 값은 $1+2^{-47.91}$이다.
+ \item Lemma~\ref{lem:acc}: $\omega^{35}\approx1+35\cdot2^{-46}=1+2^{-40.87}$이고 $2^{-50}$을 더해도 $1+0.548\cdot2^{-40}$이므로 $1+2^{-40}$보다 작다.
+ \item Lemma~\ref{lem:series-loop}: $a>2^{-55}$이면 $a^3>2^{-165}$이므로 $2^{-334.01}a^3/353>2^{-499.01}/353$이다. 이것이 $2^{-508}$보다 크다는 것은 $353<2^{8.99}\approx508$과 같고, 100제곱하면 $353^{100}<2^{899}$이다. 여유는 약 $0.53$비트이다.
+ \item Lemma~\ref{lem:cf-loop}(c): $435\cdot2^{-46}=2^{-37.235}$이고 $1/(1-nx)-1=nx/(1-nx)$도 $2^{-37.235}$이므로 $2^{-37.2}$ 이하이다. 여유는 $0.035$비트, 약 $2.4\%$로 네 부등식 중 가장 작다. 손으로 할 때는 $435<2^{8.8}\approx445.7$, 곧 정수 비교 $435^5=15{,}575{,}653{,}771{,}875<2^{44}=17{,}592{,}186{,}044{,}416$을 확인하면 된다. $1/(1-nx)$와 $nx$의 차이는 relative $2^{-37}$ 정도라 결론에 영향이 없다.
+\end{itemize}
+\end{annot}

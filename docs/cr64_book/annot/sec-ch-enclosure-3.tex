@@ -1,0 +1,17 @@
+\begin{annot}[이 절의 code]
+\fastid{exp_neg(y, k)}(\repo{src/normal_cr64.cpp} 71--95행)는 radius 0인 ball $y$(center $Y=a^2/2$)에서 $e^{-Y}$ 대신 $2^ke^{-Y}$를 담는 ball $E$를 만들고, 정수 $k$를 reference 인수로 돌려준다. $a<38.25$에서 $Y$는 $731.53$까지 커지고 $e^{-731.53}\approx2^{-1055.38}$은 subnormal number이므로, $2^k$를 따로 들어 $E$를 1 근처에 둔다. Listing과 줄별 설명은 \S\ref{b:sec:code-exp}, 네 단계(range reduction, halving, Taylor와 Horner, squaring)의 수학은 \S\ref{b:sec:exp}의 그림~\ref{b:fig:an-exp}에 있다.
+
+\ahead{Soundness에 쓰이는 것과 아닌 것.} 다음 lemma의 증명을 읽기 전에, code의 각 부분이 soundness에서 어떤 역할을 하는지 나누어 두면 좋다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.34\linewidth} Y}\toprule
+code(행) & soundness에서의 역할\\\midrule
+$k=\mathrm{nearbyint}(\fl(y.c_0\cdot c_e))$(74--75) & 없다. 등식 $e^{-Y}=2^{-k}(e^{u})^{256}$은 \emph{어떤} 정수 $k$에서도 성립한다(Lemma~\ref{b:lem:an-range-red}). $k$의 범위 $[0,1154]$는 정수 변환이 정확하다는 것과 range에만 쓰인다.\\
+$r$, $u$(76--77) & 연산마다 담는다(Lemma~\ref{lem:opsound}). $\ln2$ ball은 Lemma~\ref{lem:constsound}에서 온다.\\
+$\mathrm{ub}\le1/4$ 검사(78--79) & 쓰인다. Taylor 나머지 bound가 $\abs z\le1$을 요구한다.\\
+Taylor 차수 loop(80--88) & 멈추는 $M$은 아무래도 된다. 쓰이는 것은 $\mathrm{next}_M$이 나머지의 upper bound라는 것뿐이다.\\
+Horner(89--91), $2\,\mathrm{next}$(92) & 쓰인다. Taylor polynomial을 담고, 나머지를 radius로 덮는다.\\
+Squaring 8번(93) & 쓰인다. $(e^{u^*})^{256}=2^ke^{-Y}$.\\\bottomrule
+\end{tabularx}
+\end{center}
+$k$와 $M$을 어떻게 고르는가는 속도와 width의 문제이고, \ref{ch:range}장(Lemma~\ref{lem:range}의 (2): $M\le52$, $\Mag(E)\le2^{107}$)과 termination 분석(Lemma~\ref{lem:horner-values}, \ref{lem:taylor}, \ref{lem:exp})이 다룬다. 이 절은 ``담는가''만 본다.
+\end{annot}

@@ -1,0 +1,490 @@
+\chapter{Error-free transformation}\label{b:ch:eft}
+
+\begin{annot}[이 장의 역할]
+binary64 연산 한 번은 정확한 결과를 rounding한 값을 돌려주고, 차이는 버린다. 이 장은 덧셈과 곱셈에서 그 버린 차이가 다시 binary64 수이고, 연산 몇 번으로 그것을 \emph{정확히} 구할 수 있다는 것을 증명한다. 두 수의 합이나 곱을 binary64 두 개 $(s,e)$로 바꾸되 실수로서 $s+e$가 정확한 합이나 곱과 같게 하는 알고리즘을 \emph{error-free transformation}(EFT)이라 한다.
+\begin{itemize}
+ \item \textbf{쓰이는 곳.} \fastid{renorm}의 TwoSum sweep(Lemma~\ref{lem:renorm}), accumulator의 \fastid{add_prod}(Lemma~\ref{lem:accsound}), long division \fastid{div_d}(Lemma~\ref{lem:divsound}), \fastid{half_square}와 series의 $a^2$(\ref{ch:enclosure}장), 첫 호출의 environment check(Theorem~\ref{thm:cr}의 증명). 증명 문서는 이 장의 내용을 가정 (G3)으로 둔다(\S\ref{sec:assumptions}).
+ \item \textbf{이 장에서 얻는 것.} (G3)의 TwoSum 부분은 (G1)에서 나오는 정리이다(Theorem~\ref{b:thm:twosum}). TwoProd의 Dekker 판도 (G1)에서 나온다(Theorem~\ref{b:thm:dekker}). FMA 판은 \fastid{std::fma}가 correctly rounded라는 것만 더 가정하면 된다(Theorem~\ref{b:thm:twoprod-fma}).
+ \item \textbf{처음 읽을 때.} 각 정리의 statement, \S\ref{b:sec:eft-idea}의 예, \S\ref{b:sec:eft-code}의 표를 먼저 본다. Theorem~\ref{b:thm:twosum}의 증명과 \S\ref{b:sec:eft-range}는 Lemma~\ref{lem:renorm}의 fast path를 읽는 데 직접 필요하므로 한 번은 따라가기를 권한다. Veltkamp splitting과 Dekker 곱의 증명(\S\ref{b:sec:twoprod})은 나중에 읽어도 된다.
+\end{itemize}
+\end{annot}
+
+%----------------------------------------------------------------------
+\section{Rounding error는 binary64 수이다}\label{b:sec:eft-idea}
+
+$a,b\in\F$의 정확한 합 $a+b$는 보통 $\F$에 없다. binary64 덧셈은 $s=\fl(a+b)=\RN(a+b)$를 돌려주고 차이 $a+b-s$를 버린다. 이 장의 출발점은 \emph{버린 차이가 다시 binary64 수}라는 관찰이다. 그러면 $s$와 함께 그 차이 $e$도 binary64로 저장할 수 있고, 두 수의 정확한 합 $s+e$는 $a+b$와 같다. 곱도 마찬가지이다. 나눗셈은 그렇지 않다(아래 Example).
+
+\subsection{기호와 기본 사실}
+
+\ref{b:ch:binary64}장의 기호를 그대로 쓴다. $\F$는 유한 binary64 수의 집합, $u=2^{-53}$, $\RN$은 ties-to-even의 round-to-nearest, $\fl(a\circ b)=\RN(a\circ b)$는 binary64 연산의 결과이다. 실수 $x\ne0$에 대해
+\[
+ E_x=\lfloor\log_2\abs x\rfloor,\qquad \ulp(x)=2^{\max(E_x,-1022)-52}
+\]
+로 둔다. $E_x$는 $x$의 leading bit 위치이고, subnormal 범위에서는 $-1022$보다 작다. $2^E\le\abs x<2^{E+1}$이고 $E\ge-1022$이면 $\ulp(x)=2^{E-52}$는 그 binade에서 binary64 수의 간격이다. $\abs x<2^{-1022}$이면 $\ulp(x)=2^{-1074}$이다. 이 $\ulp$는 gap function $g(\abs x)$(Definition~\ref{def:gap})와 같고, $x\ne0$에서 code의 \fastid{ulp_of(x)}(\repo{src/multiword_ball.hpp} 71--76행)와 같다. 가장 큰 binary64 수는 $\max\F=(2^{53}-1)2^{971}=2^{1024}-2^{971}$이다. $\RN(w)$가 유한하다는 것은 $\abs w<2^{1024}-2^{970}$이라는 것과 같다. 이것을 ``$w$가 overflow하지 않는다''고 한다.
+
+\begin{lemma}[격자와 rounding]\label{b:lem:eft-grid}
+\begin{enumerate}[label=(\alph*)]
+ \item $x\in\F$, $x\ne0$이면 $x$는 $\ulp(x)$의 정수배이고 $\abs x<2^{53}\ulp(x)$이다. $x$가 normal number이면 $\abs x\ge2^{52}\ulp(x)$, 곧 $\ulp(x)\le2^{-52}\abs x$이다.
+ \item 정수 $k$, $q$가 $\abs k\le2^{53}$, $q\ge-1074$, $\abs{k2^q}<2^{1024}$을 만족하면 $k2^q\in\F$이다.
+ \item 실수 $w\ne0$이 overflow하지 않으면 $\abs{\RN(w)-w}\le\ulp(w)/2$이다. $E_w\ge-1074$이면 $\abs{\RN(w)}\ge2^{E_w}$이고, 따라서 $\ulp(\RN(w))\ge\ulp(w)$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Normal number $x=m2^q$($2^{52}\le\abs m<2^{53}$)는 $E_x=q+52$이므로 $\ulp(x)=2^q$이다. Subnormal number $x=m2^{-1074}$($1\le\abs m<2^{52}$)는 $\ulp(x)=2^{-1074}$이다.
+
+(b) $x=\abs k2^q>0$이라 하자. $x<2^{-1022}$이면 $x$는 $2^{-1074}$의 정수배이고 $2^{-1074}$의 $2^{52}$배보다 작으므로 subnormal number이다. $x\ge2^{-1022}$이면 $E=E_x\in[-1022,1023]$이고 $M=x/2^{E-52}\in[2^{52},2^{53})$이다. $x\le2^{53+q}$이므로 $E\le q+53$이다. $E\le q+52$이면 $M=\abs k2^{q-E+52}$은 정수이다. $E=q+53$이면 $x\ge2^{q+53}$이므로 $\abs k=2^{53}$, $M=2^{52}$이다. 어느 경우든 $x=M2^{E-52}$, $E-52\ge-1074$이므로 normal number이다.
+
+(c) $g=\ulp(w)$라 하자. $\abs w\le2^{53}g$이고, (b)에 따라 $\abs k\le2^{53}$인 $kg$는 $2^{1024}$ 미만이면 모두 $\F$에 있다. $w$는 이웃한 두 격자점 $kg\le w\le(k+1)g$ 사이에 있으므로 가장 가까운 원소까지의 거리는 $g/2$ 이하이다. 맨 위 binade에서 $(k+1)g=2^{1024}\notin\F$인 경우에도 $w<2^{1024}-2^{970}$이면 $w$는 $\max\F$에서 $2^{970}=g/2$ 미만이다. 둘째 주장은 $2^{E_w}\in\F$와 $\RN$이 nondecreasing이라는 사실(Lemma~\ref{b:lem:rn-mono})에서 나온다.
+\end{proof}
+
+이 lemma는 \ref{b:sec:ulp}절과 \ref{b:sec:rounding}절의 내용을 이 장에 필요한 형태로 다시 적은 것이다.
+
+\subsection{지수 범위가 무한한 model}\label{b:sec:eft-unbounded}
+
+Subnormal number는 증명에 경우 나누기를 더한다. 덧셈의 EFT에서는 다음 관찰로 그 경우를 한꺼번에 없앨 수 있다. $\F$의 원소는 모두 $2^{-1074}$의 정수배이고, 그런 수끼리 더하거나 빼거나 정수를 곱해도 $2^{-1074}$의 정수배이다. 그리고 $2^{-1074}$의 정수배를 rounding할 때는 지수 범위가 무한한 binary 53비트 model과 binary64가 같은 답을 낸다.
+
+\begin{definition}[unbounded model]\label{b:def:eft-unbounded}
+$\F_\infty=\{M2^q:\ M,q\in\Z,\ \abs M<2^{53}\}$으로 두고, 실수 $w$에 대해 $\RN_\infty(w)$는 $\F_\infty$에서 $w$에 가장 가까운 원소(둘이면 53비트 significand의 마지막 bit가 0인 쪽)이다. $x\ne0$에 대해 $\ulp_\infty(x)=2^{E_x-52}$이다.
+\end{definition}
+
+$\F_\infty$에는 subnormal도 overflow도 없다. $2^E\le\abs x\le2^{E+1}$인 $\F_\infty$의 원소는 정확히 $2^{E-52}$의 정수배이다. 따라서 Lemma~\ref{b:lem:eft-grid}와 같은 방법으로 다음이 성립한다. $x\in\F_\infty$, $x\ne0$이면 $x\in\ulp_\infty(x)\Z$이고 $\abs x<2^{53}\ulp_\infty(x)$이다. $\abs M\le2^{53}$이면 $M2^q\in\F_\infty$이다. $\abs{\RN_\infty(w)-w}\le\ulp_\infty(w)/2\le u\abs w$이고, $\abs{\RN_\infty(w)}\ge2^{E_w}$이며, $\RN_\infty$는 nondecreasing이고 $\RN_\infty(-w)=-\RN_\infty(w)$이다.
+
+\begin{lemma}[binary64와 unbounded model]\label{b:lem:eft-unbounded}
+\begin{enumerate}[label=(\alph*)]
+ \item $\F=\{x\in\F_\infty:\ x\in2^{-1074}\Z,\ \abs x<2^{1024}\}$이다.
+ \item $w\in2^{-1074}\Z$가 overflow하지 않으면 $\RN(w)=\RN_\infty(w)$이다.
+ \item (Sterbenz) $x,y\in\F_\infty$, $y>0$, $y/2\le x\le2y$이면 $x-y\in\F_\infty$이다.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $\F$의 원소는 $\abs M<2^{53}$, $q\ge-1074$인 $M2^q$이다. 거꾸로 $x\in\F_\infty\cap2^{-1074}\Z$, $0<\abs x<2^{1024}$이라 하자. $\abs x<2^{-1022}$이면 $x$는 $2^{-1074}$의 정수배로 $2^{52}\cdot2^{-1074}$보다 작으므로 subnormal number이다. 아니면 $x$는 $2^{E_x-52}$의 정수배이고 $E_x-52\ge-1074$이므로 Lemma~\ref{b:lem:eft-grid}(b)로 $x\in\F$이다.
+
+(b) $\abs w<2^{-1022}$이면 (a)의 논증으로 $w\in\F\subset\F_\infty$이므로 두 rounding 모두 $w$이다. $\abs w\ge2^{-1022}$이면 $E=E_w\ge-1022$이다. 두 model에서 $w$의 이웃 후보는 $[2^E,2^{E+1}]$에 있는 $2^{E-52}$의 정수배이고, tie 규칙도 같다. $E\le1022$이면 그 후보가 모두 $\F$에 있다. $E=1023$이면 $2^{1024}$만 $\F$에 없는데, $w<2^{1024}-2^{970}$이므로 $\RN_\infty(w)$도 $2^{1024}$이 아니다.
+
+(c) $g=2^{\min(E_x,E_y)-52}$로 두면 $x,y\in g\Z$이다. 조건에서 $\abs{x-y}\le\min(x,y)<2^{\min(E_x,E_y)+1}=2^{53}g$이므로 $x-y$는 $\abs k<2^{53}$인 $kg$이다.
+\end{proof}
+
+(b)가 gradual underflow의 역할이다. FTZ(flush to zero)나 DAZ(denormals are zero)가 켜져 있으면 subnormal 결과나 입력이 0으로 바뀌어 (b)가 깨진다. 예를 들어 TwoSum$(1,2^{-1074})$(\S\ref{b:sec:twosum})의 참 오차 $2^{-1074}$는 뺄셈 $\fl(2^{-1074}-0)$에서 subnormal number로 나타나는데, FTZ나 DAZ 아래에서는 이 값이 0이 되어 오차를 잃을 수 있다. (G1)이 gradual underflow를 요구하는 이유 중 하나이다. Code는 첫 호출에서 FTZ/DAZ가 없는지 검사하지만, (G1)의 설명대로 이 검사가 가정을 대신하지는 않는다(\S\ref{sec:assumptions}, \S\ref{b:sec:ieee-env}).
+
+\begin{corollary}[같은 계산]\label{b:cor:eft-transfer}
+binary64 연산의 열에서 각 연산의 정확한 결과가 $2^{-1074}$의 정수배이고 overflow하지 않으면, 같은 입력으로 $\F_\infty$에서 한 계산과 모든 중간값이 같다. 특히 $\F$의 원소에 대한 $+$, $-$, 정수배만 쓰는 계산은 overflow가 없으면 $\F_\infty$의 계산과 같다.
+\end{corollary}
+\begin{proof}
+연산 순서에 대한 귀납법이다. 앞의 값이 두 model에서 같으면 다음 연산의 정확한 결과 $w$도 같고, Lemma~\ref{b:lem:eft-unbounded}(b)로 두 rounding이 같다. $\F$의 원소는 $2^{-1074}$의 정수배이고, 그런 수의 합, 차, 정수배도 그렇다.
+\end{proof}
+
+\subsection{덧셈의 rounding error}
+
+\begin{lemma}[덧셈의 rounding error]\label{b:lem:eft-adderr}
+$x,y\in\F_\infty$, $w=x+y$, $s=\RN_\infty(w)$이면 $t=w-s\in\F_\infty$이고
+\[
+ \abs t\le\min(\abs x,\abs y),\qquad \abs t\le\ulp_\infty(w)/2\le u\abs w
+\]
+이다. binary64에서도 같다. $a,b\in\F$이고 $s=\RN(a+b)$가 유한하면 $t=a+b-s\in\F$, $\abs t\le\min(\abs a,\abs b)$, $\abs t\le u\abs{a+b}$이고, $s\ne0$이면 $\abs t\le\ulp(s)/2$이다.
+\end{lemma}
+\begin{proof}
+$w\in\F_\infty$이면 $t=0$이다. 아니면 $\abs x\ge\abs y>0$이라 해도 된다. $g=\ulp_\infty(y)$로 두면 $E_x\ge E_y$이므로 $x,y\in g\Z$이고 $w\in g\Z$이다. $\abs k\le2^{53}$인 $kg$는 모두 $\F_\infty$에 있으므로 $w\notin\F_\infty$에서 $\abs w>2^{53}g$이고 $E_w\ge E_y+1$이다. 그러면 $\abs s\ge2^{E_w}$에서 $\ulp_\infty(s)\ge\ulp_\infty(w)\ge2g$이므로 $s\in g\Z$이고, $t\in g\Z$이다. $s$는 가장 가까운 원소이고 $x\in\F_\infty$이므로 $\abs t=\abs{w-s}\le\abs{w-x}=\abs y<2^{53}g$이다. 따라서 $t\in\F_\infty$이다. 나머지 bound는 $\RN_\infty$의 성질이다.
+
+binary64에서는 $a+b\in2^{-1074}\Z$이므로 Lemma~\ref{b:lem:eft-unbounded}(b)로 $s=\RN_\infty(a+b)$이다. 따라서 $t\in\F_\infty$이고, $t$는 $2^{-1074}$의 정수배이며 $\abs t\le\abs b<2^{1024}$이므로 Lemma~\ref{b:lem:eft-unbounded}(a)로 $t\in\F$이다. $\ulp(s)\ge\ulp_\infty(s)\ge\ulp_\infty(a+b)$이므로 마지막 bound도 성립한다.
+\end{proof}
+
+덧셈과 뺄셈의 결과가 subnormal 범위이면 정확하다는 사실(Lemma~\ref{b:lem:subnormal-exact})도 이 lemma에 들어 있다. 그때 $\abs t\le u\abs{a+b}<2^{-1075}$이고 $t$는 $2^{-1074}$의 정수배이므로 $t=0$이다. 그래서 덧셈의 standard model에는 absolute 항 $2^{-1075}$가 필요 없다.
+
+\begin{example}[rounding error의 예]\label{b:exa:eft-errors}
+\begin{enumerate}[label=(\arabic*)]
+ \item $1+2^{-53}$은 1과 $1+2^{-52}$의 midpoint이고, ties-to-even으로 $\RN(1+2^{-53})=1$이다. 버린 차이 $2^{-53}$은 binary64 수이다.
+ \item $1+3\cdot2^{-53}=1+1.5\cdot2^{-52}$는 $1+2^{-52}$와 $1+2^{-51}$의 midpoint이다. Significand가 짝수인 쪽은 $1+2^{-51}$이므로 $s=1+2^{-51}$이고 $t=1+3\cdot2^{-53}-s=-2^{-53}$이다.
+ \item 곱: $(1+2^{-30})(1-2^{-30})=1-2^{-60}$이다. 1 아래의 간격은 $2^{-53}$이므로 $\RN(1-2^{-60})=1$이고, 버린 차이 $-2^{-60}$은 binary64 수이다.
+ \item $c_0=1$, $c_1=2^{-60}$이면 $\fl(c_0+c_1)=1$이다. 정확한 합 $1+2^{-60}$은 61비트가 필요하므로 binary64 하나로는 표현할 수 없지만, 쌍 $(1,2^{-60})$은 그것을 정확히 나타낸다. 이것이 다음 장의 expansion이다(\S\ref{b:sec:exp-def}).
+ \item 나눗셈: $\RN(1/3)=\hex{0x1.5555555555555p-2}$이고 $1/3-\RN(1/3)=1/(3\cdot2^{54})$이다. 이 수는 분모에 3이 있으므로 어떤 binary64 수와도 같지 않다. 나눗셈의 오차는 binary64로 표현되지 않는다. 그래서 code는 나눗셈을 EFT로 하지 않고, 몫 $q$를 정한 뒤 $qd$를 TwoProd로 정확히 빼는 long division을 쓴다(\fastid{div_d}, \S\ref{b:sec:eft-code}).
+\end{enumerate}
+\end{example}
+
+%----------------------------------------------------------------------
+\section{Fast2Sum}\label{b:sec:fast2sum}
+
+가장 간단한 EFT는 Dekker(1971)의 Fast2Sum이다. 크기 순서를 아는 두 수 $\abs a\ge\abs b$에 대해
+\[
+ s=\fl(a+b),\qquad z=\fl(s-a),\qquad t=\fl(b-z)
+\]
+를 계산한다. 생각은 간단하다. $z$는 $s$ 가운데 $b$에서 온 부분이고, $b-z$는 $b$ 가운데 $s$에 들어가지 못한 부분이다. 핵심은 두 뺄셈이 정확하다는 것이다.
+
+\begin{lemma}[Fast2Sum의 핵심]\label{b:lem:eft-core}
+$x,y\in\F_\infty$이고 $\abs x\ge\abs y$이면 $\RN_\infty(x+y)-x\in\F_\infty$이다.
+\end{lemma}
+\begin{proof}
+$s=\RN_\infty(x+y)$라 하자. $x+y\in\F_\infty$이면 $s-x=y$이다. 아니면 $y\ne0$이고, $\RN_\infty$가 홀함수이므로 $x>0$이라 해도 된다.
+\begin{itemize}
+ \item $y>0$: $x<x+y\le2x$이고 $x,2x\in\F_\infty$이므로 단조성으로 $x\le s\le2x$이다. 곧 $s/2\le x\le s$이므로 Lemma~\ref{b:lem:eft-unbounded}(c)로 $s-x\in\F_\infty$이다.
+ \item $y<0$: $-y\ge x/2$이면 $x/2\le-y\le x$이므로 Sterbenz lemma로 $x+y=x-(-y)\in\F_\infty$가 되어 가정에 어긋난다. 따라서 $-y<x/2$이고 $x/2<x+y<x$이다. $x/2,x\in\F_\infty$이므로 $x/2\le s\le x$이고, 다시 Sterbenz lemma로 $s-x\in\F_\infty$이다.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Fast2Sum]\label{b:thm:fast2sum}
+$a,b\in\F$, $\abs a\ge\abs b$이고 세 연산이 모두 overflow하지 않는다고 하자. 그러면 $z=\fl(s-a)=s-a$, $t=\fl(b-z)=a+b-s$이고, 따라서 $s+t=a+b$가 정확히 성립한다. 또 $\abs t\le u\abs{a+b}$이고 $s\ne0$이면 $\abs t\le\ulp(s)/2$이다.
+\end{theorem}
+\begin{proof}
+세 연산은 $\F$의 원소의 합과 차이므로 Corollary~\ref{b:cor:eft-transfer}로 $\F_\infty$에서 증명하면 된다. Lemma~\ref{b:lem:eft-core}로 $s-a\in\F_\infty$이므로 $z=s-a$이다. 그러면 $b-z=a+b-s$이고 Lemma~\ref{b:lem:eft-adderr}로 이 값은 $\F_\infty$에 있으므로 $t=a+b-s$이다. Bound는 Lemma~\ref{b:lem:eft-adderr}이다.
+\end{proof}
+
+\begin{remark}[순서 조건]\label{b:rem:eft-fast2sum-order}
+조건 $\abs a\ge\abs b$는 빼면 안 된다. $a=3\cdot2^{-54}$, $b=1$이면 $s=\RN(1+3\cdot2^{-54})=1+2^{-52}$, $z=\RN(1+2^{-52}-3\cdot2^{-54})=\RN(1+2^{-54})=1$, $t=\RN(1-1)=0$이다. 그러나 참 오차는 $a+b-s=-2^{-54}$이다. 인수의 순서를 바꾸면($a=1$, $b=3\cdot2^{-54}$) $z=2^{-52}$, $t=-2^{-54}$로 맞는다. 문헌(Muller 외, \emph{Handbook of Floating-Point Arithmetic}, 2판, 2018)은 조건을 ``$a$의 exponent가 $b$의 exponent 이상''으로 조금 약하게 쓰지만, 이 책에서는 Fast2Sum을 직접 쓰지 않고 Lemma~\ref{b:lem:eft-core}만 TwoSum의 증명에 쓴다.
+\end{remark}
+
+%----------------------------------------------------------------------
+\section{TwoSum}\label{b:sec:twosum}
+
+\fastid{renorm}이 쓰는 EFT는 크기 순서를 요구하지 않는 TwoSum(Knuth, Møller)이다. Code는 \repo{src/multiword_ball.hpp} 35--38행이다.
+\begin{lstlisting}[language=C++]
+inline TwoTerm two_sum(double a, double b) {
+  const double s = a + b, bb = s - a, aa = s - bb;
+  return {s, (a - aa) + (b - bb)};
+}
+\end{lstlisting}
+연산은 여섯 번이다. 이 장에서는 각 값을 다음 이름으로 부른다.
+\[
+ s=\fl(a+b),\quad b'=\fl(s-a),\quad a'=\fl(s-b'),\quad \delta_a=\fl(a-a'),\quad \delta_b=\fl(b-b'),\quad e=\fl(\delta_a+\delta_b).
+\]
+$b'$은 $s$ 가운데 $b$에서 온 부분의 추정, $a'$은 $a$에서 온 부분의 추정이고, $\delta_a$, $\delta_b$는 각 입력이 $s$에 들어가지 못한 부분이다. Fast2Sum과 달리 $\abs a\ge\abs b$를 몰라도 된다. 이것이 중요한 이유는 \fastid{renorm}의 sweep에 있다. Sweep은 \fastid{two_sum(v[i-1], v[i])}를 부르는데, \fastid{v[i]}에는 바로 앞 단계에서 아래쪽 값을 모은 합이 들어 있으므로 \fastid{v[i-1]}보다 클 수 있다.
+
+\begin{theorem}[TwoSum]\label{b:thm:twosum}
+$a,b\in\F$이고 여섯 연산이 모두 overflow하지 않는다고 하자. 그러면 $s=\RN(a+b)$이고
+\[
+ s+e=a+b\quad\text{(정확히)},\qquad e=a+b-s,
+\]
+이다. 또 $\abs e\le u\abs{a+b}$, $\abs e\le\min(\abs a,\abs b)$이고 $s\ne0$이면 $\abs e\le\ulp(s)/2$이다. Subnormal 입력과 결과에서도 성립한다.
+\end{theorem}
+\begin{proof}
+여섯 연산은 $\F$의 원소의 합과 차이므로 Corollary~\ref{b:cor:eft-transfer}로 $\F_\infty$에서 증명하면 된다. $t=a+b-s$로 두면 Lemma~\ref{b:lem:eft-adderr}로 $t\in\F_\infty$이다. $e=t$를 보인다.
+
+\emph{경우 A: $\abs a\ge\abs b$.} Lemma~\ref{b:lem:eft-core}로 $s-a\in\F_\infty$이므로 $b'=s-a$이다. 그러면 $s-b'=a$이므로 $a'=a$, $\delta_a=0$이다. $b-b'=a+b-s=t\in\F_\infty$이므로 $\delta_b=t$이고 $e=\RN_\infty(0+t)=t$이다.
+
+\emph{경우 B1: $\abs a<\abs b$, $t=0$.} $s=a+b$이므로 $b'=\RN_\infty(b)=b$, $a'=\RN_\infty(s-b)=a$, $\delta_a=\delta_b=0$, $e=0=t$이다.
+
+\emph{경우 B2: $\abs a<\abs b$, $t\ne0$.} 먼저 $\abs s\ge\abs a$를 보인다. $a$와 $b$의 sign이 같으면 $\abs{a+b}\ge\abs a$이므로 단조성으로 $\abs s\ge\abs a$이다. Sign이 다르면 $\abs{a+b}=\abs b-\abs a$이다. $\abs b\le2\abs a$이면 Sterbenz lemma로 $a+b\in\F_\infty$, 곧 $t=0$이 되어 가정에 어긋난다. 따라서 $\abs b>2\abs a$이고 $\abs{a+b}>\abs a$이므로 $\abs s\ge\abs a$이다. 이제 네 단계로 나머지 연산이 모두 정확함을 보인다.
+\begin{enumerate}[label=(\arabic*)]
+ \item $b'=\RN_\infty(s+(-a))$이고 $\abs s\ge\abs{-a}$이다. Lemma~\ref{b:lem:eft-core}로 $b'-s\in\F_\infty$이므로 $a'=\RN_\infty(s-b')=s-b'$이다.
+ \item 실수로서 $s-a=b-t$이므로 $b'=\RN_\infty(b+(-t))$이기도 하다. Lemma~\ref{b:lem:eft-adderr}로 $\abs t\le\abs a<\abs b$이므로 Lemma~\ref{b:lem:eft-core}로 $b'-b\in\F_\infty$이고 $\delta_b=b-b'$이다.
+ \item $a-a'=a-s+b'=-\bigl((s-a)-b'\bigr)$은 $b'=\RN_\infty(s+(-a))$의 rounding error에 $-1$을 곱한 것이므로 Lemma~\ref{b:lem:eft-adderr}로 $\F_\infty$에 있다. 따라서 $\delta_a=a-a'$이다.
+ \item $\delta_a+\delta_b=(a-s+b')+(b-b')=a+b-s=t\in\F_\infty$이므로 $e=t$이다.
+\end{enumerate}
+세 경우 모두 $e=t$이다. Bound는 Lemma~\ref{b:lem:eft-adderr}에서 나온다.
+\end{proof}
+
+증명의 구조를 요약하면 이렇다. 크기 순서가 맞으면(경우 A) 처음 세 연산이 Fast2Sum처럼 정확하고 $\delta_b$가 오차 전체이다. 순서가 틀리면(경우 B2) $b'$ 자체가 rounding되지만, 그 rounding error가 $\delta_a$에 정확히 나타나고 $\delta_b$와 더해 상쇄된다.
+
+\begin{example}[TwoSum의 한 실행]\label{b:exa:eft-twosum}
+$a=3\cdot2^{-54}$, $b=1$은 경우 B2이다(Remark~\ref{b:rem:eft-fast2sum-order}에서 Fast2Sum이 실패한 입력이다). 아래 표는 Python의 binary64로 실행한 값과 같다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+값 & 정확한 결과 & binary64 결과\\\midrule
+$s=\fl(a+b)$ & $1+3\cdot2^{-54}$ & $1+2^{-52}$\\
+$b'=\fl(s-a)$ & $1+2^{-54}$ & $1$\\
+$a'=\fl(s-b')$ & $2^{-52}$ & $2^{-52}$\\
+$\delta_a=\fl(a-a')$ & $-2^{-54}$ & $-2^{-54}$\\
+$\delta_b=\fl(b-b')$ & $0$ & $0$\\
+$e=\fl(\delta_a+\delta_b)$ & $-2^{-54}$ & $-2^{-54}$\\\bottomrule
+\end{tabular}
+\end{center}
+$b'$만 rounding되었고(오차 $\varepsilon=2^{-54}$), 그 오차가 $\delta_a=-\varepsilon$로 나타났다. 결과 $s+e=1+2^{-52}-2^{-54}=1+3\cdot2^{-54}$는 정확한 합이다.
+\end{example}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1.6cm,y=1cm]
+ \draw[->] (-0.4,0) -- (4.6,0);
+ \foreach \i/\lab in {0/{$1$},2/{$1+2^{-52}$},4/{$1+2^{-51}$}} {
+  \draw[thick] (\i,-0.12) -- (\i,0.12);
+  \node[below] at (\i,-0.12) {\small\lab};
+ }
+ \draw[dashed,gray] (1,-0.3) -- (1,0.3);
+ \node[gray,below] at (1,-0.3) {\scriptsize midpoint};
+ \fill[blue!60!black] (2,0) circle (2pt);
+ \node[blue!60!black,above] at (2,0.12) {\small $s$};
+ \draw[thick,orange!70!black] (1.5,-0.2) -- (1.5,0.2);
+ \node[orange!70!black,above] at (1.5,0.2) {\small $a+b$};
+ \draw[dotted] (1.5,0.62) -- (1.5,1.0);
+ \draw[dotted] (2,0.52) -- (2,1.0);
+ \draw[<->,blue!60!black] (1.5,0.9) -- (2,0.9);
+ \node[above] at (1.75,0.95) {\small $\abs e=2^{-54}$};
+\end{tikzpicture}
+\caption{Example~\ref{b:exa:eft-twosum}의 합 $a+b=1+3\cdot2^{-54}$. 1 위의 binary64 간격은 $2^{-52}$이다. $a+b$는 midpoint($1+2^{-53}$)보다 위에 있으므로 $s=1+2^{-52}$이고, TwoSum은 버린 차이 $e=a+b-s=-2^{-54}$를 정확히 돌려준다.}\label{b:fig:eft-twosum}
+\end{figure}
+
+\subsection{중간값의 크기와 overflow}\label{b:sec:eft-range}
+
+Theorem~\ref{b:thm:twosum}은 ``여섯 연산이 overflow하지 않으면''이라는 가정이 있다. 다음 lemma는 입력의 크기만으로 이 가정을 확인하게 해 준다. Lemma~\ref{lem:renorm}의 증명 첫 단락이 바로 이 계산이다.
+
+\begin{lemma}[TwoSum의 중간값]\label{b:lem:eft-twosum-range}
+$a,b\in\F$, $A=\abs a+\abs b$이고 $(1+5u)A<2^{1024}-2^{970}$이라 하자. 그러면 TwoSum의 여섯 연산은 overflow하지 않고
+\[
+ \abs{s-(a+b)}\le uA,\qquad \abs{b'-b}\le3uA,\qquad \abs{a'-a}\le5uA,\qquad \abs{\delta_a},\abs{\delta_b},\abs e\le9uA
+\]
+이다. 따라서 여섯 값과 그 정확한 결과는 모두 절댓값이 $(1+5u)A$ 이하이다.
+\end{lemma}
+\begin{proof}
+덧셈과 뺄셈에는 absolute 항 없는 standard model $\abs{\fl(w)-w}\le u\abs w$가 성립한다(Lemma~\ref{b:lem:eft-adderr}). 단, 정확한 결과 $w$가 overflow하지 않을 때이다. 차례로 계산한다. 각 단계에서 정확한 결과가 $(1+5u)A$ 이하라서 overflow하지 않음을 함께 확인한다.
+\begin{itemize}
+ \item $w_1=a+b$, $\abs{w_1}\le A$이므로 $\abs{s-w_1}\le uA$이다.
+ \item $w_2=s-a=b+(s-w_1)$이므로 $\abs{w_2-b}\le uA$, $\abs{w_2}\le\abs b+uA$이다. $\abs{b'-w_2}\le u\abs{w_2}\le u(1+u)A$이므로 $\abs{b'-b}\le(2u+u^2)A\le3uA$이다.
+ \item $w_3=s-b'=a+(s-w_1)-(b'-b)$이므로 $\abs{w_3-a}\le(3u+u^2)A$이다. $\abs{a'-w_3}\le u\abs{w_3}\le u(1+3u+u^2)A$이므로 $\abs{a'-a}\le(4u+4u^2+u^3)A\le5uA$이다.
+ \item $\abs{\delta_a}\le(1+u)\abs{a-a'}\le(1+u)(4u+4u^2+u^3)A\le5uA$, $\abs{\delta_b}\le(1+u)\abs{b-b'}\le3uA$이다.
+ \item $\abs e\le(1+u)(\abs{\delta_a}+\abs{\delta_b})\le(1+u)\cdot8uA\le9uA$이다.
+\end{itemize}
+$\abs b+3uA$, $\abs a+5uA$, $(1+u)A$, $9uA$는 모두 $(1+5u)A$ 이하이다.
+\end{proof}
+
+위 증명이 주는 계수를 $u$의 1차 항까지 적으면 $s,b',a',\delta_a,\delta_b,e$의 순서로 $u$, $2u$, $4u$, $4u$, $2u$, $6u$이고, 나머지는 $u^2$ 정도의 항이다(정확한 유리수로 계산해 확인했다). Lemma~\ref{lem:renorm}의 증명은 여유 있게 $5u$와 $9u$를 쓴다.
+
+\paragraph{Lemma~\ref{lem:renorm}의 fast path에 쓰기.} 입력 목록 $v_0,\dots,v_{n-1}$의 절댓값 합을 $\Sigma=\sum_i\abs{v_i}<2^{1000}$이라 하고, 작업 중인 배열의 절댓값 합을 $T$라 하자. 0 제거와 정렬은 $T$를 바꾸지 않는다. TwoSum $(a,b)\mapsto(s,e)$ 하나는 Theorem~\ref{b:thm:twosum}으로 $s+e=a+b$, $\abs e\le u\abs{a+b}$를 주므로
+\[
+ \abs s+\abs e\le(\abs{a+b}+\abs e)+\abs e\le(1+2u)\abs{a+b}\le(1+2u)(\abs a+\abs b)
+\]
+이고, $T$는 많아야 $1+2u$배가 된다. 한 pass의 TwoSum은 $n-1<2^{20}$번이고 pass는 16번이므로 TwoSum은 모두 $2^{24}$번 미만이다. 정확한 계산으로
+\[
+ (1+2u)^{2^{24}}-1\approx3.73\cdot10^{-9}\approx2^{-28.0}\le2^{-27}
+\]
+이므로 매 TwoSum 직전에 $T\le(1+2^{-27})\Sigma$이다. 그 TwoSum의 $A=\abs a+\abs b$는 $T$ 이하이므로 Lemma~\ref{b:lem:eft-twosum-range}로 모든 중간값은
+\[
+ (1+5u)T\le(1+5u)(1+2^{-27})\Sigma\le(1+2^{-26})\Sigma<2^{1001}
+\]
+이하이고 overflow는 없다. 귀납의 순서에 주의한다. TwoSum $j$번째의 overflow 부재는 $j-1$번째까지의 $T$ bound에서 나오고, 그 overflow 부재가 Theorem~\ref{b:thm:twosum}을 쓰게 해서 $j$번째 뒤의 $T$ bound를 준다.
+
+%----------------------------------------------------------------------
+\section{TwoProd}\label{b:sec:twoprod}
+
+곱의 EFT는 \repo{src/multiword_ball.hpp} 39--61행이다. 컴파일러가 hardware FMA를 보장하면(\fastid{__FMA__} 또는 \fastid{__FP_FAST_FMA}) 위의 판을, 아니면 아래의 Dekker 판을 쓴다.
+\begin{lstlisting}[language=C++]
+// Exact product a*b = s + e.  With a hardware FMA (the compiler defines
+// __FMA__, e.g. -mfma) the residual is one fused operation.  Otherwise
+// Dekker's algorithm with Veltkamp splitting uses only +, -, * (exact when
+// |a|,|b| < 2^995 and |a*b| >= 2^-960).  A library fma is never used: the
+// MinGW-w64 software fma returns wrong residuals for some inputs.
+#if defined(__FMA__) || defined(__FP_FAST_FMA)
+inline TwoTerm two_prod(double a, double b) {
+  const double p = a * b;
+  return {p, std::fma(a, b, -p)};
+}
+#else
+inline TwoTerm split(double a) {
+  const double c = 134217729.0 * a;  // 2^27 + 1
+  const double hi = c - (c - a);
+  return {hi, a - hi};
+}
+inline TwoTerm two_prod(double a, double b) {
+  const double p = a * b;
+  const TwoTerm x = split(a), y = split(b);
+  const double e = ((x.s * y.s - p) + x.s * y.e + x.e * y.s) + x.e * y.e;
+  return {p, e};
+}
+#endif
+\end{lstlisting}
+
+\subsection{FMA 판}
+
+\emph{FMA}(fused multiply-add)는 $\mathrm{fma}(a,b,c)=\RN(ab+c)$를 rounding 한 번으로 계산한다. $c=-p$, $p=\RN(ab)$로 두면 $\mathrm{fma}(a,b,-p)=\RN(ab-p)$이다. 따라서 $ab-p\in\F$이기만 하면 결과는 정확하다. 남은 질문은 곱의 rounding error가 언제 binary64 수인가이다.
+
+\begin{theorem}[TwoProd, FMA 판]\label{b:thm:twoprod-fma}
+$a,b\in\F$이고 $p=\RN(ab)$가 유한하다고 하자.
+\begin{enumerate}[label=(\alph*)]
+ \item $ab$가 $2^{-1074}$의 정수배이면 $ab-p\in\F$이다.
+ \item $a,b\ne0$이고 $E_a+E_b\ge-970$이면 (a)의 조건이 성립한다. $\abs p\ge2^{-960}$이면 $E_a+E_b\ge-962$이므로 역시 성립한다.
+ \item 따라서 \fastid{std::fma}가 correctly rounded이면, $\abs p\ge2^{-960}$일 때 FMA 판 \fastid{two_prod(a, b)}는 $(p,\,ab-p)$를 정확히 반환한다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) $ab=0$이면 자명하다. Lemma~\ref{b:lem:eft-unbounded}(b)로 $p=\RN_\infty(ab)$이다. $a\in2^{E_a-52}\Z$이다. Normal number이면 Lemma~\ref{b:lem:eft-grid}(a)이고, subnormal number이면 $E_a-52<-1074$이므로 $2^{-1074}\Z\subset2^{E_a-52}\Z$이다. $b$도 같으므로 $ab\in g\Z$, $g=2^{E_a+E_b-104}$이다. $\abs{ab}<2^{E_a+1}2^{E_b+1}$이므로 $E_{ab}\le E_a+E_b+1$이고
+\[
+ \abs{ab-p}\le\ulp_\infty(ab)/2\le2^{E_a+E_b+1-53}=2^{52}g
+\]
+이다. 또 $\abs p\ge2^{E_{ab}}\ge2^{E_a+E_b}$이므로 $\ulp_\infty(p)\ge2^{E_a+E_b-52}\ge g$이고 $p\in g\Z$이다. 따라서 $ab-p$는 $\abs k\le2^{52}$인 $kg$이고 $\F_\infty$에 있다. $ab$와 $p$가 $2^{-1074}$의 정수배이므로 $ab-p$도 그렇고, Lemma~\ref{b:lem:eft-unbounded}(a)로 $ab-p\in\F$이다.
+
+(b) $ab\in2^{E_a+E_b-104}\Z\subset2^{-1074}\Z$이다. $\abs p\ge2^{-960}$이면, $2^{-960}$ 바로 아래 binary64 수와의 midpoint가 $2^{-960}-2^{-1014}$이므로 $\abs{ab}\ge2^{-960}-2^{-1014}>2^{-961}$이다. $\abs{ab}<2^{E_a+E_b+2}$와 합치면 $E_a+E_b+2>-961$, 곧 $E_a+E_b\ge-962$이다.
+
+(c) $\mathrm{fma}(a,b,-p)=\RN(ab-p)=ab-p$이다.
+\end{proof}
+
+FMA 판은 $\abs a,\abs b$의 상한이 필요 없다($p$가 유한하면 된다). (G3)은 두 판에 같은 조건을 쓰기 위해 Dekker 판의 조건을 함께 적은 것이다.
+
+\begin{example}[하한이 필요한 이유]\label{b:exa:eft-underflow}
+$a=b=(1+2^{-52})2^{-490}$이면 $ab=(1+2^{-51}+2^{-104})2^{-980}$이고 $p=\RN(ab)=(1+2^{-51})2^{-980}$이다. 참 오차 $ab-p=2^{-1084}$는 가장 작은 subnormal number $2^{-1074}$보다 작으므로 $\F$에 없다. 어떤 알고리즘도 이 곱의 EFT를 줄 수 없다. FMA는 $\RN(2^{-1084})=0$을, Dekker 판도 0을 돌려준다. 여기서 $\abs p\approx2^{-980}<2^{-960}$이므로 \fastid{add_prod}는 이 곱을 나누지 않고 $\up(\abs p)$를 \fastid{err}에 더한다(\S\ref{b:sec:eft-code}).
+\end{example}
+
+\subsection{Veltkamp splitting}
+
+FMA가 없으면 곱을 정확히 계산하는 유일한 도구는 ``충분히 짧은 수끼리의 곱은 정확하다''는 사실이다. 26비트 정수 두 개의 곱은 52비트이므로 binary64에 들어간다. Veltkamp splitting은 53비트 수 $a$를 26비트 정도의 두 조각 $a=\mathrm{hi}+\mathrm{lo}$로 정확히 나눈다. Code의 \fastid{split}은
+\[
+ c=\fl(Ca),\qquad d=\fl(c-a),\qquad \mathrm{hi}=\fl(c-d),\qquad \mathrm{lo}=\fl(a-\mathrm{hi}),\qquad C=2^{27}+1=134217729
+\]
+이다(code는 $d$에 이름을 붙이지 않고 \fastid{c - (c - a)}로 쓴다). 생각은 이렇다. $c\approx(2^{27}+1)a$와 $d\approx2^{27}a$는 둘 다 $a$보다 27비트 위에서 53비트로 rounding되므로 $a$의 아래쪽 bit를 잃는다. 그 차 $c-d\approx a$는 $a$의 위쪽 26비트만 남는다.
+
+\begin{theorem}[Veltkamp splitting]\label{b:thm:veltkamp}
+$a\in\F$, $\abs a<2^{995}$이면 \fastid{split(a)}의 네 연산은 overflow하지 않고 $(\mathrm{hi},\mathrm{lo})$는 다음을 만족한다.
+\begin{enumerate}[label=(\roman*)]
+ \item $\mathrm{hi}+\mathrm{lo}=a$가 정확히 성립한다.
+ \item $a\ne0$이고 $E=E_a$이면 $\mathrm{hi}\in2^{E-25}\Z$, $\abs{\mathrm{hi}}\le2^{E+1}$, $\mathrm{lo}\in2^{E-52}\Z$, $\abs{\mathrm{lo}}\le2^{E-26}$이다. 곧 $\mathrm{hi}=H2^{E-25}$, $\mathrm{lo}=L2^{E-52}$이고 $\abs H,\abs L\le2^{26}$인 정수이다(각각 significant bit가 26개 이하).
+ \item $a=0$이면 $\mathrm{hi}=\mathrm{lo}=0$이다.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\emph{Model로 옮기기.} 네 연산의 정확한 결과는 $\F$의 원소에 정수 $C$를 곱하거나 더하고 뺀 값이므로 $2^{-1074}$의 정수배이다. $\abs{Ca}<(2^{27}+1)2^{995}<2^{1023}$이고 나머지 값은 이보다 작으므로 overflow도 없다. 따라서 Corollary~\ref{b:cor:eft-transfer}로 $\F_\infty$에서 증명하면 된다. $a=0$은 자명하고, 연산이 홀함수이므로 $a>0$이라 하자. $a\in2^{E-52}\Z$이다.
+
+\emph{Step 1: $c$.} $Ca>2^{E+27}$이고 $Ca<(2^{27}+1)2^{E+1}<2^{E+29}$이다. $2^{E+27}\in\F_\infty$이므로 $c\ge2^{E+27}$이고 $c\in\ulp_\infty(c)\Z\subset2^{E-25}\Z$이다. $Ca$가 있는 binade의 간격은 $2^{E-24}$ 이하이므로 $\abs{c-Ca}\le2^{E-25}$이다.
+
+\emph{Step 2: $d$.} $c-a=2^{27}a+(c-Ca)$이다. $a=2^E$이면 $Ca=(2^{27}+1)2^E\in\F_\infty$이므로 $c=Ca$, $c-a=2^{E+27}$이다. $a>2^E$이면 $a\ge2^E+2^{E-52}$이므로 $c-a\ge2^{E+27}+2^{E-25}-2^{E-25}=2^{E+27}$이다. 어느 경우든 $c-a\ge2^{E+27}$이므로 $d\ge2^{E+27}$, $d\in2^{E-25}\Z$이다. 또 $c-a<c$이므로 $d\le c$이다.
+
+\emph{Step 3: $\mathrm{hi}=c-d$.} $d\ge(1-u)(c-a)$, $c\ge(1-u)Ca$에서
+\[
+ 2d-c\ \ge\ (1-2u)c-2(1-u)a\ \ge\ \bigl((1-2u)(1-u)(2^{27}+1)-2(1-u)\bigr)a>0
+\]
+이다. 따라서 $d\le c\le2d$이고 Sterbenz lemma로 $\mathrm{hi}=\RN_\infty(c-d)=c-d$이다. $c,d\in2^{E-25}\Z$이므로 $\mathrm{hi}\in2^{E-25}\Z$이다.
+
+\emph{Step 4: $\mathrm{lo}=a-\mathrm{hi}$.} $a-\mathrm{hi}=a-c+d=-\bigl((c-a)-d\bigr)$은 $d=\RN_\infty(c+(-a))$의 rounding error에 $-1$을 곱한 것이므로 Lemma~\ref{b:lem:eft-adderr}로 $\F_\infty$에 있다. 따라서 $\mathrm{lo}=a-\mathrm{hi}$이고 (i)이 성립한다.
+
+\emph{Step 5: 크기.} $\mathrm{lo}=a-\mathrm{hi}\in2^{E-52}\Z$이다. $a\le2^{E+1}-2^{E-52}$이므로 $c-a\le2^{27}a+2^{E-25}\le2^{E+28}$이다. $c-a<2^{E+28}$이면 그 binade의 간격은 $2^{E-25}$ 이하이므로 $\abs{\mathrm{lo}}=\abs{(c-a)-d}\le2^{E-26}$이다. $c-a=2^{E+28}$이면 $d=c-a$이고 $\mathrm{lo}=0$이다. 마지막으로 $\abs{\mathrm{hi}}\le a+2^{E-26}<2^{E+1}+2^{E-25}$이고 $\mathrm{hi}\in2^{E-25}\Z$이므로 $\abs{\mathrm{hi}}\le2^{E+1}$이다.
+\end{proof}
+
+\begin{example}[split의 계산]\label{b:exa:eft-split}
+$a=1+2^{-30}$이면 $Ca=2^{27}+1+2^{-3}+2^{-30}$이다. $[2^{27},2^{28})$의 간격은 $2^{-25}$이므로 $c=2^{27}+1+2^{-3}$이다. $c-a=2^{27}+2^{-3}-2^{-30}$이므로 $d=2^{27}+2^{-3}$이고, $\mathrm{hi}=c-d=1$, $\mathrm{lo}=2^{-30}$이다. 같은 계산으로 \fastid{split}$(1-2^{-30})=(1,-2^{-30})$이다. 두 결과는 Python의 binary64 실행과 같다. Exercise~\ref{b:ex:eft-2}에서 이것으로 Dekker 곱을 끝까지 계산한다.
+\end{example}
+
+\subsection{Dekker의 곱}
+
+\begin{theorem}[Dekker의 곱]\label{b:thm:dekker}
+$a,b\in\F$, $\abs a,\abs b<2^{995}$, $p=\RN(ab)$이고 $2^{-960}\le\abs p\le2^{1000}$이라 하자. 그러면 Dekker 판 \fastid{two_prod(a, b)}의 연산은 모두 overflow하지 않고, 부분곱 네 개와 덧셈 네 개가 모두 정확하며, 반환값은 $(p,\,ab-p)$이다.
+\end{theorem}
+\begin{proof}
+$x=(a_h,a_\ell)=\mathrm{split}(a)$, $y=(b_h,b_\ell)=\mathrm{split}(b)$, $E_a$, $E_b$를 $a,b$의 exponent라 하자. Code의 식은 왼쪽부터
+\[
+ t_2=\fl(\fl(a_hb_h)-p),\quad t_4=\fl(t_2+\fl(a_hb_\ell)),\quad t_6=\fl(t_4+\fl(a_\ell b_h)),\quad e=\fl(t_6+\fl(a_\ell b_\ell))
+\]
+이다. $\delta=ab-p$로 둔다.
+
+\emph{Model로 옮기기.} Theorem~\ref{b:thm:twoprod-fma}(b)로 $E_a+E_b\ge-962$이다. Theorem~\ref{b:thm:veltkamp}로 $a_h\in2^{E_a-25}\Z$, $a_\ell\in2^{E_a-52}\Z$이고 $b$도 같다. 따라서 부분곱은 각각 $2^{E_a+E_b-50}$, $2^{E_a+E_b-77}$, $2^{E_a+E_b-77}$, $2^{E_a+E_b-104}$의 정수배이고, 모두 $2^{-1066}\Z\subset2^{-1074}\Z$에 들어간다. $p$와 덧셈의 결과도 $2^{-1074}$의 정수배이다. Overflow도 없다. \fastid{split}은 Theorem~\ref{b:thm:veltkamp}가 다루고, $\abs{a_\ell}\le2^{-26}\abs a$에서 $\abs{a_hb_h}\le(1+2^{-26})^2\abs{ab}$이며, $\abs p\le2^{1000}$에서 $\abs{ab}\le2^{1000}(1+2^{-53})$이므로 가장 큰 부분곱도 $2^{1001}$ 미만이다. 따라서 Corollary~\ref{b:cor:eft-transfer}로 $\F_\infty$에서 증명하면 된다.
+
+\emph{부분곱.} $a_hb_h=H_aH_b2^{E_a+E_b-50}$이고 $\abs{H_aH_b}\le2^{52}$이므로 $\F_\infty$에 있다. 같은 방법으로 $a_hb_\ell=H_aL_b2^{E_a+E_b-77}$, $a_\ell b_h$, $a_\ell b_\ell=L_aL_b2^{E_a+E_b-104}$도 정수 부분이 $2^{52}$ 이하이므로 정확하다.
+
+\emph{첫 뺄셈.} $a_h$는 $a$와 sign이 같고 $\abs{a_h-a}\le2^{-26}\abs a$이다. 따라서 $a_hb_h$와 $p$는 sign이 같고, 각각 $\abs{ab}$의 $[(1-2^{-26})^2,(1+2^{-26})^2]$배와 $[1-u,1+u]$배이므로 비가 $[1/2,2]$ 안에 있다. Sterbenz lemma로 $t_2=a_hb_h-p$이다.
+
+\emph{나머지 덧셈.} 단위 $U=2^{E_a+E_b-77}$로 크기를 잰다. $\abs{ab}<2^{E_a+E_b+2}$이므로 $\abs\delta\le\ulp_\infty(ab)/2\le2^{E_a+E_b-52}=2^{25}U$이다. Theorem~\ref{b:thm:veltkamp}의 크기에서 $\abs{a_\ell b_h},\abs{a_hb_\ell}\le2^{E_a+E_b-25}=2^{52}U$, $\abs{a_\ell b_\ell}\le2^{E_a+E_b-52}=2^{25}U$이다.
+\begin{itemize}
+ \item $t_2+a_hb_\ell=\delta-a_\ell b_h-a_\ell b_\ell$이다. 왼쪽 식에서 이 값은 $U$의 정수배이고($p\in2^{E_a+E_b-52}\Z$), 오른쪽 식에서 절댓값이 $(2^{25}+2^{52}+2^{25})U<2^{53}U$이다. 따라서 $\F_\infty$에 있고 $t_4$는 정확하다.
+ \item $t_4+a_\ell b_h=\delta-a_\ell b_\ell$은 $U$의 정수배이고 절댓값이 $2^{26}U$ 이하이므로 $t_6$은 정확하다.
+ \item $t_6+a_\ell b_\ell=\delta$는 $2^{E_a+E_b-104}$의 정수배이고 절댓값이 그 단위의 $2^{52}$배 이하이므로 $e=\delta=ab-p$이다.\qedhere
+\end{itemize}
+\end{proof}
+
+\paragraph{조건이 하나씩 필요한 이유.} 세 조건은 모두 실제로 깨질 수 있다. 아래 값은 Python의 binary64와 정확한 유리수로 확인했다.
+\begin{itemize}
+ \item \textbf{상한 $\abs{\fl(ab)}\le2^{1000}$.} $a=b=2^{512}-2^{485}=(2^{27}-1)2^{485}$이라 하자. 정확한 곱은 $2^{1024}-2^{998}+2^{970}$이고, $[2^{1023},2^{1024})$의 간격 $2^{971}$의 절반이 남으므로 ties-to-even으로 $p=2^{1024}-2^{998}<\max\F$이다. 곱은 유한하다. 그런데 $Ca=(2^{54}-1)2^{485}$은 $2^{539}-2^{486}$과 $2^{539}$의 midpoint이고 $c=2^{539}$이다. $c-a=2^{539}-2^{512}+2^{485}$도 midpoint이고 $d=2^{539}-2^{512}$이다. 따라서 $\mathrm{hi}=2^{512}$, $\mathrm{lo}=-2^{485}$이고, $a_hb_h=2^{1024}$은 overflow한다. Code는 $e=+\infty$를 반환한다. Theorem~\ref{b:thm:veltkamp}의 $\abs{\mathrm{hi}}\le2^{E+1}$이 등호로 성립하는 경우이다.
+ \item \textbf{$\abs a,\abs b<2^{995}$.} $a=2^{997}$, $b=2^{-100}$이면 $p=2^{897}$은 아무 문제가 없지만 $Ca=2^{1024}+2^{997}$이 overflow하여 $c=+\infty$, $\mathrm{hi}=\infty-\infty$가 NaN이 되고 $e$도 NaN이다. $Ca$가 overflow하지 않을 정확한 경계는 $\abs a<(2^{1024}-2^{970})/(2^{27}+1)\approx2^{996.99999999}$이고, $2^{995}$는 여유 있는 충분조건이다.
+ \item \textbf{하한 $\abs{\fl(ab)}\ge2^{-960}$.} Example~\ref{b:exa:eft-underflow}처럼 곱이 작으면 참 오차 자체가 $\F$에 없을 수 있다. 하한이 주는 $E_a+E_b\ge-962$는 증명이 쓰는 $E_a+E_b\ge-970$(가장 작은 부분곱 $a_\ell b_\ell$이 $2^{-1074}$의 정수배일 조건)보다 8 binade 여유가 있다.
+\end{itemize}
+
+\subsection{(G3)과 environment check}\label{b:sec:eft-g3}
+
+이제 가정 (G3)을 다시 읽을 수 있다.
+\begin{itemize}
+ \item TwoSum이 overflow가 없으면 정확하다는 것은 (G1) 아래에서 Theorem~\ref{b:thm:twosum}이다.
+ \item TwoProd의 Dekker 판이 $\abs a,\abs b<2^{995}$, $2^{-960}\le\abs{\fl(ab)}\le2^{1000}$에서 정확하다는 것은 (G1) 아래에서 Theorem~\ref{b:thm:dekker}이다.
+ \item FMA 판은 Theorem~\ref{b:thm:twoprod-fma}로 같은 조건에서 정확하다. 단 \fastid{std::fma}가 IEEE 754의 fused multiply-add, 곧 rounding 한 번이어야 한다. 이것은 (G1)과 (G2)에 없는 가정이고, (G3)이 이 부분을 맡는다.
+\end{itemize}
+증명 문서는 이 내용을 표준적인 결과(Knuth, Dekker)로 보고 가정에 넣었다. Lean model(\repo{formal/CdfProof/Cr64.lean})도 binary64 연산 자체를 model하지 않고, \fastid{renorm_pass_sum}과 \fastid{divRem_invariant}에서 TwoSum과 TwoProd의 정확성을 hypothesis(\fastid{hts}, \fastid{htp})로 받는다. 이 장의 증명은 그 가정 가운데 (G1)에서 나오는 부분을 종이 위에서 확인한 것이다.
+
+\fastid{fma}의 정확성은 실제로 문제가 된 적이 있다. 이 저장소를 개발한 PC의 MinGW-w64 software \fastid{fma}는 \fastid{-mfma} 없이 build하면 일부 입력에서 틀린 residual을 낸다(\repo{docs/NORMAL_CR64.md}). 그래서 code는 library \fastid{fma}를 쓰지 않고, 첫 호출의 environment check가 \fastid{two_prod}를 세 test vector로 검사한다(\repo{src/normal_cr64.cpp} 340--354행).
+\begin{lstlisting}[language=C++]
+  // two_prod on vectors with known exact residuals (the third one exposes the
+  // faulty MinGW-w64 software fma).
+  struct Vec {
+    double a, b, s, e;
+  };
+  static const Vec vecs[] = {
+      {1 + 0x1p-30, 1 - 0x1p-30, 1.0, -0x1p-60},
+      {0x1.fffffffffffffp-1, 0x1.0000000000001p0, 1.0, 0x1.ffffffffffffep-54},
+      {0x1.123456789abcdp+0, 0x1.fedcba9876543p+0, 0x1.1198588df4473p+1, 0x1.476595fab5e9cp-54},
+  };
+  for (const Vec& v : vecs) {
+    volatile double a = v.a, b = v.b;
+    const mw::TwoTerm t = mw::two_prod(a, b);
+    if (t.s != v.s || t.e != v.e) throw std::runtime_error("exact two_prod failed (bad fma?)");
+  }
+\end{lstlisting}
+\fastid{volatile}은 컴파일러가 이 곱을 compile 시점에 미리 계산하지 못하게 한다. 기대값은 Python 정수로 다음과 같이 확인했다(Table~\ref{b:tab:eft-vectors}). 처음 두 vector는 손으로도 계산된다.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{clllll}\toprule
+& $a$ & $b$ & 정확한 곱 $ab$ & $s=\RN(ab)$ & $e=ab-s$\\\midrule
+1 & $1+2^{-30}$ & $1-2^{-30}$ & $1-2^{-60}$ & $1$ & $-2^{-60}$\\
+2 & $1-2^{-53}$ & $1+2^{-52}$ & $1+2^{-53}-2^{-105}$ & $1$ & $2^{-53}-2^{-105}$\\
+3 & \multicolumn{5}{l}{아래 식}\\\bottomrule
+\end{tabular}
+\caption{Environment check의 TwoProd test vector와 그 정확한 값.}\label{b:tab:eft-vectors}
+\end{table}
+
+두 번째 vector의 $a$, $b$, $e$는 code에서 \hex{0x1.fffffffffffffp-1}, \hex{0x1.0000000000001p0}, \hex{0x1.ffffffffffffep-54}로 적혀 있다. 세 번째 vector는 정수로 쓰면
+\begin{align*}
+ a&=4823855600872397\cdot2^{-52}, \qquad b=8987183256397123\cdot2^{-52},\\
+ ab&=43352874287437889318769880913831\cdot2^{-104},\\
+ s&=4813135921759347\cdot2^{-51}, \qquad e=1439906440861607\cdot2^{-104}
+\end{align*}
+이다. $s\cdot2^{104}+e\cdot2^{104}=4813135921759347\cdot2^{53}+1439906440861607$이 $ab\cdot2^{104}$과 같은 정수이고 $\abs e<\ulp(s)/2=2^{-52}$이므로 $s=\RN(ab)$, $e=ab-s$이다.
+
+세 vector가 각각 무엇을 잡는지 정리하면 다음과 같다.
+\begin{itemize}
+ \item \textbf{(G3) 아래에서는 통과한다.} 세 곱은 모두 $2^{-960}\le\abs p<4$이고 인수는 2 미만이므로 Theorem~\ref{b:thm:twoprod-fma}와 Theorem~\ref{b:thm:dekker}의 조건을 만족한다. 따라서 어느 판이든 $(s,e)=(\RN(ab),ab-\RN(ab))$를 반환하고 비교가 통과한다(Theorem~\ref{thm:cr}의 증명이 쓰는 사실).
+ \item \textbf{Fused되지 않은 \fastid{fma}는 세 vector 모두에서 걸린다.} \fastid{fma}가 실제로는 $\fl(\fl(ab)-p)$를 계산하면 $\fl(ab)=p$이므로 residual이 0이다. 세 vector의 참 residual은 모두 0이 아니다.
+ \item \textbf{MinGW-w64의 software \fastid{fma}는 세 번째 vector에서 걸린다.} 그 구현이 내는 residual과 정답은
+ \[
+  \hex{0x1.476593fab5e9cp-54}\qquad\text{대}\qquad\hex{0x1.476595fab5e9cp-54}
+ \]
+ 이고(\repo{docs/NORMAL_CR64.md}), 두 값의 차는 $2^{-77}$이다. 비교는 bit 단위로 정확하므로 이 차이로 exception이 난다.
+ \item 첫 두 vector는 경계 근처의 곱이다. 1번은 곱이 binade 경계 1 바로 아래에 있어 위로 rounding되는 경우, 2번은 곱이 midpoint $1+2^{-53}$ 바로 아래에 있어 아래로 rounding되는 경우이다. 두 경우 모두 residual의 sign과 크기가 정확해야 통과한다.
+\end{itemize}
+이 검사는 (G3)을 \emph{증명}하지 않는다. 세 입력에서 맞는다고 모든 입력에서 맞는 것은 아니다. 검사의 역할은 알려진 결함이 있는 환경에서 잘못된 값을 내는 대신 시작할 때 멈추게 하는 것이다. 증명은 (G3)을 가정하고, 그 가정 아래에서 검사가 통과한다는 것만 쓴다.
+
+%----------------------------------------------------------------------
+\section{코드에서 EFT가 쓰이는 곳}\label{b:sec:eft-code}
+
+\fastid{normal_cdf_cr64}가 실행하는 code에서 \fastid{two_sum}과 \fastid{two_prod}를 부르는 곳은 아래 표가 전부이다(\repo{src/multiword_ball.hpp}, \repo{src/normal_cr64.cpp}를 검색해 확인했다). 각 호출에서 정리의 조건이 성립하는 이유를 함께 적었다.
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{L{2.7cm} L{3.0cm} Y}\toprule
+호출하는 곳 & 호출 & 조건이 성립하는 이유\\\midrule
+\fastid{renorm}의 sweep (hpp 191행) & \fastid{two_sum(v[i-1], v[i])} & 배열의 절댓값 합이 $2^{1000}$ 미만이면 중간값이 $2^{1001}$ 미만이다(\S\ref{b:sec:eft-range}, Lemma~\ref{lem:renorm}).\\
+\fastid{Acc::add_prod} (hpp 275--285행) & \fastid{two_prod(a, b)} & $\abs p\ge2^{-960}$일 때만 부른다(278행). Range condition으로 $\abs a,\abs b,\abs p<2^{400}$이다.\\
+\fastid{div_d} (hpp 377행) & \fastid{two_prod(q, d)} & $\abs q\ge2^{-900}$일 때만 부르고(375행) $d\ge1$이므로 $\abs{\fl(qd)}\ge\abs q\ge2^{-900}$이다. Range condition으로 $2^{400}$ 미만이다.\\
+\fastid{half_square}, \fastid{phi_series} (cpp 108, 123행) & \fastid{two_prod(a, a)} & $2^{-55}<a<40$이므로 $2^{-110}\le\fl(a^2)\le1600$이다.\\
+environment check (cpp 352행) & 세 test vector & 인수는 2 미만, 곱은 $[1,4)$에 있다.\\\bottomrule
+\end{tabularx}
+\caption{EFT의 호출과 그 조건.}\label{b:tab:eft-calls}
+\end{table}
+
+몇 가지를 덧붙인다.
+\begin{itemize}
+ \item \textbf{Range condition.} Definition~\ref{def:range}는 계산의 모든 binary64 값이 $2^{400}$ 미만이라는 조건이고, \ref{ch:range}장(Lemma~\ref{lem:range})이 그것을 증명한다. 그 아래에서 \fastid{two_prod}의 인수는 $2^{995}$보다 훨씬 작고 $\abs{\fl(ab)}<2^{400}\le2^{1000}$이다. 따라서 (G3)의 상한은 항상 성립하고, 하한은 code가 직접 검사한다. Dekker 판 내부의 중간값(\fastid{134217729.0 * a} 등)은 Definition~\ref{def:range}에서 제외되어 있다. 입력이 $2^{400}$ 미만이면 그 값은 $(2^{27}+1)2^{400}<2^{428}$ 미만이라 overflow하지 않는다.
+ \item \textbf{작은 곱은 정확성 대신 soundness.} \fastid{add_prod}에서 $\abs p<2^{-960}$인 곱은 TwoProd로 나누지 않는다. Example~\ref{b:exa:eft-underflow}처럼 정확한 EFT가 없을 수 있기 때문이다. 대신 $\abs{ab}\le\up(\abs p)$를 \fastid{err}에 더해 radius로 보낸다(Lemma~\ref{lem:accsound}). 한 연산에서 이런 곱은 $N^2\le36$개 이하이고, Lemma~\ref{lem:acc}에 따라 그 참값의 합과 \fastid{err}는 $2^{-954}$ 이하이다.
+ \item \textbf{\fastid{half_square}.} $a>2^{-55}$이면 $a$는 $2^{-107}$의 정수배이므로 $s$와 $e$는 0이거나 절댓값이 $2^{-214}$ 이상이고, $s/2$, $e/2$도 정확하다. 따라서 $(s/2,e/2)$는 radius 0으로 $a^2/2$를 정확히 나타낸다(\ref{ch:enclosure}장의 ``Series와 continued fraction'' 절). 또 $\abs e\le\ulp(s)/2$이므로 이 2-word center는 well formed이다(Definition~\ref{def:ball}).
+ \item \textbf{결정성.} 두 판 모두 같은 조건에서 $(\RN(ab),\,ab-\RN(ab))$를 반환하므로, 어느 판으로 build해도 TwoProd의 결과는 bit 단위로 같다. Lemma~\ref{lem:determinism}의 증명이 이 사실을 쓴다.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Exercise}
+
+\begin{exercise}\label{b:ex:eft-1}
+$\mathrm{TwoSum}(1,2^{-53})$과 $\mathrm{TwoSum}(2^{-53},1)$의 여섯 값 $s,b',a',\delta_a,\delta_b,e$를 모두 계산하라. 각각 Theorem~\ref{b:thm:twosum}의 증명의 어느 경우인가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:eft-2}
+Dekker 판으로 $\mathrm{TwoProd}(1+2^{-30},\,1-2^{-30})$을 끝까지 계산하라(Example~\ref{b:exa:eft-split}의 split을 쓴다). Environment check의 첫 vector와 비교하라.
+\end{exercise}
+
+\begin{exercise}\label{b:ex:eft-3}
+$\mathrm{TwoSum}(1,3\cdot2^{-53})$을 계산하라. 그 결과 $(s,e)$와 입력 $(1,3\cdot2^{-53})$은 같은 실수를 나타내는 서로 다른 두 쌍이다. 두 쌍 가운데 어느 것이 ulp-nonoverlapping(Definition~\ref{def:nonoverlap})인가?
+\end{exercise}
+
+\begin{exercise}\label{b:ex:eft-4}
+$a,b\in\F$, $\abs a\ge\abs b$일 때 $\fl(a+b)-a\in\F$(Lemma~\ref{b:lem:eft-core})를 binary64 그 자체에서, unbounded model 없이 증명하라. 어디서 subnormal number를 따로 다루어야 하는가? (힌트: $a>0>b$이고 $a/2\notin\F$인 경우.)
+\end{exercise}
+
+\begin{exercise}\label{b:ex:eft-5}
+$a=2^{512}-2^{485}$에 대해 \fastid{split(a)}의 $c$, $d$, $\mathrm{hi}$, $\mathrm{lo}$를 손으로 계산하고, $\mathrm{hi}$가 Theorem~\ref{b:thm:veltkamp}(ii)의 bound $\abs{\mathrm{hi}}\le2^{E+1}$을 등호로 만족함을 확인하라. 같은 $a$에서 $b=2^{400}$이면 Dekker 곱은 정확한가?
+\end{exercise}

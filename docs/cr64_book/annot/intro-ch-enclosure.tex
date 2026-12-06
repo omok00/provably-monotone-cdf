@@ -1,0 +1,59 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 6장이다. 이 책에서는 장 번호만 다르고, 장 안의 lemma 번호와 문장은 증명 문서와 같다.
+
+\ahead{목표.} \ref{ch:ballsound}장은 ball 연산 \emph{하나}가 sound하다는 것, 곧 ``exception을 던지지 않으면 결과 ball이 참값을 담는다''를 보였다. 이 장은 그 연산들을 평가기의 실제 계산 순서대로 이어 붙여서, 한 phase가 만드는 $(m,K)$가 $2^K\Phi(x)$를 담는다는 것(Lemma~\ref{lem:enclosure})을 얻는다. 연산을 이어 붙이는 것만으로는 부족한 곳이 세 군데 있고, 이 장의 내용은 대부분 그 세 곳이다.
+\begin{enumerate}
+ \item \emph{평가기는 $\Phi$를 직접 계산하지 않는다.} $\abs x<L_N$이면 series identity $\Phi(x)=\tfrac12+\sgn(x)\phi(a)S(a)$(Lemma~\ref{lem:seriesid})를, 아니면 Mills ratio $R(t)=\Phi(-t)/\phi(t)$의 continued fraction(Lemma~\ref{lem:mills})을 쓴다. 이 식들이 맞다는 것은 binary64와 무관한 해석학 사실이다.
+ \item \emph{무한 과정을 유한 번에 끊는다.} Series의 tail(Lemma~\ref{lem:seriestail}), atanh와 arctan series의 tail, exponential의 Taylor 나머지는 ``남은 부분의 upper bound''를 radius에 더해서 덮는다. Continued fraction은 남은 부분을 bound하지 않고, 참값이 연속한 두 convergent 사이에 있다는 bracketing으로 덮는다.
+ \item \emph{Code가 검사하지 않는 조건이 하나 있다.} \fastid{inv_sqrt}의 결과 center $Z$가 양수라는 것(Lemma~\ref{lem:invsqrtsound}의 가정)이다. Lemma~\ref{lem:constsound}가 Newton iteration을 따라가며 귀납으로 보인다. 이 장에서 가장 긴 증명이다.
+\end{enumerate}
+
+\ahead{전체 증명에서의 위치.} Soundness(Theorem~\ref{thm:sound})의 사슬은 다음과 같다.
+\[
+ \underbrace{\text{연산 하나}}_{\text{\ref{ch:ballsound}장}}\ \longrightarrow\ \underbrace{\text{kernel과 phase}}_{\text{이 장}}\ \longrightarrow\ \underbrace{\texttt{decide}\text{와 특수 경우}}_{\text{\ref{ch:soundness}장}}
+\]
+\ref{ch:ballsound}장과 같이 이 장도 range condition(Definition~\ref{def:range})을 가정한다. 그것이 실제로 성립한다는 것은 다음 \ref{ch:range}장의 Lemma~\ref{lem:range}가 보인다. 한 가지 얽힘이 있다. Lemma~\ref{lem:range}의 (1)은 이 장의 Lemma~\ref{lem:constsound}의 증명(``$2\pi$ ball의 leading component가 3보다 크다'')을 쓰고, 거꾸로 Lemma~\ref{lem:constsound}는 Lemma~\ref{lem:range}의 (1)이 먼저 얻는 bound($2\pi$ ball의 $\Mag\le7$)를 쓴다. 순환이 아닌 이유는 Lemma~\ref{lem:constsound}의 해설에서 자세히 본다. Termination 쪽에서는 \S\ref{sec:proof-main}의 첫 문장이 Lemma~\ref{lem:enclosure}를 쓴다.
+
+이 장은 radius가 \emph{얼마나 작은지}는 묻지 않는다. 각 kernel의 radius의 정량적 bound는 \ref{ch:kernels}장(Lemma~\ref{lem:horner-values}--\ref{lem:cf})의 일이다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item 해석학: \ref{b:ch:analysis}장 전체. 특히 series identity(\S\ref{b:sec:series-identity}), series의 tail(\S\ref{b:sec:series-tail}), continued fraction과 Mills ratio(\S\ref{b:sec:cf-basics}, \S\ref{b:sec:mills}), exponential(\S\ref{b:sec:exp}), constants(\S\ref{b:sec:constants}).
+ \item Code: \ref{b:ch:code}장의 \S\ref{b:sec:code-phase}--\ref{b:sec:code-cf}. 이 장의 증명은 그 code를 한 줄씩 따른다.
+ \item Ball 연산의 soundness: Lemma~\ref{lem:abssound}, \ref{lem:opsound}, \ref{lem:divsound}, \ref{lem:hullsound}, \ref{lem:invsound}, \ref{lem:invsqrtsound}과 \fastid{up}의 규칙(Lemma~\ref{lem:upsound}, Lemma~\ref{b:lem:uprule}). Newton iteration은 \S\ref{b:sec:newton}, hull은 \S\ref{b:sec:hull}이다.
+ \item Well formed center와 그 bound(Lemma~\ref{lem:wellformed}). Lemma~\ref{lem:constsound}와 \ref{lem:expsound}가 leading component $c_0$를 center 대신 쓸 때 필요하다.
+\end{itemize}
+
+\ahead{이 장의 lemma.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.19\linewidth} L{0.27\linewidth} Y}\toprule
+lemma & 내용 & 쓰이는 곳\\\midrule
+\ref{lem:seriesid} series identity & $\Phi(x)=\tfrac12+\sgn(x)\phi(a)S(a)$ & Lemma~\ref{lem:seriessound}, Lemma~\ref{lem:series}의 $\kappa$\\
+\ref{lem:seriestail} series의 tail & tail $\le2\tau\alpha/(2n+3)$ & Lemma~\ref{lem:seriessound}, Lemma~\ref{lem:range}의 (3)\\
+\ref{lem:mills} Mills ratio & bracketing, determinant, $f_i\in[f_2,f_1]$, $P_i\le Q_i/t$ & Lemma~\ref{lem:cfsound}, \ref{lem:shortcut}, \ref{lem:range}의 (4), \ref{lem:cf-loop}, \ref{lem:cf}, \S\ref{sec:computation}\\
+\ref{lem:constsound} constants & $\ln2$, $1/\sqrt{2\pi}$를 담는다. $Z>0$ & Lemma~\ref{lem:expsound}, \ref{lem:seriessound}, \ref{lem:cfsound}, \ref{lem:range}의 (1)\\
+\ref{lem:expsound} exponential & $E\ni2^ke^{-Y}$ & Lemma~\ref{lem:seriessound}, \ref{lem:cfsound}\\
+\ref{lem:seriessound} series path & \fastid{phi_series}는 $\Phi(x)$를 담는다 & Lemma~\ref{lem:enclosure}\\
+\ref{lem:cfsound} continued fraction path & \fastid{mills_cf}는 $R(t)$를, \fastid{phi_cf}는 $2^K\Phi(x)$를 담는다 & Lemma~\ref{lem:enclosure}\\
+\ref{lem:enclosure} phase의 enclosure & $K\ge0$, $2^K\Phi(x)\in\langle m\rangle$ & Theorem~\ref{thm:sound}, \S\ref{sec:proof-main}\\\bottomrule
+\end{tabularx}
+\end{center}
+앞의 셋은 실수에 대한 사실이고(첫 절 ``해석학 사실''), 뒤의 다섯은 code를 따라가는 증명이다(나머지 세 절). 의존 관계는 $\text{constants}\to\text{exponential}\to\{\text{series path},\ \text{continued fraction path}\}\to\text{phase}$이고, 두 path는 각각 Lemma~\ref{lem:seriesid}, \ref{lem:seriestail}과 Lemma~\ref{lem:mills}를 쓴다.
+
+\ahead{기호 주의.} 이 장은 다른 장과 같은 글자를 다른 뜻으로 쓴다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+기호 & 이 장에서의 뜻\\\midrule
+$t_n=t_n(a)$ & series의 항 $a^{2n+1}/(2n+1)!!$. Continued fraction의 인수 $t=\abs x$와 다르다.\\
+$\rho_i$ & Lemma~\ref{lem:mills}의 continued fraction의 \emph{tail}. 다른 장의 relative radius $\rho$가 아니다.\\
+$\varrho$ & Lemma~\ref{lem:expsound}의 reduced argument $Y-k\ln2$(\ref{ch:kernels}장은 $R$로 쓴다).\\
+$R(t)$ & Mills ratio. Ball이 아니다.\\
+$T_k$ & atanh, arctan series의 항 $m^{-(2k+1)}/(2k+1)$.\\
+$\sigma_i$ & \fastid{mills_cf}의 step $i$ 뒤의 \fastid{scale}.\\
+$\delta$ & Lemma~\ref{lem:constsound}에서 $2^{-100}$(Lemma~\ref{lem:crude}의 (C2)의 relative 상수).\\
+$V$, $Z$, $g$ & $2\pi$ ball의 center, \fastid{inv_sqrt}의 iterate, Newton map $g(Z)=Z(3-VZ^2)/2$.\\
+$u$, $u^*$ & $u$는 unit roundoff $2^{-53}$이거나 \fastid{exp_neg}의 ball. $u^*=-\varrho/256$은 그 ball이 담는 값이다.\\
+$k$, $K$ & $k$는 \fastid{exp_neg}가 고른 정수, $K$는 phase가 반환하는 scale(0이거나 $k$).\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

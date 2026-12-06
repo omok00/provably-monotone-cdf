@@ -1,0 +1,52 @@
+\begin{annot}[Definition~\ref{def:hard}이 말하는 것]
+\ahead{세 기호.}
+\begin{itemize}
+ \item $\mathcal M$은 $[0,1]$에서 이웃한 두 nonnegative binary64 수의 midpoint 전체이다. Definition~\ref{def:cell}의 기호로는 $\mathcal M=\{\mu^-(y):\ y\in\F,\ 0<y\le1\}$, 곧 $y$와 그 바로 아래 이웃 $\predf(y)$의 midpoint를 모은 것이다. $y=2^{-1074}$이면 $\predf(y)=0$이므로 $\mu^-(y)=2^{-1075}$이고, 이것이 가장 작은 원소이다. 정의의 괄호 ``$2^{-1075}$ 포함''은 이 원소를 말한다. 가장 큰 원소는 $\mu^-(1)=1-2^{-54}$이다. $[0,1]$의 binary64 수는 0과 subnormal number를 합쳐 $2^{52}$개, normal binade $[2^q,2^{q+1})$($-1022\le q\le-1$) 1022개에 각 $2^{52}$개, 그리고 1로 모두 $1023\cdot2^{52}+1$개이다. 이웃한 쌍은 그보다 하나 적으므로 $\abs{\mathcal M}=1023\cdot2^{52}=4{,}607{,}182{,}418{,}800{,}017{,}408$이다. Midpoint의 간격은 자리마다 다르다. 예를 들어 $\tfrac12$ 바로 아래의 midpoint는 $\tfrac12-2^{-55}$이고 바로 위의 midpoint는 $\tfrac12+2^{-54}$이다. $\tfrac12$ 아래의 binary64 간격은 $2^{-54}$이고 위의 간격은 $2^{-53}$이기 때문이다.
+ \item $\rho(x)$는 $\Phi(x)$에서 가장 가까운 midpoint까지의 거리이다. $\mathcal M$이 유한집합이므로 최솟값이 있다. $\rho(x)=0$은 $\Phi(x)$가 midpoint와 같다는 것, 곧 tie이다.
+ \item $g(\Phi(x))$는 $\Phi(x)$ 자리의 ulp이다(Definition~\ref{def:gap}과 그 뒤 문단). 따라서 $\rho(x)/g(\Phi(x))$는 거리를 ulp로 잰 값이다. $\Phi(x)$는 간격이 $g(\Phi(x))$인 이웃한 두 binary64 수 사이에 있고 그 둘의 midpoint가 $\mathcal M$에 있으므로, 이 비는 언제나 $\tfrac12$ 이하이다(\S\ref{b:sec:tmd}).
+\end{itemize}
+
+\ahead{양화사.} $x$는 $A$ 전체를 돌고, $m$은 고정된 정수이다. 이 증명이 실제로 쓰는 것은 $m=180$ 하나뿐이다. 말로 하면 $H_m$은 ``$\Phi(x)$가 어떤 midpoint에서 $2^{-m}$ ulp 이내에 오는 active input의 집합''이다. ``Hard''라는 이름은 그런 입력의 $\RN(\Phi(x))$를 enclosure로 정하려면 relative precision이 대략 $54+m$비트 필요하다는 데서 온다(\S\ref{b:sec:tmd}).
+
+\ahead{그림.}
+\begin{center}
+\begin{tikzpicture}[x=1.5cm,y=1cm,>={Stealth[length=1.6mm]},font=\small]
+ \foreach \m in {1.25,3.75,6.25}
+  \fill[orange!35] (\m-0.3,-0.2) rectangle (\m+0.3,0.2);
+ \draw[->] (-0.3,0) -- (8.1,0);
+ \foreach \p/\lab in {0/1,2.5/2,5/3,7.5/4}{
+  \draw[thick] (\p,-0.2) -- (\p,0.2);
+  \node[below] at (\p,-0.2) {$y_{\lab}$};}
+ \foreach \m in {1.25,3.75,6.25}
+  \draw[dashed] (\m,-0.3) -- (\m,0.3);
+ \node[above] at (1.25,0.3) {띠의 폭 $2\cdot2^{-m}g$};
+ \fill (3,0) circle (1.5pt);
+ \node[above] at (3,0.15) {$\Phi(x)$};
+ \draw[<->] (3,-0.5) -- node[below]{$\rho(x)$} (3.75,-0.5);
+ \fill (6.4,0) circle (1.5pt);
+ \node[above right] at (6.4,0.1) {$\Phi(x')$};
+ \draw[<->] (0,-1.2) -- node[below]{$g$} (2.5,-1.2);
+\end{tikzpicture}
+\end{center}
+눈금 $y_1<y_2<y_3<y_4$는 이웃한 binary64 수이고, 점선은 midpoint, 주황색 띠는 midpoint에서 $2^{-m}g$ 이내의 영역이다. $\Phi(x)$는 띠 밖에 있으므로 $x\notin H_m$이고, $\Phi(x')$는 띠 안에 있으므로 $x'\in H_m$이다. $m$이 커지면 띠가 좁아진다. 실제 문턱 $m=180$의 띠는 폭이 간격의 $2^{-179}$이라 그릴 수 없다.
+
+\ahead{예.} 표~\ref{b:tab:rho}의 값으로 보자.
+\begin{itemize}
+ \item $x=1$: $\rho/g=0.2946$이고 $2^{-2}<0.2946\le2^{-1}$이므로 $1\in H_1\setminus H_2$이다.
+ \item Example~\ref{b:exa:hard}의 $x_h=\hex{0x1.910f7e7f3b0c7p-51}$: $\rho/g\approx5.64\cdot10^{-18}\approx2^{-57.30}$이고 $2^{-58}<2^{-57.30}\le2^{-57}$이므로 $x_h\in H_{57}\setminus H_{58}$이다. 시험한 입력 중 midpoint에 가장 가까운 이 입력도 $H_{180}$의 문턱에서 약 123비트 떨어져 있다.
+ \item 비가 언제나 $\tfrac12$ 이하이므로 $H_1=A$이다. 문턱이 입력을 거르기 시작하는 것은 $m=2$부터이다.
+\end{itemize}
+
+\ahead{왜 tie도 $H_m$에 넣는가.} 정의가 ``$\le$''를 쓰므로 $\rho(x)=0$인 tie는 모든 $H_m$에 들어간다. 정의 뒤 문단의 첫 문장이 이것이다. 이렇게 정하는 이유는 셋이다.
+\begin{enumerate}
+ \item Tie는 enclosure 방식에 가장 나쁜 입력이다. $\Phi(x)=\mu$이면 모든 enclosure가 $\mu$를 담으므로 precision을 아무리 올려도 결정할 수 없다(\S\ref{b:sec:ziv}). ``Midpoint에 가까운 입력''의 집합이 가장 나쁜 입력을 빠뜨린다면 쓸모가 없다.
+ \item 이 증명은 $\Phi(x)$의 무리수성 같은 해석적 사실을 쓰지 않는다(\S\ref{b:sec:tmd}). 그래서 ``tie가 없다''도 따로 증명하지 않고 (G4b)에서 얻는다. 정의 뒤 문단의 ``특히 tie가 없다''가 그것이다. $H_{180}\setminus D=\varnothing$이면 $A\setminus D$의 모든 $x$에서 $\rho(x)>2^{-180}g(\Phi(x))>0$이기 때문이다.
+ \item Lemma~\ref{lem:nomid}의 증명은 midpoint $\mu$와 $\Phi(x)$가 같은 닫힌 구간에 있다는 것에서 $\abs{\Phi(x)-\mu}\le\mathrm{width}\le2^{-180}g$를 얻고, 곧바로 $x\in H_{180}$이라고 결론짓는다. ``$\le$''로 정의했으므로 $\mu=\Phi(x)$인 경우나 거리가 정확히 $2^{-180}g$인 경우를 따로 다룰 필요가 없다.
+\end{enumerate}
+
+\ahead{$m$에 대한 단조성.} $m\le m'$이면 $2^{-m'}g\le2^{-m}g$이므로 $H_{m'}\subseteq H_m$이다. 문턱이 엄격할수록 집합이 작다. Lean에서는 \fastid{hard_set_threshold_subset}(\repo{formal/CdfProof/HardCases.lean})이다. 이 단조성은 search에서도 쓰인다. Certificate 문서(\repo{docs/NORMAL_TOTALITY_CERTIFICATE.pdf})는 $m=60$으로 이미 끝낸 search도 $H_{180}$의 근거로 재사용할 수 있다고 적는다. 어떤 구간에서 $H_{60}$의 후보를 빠짐없이 찾았다면, 더 작은 $H_{180}$의 후보도 빠짐없이 찾은 것이기 때문이다.
+
+\ahead{문턱 180.} $m$을 고르는 것은 두 비용의 교환이다. $m$이 작을수록 search가 쉽지만 $H_m$이 비어 있을 가능성이 작아진다. Uniform model에서 $H_m$의 기대 크기는 $\abs A\cdot2^{1-m}$이므로(표~\ref{b:tab:heur}), $m=60$이면 약 0.92개로 실제 hard case가 나올 만한 크기이다. 반대로 $m$이 클수록 평가기가 할 일이 많다. Lemma~\ref{lem:nomid}를 문턱 $m$으로 바꾸어 쓰면 relative radius $2^{-(m+55)}$이면 충분하고($m=180$이면 $2^{-235}$, Proposition~\ref{b:prop:relwidth}), 평가기는 이것을 a priori로 증명할 수 있어야 한다. $m=180$은 그 사이의 선택이다. 기대 크기가 $2^{-120}$ 정도라 hard case가 나올 가능성이 거의 없고, 6-word phase(약 318비트)의 증명된 bound $2^{-271.58}$이 36.58비트를 남기고 맞출 수 있다. 3-word phase는 측정한 relative radius조차 $2^{-124}$에서 $2^{-156}$ 정도라서(표~\ref{b:tab:phases}) 이 문턱에 닿지 못한다.
+
+\ahead{기호 $\rho$ 하나에 두 뜻.} 이 장의 $\rho(x)$는 midpoint까지의 거리이다. 그런데 \S\ref{sec:proof-main}과 Theorem~\ref{thm:final}의 $\rho$는 마지막 ball의 relative radius $r/\abs M$이다(Definition~\ref{b:def:relrad}). 거리 $\rho(x)$는 $\Phi$와 binary64 격자만으로 정해지는 수이고, relative radius는 평가기가 만든 ball의 성질이다. 두 양은 Lemma~\ref{lem:nomid}에서 처음 만난다. 이 해설은 혼동을 피하려고 relative radius를 가능하면 말로 쓴다.
+\end{annot}

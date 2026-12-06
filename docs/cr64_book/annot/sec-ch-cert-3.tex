@@ -1,0 +1,5 @@
+\begin{annot}[Termination 절을 읽기 전에]
+\ahead{Statement만 있는 절.} 이 절의 두 결과는 여기서 증명하지 않는다. 증명은 \S\ref{sec:proof-main}에 있고, 그 앞에 \ref{ch:ops}--\ref{ch:assembly}장의 긴 정량 분석이 필요하다. 그 세 장은 termination 문서 \repo{docs/NORMAL_CR64_TERMINATION_KO.pdf}와 공유하는 source이다(\ref{ch:statement}장의 증명 구조). Statement를 먼저 두는 것은 다음 세 장이 무엇을 향하는지 미리 보이기 위해서이다.
+
+\ahead{두 결과의 관계.} Theorem~\ref{thm:main}은 함수 하나, 곧 \fastid{run_phase<6>}에 대한 것이고 입력은 $A\setminus D$이다. Corollary~\ref{cor:total}은 진입점 \fastid{normal_cdf_cr64}에 대한 것이고 입력은 NaN이 아닌 모든 binary64이다. 그 사이의 차이는 tail table(Lemma~\ref{lem:tailtable}), analytic shortcut(Lemma~\ref{lem:shortcut}), 그리고 앞 phase의 처리(Theorem~\ref{thm:sound})가 메운다.
+\end{annot}

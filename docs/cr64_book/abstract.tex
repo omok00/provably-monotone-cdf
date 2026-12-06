@@ -1,0 +1,19 @@
+\begin{abstract}
+이 책은 \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp})의 correct rounding 증명을 다른 자료 없이 처음부터 끝까지 따라가도록 만든 교재이다. 다루는 정리는 다음과 같다.
+\begin{quote}
+\textbf{Theorem~\ref{thm:cr}.} 가정 (G1)--(G6) 아래에서, NaN이 아닌 모든 binary64 $x$에 대해 \fastid{normal_cdf_cr64(x)}는 유한 번의 연산 뒤 exception 없이 $\RN(\Phi(x))$를 반환한다.
+\end{quote}
+여기서 $\Phi$는 표준 정규분포의 CDF이고 $\RN$은 subnormal 결과까지 포함한 round-to-nearest-even이다. 곧 평가기는 binary64 연산만으로 모든 입력에서 비트까지 맞는 값을 내고, 그 결과로 monotone하다(Corollary~\ref{cor:mono}).
+
+\medskip
+책은 세 종류의 글로 이루어진다. (1) 이 책을 위해 새로 쓴 background 장 10개이다. 개관, binary64와 rounding, error-free transformation, expansion, ball arithmetic, $\Phi$의 해석학, 평가기 code 읽기, correct rounding의 결정과 certificate, 오차 전파의 도구, 그리고 이 증명을 믿는다는 것의 뜻을 다룬다. 증명이 쓰는 사실을 정의하고 증명하며, 예와 exercise를 담는다(해답은 부록). (2) Review를 거친 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 본문 전체이다. Build script가 문장을 하나도 바꾸지 않고 옮겼고, 장 번호만 이 책의 것으로 바뀌었다. (3) 증명의 statement와 증명 바로 뒤에 놓인 해설 상자이다. Statement를 쉬운 말로 풀고, 생략된 단계를 채우고, 수치를 다시 계산해 확인한다.
+
+\medskip
+구성은 7부이다. 제1부(출발점)는 문제와 주 정리, 제2부(Binary64 산술)는 rounding cell과 renormalization, 제3부(Ball arithmetic)는 ball 연산의 soundness, 제4부($\Phi$의 계산)는 kernel이 $\Phi(x)$의 enclosure를 만들고 모든 loop가 끝난다는 것, 제5부(Correct rounding의 결정)는 soundness 정리와 certificate, 제6부(Termination의 정량 분석)는 6-word phase의 오차 bound, 제7부(마무리)는 주 정리의 증명과 증명을 믿는 근거를 다룬다.
+
+\medskip
+증명은 두 기둥으로 선다. \emph{Soundness}: 평가기가 값을 반환하면 그 값은 midpoint와의 정확한 비교로 확인된 $\RN(\Phi(x))$이다. \emph{Termination}: phase가 계산하는 입력 $531{,}741{,}415{,}378{,}518{,}014$개 모두에서 6-word phase의 마지막 ball은 relative radius가 $2^{-271.58}$ 이하이다. 한편 hard-case certificate $H_{180}\setminus D=\varnothing$에 따르면 그 입력들에서 $\Phi(x)$는 어떤 midpoint에도 $2^{-180}$ ulp 이내로 다가가지 않으므로, relative radius가 $2^{-235}$ 이하이면 결정에 충분하다. 여유는 36.58비트이다.
+
+\medskip
+가정은 여섯이다. (G1) IEEE binary64 연산과 gradual underflow, (G2) C library 함수의 정확성, (G3) TwoSum과 TwoProd의 정확성, (G4) 외부 계산의 결과인 tail table의 값(a)과 certificate(b), (G5) Mills ratio의 Laplace continued fraction에 관한 고전적 사실(이 책은 쓰이는 부분을 증명한다), (G6) compile된 binary가 소스대로 동작하고 자원이 모자라지 않는다는 것이다. Soundness는 certificate를 쓰지 않으므로, certificate가 틀려도 틀린 값은 나오지 않는다.
+\end{abstract}

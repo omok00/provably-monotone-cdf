@@ -1,0 +1,51 @@
+\begin{annot}[증명 풀어 읽기: Theorem~\ref{thm:cr}]
+\ahead{뼈대.} 증명은 \fastid{normal_cdf_cr64}(\repo{src/normal_cr64.cpp} 369--398행)를 위에서 아래로 따라간다.
+\begin{enumerate}
+ \item 첫 호출의 environment check(370행)와 매 호출의 rounding mode 검사(372행)는 exception 없이 지나간다.
+ \item $x$가 NaN이면 tail table이 \texttt{false}를 내고(375행), 380행이 quiet NaN을 반환한다.
+ \item $x$가 NaN이 아니면 Corollary~\ref{cor:total}이 나머지를 모두 맡는다.
+\end{enumerate}
+마지막 문장(유한성과 반환값은 Theorem~\ref{thm:sound}로도 따로 보장된다)은 증명에 필요한 단계가 아니다. 어느 결론이 certificate 없이도 성립하는지 알려 주는 주석이다. 아래에서 단계마다 근거를 채운다. Code를 한 줄씩 읽는 설명은 \S\ref{b:sec:code-entry}에 있다.
+
+\ahead{1단계: 검사가 통과하는 이유.} 검사는 세 가지이고, 각각 가정 하나가 통과를 보장한다. 검사의 code는 \S\ref{b:sec:ieee-env}와 \S\ref{b:sec:eft-g3}에 있다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.19\linewidth} L{0.25\linewidth} Y}\toprule
+검사 & 실패할 때의 message & 통과하는 이유\\\midrule
+rounding mode (335행, 372행) & \code{round-to-nearest required} & (G1): round-to-nearest-even이 process 전체에서 성립한다. 그래서 첫 호출만이 아니라 매 호출에서 통과한다.\\
+gradual underflow (336--339행) & \code{gradual underflow required (disable FTZ/DAZ)} & (G1): $2^{-1022}\cdot\tfrac12=2^{-1023}$과 $2^{-1074}\cdot2=2^{-1073}$은 $2^{-1074}$의 정수배이므로 binary64 수이고, 두 곱은 정확하다(Lemma~\ref{b:lem:pow2}). 따라서 $2^{-1023}>0$과 $2^{-1073}>2^{-1074}$이 참이다.\\
+TwoProd (345--354행) & \code{exact two_prod failed (bad fma?)} & (G3): 세 vector는 $\abs a,\abs b<2$이고 $\fl(ab)$는 1 또는 약 $2.137$이므로 (G3)의 범위 안에 있다. 따라서 \fastid{two_prod}는 $s=\RN(ab)$, $e=ab-s$를 정확히 내고, 저장된 기대값이 바로 이 값이다(표~\ref{b:tab:eft-vectors}). 비교 \code{t.s != v.s}는 binary64 수의 비교라 rounding이 없다.\\\bottomrule
+\end{tabularx}
+\end{center}
+기대값을 손으로 확인하면 다음과 같다. $(1+2^{-30})(1-2^{-30})=1-2^{-60}$은 1의 rounding cell 안에 있으므로 $s=1$, $e=-2^{-60}$이다. $(1-2^{-53})(1+2^{-52})=1+2^{-53}-2^{-105}$는 1과 $1+2^{-52}$의 midpoint $1+2^{-53}$보다 조금 작으므로 $s=1$, $e=2^{-53}-2^{-105}$이고, 이 $e$가 \hex{0x1.ffffffffffffep-54}이다. 셋째 vector는 Python의 \fastid{Fraction}으로 $ab$를 정확히 계산하고 $\RN$을 직접 구해 확인했다.
+
+남은 것은 static 변수 \fastid{environment_checked}의 초기화 자체이다. 초기화 규칙(처음 선언에 도달할 때 한 번만, thread에 안전하게 하고, exception으로 끝나면 다음 호출이 다시 시도한다)은 \S\ref{b:sec:code-entry}에 있다. 증명에 필요한 것은 두 가지이다. 첫째, 위의 표에 따라 첫 시도가 성공하므로 다시 시도하는 경우는 생기지 않는다. 둘째, 초기화를 지키는 guard는 처음 잠글 때 memory를 할당할 수 있는 mutex를 쓰는데(MinGW-w64 GCC), 그 할당이 성공한다는 것은 (G6)의 자원 가정이다. 이 가정이 없으면 첫 호출이 \fastid{std::bad_alloc} 같은 다른 exception으로 끝날 수 있다(표~\ref{b:tab:fail}).
+
+\ahead{2단계: NaN.} NaN의 bit pattern에서 sign bit를 지운 값, 곧 \fastid{normal_tail_certified}가 보는 $\abs x$의 pattern은 \hex{0x7ff0000000000001} 이상이다. Exponent field가 모두 1이고 fraction이 0이 아니기 때문이다(\S\ref{b:sec:format}). 두 표의 마지막 block은 모두 바로 그 pattern에서 끝나고 block $[\mathrm{first},\mathrm{end})$는 끝을 포함하지 않으므로, binary search는 block을 찾지 못하고 \texttt{false}를 반환한다(Lemma~\ref{lem:tailtable}, \S\ref{b:sec:code-tail}). 이 함수는 \fastid{noexcept}이고 정적 배열을 binary search할 뿐이므로 유한 번에 끝난다. 그다음 380행의 \fastid{std::isnan(x)}가 참이므로 \fastid{quiet_NaN()}을 반환한다. 반환값은 입력 $x$가 아니라 새 quiet NaN이므로 입력이 signaling NaN이어도 결론은 같다. 이로써 NaN 입력의 (i), (ii), (iv)가 끝난다. 이 단계는 표의 \emph{구조}(마지막 block의 끝)만 쓰고, 표의 값이 맞다는 (G4a)는 쓰지 않는다.
+
+\ahead{3단계: NaN이 아닌 입력.} Corollary~\ref{cor:total}의 증명(\S\ref{sec:proof-main})은 입력을 다음과 같이 나누었다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.30\linewidth} L{0.22\linewidth} Y}\toprule
+입력 & 처리하는 곳 & 근거\\\midrule
+$x\ge7.5$ 또는 $x\le-38.25$ ($\pm\infty$ 포함) & tail table & Lemma~\ref{lem:tailtable}, (G4a)\\
+$\abs x\le2^{-55}$ ($\pm0$ 포함) & 383행, $\tfrac12$ & Lemma~\ref{lem:shortcut}\\
+$x\le-40$, $x\ge9$ & 381--382행 & 표가 먼저 처리하므로 실행되지 않는다\\
+나머지($A\setminus D$) & phase 2, 3, 6 & Theorem~\ref{thm:sound}, Theorem~\ref{thm:main}\\\bottomrule
+\end{tabularx}
+\end{center}
+마지막 줄에서 2-word와 3-word phase는 \code{try}/\code{catch} 안에 있으므로 실패해도 된다. 결정하면 그 값은 Theorem~\ref{thm:sound}(a)에 따라 맞고, 결정하지 못하면 6-word phase가 Theorem~\ref{thm:main}에 따라 결정한다. 증명은 어느 입력이 어느 phase에서 결정되는지 알 필요가 없다.
+
+\ahead{마지막 문장의 뜻.} 세 결론이 어느 가정에 기대는지 나누면 다음과 같다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth} Y}\toprule
+결론 & certificate (G4b) 없이 성립하는가\\\midrule
+(i) 유한 번에 끝난다 & 성립한다. Theorem~\ref{thm:sound}(b)와 Lemma~\ref{lem:range}. 첫 호출의 arctan loop처럼 code에 상한이 없는 loop도 여기서 유한함이 증명된다.\\
+(iii), (iv) 반환값이 맞다 & 성립한다. 반환했다면 Theorem~\ref{thm:sound}(a)이다.\\
+(ii) exception이 없다 & (G4b)가 필요하다. Certificate가 틀린 입력에서는 \fastid{run_phase<6>}가 exception을 던질 수 있다.\\\bottomrule
+\end{tabularx}
+\end{center}
+따라서 certificate에 구멍이 있다면 그 결과는 틀린 값이 아니라 exception이다(\S\ref{b:sec:limits-plain}의 ``Certificate와 tail table의 비대칭'').
+
+\ahead{예.} $x=1$이면 표는 \texttt{false}($1<7.5$), NaN도 shortcut도 아니므로 2-word phase의 series가 실행되고, relative radius $2^{-101.20}$의 enclosure로 결정한다(표~\ref{b:tab:runs}). 반환값 \hex{0x1.aec4bd120d37dp-1}은 표~\ref{b:tab:values}의 $\RN(\Phi(1))$과 같다. 이 입력에서 증명이 실제로 쓰는 것은 Theorem~\ref{thm:sound}(a)뿐이고, Theorem~\ref{thm:main}은 쓰이지 않는다. $x=-0$이면 $\abs x$의 pattern 0이 첫 block보다 작아 표는 \texttt{false}이고 383행이 $\tfrac12=\RN(\Phi(0))$을 반환한다. $x=+\infty$이면 \fastid{right} 표의 마지막 block이 1을 준다.
+
+\ahead{주의: 여기서 exception의 뜻.} 정리의 exception은 C++ exception(\fastid{throw})이다. Binary64 연산은 IEEE~754의 status flag(inexact, underflow 등)를 계속 올리지만, 기본 환경에서 flag는 계산을 멈추지 않으므로 여기서 말하는 exception이 아니다. Flag를 trap으로 바꾸는 환경(예: glibc의 \fastid{feenableexcept})은 이 증명이 가정하는 실행 환경이 아니다. (G1)은 이것을 따로 적지 않지만, 기본 IEEE 환경을 가정한다고 읽어야 한다(\S\ref{b:sec:limits-plain}의 ``실행 환경'').
+\end{annot}

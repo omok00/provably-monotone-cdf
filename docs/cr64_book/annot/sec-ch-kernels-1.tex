@@ -1,0 +1,63 @@
+\begin{annot}[Exponential 절을 읽기 전에]
+\ahead{무엇을 계산하는가.} $\phi(a)=e^{-a^2/2}/\sqrt{2\pi}$이므로 series와 continued fraction 모두 $e^{-y}$($y=a^2/2$)가 필요하다. 그런데 $a$가 38.25에 가까우면 $e^{-y}\approx e^{-731}\approx2^{-1055}$로 binary64 범위의 바닥에 있다. 그래서 \fastid{exp_neg}는 $e^{-y}$ 자체가 아니라 $2^{kd}e^{-y}=e^{-R}$($R=y-kd\ln2$)를 담는 ball $E$를 돌려주고, 정수 $k=kd$를 따로 알려 준다. $e^{-R}$은 $[0.707,1.415]$에 있으므로 크기 걱정이 없다. $2^{-k}$는 나중에 곱한다. Series는 \fastid{scale2(..., -k)}로 곱하고, $x<0$인 continued fraction은 $(m,K)=(m,k)$로 scale을 그대로 넘기며, $x>0$인 continued fraction은 \fastid{scale2(m, -k)}로 곱한다. $E$가 정말 $2^ke^{-y}$를 담는다는 것(soundness)은 Lemma~\ref{lem:expsound}이고, 이 절은 $E$의 radius가 얼마나 작은지만 다룬다.
+
+\ahead{Code.} \repo{src/normal_cr64.cpp} 72--95행이다(배경은 \S\ref{b:sec:code-exp}, \S\ref{b:sec:exp}).
+\begin{lstlisting}[language=C++]
+Ball<N> exp_neg(const Ball<N>& y, int& k) {
+  const Constants<N>& K = constants<N>();
+  const double kd = std::nearbyint(y.c[0] * 1.4426950408889634);
+  k = static_cast<int>(kd);
+  const Ball<N> r = sub(y, mul_d(K.ln2, kd));
+  const Ball<N> u = scale2(neg(r), -kExpHalvings);   // kExpHalvings = 8
+  const double ub = abs_upper(u);
+  if (!(ub <= 0.25)) throw std::runtime_error("normal_cr64: exp argument reduction failed");
+  const double target = std::ldexp(1.0, -(53 * N + 16));   // 2^-334 for N = 6
+  double term = 1.0, next;  // term = ub^M / M!, next = ub^(M+1)/(M+1)!
+  int M = 0;
+  for (;;) {
+    next = up(up(term * ub) / (M + 1));
+    if (next < target) break;
+    term = next;
+    ++M;
+  }
+  const Ball<N> one = ball<N>(1.0);
+  Ball<N> e = one;
+  for (int n = M; n >= 1; --n) e = add(one, div_d(mul(u, e), n));
+  e.r = up(e.r + 2 * next);
+  for (int i = 0; i < kExpHalvings; ++i) e = mul(e, e);
+  return e;
+}
+\end{lstlisting}
+(주석 두 개, \fastid{kExpHalvings = 8}과 \fastid{2^-334 for N = 6}은 이 책에서 붙였다.)
+
+\ahead{수학으로 쓰면.} 여섯 단계이다.
+\begin{enumerate}
+ \item \emph{Range reduction.} $kd=\mathrm{nearbyint}(\fl(Y_0c_e))$는 $y/\ln2$에 가장 가까운 정수이다(오차는 $2^{-41.5}$ 이하, Lemma~\ref{lem:horner-values}(a)). 그러면 $R=y-kd\ln2$는 $\abs R\le\ln2/2$ 근처이고 $e^{-y}=2^{-kd}e^{-R}$이다.
+ \item \emph{Halving.} $u^*=-R/256$로 두면 $e^{-R}=(e^{u^*})^{256}=(e^{u^*})^{2^8}$이다. Ball $u$는 $u^*$를 담고, $\mathrm{ub}=\mathrm{abs\_upper}(u)\ge\abs{u^*}$이다.
+ \item \emph{Taylor 차수.} \fastid{term}은 $\mathrm{ub}^M/M!$의, \fastid{next}는 $\mathrm{ub}^{M+1}/(M+1)!$의 upper bound이다. $\mathrm{next}<2^{-334}$이 되는 첫 $M$을 쓴다(Lemma~\ref{lem:taylor}).
+ \item \emph{Horner.} $e_{M+1}=1$, $e_n=1+u\,e_{n+1}/n$이다. 펼치면
+ \[
+  e_M=1+\frac uM,\qquad e_{M-1}=1+\frac u{M-1}+\frac{u^2}{(M-1)M},\qquad\dots,\qquad e_1=\sum_{j=0}^{M}\frac{u^j}{j!}
+ \]
+ 이므로 $e_1$은 $e^u$의 $M$차 Taylor 다항식이다. 곱셈 $M$번, 나눗셈 $M$번으로 계산하고, 큰 factorial을 만들지 않는다.
+ \item \emph{Tail.} $\abs u\le\mathrm{ub}\le\tfrac14$이면 버린 항의 비는 $\mathrm{ub}/(M+2)\le\tfrac12$ 이하이므로 $\abs{e^{u}-e_1(u)}\le2\,\mathrm{ub}^{M+1}/(M+1)!\le2\,\mathrm{next}$이다. 그래서 radius에 $2\,\mathrm{next}$를 더한다.
+ \item \emph{Squaring.} \fastid{mul(e, e)}를 8번 하면 $(e^{u})^{256}=e^{-R}$을 담는 ball이 된다.
+\end{enumerate}
+
+\ahead{예.} 아래 표는 mpmath(300비트)로 계산한 값이다. $M$은 \fastid{ub} 대신 $\abs{u^*}$를 넣어 code의 차수 loop를 binary64로 그대로 흉내 내어 얻었다. 마지막 열은 $2^{kd}e^{-y}$와 $e^{-R}$이 같다는 확인이다.
+\begin{center}\small
+\begin{tabular}{rrrrrrr}\toprule
+$x$ & $y=x^2/2$ & $y/\ln2$ & $kd$ & $R$ & $M$ & $e^{-R}=2^{kd}e^{-y}$\\\midrule
+$2^{-54}$ & $1.54\times10^{-33}$ & $2.2\times10^{-33}$ & 0 & $1.54\times10^{-33}$ & 2 & $1.0000000000$\\
+$-0.5$ & $0.125$ & $0.1803$ & 0 & $0.1250000000$ & 23 & $0.8824969026$\\
+$-3$ & $4.5$ & $6.4921$ & 6 & $0.3411169166$ & 25 & $0.7109757784$\\
+$-6.5$ & $21.125$ & $30.4769$ & 30 & $0.3305845832$ & 25 & $0.7185035855$\\
+$-38$ & $722$ & $1041.6258$ & 1042 & $-0.2593621435$ & 25 & $1.2961030950$\\\bottomrule
+\end{tabular}
+\end{center}
+$x=-3$이면 $u^*=-0.001332488$이고, $x=-38$이면 $u^*=+0.0010131334$이다. $R$의 sign은 $y/\ln2$를 내림했는지 올림했는지에 따라 정해진다. $\abs x$가 아주 작으면 $\mathrm{ub}\approx2^{-117}$이라 2차로 충분하다. 차수 loop가 입력에 맞춰 줄어드는 것이다.
+
+\ahead{왜 256으로 나누는가.} 나누지 않으면 $\abs R$가 0.3466까지 가므로 $2^{-334}$에 닿으려면 Taylor 차수가 55 필요하다(정확한 유리수로 계산한 값). $2^8$로 나누면 $\abs u\le0.001354$이고, 이웃한 항의 비 $\mathrm{ub}/(n+1)$이 $1/738$ 이하라서 25차면 된다. 또 Horner 한 step이 앞 step의 오차에 곱하는 계수도 $\mathrm{ub}\approx2^{-9.5}$로 작아진다(Lemma~\ref{lem:exp}의 $q$). 대가는 squaring 8번이다. Squaring 한 번은 relative radius를 대략 두 배로 만든다($\rho\mapsto2\rho+\rho^2$). 그래서 series($kd\le27$)에서는 Horner 직후 $2^{-311.86}$이던 relative radius가 8번 뒤에 $2^{-302.93}$이 된다(Lemma~\ref{lem:exp}). 9비트쯤 잃지만 최종 bound에 비하면 여유가 충분하다.
+
+\ahead{이 절의 세 lemma.} Lemma~\ref{lem:horner-values}는 $kd$, $R$, $r$, $u$, $\mathrm{ub}$, Horner 값의 범위를, Lemma~\ref{lem:taylor}는 차수 $M\le25$를, Lemma~\ref{lem:exp}는 $E$의 relative radius $\rho_E(kd)$를 준다. 셋 다 같은 입력 $kd$에 의존하므로, series($a<6$, $kd\le27$)와 continued fraction($kd\le1056$)에서 따로 계산한다.
+\end{annot}

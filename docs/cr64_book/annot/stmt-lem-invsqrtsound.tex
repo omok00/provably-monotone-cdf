@@ -1,0 +1,9 @@
+\begin{annot}[Lemma~\ref{lem:invsqrtsound}이 말하는 것]
+\ahead{쉬운 말로.} \fastid{inv_sqrt(v)}는 exception을 던지거나 ball $z$를 반환한다. 반환된 center $Z$가 \emph{양수이면}, $z$는 모든 $w\in\langle v\rangle$에 대해 $1/\sqrt w$를 한꺼번에 담는다. \fastid{inv}와 달리 조건 ``$Z>0$''이 붙어 있다.
+
+\ahead{왜 $Z>0$이 필요한가.} 마지막 검산은 residual $1-wZ^2$만 본다. 이 값은 $Z$와 $-Z$에서 같으므로 residual만으로는 $Z$의 sign을 알 수 없다. 만약 loop가 $Z\approx-0.7071$을 냈다면 $v=2$에서 $\epsilon$은 똑같이 작지만, center가 음수이고 radius가 작은 ball은 $1/\sqrt2\approx+0.7071$을 담지 못한다. Code는 $Z>0$을 검사하지 않으므로, lemma는 그것을 가정으로 두고 쓰는 곳에서 따로 보인다.
+
+\ahead{쓰이는 곳.} 평가기에서 \fastid{inv_sqrt}는 constant $1/\sqrt{2\pi}$ 하나에만 쓰인다(\repo{src/normal_cr64.cpp} 55행, \fastid{inv_sqrt(scale2(pi, 1))}). Lemma~\ref{lem:constsound}의 증명 끝부분이 그 경우에 $Z>0$을 보인다. $2\pi$ ball의 center $V$가 $\pi$보다 크고 leading component가 3보다 크다는 것에서 시작해, Newton 한 step $Z\mapsto Z(3-VZ^2)/2$가 양수를 양수로 보낸다는 것을 귀납으로 보인다. 실제 값은 $0.3989\ldots$이다.
+
+\ahead{숫자 예.} $v=\mathrm{ball}(2)$이면 $N=2$에서 2 step, $\epsilon\approx2^{-107.07}$, radius $\approx2^{-107.57}$이고 실제 오차 $\abs{1/\sqrt2-Z}$는 $\approx2^{-108.57}$이다. $N=6$에서는 3 step, $\epsilon\approx2^{-330.69}$, radius $\approx2^{-331.19}$, 실제 오차 $\approx2^{-332.19}$이다(Python으로 확인). Radius가 실제 오차의 약 두 배인 이유는 \S\ref{b:sec:newton}의 remark에 있다.
+\end{annot}

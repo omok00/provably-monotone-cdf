@@ -1,0 +1,32 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:scaledmid}]
+\ahead{Code를 식으로.} \repo{src/normal_cr64.cpp} 237--243행(listing은 \S\ref{b:sec:decide-algo})은 다음 값을 만든다.
+\[
+ y_s=\mathrm{ldexp}(y,K),\qquad z_s=\mathrm{ldexp}(z,K),\qquad \alpha=\fl(y_s\cdot0.5),\qquad \beta=\fl(z_s\cdot0.5).
+\]
+그리고 240행의 네 검사
+\[
+ \mathrm{ldexp}(y_s,-K)=y,\qquad \mathrm{ldexp}(z_s,-K)=z,\qquad \fl(2\alpha)=y_s,\qquad \fl(2\beta)=z_s
+\]
+중 하나라도 거짓이면 241행에서 \fastid{std::runtime_error}를 던진다. 증명이 보이는 것은 ``네 검사가 모두 참이면 $\alpha=2^Ky/2$이고 $\beta=2^Kz/2$이다''이다. 그러면 $\alpha+\beta=2^K(y+z)/2$이다. 합 $\alpha+\beta$는 binary64로 계산하지 않는다. \fastid{Mid}의 두 field로 들고 다니다가 \fastid{compare_edge}의 배열에 $-\alpha$와 $-\beta$로 따로 넣는다.
+
+\ahead{준비: 2의 거듭제곱을 곱하기.} 증명의 핵심은 다음 사실이다. $v\in\F$이고 $j\ge0$이면 $2^jv$는 binary64 수이거나 $\abs{2^jv}\ge2^{1024}$이다. 따라서 $\mathrm{ldexp}(v,j)$는 정확한 $2^jv$이거나 $\pm\infty$이다. 이유는 이렇다. $v=m2^q$($m,q$는 정수, $\abs m<2^{53}$, $q\ge-1074$)로 쓰면 $2^jv=m2^{q+j}$이고 $q+j\ge-1074$이다. Lemma~\ref{b:lem:pow2}(a)로 $\abs{2^jv}\le\max\F$이면 $2^jv\in\F$이다. $\abs{2^jv}>\max\F=2^{1024}-2^{971}$이면 $2^jv$는 $[2^{1023},2^{1024})$에 있을 수 없다. 그 binade에 있으면서 $\abs m<2^{53}$이려면 $q+j\ge971$이어야 하므로 $2^jv$가 $2^{971}$의 배수가 되고, 그런 수 중 가장 큰 것이 $\max\F$이기 때문이다. 따라서 $\abs{2^jv}\ge2^{1024}$이고, 이것은 overflow 경계 $\Omega=2^{1024}-2^{970}$ 이상이므로 $\RN(2^jv)=\pm\infty$이다(\S\ref{b:sec:rounding}). 반대로 $j<0$이면 $2^jv$는 subnormal 범위로 내려가며 bit를 잃을 수 있고, 이때 결과는 유한하다.
+
+\ahead{1단계: $K\ge0$이고 $y_s\ne2^Ky$인 경우.} 준비의 사실($j=K$)로 $y_s=\pm\infty$이다. $\mathrm{ldexp}(\pm\infty,-K)=\pm\infty$이므로(C Annex F) 유한한 $y$와 같지 않고, 첫 검사가 실패한다. 예를 들어 $y=0.75$, $K=1100$이면 $2^{1100}\cdot0.75\ge2^{1024}$이므로 $y_s=+\infty$이고 exception이다. 이 실패는 절반의 검사로는 잡을 수 없다는 점에 주의하자. $\alpha=\fl(\infty\cdot0.5)=\infty$이고 $\fl(2\alpha)=\infty=y_s$이므로 절반의 검사는 통과한다. Overflow를 잡는 것은 round trip 검사이다.
+
+\ahead{2단계: $K<0$이고 $y_s\ne2^Ky$인 경우.} 이번에는 $\abs{2^Ky}<\abs y$이므로 $y_s$가 유한하다. 되돌리는 $\mathrm{ldexp}(y_s,-K)$는 $-K>0$배이므로 준비의 사실로 정확한 $2^{-K}y_s$이거나 $\pm\infty$이다. 앞의 경우 $2^{-K}y_s\ne2^{-K}\cdot2^Ky=y$이고, 뒤의 경우 $\pm\infty\ne y$이다. 어느 쪽이든 첫 검사가 실패한다. 예를 들어 $y=3\cdot2^{-1023}$(normal number), $K=-52$이면 $2^Ky=3\cdot2^{-1075}=1.5\cdot2^{-1074}$는 subnormal 격자 $2^{-1074}\Z$에 없고, $1\cdot2^{-1074}$와 $2\cdot2^{-1074}$의 tie이므로 significand가 짝수인 $y_s=2\cdot2^{-1074}$가 된다. 되돌리면 $2^{52}\cdot2\cdot2^{-1074}=2^{-1021}$이고, 이것은 $y=0.75\cdot2^{-1021}$이 아니다.
+
+\ahead{3단계: 첫 두 검사의 뜻.} 1, 2단계의 대우로, 검사 $\mathrm{ldexp}(y_s,-K)=y$가 참이면 $y_s=2^Ky$이다. 역도 성립한다. $y_s=2^Ky$이면 $2^{-K}y_s=y\in\F$이므로 \fastid{ldexp}는 정확히 $y$를 돌려준다((G2)). 곧 round trip 검사는 ``scaling이 정확했다''와 동치이다. $K\ge0$에서는 ``overflow하지 않았다''와, $K<0$에서는 ``잃은 bit가 없다''와 같은 뜻이다. 검사는 결과만 보고 원인을 구별하지 않는다. $z$도 같다.
+
+\ahead{4단계: 절반의 검사.} 이제 $y_s=2^Ky$는 유한한 binary64 수이다. Code의 \code{ys * 0.5}는 정확한 값 $y_s/2$를 한 번 rounding한 $\alpha=\RN(y_s/2)$이다. 두 가지를 확인한다.
+\begin{itemize}
+ \item \emph{두 배는 정확하다.} $\abs{y_s}\le\max\F$이고 $\max\F/2=(2^{53}-1)2^{970}$은 binary64 수이므로, $\RN$이 nondecreasing이라는 것(Lemma~\ref{b:lem:rn-mono})에서 $\abs\alpha\le\max\F/2$이다. 따라서 $\abs{2\alpha}\le\max\F$이고, 준비의 사실($j=1$)로 \code{mid.a * 2}의 값은 정확히 $2\alpha$이다.
+ \item \emph{두 배는 단사이다.} 실수에서 $2\alpha=y_s$와 $\alpha=y_s/2$는 같은 식이다.
+\end{itemize}
+따라서 검사 $\fl(2\alpha)=y_s$는 $\alpha=y_s/2$와 동치이다. 절반이 rounding되었다면($\alpha\ne y_s/2$) $2\alpha\ne y_s$이므로 검사가 실패한다. 절반이 정확하지 않은 것은 $y_s/2$가 $2^{-1074}$의 배수가 아닐 때, 곧 $y_s$가 $2^{-1074}$의 홀수배일 때뿐이다. $y_s=m2^q$($\abs m<2^{53}$)에서 $q\ge-1073$이면 $y_s/2=m2^{q-1}$이 binary64이기 때문이다. 이런 $y_s$는 subnormal number이거나 가장 작은 normal binade $[2^{-1022},2^{-1021})$의 수이다. 예를 들어 $y_s=(2^{52}+1)2^{-1074}=2^{-1022}+2^{-1074}$이면 $y_s/2=(2^{51}+\tfrac12)2^{-1074}$는 tie이고 $\alpha=2^{51}\cdot2^{-1074}=2^{-1023}$이다. $2\alpha=2^{-1022}\ne y_s$이므로 exception이다.
+
+\ahead{5단계: 결론.} 네 검사가 모두 참이면 3, 4단계로 $\alpha=y_s/2=2^Ky/2$, $\beta=z_s/2=2^Kz/2$이므로 $\alpha+\beta=2^K(y+z)/2$이다. 하나라도 거짓이면 exception이다. 3, 4단계에서 보았듯이 네 검사는 각 연산이 정확했다는 것과 동치이므로, 정확한 계산이 exception을 던지는 일도 없다.
+
+\ahead{$\RN$과 overflow.} 증명은 $y_s=\RN(2^Ky)$라 쓰고 overflow한 경우 $y_s=\pm\infty$라고 한다. 그런데 Definition~\ref{def:cell}은 $\RN$을 overflow 범위 밖에서만 정의한다. 여기서는 \S\ref{b:sec:rounding}처럼 $\abs w\ge\Omega$에서 $\RN(w)=\pm\infty$로 읽으면 된다. 이것은 IEEE~754의 overflow 규칙이고, overflow한 \fastid{ldexp}가 $\pm$\fastid{HUGE_VAL}$=\pm\infty$를 반환한다는 C Annex F의 규칙과 같다((G2)). 또 $y,z$가 유한하므로 NaN은 생기지 않고, 240행의 \code{!=}는 수의 비교와 같다.
+
+\ahead{실제로 쓰이는 범위.} \fastid{decide}에서는 $K\ge0$이므로(Lemma~\ref{lem:enclosure}) 2단계는 실제로 일어나지 않는다. 6-word phase에서는 $2^Ky$와 $2^Kz$가 $[2^{-7.3},2^{-3.3}]$의 normal number이거나 $K=0$, $y\ge2^{-31}$이므로 네 검사가 모두 참이다(Lemma~\ref{lem:decide}). Lemma가 $K$의 부호와 크기를 가정하지 않으므로, Lemma~\ref{lem:decide-sound}도 $K$에 대한 가정 없이 쓸 수 있다.
+\end{annot}

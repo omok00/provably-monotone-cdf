@@ -1,0 +1,83 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:mills}]
+증명 문서의 한 단락에 여덟 개의 논증이 들어 있다. 순서대로 푼다. 같은 내용의 background는 \S\ref{b:sec:cf-basics}(Theorem~\ref{b:thm:cf-recurrence}, Lemma~\ref{b:lem:an-determinant}, \ref{b:lem:an-mediant}, Corollary~\ref{b:cor:an-bracket})와 \S\ref{b:sec:mills}(Theorem~\ref{b:thm:laplace-tail})이다. 숫자 확인은 앞 해설의 $t=2$ 표를 쓴다.
+
+\ahead{1. (G5)에서 꺼내는 것: tail.} 무한 continued fraction $R(t)=1/(t+1/(t+2/(t+3/(t+\cdots))))$을 $i$층에서 자르면, 잘린 아래쪽 전체
+\[
+ \rho_i=\cfrac{a_{i+1}}{t+\cfrac{a_{i+2}}{t+\cdots}}
+\]
+가 남는다. 이것을 $i$번째 tail이라 한다. 정의에서 $\rho_0=R(t)$이고, 한 층을 벗기면 $\rho_{i-1}=a_i/(t+\rho_i)$이다. 증명이 (G5)에서 쓰는 것은 정확히 다음 세 가지이다.
+\[
+ \rho_i\ge0,\qquad \rho_0=R(t),\qquad \rho_{i-1}=\frac{a_i}{t+\rho_i}\quad(i\ge1).
+\]
+무한 continued fraction이 \emph{수렴한다}는 것은 쓰지 않는다. 이 세 성질을 갖는 수열이 있기만 하면 된다. Lean의 hypothesis \fastid{MillsTails}의 세 field \fastid{nonneg}, \fastid{head}, \fastid{step}이 바로 이것이다.
+
+\ahead{(G5)와 Theorem~\ref{b:thm:laplace-tail}.} 이 책은 그런 수열을 직접 만든다. $H_{-1}(t)=\phi(t)$, $H_n(t)=\int_t^\infty\frac{(s-t)^n}{n!}\phi(s)\dd s$로 두고
+\[
+ \rho_0=\frac{H_0}{H_{-1}}=\frac{1-\Phi(t)}{\phi(t)}=R(t),\qquad \rho_i=\frac{i\,H_i}{H_{i-1}}\quad(i\ge1)
+\]
+로 정의하면, 적분이 양수라 $\rho_i>0$이고, 부분적분에서 나오는 점화식 $H_{n-1}=tH_n+(n+1)H_{n+1}$이 $\rho_{i-1}=a_i/(t+\rho_i)$를 준다(Theorem~\ref{b:thm:laplace-tail}(c)). 따라서 이 책의 독자에게 (G5)의 ``tail이 nonnegative''는 가정이 아니라 정리이다(Remark~\ref{b:rem:an-g5}). 증명 문서가 (G5)에 넣은 ``continued fraction이 $R(t)$로 수렴한다''는 이 증명에 쓰이지 않는다. 예를 들어 $t=2$이면 적분으로 계산한 tail은 $\rho_0,\dots,\rho_5=0.42137$, $0.37322$, $0.67942$, $0.94370$, $1.17897$, $1.39278$이고, $1/(2+\rho_1)=1/2.37322=0.42137=\rho_0$, $1/(2+\rho_2)=0.37322=\rho_1$, $2/(2+\rho_3)=0.67942=\rho_2$이다.
+
+\ahead{2. Möbius 꼴: 귀납.} 주장은 $i\ge0$에서
+\[
+ R(t)=\frac{P_i+\rho_iP_{i-1}}{Q_i+\rho_iQ_{i-1}}
+\]
+이다. $i=0$이면 $(P_0+\rho_0P_{-1})/(Q_0+\rho_0Q_{-1})=(0+\rho_0\cdot1)/(1+\rho_0\cdot0)=\rho_0=R(t)$이다. $i-1$에서 성립한다고 하고 $\rho_{i-1}=a_i/(t+\rho_i)$를 넣은 뒤 분자와 분모에 $t+\rho_i>0$을 곱하면
+\[
+ R(t)=\frac{P_{i-1}+\frac{a_i}{t+\rho_i}P_{i-2}}{Q_{i-1}+\frac{a_i}{t+\rho_i}Q_{i-2}}
+ =\frac{(tP_{i-1}+a_iP_{i-2})+\rho_iP_{i-1}}{(tQ_{i-1}+a_iQ_{i-2})+\rho_iQ_{i-1}}
+ =\frac{P_i+\rho_iP_{i-1}}{Q_i+\rho_iQ_{i-1}}
+\]
+이다. 증명 문서의 ``$(tP_{i-1}+a_iP_{i-2}+\rho_iP_{i-1})/(\cdots)$''의 $(\cdots)$는 같은 식의 $Q$판이다. 이것이 Theorem~\ref{b:thm:cf-recurrence}(b)에 $\tau=\rho_i$를 넣은 것이다. $t=2$, $i=3$에서 확인하면 $(6+0.94370\cdot2)/(14+0.94370\cdot5)=7.88740/18.71850=0.421369=R(2)$이다.
+
+\ahead{3. $Q_i>0$.} $Q_{-1}=0$, $Q_0=1$, $Q_1=tQ_0+a_1Q_{-1}=t>0$이다. $i\ge2$이면 $Q_{i-2}\ge0$이고 $Q_i=tQ_{i-1}+a_iQ_{i-2}\ge tQ_{i-1}>0$이다. 같은 귀납으로 $P_i\ge0$이다($P_{-1}=1$, $P_0=0$이고 계수가 양수).
+
+\ahead{4. Bracketing: mediant.} $i\ge1$이면 $Q_i>0$, $Q_{i-1}>0$이고 $\rho_i\ge0$이므로
+\[
+ \frac{P_i+\rho_iP_{i-1}}{Q_i+\rho_iQ_{i-1}}=w\,\frac{P_i}{Q_i}+(1-w)\,\frac{P_{i-1}}{Q_{i-1}},\qquad w=\frac{Q_i}{Q_i+\rho_iQ_{i-1}}\in(0,1]
+\]
+이다(오른쪽을 통분하면 왼쪽이다). 두 수의 weighted average는 둘 사이에 있으므로 $R(t)$는 $f_i$와 $f_{i-1}$ 사이에 있다(Lemma~\ref{b:lem:an-mediant}). $i=0$에서는 $Q_{-1}=0$이라 $f_{-1}$이 정의되지 않으므로 ``$i\ge1$''이다.
+
+\ahead{5. 첫째 determinant.} 점화식을 넣으면
+\[
+ D_i=(tP_{i-1}+a_iP_{i-2})Q_{i-1}-P_{i-1}(tQ_{i-1}+a_iQ_{i-2})=a_i\bigl(P_{i-2}Q_{i-1}-P_{i-1}Q_{i-2}\bigr)=-a_iD_{i-1}
+\]
+이다. $tP_{i-1}Q_{i-1}$이 양쪽에서 상쇄되고, 괄호 안은 $D_{i-1}$의 부호를 바꾼 것이다. $D_0=P_0Q_{-1}-P_{-1}Q_0=0-1=-1$이므로 펼치면
+\[
+ D_i=(-a_i)(-a_{i-1})\cdots(-a_1)\,D_0=(-1)^ia_1\cdots a_i\cdot(-1)=(-1)^{i-1}a_1\cdots a_i
+\]
+이다. $t=2$에서 $D_1,\dots,D_5=1,-1,2,-6,24$이다.
+
+\ahead{6. 둘째 identity.} 같은 방법으로
+\[
+\begin{aligned}
+ P_iQ_{i-2}-P_{i-2}Q_i&=(tP_{i-1}+a_iP_{i-2})Q_{i-2}-P_{i-2}(tQ_{i-1}+a_iQ_{i-2})\\
+ &=t\bigl(P_{i-1}Q_{i-2}-P_{i-2}Q_{i-1}\bigr)=tD_{i-1}
+\end{aligned}
+\]
+이다. 이번에는 $a_iP_{i-2}Q_{i-2}$가 상쇄된다. 5에서 $tD_{i-1}=t(-1)^{i-2}a_1\cdots a_{i-1}=(-1)^it\,a_1\cdots a_{i-1}$이다. 증명 문서의 ``점화식을 넣으면 $\ldots=t(P_{i-1}Q_{i-2}-P_{i-2}Q_{i-1})$''이 이 계산이다.
+
+\ahead{7. 순서.} 두 identity를 양수 $Q_iQ_{i-2}$, $Q_iQ_{i-1}$로 나누면
+\[
+ f_i-f_{i-2}=\frac{(-1)^i\,t\,a_1\cdots a_{i-1}}{Q_iQ_{i-2}}\quad(i\ge2),\qquad f_i-f_{i-1}=\frac{(-1)^{i-1}a_1\cdots a_i}{Q_iQ_{i-1}}\quad(i\ge1)
+\]
+이다. 분자의 절댓값은 양수이므로 부호는 $(-1)^i$, $(-1)^{i-1}$뿐이다.
+\begin{itemize}
+ \item 왼쪽 식: $i$가 짝수이면 $f_i>f_{i-2}$, 홀수이면 $f_i<f_{i-2}$이다. 곧 $f_0<f_2<f_4<\cdots$, $f_1>f_3>f_5>\cdots$이다.
+ \item 오른쪽 식: $i$가 홀수이면 $f_i>f_{i-1}$, 짝수이면 $f_i<f_{i-1}$이다. 곧 연속한 두 convergent 중 index가 홀수인 쪽이 크다.
+\end{itemize}
+$t=2$이면 even은 $0<0.4<0.41860<0.42084$, odd는 $0.5>0.42857>0.42254>0.42162$이다.
+
+\ahead{8. Even $\le R\le$ odd, 그리고 $[f_2,f_1]$.} 홀수 $j\ge1$이면 4를 $i=j$에 써서 $R(t)$가 $f_{j-1}$과 $f_j$ 사이에 있고, 7에 따라 $f_j$가 큰 쪽이므로 $R(t)\le f_j$이다. 짝수 $j\ge0$이면 4를 $i=j+1$에 써서 $R(t)$가 $f_j$와 $f_{j+1}$ 사이에 있고, $f_j$가 작은 쪽이므로 $f_j\le R(t)$이다. 따라서
+\[
+ f_0<f_2<f_4<\cdots\le R(t)\le\cdots<f_5<f_3<f_1
+\]
+이다(Corollary~\ref{b:cor:an-bracket}, 그림~\ref{b:fig:an-cf}). 이제 $i\ge1$을 보자. $i$가 홀수이면 $f_2\le R(t)\le f_i\le f_1$이고, 짝수이면 $f_2\le f_i\le R(t)\le f_1$이다. $f_1=P_1/Q_1=1/t$, $f_2=P_2/Q_2=t/(t^2+1)$은 점화식에서 바로 나온다($P_1=1$, $Q_1=t$, $P_2=tP_1+a_2P_0=t$, $Q_2=tQ_1+a_2Q_0=t^2+1$). $i=0$은 $f_0=0\notin[f_2,f_1]$이므로 제외된다. 구간의 폭은 $1/t-t/(t^2+1)=1/(t(t^2+1))$로 좁다. 예를 들어 $t=6$이면 $[0.162162,\,0.166667]$, $t=38.25$이면 $[0.0261259,\,0.0261438]$이다.
+
+\ahead{9. $tP_i\le Q_i$.} $i=0,1,2$에서는 $tP_0=0\le1=Q_0$, $tP_1=t\le t=Q_1$, $tP_2=t^2\le t^2+1=Q_2$이다. $i\ge3$이면 $i-1$, $i-2$에서 성립한다는 귀납 가정과 $t,a_i>0$으로
+\[
+ tP_i=t\,(tP_{i-1})+a_i\,(tP_{i-2})\le tQ_{i-1}+a_iQ_{i-2}=Q_i
+\]
+이다. 귀납이 $i=1$부터 시작할 수 없는 이유는 $tP_{-1}=t>0=Q_{-1}$이라 $i=-1$에서 부등식이 틀리기 때문이다. 그래서 base case가 $i=0,1$(증명 문서는 $i=2$까지) 필요하다. $Q_i>0$이므로 이 부등식은 $f_i\le1/t=f_1$과 같다. 곧 $i\ge1$에서는 8의 결론을 다시 쓴 것이고, 9의 귀납은 bracketing 없이 같은 것을 얻는 두 번째 방법이다.
+
+\ahead{Remark: (G5)는 어디에만 쓰이는가.} (G5)는 1을 거쳐 2, 4, 8의 bracketing에만 들어간다. 3, 5, 6, 7, 9는 $t>0$인 점화식의 대수이다. (5)의 $f_i\in[f_2,f_1]$도 $R$ 없이 얻을 수 있다. 홀수 $i\ge3$이면 7로 $f_2\le f_{i-1}<f_i\le f_1$이고, 짝수 $i\ge2$이면 $f_2\le f_i<f_{i-1}\le f_1$이다. 따라서 Lemma~\ref{lem:range}의 (4)와 Lemma~\ref{lem:cf-loop}(e)가 쓰는 크기 bound는 (G5)와 무관하고, (G5)가 필요한 곳은 soundness의 bracketing(Lemma~\ref{lem:cfsound})과 $R(t)\le1/t$를 쓰는 Lemma~\ref{lem:shortcut}, $R(t)\ge f_2$를 쓰는 Lemma~\ref{lem:cf}, 그리고 $\Phi$ 값의 유리수 bound(\S\ref{sec:computation})이다. 이 가운데 $R(t)<1/t$는 적분 한 번으로도 나온다(Lemma~\ref{b:lem:an-tail-simple}).
+\end{annot}

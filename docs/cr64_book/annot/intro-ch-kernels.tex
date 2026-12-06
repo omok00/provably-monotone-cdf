@@ -1,0 +1,86 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 11장이다. 이 책에서는 장 번호만 다르고, 장 안의 lemma 번호와 문장은 증명 문서와 같다.
+
+\ahead{목표.} Termination 정리(Theorem~\ref{thm:main})의 증명에서 마지막으로 필요한 사실은 ``6-word phase의 마지막 ball은 relative radius가 $2^{-235}$ 이하이다''이다. 그러면 Lemma~\ref{lem:nomid}와 certificate에 따라 enclosure에 midpoint가 없고, \fastid{decide}가 성공한다(\S\ref{sec:proof-main}의 width 단락). \ref{ch:ops}장은 ball 연산 \emph{하나}가 radius를 얼마나 키우는지를 보였다(Lemma~\ref{lem:ops}의 absolute bound, Lemma~\ref{lem:rules}의 relative rule (R1)--(R6), Lemma~\ref{lem:divd}, \ref{lem:inv}, \ref{lem:hull}). 이 장은 그 규칙을 세 kernel(exponential, series, continued fraction)의 \emph{실제 계산 순서}대로 적용한다. 각 kernel에 대해 두 가지를 얻는다.
+\begin{enumerate}
+ \item Loop가 몇 번 도는가. Taylor 차수 $M\le25$, series term 수 $n\le176$, continued fraction step 수 $i\le435$이다. 이 값은 relative radius의 식에 들어가고, ``did not converge'' 같은 exception이 나지 않는다는 근거도 된다.
+ \item 결과 ball의 relative radius가 어떤 \emph{식} 이하인가. 식에 숫자를 넣어 $2^{-271.58}$ 같은 값을 얻는 일은 다음 장의 Theorem~\ref{thm:final}이 한다.
+\end{enumerate}
+
+\ahead{전체 증명에서의 위치.} Soundness(\ref{ch:ballsound}--\ref{ch:soundness}장)는 ``값을 반환하면 그 값은 맞다''이다. Termination은 ``exception 없이 반드시 값을 반환한다''이다. Termination의 정량 분석은 세 층으로 되어 있다. \ref{ch:ops}장이 연산 하나, 이 장이 kernel 하나, \ref{ch:assembly}장이 kernel의 조립과 \fastid{decide}를 다룬다.
+
+\ahead{먼저 알아 둘 것.} 다음 background를 먼저 읽으면 이 장이 훨씬 쉽다.
+\begin{itemize}
+ \item Absolute radius와 relative radius, 연산 하나의 규칙, 점화식과 곱의 bound: \S\ref{b:sec:abs-rel}, \S\ref{b:sec:rel-rules}, \S\ref{b:sec:one-op}, \S\ref{b:sec:recurrences}, \S\ref{b:sec:products}(\ref{b:ch:propagation}장).
+ \item 세 kernel의 code: \S\ref{b:sec:code-exp}, \S\ref{b:sec:code-series}, \S\ref{b:sec:code-cf}(\ref{b:ch:code}장).
+ \item 해석학: exponential의 range reduction과 Taylor 나머지(\S\ref{b:sec:exp}), series의 tail(\S\ref{b:sec:series-tail}), cancellation(\S\ref{b:sec:cancellation}), continued fraction과 Mills ratio(\S\ref{b:sec:cf-basics}, \S\ref{b:sec:mills}).
+\end{itemize}
+
+\ahead{이 장의 lemma.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.20\linewidth} L{0.22\linewidth} Y}\toprule
+lemma & 대상 & 결론과 쓰이는 곳\\\midrule
+Lemma~\ref{lem:horner-values} & \fastid{exp_neg}의 range reduction과 Horner의 값 & $kd\le1056$, $\abs R\le r_{\max}$, $r_r$, $r_u$, $\mathrm{ub}^+$, $h_{\min}$, $h_{\max}$. Lemma~\ref{lem:taylor}, \ref{lem:exp}의 입력이고, ``argument reduction failed''가 없다는 근거이다.\\
+Lemma~\ref{lem:taylor} & Taylor 차수 loop & $M\le25$, $\mathrm{next}<2^{-334}$. Lemma~\ref{lem:exp}의 tail 항.\\
+Lemma~\ref{lem:exp} & \fastid{exp_neg}의 결과 $E$ & center $\in[0.707,1.415]$, $\rho\le\rho_E(kd)$. Lemma~\ref{lem:series}, \ref{lem:cf}에 쓰인다.\\
+Lemma~\ref{lem:series-loop} & \fastid{phi_series}의 loop & $n\le176$, 값의 크기 $[2^{-508},2^{32}]$, 점화식 $\mathrm{RT}_n$, $\mathrm{RS}_n$.\\
+Lemma~\ref{lem:series} & \fastid{phi_series}의 결과 & $\rho_{\mathrm{sum}}$, $\rho_p$, cancellation 계수 $\kappa$. Theorem~\ref{thm:final}의 series 두 줄.\\
+Lemma~\ref{lem:cf-loop} & \fastid{mills_cf}의 loop & stopping rule의 의미, $i\le435$, 점화식 $\mathrm{RR}_i$.\\
+Lemma~\ref{lem:cf} & \fastid{mills_cf}, \fastid{phi_cf}의 결과 & $\rho_R$, $\rho_m$, $x>0$의 계수 $2^{-29}$. Theorem~\ref{thm:final}의 continued fraction 두 줄.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}
+
+\begin{annot}[첫 단락 풀어 읽기]
+이 장의 첫 단락은 짧지만 이 장 전체의 논리적 틀이다. 문장마다 풀어 보자.
+
+\ahead{입력의 범위.} $x\in A\setminus D$는 $2^{-55}<\abs x$이고 $-38.25<x<7.5$인 binary64 수이다(\ref{ch:statement}장). \fastid{run_phase<6>}는 $\abs x<6$이면 \fastid{phi_series}, 아니면 \fastid{phi_cf}를 부른다. 경계 6은 \repo{src/normal_cr64.cpp} 224--230행의 \fastid{NORMAL_CR64_SERIES_LIMIT_6}이다. 따라서 series는 $a=\abs x\in(2^{-55},6)$을, continued fraction은 $t=\abs x\in[6,38.25)$를 다룬다. Continued fraction에서 $x>0$인 경우는 $x\in[6,7.5)$뿐이다.
+
+\ahead{왜 크기가 $[2^{-520},2^{600}]$이어야 하는가.} Lemma~\ref{lem:ops}의 bound에는 absolute 항 $\eta=2^{-950}$이 붙는다. 이 항은 \fastid{up}의 $2^{-1070}$, TwoProd로 나누지 않고 \fastid{err}에 넣는 작은 곱($\abs{\fl(ab)}<2^{-960}$), subnormal component에서 온다. Relative radius를 얻으려면 radius를 center의 크기 $\abs T$로 나누어야 하는데, $\abs T\ge2^{-520}$이면 $\eta/\abs T\le2^{-430}$이라 $\theta=\theta_a+2^{-370}$의 $2^{-370}$에 흡수된다. 예를 들어 $\abs T=2^{-1000}$이면 $\eta/\abs T=2^{50}$이 되어 relative radius는 의미가 없다. 위쪽 $2^{600}$은 Lemma~\ref{lem:ops}의 가정이다. 그래야 TwoProd의 인수가 $2^{995}$ 미만이고 곱이 $2^{1000}$을 넘지 않아 (G3)이 쓰이고, accumulator의 합도 $2^{1000}$ 미만이다. 그래서 Lemma~\ref{lem:rules}를 쓰는 곳마다 ``정확한 결과의 크기가 $[2^{-520},2^{600}]$에 있다''를 함께 보여야 한다.
+
+\ahead{함께 증명하는 다섯 가지 bound.}
+\begin{enumerate}[label=(\Alph*)]
+ \item \emph{모든 ball의 크기는 $2^{210}$ 이하이다.} 가장 큰 값은 continued fraction이 저장하는 $2^{-\mathrm{scale}}Q_i$이다. Rescaling이 leading component를 $2^{200}$ 근처 아래로 유지하므로 $2^{210}$ 이하이다(Lemma~\ref{lem:cf-loop}(e)). 나머지는 훨씬 작다. Series의 합은 $S(6)<2^{26.3}$, exponential의 결과는 1.415 이하이다.
+ \item \emph{모든 radius는 1 이하이다.} Lemma~\ref{lem:ops}의 가정 $r_a,r_b\le1$이다. 그 증명에서 \fastid{mul}의 $\mathrm{mid}_a$에 붙은 absolute 항(약 $2^{-1064}$)에 $r_b$가 곱해지는데, $r_b\le1$이어야 이 항이 $2^{-1060}$ 이하로 남는다. 이 bound는 아래 (C), (D)에서 바로 나온다. Relative radius $2^{-271}$인 ball은 크기가 $2^{210}$ 이하이므로 radius가 $2^{-61}$ 이하이고, (D)의 ball은 radius가 $2^{-290}$ 이하이다.
+ \item \emph{Relative radius로 추적하는 ball은 그 bound가 $2^{-271}$ 이하이다.} 대부분의 ball은 center가 0에서 멀다(예: series의 term과 합, $Q_i$, $E$). 이런 ball은 relative radius로 추적하는 것이 자연스럽다. 이 장의 bound 중 가장 큰 것은 $x<0$인 series의 마지막 ball의 $2^{-271.58}$이고, 나머지는 모두 $2^{-300}$ 근처이다. ``$2^{-271}$ 이하''는 lemma의 가정을 확인할 때 쓰인다. 예를 들어 Lemma~\ref{lem:inv}는 $\rho_b\le2^{-200}$을, Lemma~\ref{lem:hull}은 $\rho\le2^{-280}$을 요구한다. Lemma~\ref{lem:cf}의 증명은 ``center는 참값에서 relative $2^{-270}$ 이내''를 쓴다.
+ \item \emph{Center가 0에 가까울 수 있는 ball은 radius가 $2^{-290}$ 이하이다.} Center가 0이면 relative radius $r/\abs M$은 정의되지 않고, center가 아주 작으면 relative radius가 아주 크다. 그런 ball은 absolute radius로 추적한다. 해당하는 ball과 bound는 다음과 같다.
+ \begin{itemize}
+  \item \fastid{exp_neg}의 \fastid{mul_d(ln2, kd)}. $kd=0$이면 center가 정확히 0이다. Radius는 $(1+\lambda_1)kd\,r_l+\theta_0kd\abs L+\eta$ 이하이고, 이것은 Lemma~\ref{lem:horner-values}(b)의 bound $r_r$ 이하이다.
+  \item $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,kd))$. Center는 $R=y-kd\ln2$ 근처이고 $R$은 0에 가까울 수 있다. $r_r\le2^{-302.4}$이다.
+  \item $u=\mathrm{scale2}(\mathrm{neg}(r),-8)$. $r_u\le2^{-310.4}$이다.
+  \item Horner 안의 ball. $\mathrm{mul}(u,e_{n+1})$의 center는 $U E_{n+1}$ 근처이므로 0에 가까울 수 있다. $r_{n+1}\le2^{-290}$이면 이 출력과 \fastid{div_d} 출력의 radius는 $2^{-299}$ 이하이다(이 책에서 다시 계산하면 $kd=1056$에서 $2^{-299.5}$). Horner의 $e_n$ 자체의 radius는 $c/(1-q)$ 이하이고, 이 값은 $kd=1056$에서도 $2^{-310.0}$이다(Lemma~\ref{lem:exp}).
+  \item \fastid{inv} 안의 ball. Residual $e=\mathrm{sub}(1,\mathrm{mul}(\mathrm{mid},y))$의 center는 $1-BY_j\approx0$이다. $\abs Q\ge2^{-10}$이므로 $\abs{Y_j}\le2^{10.01}$이고, \fastid{mul(y,e)}의 radius는 $\abs{Y_j}r_e\approx2^{10}\cdot2^{-312}$ 정도이므로 내부 ball의 radius는 $2^{-300}$ 이하이다.
+  \item \fastid{hull} 안의 ball. $\mathrm{sub}(a_0,b_0)$의 center $A-B$는 두 몫이 거의 같아서 0에 가깝다. $a_0,b_0$은 radius 0이고 center가 $1/2$ 미만이므로 Lemma~\ref{lem:ops}로 radius는 $\theta_0\abs T+\eta\le\theta_0+\eta$ 이하이다.
+ \end{itemize}
+ \item \emph{Scalar는 $2^{11}$ 미만이다.} \fastid{mul_d}의 $kd\le1056$, Horner의 나누는 수 $n\le25$, series의 $2n+1\le353$, \fastid{lin2}의 $t<38.25$와 $a_i\le434$이다. 모두 $2^{11}=2048$보다 작다. 그러면 Lemma~\ref{lem:ops}의 곱 조건 $\abs{dA}<2^{599}$은 $2^{11}\cdot2^{210}=2^{221}<2^{599}$에서, $\abs A\abs B<2^{599}$은 $2^{210}\cdot2^{210}=2^{420}<2^{599}$에서 나온다.
+\end{enumerate}
+
+\ahead{왜 ``계산 순서에 대한 귀납으로 함께''인가.} 각 연산의 bound는 Lemma~\ref{lem:ops}나 \ref{lem:rules}에서 나온다. 그런데 그 lemma를 쓰려면 \emph{입력} ball이 (A), (B)와 크기 조건을 만족해야 하고, 입력은 앞선 연산의 출력이다. 그래서 다음과 같이 귀납한다. 6-word phase가 실행하는 ball 연산을 실행 순서대로 $\mathrm{op}_1,\mathrm{op}_2,\dots$라 하고, $H(j)$를 ``$\mathrm{op}_1,\dots,\mathrm{op}_j$의 출력이 모두 (A)--(D)와 해당 lemma의 bound를 만족한다''라 하자. $H(0)$은 입력만 남는다. 입력은 \fastid{ball(a)}, \fastid{half_square}(정확, radius 0)와 constants(Lemma~\ref{lem:constants})이다. $H(j-1)$이면 $\mathrm{op}_j$의 입력이 lemma의 가정을 만족하므로 출력의 bound를 얻고 $H(j)$가 된다. 이 귀납은 lemma들 사이의 의존을 순환 없이 정리한다. 예를 들어 Lemma~\ref{lem:horner-values}(d)는 $e_n$의 center가 1 근처라는 것을 보이려고 Lemma~\ref{lem:exp}의 $r_n\le2^{-290}$을 쓰고, Lemma~\ref{lem:exp}는 $r_n$을 bound하려고 (d)의 $\abs{E_{n+1}}\le h_{\max}$를 쓴다. 하지만 step $n$의 bound는 step $n+1$의 bound만 쓰고, Horner는 $n=M,M-1,\dots,1$의 순서로 실행되므로 순환이 아니다. Loop 횟수의 bound(예: $n\le176$)도 같은 귀납 안에서 증명된다. Lemma~\ref{lem:series-loop}는 step $n-1$까지의 relative radius bound로 step $n$의 크기를 보인다.
+
+실행 순서는 대략 다음과 같다(\ref{b:ch:code}장).
+\begin{enumerate}
+ \item \fastid{constants<6>()}: 첫 호출에서 한 번 계산된다. $r_l$, $\rho_c$는 Lemma~\ref{lem:constants}이다.
+ \item \fastid{half_square(a)}: 정확한 두 word, radius 0.
+ \item \fastid{exp_neg}: \fastid{mul_d}, \fastid{sub}, \fastid{neg}, \fastid{scale2}, \fastid{abs_upper}, Taylor 차수 loop(scalar만 쓴다), Horner($\mathrm{mul},\mathrm{div\_d},\mathrm{add}$를 $M$번), radius에 $2\,\mathrm{next}$, \fastid{mul(e,e)} 8번.
+ \item Series: $\mathrm{mul},\mathrm{div\_d},\mathrm{add}$를 $n_s$번, tail, $\mathrm{mul}(c,E)$, $\mathrm{mul}(\cdot,\mathrm{sum})$, \fastid{scale2}, $\tfrac12\pm p$.
+ \item Continued fraction: \fastid{lin2} 두 번(필요하면 \fastid{scale2} 네 번)을 $i_s$번, \fastid{div} 두 번(\fastid{inv}의 Newton 3 step과 \fastid{mul}), \fastid{hull}, $\mathrm{mul}(c,E)$, $\mathrm{mul}(\cdot,R)$, $x>0$이면 \fastid{scale2}와 $\mathrm{sub}(1,\cdot)$.
+\end{enumerate}
+\end{annot}
+
+\begin{annot}[기호 주의: 한 글자가 여러 뜻으로 쓰인다]
+이 장은 같은 글자를 여러 뜻으로 쓴다. 문맥으로 구별할 수 있지만 처음 읽을 때 가장 헷갈리는 부분이므로 미리 정리한다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l Y}\toprule
+기호 & 뜻\\\midrule
+$u$ & (1) unit roundoff $2^{-53}$(Definition~\ref{def:constants}). Lemma~\ref{lem:horner-values}(a)의 $\abs{Y_1}\le u\abs{Y_0}$, $3.886\,uY_0$, Lemma~\ref{lem:divd}의 $(3u)^6$. (2) \fastid{exp_neg} 안의 ball $u=\mathrm{scale2}(\mathrm{neg}(r),-8)$. Center는 $U$, radius는 $r_u$이다.\\
+$R$ & (1) 정확한 reduced argument $R=y-kd\ln2$(Lemma~\ref{lem:horner-values}, Lemma~\ref{lem:exp} 증명의 Squaring 단락의 $e^{-R}$). (2) Lemma~\ref{lem:ops} 표의 propagated radius $R$(Lemma~\ref{lem:horner-values}(b) 증명의 $R=kd\,r_l$, Lemma~\ref{lem:exp} 증명의 $R=\abs Ur_{n+1}+\cdots$). (3) Mills ratio $R(t)$. (4) \fastid{mills_cf}가 반환한 ball(Lemma~\ref{lem:cf}의 $R\in[1/39.3,1/6]$).\\
+$c$ & (1) Lemma~\ref{lem:exp}의 Horner 상수 $c$. (2) $1/\sqrt{2\pi}$ ball(\fastid{inv_sqrt_2pi}; $\mathrm{mul}(c,E)$). (3) component $c_0,\dots,c_5$. (4) $c_e=\fl(1/\ln2)$.\\
+$M$ & (1) Taylor 차수. (2) ball의 center(Lemma~\ref{lem:cf}의 $M$, $M'$, \fastid{decide}의 $(m,K)$의 center, $M_{\mathrm{sum}}$).\\
+$m$ & (1) Lemma~\ref{lem:cf}의 ball $m=\mathrm{mul}(\mathrm{mul}(c,E),R)$와 마지막 ball $(m,K)$. (2) Lemma~\ref{lem:hull}의 $m=\min(f,g)$(Lemma~\ref{lem:cf} 증명의 Hull 단락). (3) \fastid{frexp} mantissa $m_1,m_2$.\\
+$q$ & (1) Lemma~\ref{lem:exp}의 contraction 계수 $q$. (2) \fastid{mills_cf}의 ball \fastid{q}($2^{-\mathrm{scale}}Q_i$를 담는다). (3) \fastid{div_d}의 몫 digit $q$.\\
+$P$ & (1) series의 ball $p$의 center $P$. (2) continued fraction의 분자 $P_i$.\\
+$t$ & (1) series term의 참값 $t_n$. (2) continued fraction의 인수 $t=\abs x$. (3) Lemma~\ref{lem:ops}의 \fastid{lin2} scalar $s,t$.\\
+$k,K,kd$ & $kd$는 \fastid{nearbyint}의 결과(binary64 정수값), $k$는 그 \fastid{int}, $K$는 phase가 반환하는 scale(0 또는 $k$). Code의 \fastid{exp_neg} 안에서 \fastid{K}는 constants 구조체이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

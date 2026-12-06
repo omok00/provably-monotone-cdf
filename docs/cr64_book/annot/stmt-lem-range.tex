@@ -1,0 +1,40 @@
+\begin{annot}[Lemma~\ref{lem:range} 읽기]
+\ahead{무엇을 말하는가.} 세 문장이다.
+\begin{enumerate}
+ \item $N\in\set{2,3,6}$이고 $x\in A\setminus D$이면, \fastid{constants<N>()}의 계산과 \fastid{run_phase<N>(x)}의 계산은 in range이다(Definition~\ref{def:range}). 앞의 것은 $x$와 무관하고 $N$마다 첫 호출에서 한 번 실행된다(\S\ref{b:sec:code-constants}).
+ \item 모든 loop는 정해진 횟수 안에 끝나거나 \fastid{std::runtime_error}를 던진다.
+ \item 따라서 \fastid{run_phase<N>(x)}는 유한 번의 연산 뒤 값을 반환하거나 exception을 던진다.
+\end{enumerate}
+Exception이 \emph{없다}는 주장은 들어 있지 않다. 2-word phase가 \fastid{inv}에서 ``Newton inverse did not converge''를 던져도 이 lemma와 모순이 아니다. 6-word phase에 exception이 없다는 것은 Theorem~\ref{thm:main}이 \ref{ch:ops}--\ref{ch:assembly}장의 정량 분석으로 보인다.
+
+\ahead{입력의 범위가 어디에 쓰이나.} 증명은 $x\in A\setminus D$를 세 곳에서 쓴다.
+\begin{itemize}
+ \item Exponential: $a=\abs x<40$이므로 $y=a^2/2<800$이다. 실제로는 $a<38.25$이지만 crude bound에는 $A$의 경계 40으로 충분하다.
+ \item Series: $a<L_N\le6$이다(\fastid{series_limit}, $L_2=5$, $L_3=L_6=6$).
+ \item Continued fraction: $t=\abs x\in[L_N,38.25)$이다. $N=2$에서 $L_2=5$이므로 증명은 $t\in[5,38.25)$를 다룬다.
+\end{itemize}
+
+\ahead{Loop의 상한은 어디서 오나.} 상한에는 두 종류가 있다. Code가 직접 강제하는 상한(exception, 고정 횟수)과, code에 상한이 없어서 증명해야 하는 상한이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.24\linewidth} L{0.2\linewidth} L{0.16\linewidth} Y}\toprule
+loop(\repo{src/normal_cr64.cpp}의 행) & 상한의 출처 & 이 lemma & 실제 횟수의 예\\\midrule
+arctan series(32--38) & 증명 (1) & 106, 73, 22 & $m=3,5,239$에서 $N=2$: 40, 27, 8; $N=3$: 56, 39, 12; $N=6$: 106, 73, 22\\
+Taylor 차수(83--88) & 증명 (2) & $M\le52$ & $x=0.5$, $N=2$: 9; $x=-1.5$: 10, 13, 25($N=2,3,6$)\\
+series(132--138) & 137행의 exception & $n\le100{,}001$ & $x=-1.5$: 34, 44, 72\\
+continued fraction(166--201) & 167행의 exception & $i\le200{,}000$ & $x=-10$: 39, 67, 193; $x=-6$, $N=6$: 433\\
+Newton(ball 407, 436행) & \fastid{bits}가 두 배씩 & 2, 2, 3 & 같다\\
+\fastid{decide}(267--289) & 8번 고정 & 8 & Example~\ref{b:ex:code-decide}: 1, Example~\ref{b:ex:code-move}: 2\\
+renormalization(ball 184--211행) & 16 passes와 fallback & 16 passes, \fastid{exact_renorm} 한 번 & ---\\\bottomrule
+\end{tabularx}
+\end{center}
+실제 횟수는 이 책에서 code를 실행해 센 값이다(\S\ref{b:sec:code-constants}, \S\ref{b:sec:code-trace}, Example~\ref{b:ex:code-cf}). Arctan loop는 6-word에서 lemma의 상한과 정확히 같은 횟수를 돈다. 증명은 code의 멈춤 조건 $\mathrm{abs\_upper}(\mathrm{term})<2^{-342}\mathrm{sum}.c_0$ 대신 그보다 조금 강한 조건 $(1+2^{-30})T_k+2^{-860}<2^{-342}\cdot0.95/m$을 쓴다. 두 조건의 오른쪽은 1.1배 정도밖에 다르지 않은데($m=3$이면 $\mathrm{sum}.c_0\approx\operatorname{atanh}(1/3)=0.3466$과 $0.95/3=0.3167$), $T_k$는 step마다 $m^2(2k+3)/(2k+1)$배씩 준다. 그래서 두 조건은 거의 항상 같은 $k$에서 처음 참이 되고, 실제로 세 $m$ 모두에서 그렇다. Taylor 차수의 상한 52는 실제 값(6-word에서 25 이하, Lemma~\ref{lem:taylor})의 두 배쯤이다. $\mathrm{ub}\le1/4$만 쓰고 실제 크기 $\mathrm{ub}\le0.0014$(Lemma~\ref{lem:horner-values})를 쓰지 않기 때문이다. Series와 continued fraction의 상한 $100{,}001$과 $200{,}000$은 code에 적힌 값이고, 실제 값은 6-word에서 176과 435 이하이다(Lemma~\ref{lem:series-loop}, Lemma~\ref{lem:cf-loop}).
+
+\ahead{왜 유한성이 따로 중요한가.} Code에 상한이 없는 loop는 arctan series와 Taylor 차수 둘이다(\S\ref{b:sec:code-exceptions}). 이 둘은 멈춤 조건이 언젠가 참이 된다는 것을 증명해야 한다. 예를 들어 arctan loop의 멈춤 조건은 $\mathrm{abs\_upper}(\mathrm{term})<2^{-(53N+24)}\mathrm{sum}.c_0$인데, \fastid{sum}의 leading component가 0 이하가 되거나 \fastid{term}의 radius가 줄지 않는다면 영원히 거짓일 수 있다. 증명의 (1)은 (C2)로 $\mathrm{sum}.c_0\ge0.95/m$을, (C1)로 \fastid{term}이 $T_k$처럼 줄어든다는 것을 보여 이 가능성을 배제한다.
+
+\ahead{어디에 쓰이나.}
+\begin{itemize}
+ \item Theorem~\ref{thm:sound}의 증명. (a)는 각 phase가 in range라는 것으로 Lemma~\ref{lem:enclosure}와 Lemma~\ref{lem:decide-sound}를 쓰고, (b)는 이 lemma의 유한성에서 나온다.
+ \item 주 정리의 증명(\S\ref{sec:proof-main}). 6-word phase가 in range이므로 enclosure가 참값을 담고, 2-word와 3-word phase는 유한 번에 끝난다.
+ \item Lemma~\ref{lem:constsound}의 증명. 그 증명은 $1/\sqrt{2\pi}$의 center가 양수임을 보일 때 이 증명의 (1)이 먼저 얻은 $\Mag(v)\le7$($v$는 $2\pi$ ball)을 쓴다. 반대로 이 증명의 (1)은 Lemma~\ref{lem:constsound}의 증명에서 $c_0>3$을 가져온다. 순환이 아닌 이유는 (1)의 해설에서 설명한다.
+\end{itemize}
+\end{annot}

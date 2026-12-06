@@ -1,0 +1,24 @@
+\begin{annot}[증명 풀어 읽기]
+$t=2^{-1074}$, $\epsilon=2^{-52}/(1-2^{-52})$로 둔다. 증명은 Lemma~\ref{b:lem:geomdecay}와 그 뒤의 세 항목(\S\ref{b:sec:nonoverlap})을 한 단락으로 줄인 것이다.
+
+\ahead{1단계: 한 칸.} $v_i$가 normal number이면 $\ulp(v_i)\le2^{-52}\abs{v_i}$이다(Lemma~\ref{b:lem:eft-grid}(a). $\abs{v_i}\in[2^E,2^{E+1})$이면 $\ulp=2^{E-52}$). Subnormal number이면 $\ulp(v_i)=t$이다. 따라서 ulp-nonoverlapping 조건에서
+\[
+ \abs{v_{i+1}}\le\ulp(v_i)\le\max(2^{-52}\abs{v_i},\,t).
+\]
+
+\ahead{2단계: 귀납.} $\abs{v_i}\le\max(2^{-52i}\abs{v_0},t)$를 $i$에 대한 귀납으로 보인다. $\abs{v_{i+1}}\le\max(2^{-52}\max(2^{-52i}\abs{v_0},t),\,t)=\max(2^{-52(i+1)}\abs{v_0},\,t)$이다. $2^{-52}t<t$이므로 $t$는 한 번 나타나면 계속 $t$로 남고 더 커지지 않는다.
+
+\ahead{3단계: 더하기.} $\max(a,b)\le a+b$로 각 항을 나누어 더한다. $i\ge j$인 항은 많아야 $k-j\le40$개이므로
+\[
+ \sum_{i\ge j}\abs{v_i}\le\abs{v_0}\sum_{i\ge j}2^{-52i}+40t\le\abs{v_0}\,2^{-52j}\sum_{m\ge0}2^{-52m}+40t=\frac{2^{-52j}}{1-2^{-52}}\abs{v_0}+40t
+\]
+이다. 무한 등비급수로 bound했으므로 $k$에 무관하다.
+
+\ahead{4단계: 둘째 식.} Triangle inequality로 $\abs S\ge\abs{v_0}-\sum_{i\ge1}\abs{v_i}\ge(1-\epsilon)\abs{v_0}-40t$이다. $1-\epsilon=(1-2^{-51})/(1-2^{-52})>0$이므로
+\[
+ \abs{v_0}\le\frac{1-2^{-52}}{1-2^{-51}}\bigl(\abs S+40t\bigr).
+\]
+계수는 $\frac{1-2^{-52}}{1-2^{-51}}=1+\frac{2^{-52}}{1-2^{-51}}\approx1+2^{-52}$이므로 $1+2^{-51}$ 이하이고, absolute 항은 $40t(1+2^{-51})\le41t\le128t=2^{-1067}$이다. 두 상수 모두 여유가 있다. \S\ref{b:sec:nonoverlap}의 마지막 항목이 같은 계산이다.
+
+\ahead{덧붙임.} 증명은 $\abs{v_i}$만 쓰므로 sign이 섞여 있어도 된다. Fast path의 출력처럼 $\abs{v_{i+1}}=\abs{v_i}=t$인 경우도 2단계의 $\max(\cdot,t)$가 덮는다. Normal number만 있는 구간에서는 absolute 항이 필요 없다. $v_0,\dots,v_{i-1}$이 모두 normal number이면 $\abs{v_i}\le2^{-52i}\abs{v_0}$이다(Lemma~\ref{b:lem:geomdecay}(c)). \ref{ch:ops}장 이후의 relative bound는 크기가 $2^{-520}$ 이상인 값에만 쓰이므로(Lemma~\ref{lem:rules}를 쓰는 곳의 조건) 그곳에서는 absolute 항이 relative 항에 흡수된다.
+\end{annot}

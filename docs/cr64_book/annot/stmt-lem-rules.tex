@@ -1,0 +1,45 @@
+\begin{annot}[Lemma~\ref{lem:rules}의 문장 읽기]
+\ahead{기호와 가정.} $\rho=r/\abs M$은 출력의, $\rho_a=r_a/\abs A$와 $\rho_b=r_b/\abs B$는 입력의 relative radius이다. 가정은 Lemma~\ref{lem:ops}의 조건(크기, scalar, radius $\le1$)에 더해 \emph{이 연산의} 정확한 center 결과 $T$가 $2^{-520}\le\abs T\le2^{600}$이라는 것이다. (R6)에서는 $T=2^kA$이다. 괄호 안의 약속 ``center가 0이고 radius가 0인 ball은 $\rho=0$''은 정확한 0을 입력으로 쓰기 위한 것이다. Continued fraction의 시작값 $P_0=0$, $Q_{-1}=0$이 그런 ball이다(Lemma~\ref{lem:cf-loop}). Center가 0인데 radius가 양수인 입력은 $\rho_a$가 정의되지 않으므로 이 lemma의 대상이 아니다. (R1)의 ``sign이 같다''와 (R5)의 ``$A,B\ge0$''은 참값이 아니라 \emph{center}에 대한 조건이다.
+
+\ahead{규칙 한 줄씩.} 모두 ``정확한 산술의 relative radius에 $1+\lambda$를 곱하고 $\theta$를 더한다''는 꼴이다.
+\begin{itemize}
+ \item (R1) 같은 sign의 합은 relative 오차의 가중평균이라 커지지 않는다.
+ \item (R2) 일반적인 합과 차는 absolute radius가 더해진 뒤 $\abs T$로 나뉜다. Cancellation으로 $\abs T$가 작아지면 그만큼 커진다.
+ \item (R3) 곱은 relative 오차가 더해진다. 정확한 scalar를 곱하는 \fastid{mul_d}는 relative 오차를 바꾸지 않는다.
+ \item (R4) \fastid{div_d}도 relative 오차를 바꾸지 않지만, 6 digit에서 끊은 remainder 때문에 $\theta_D\approx11.39\,\theta$가 더 붙는다.
+ \item (R5) 양의 계수의 일차결합은 (R1)처럼 가중평균이다.
+ \item (R6) \fastid{scale2}는 거의 아무것도 하지 않는다. Truncation이 없으므로 $\theta$ 대신 $2^{-540}$이 붙는다.
+\end{itemize}
+
+\ahead{$\lambda$, $\theta$가 $\lambda_1$, $\theta_0$보다 조금 큰 이유.} Lemma~\ref{lem:ops}에서 온 $1+\lambda_1$과 $\theta_0$를 $\abs M$으로 나누면 $1+2^{-310}$배와 $2^{-429}$가 붙는다($\abs M$이 $\abs T$보다 조금 작을 수 있기 때문이다). 그래서 문장의 마지막 문단이 말하는 ``실제 계수''는 다음과 같다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+규칙 & $\rho_a$(또는 정확한 규칙)의 계수 & 더하는 항\\\midrule
+(R1)--(R3), (R5) & $(1+\lambda_1)(1+2^{-310})$ & $\theta_0(1+2^{-310})+2^{-429}$\\
+(R4) & $(1+\lambda_1)(1+2^{-307})$ & $\theta_D+\theta_0(1+2^{-310})+2^{-429}$\\
+(R6) & $1+2^{-44}$ & $2^{-540}$\\\bottomrule
+\end{tabular}
+\end{center}
+문장의 $(1+\lambda)$와 $\theta$는 이 실제 계수보다 일부러 크게 잡은 것이다. 남는 여유는 연산 \emph{뒤에} \fastid{scale2}를 한 번 더 해도 $(1+\lambda)$, $\theta$가 그대로 성립하게 하는 데 쓴다. 숫자로는 $(1+\lambda_1)(1+2^{-307})(1+2^{-44})=1+2^{-40.378}\le1+2^{-40}$이다.
+
+\ahead{마지막 문단이 필요한 곳.} 연산 뒤에 \fastid{scale2}가 오는 곳이 세 군데 있다.
+\begin{itemize}
+ \item Continued fraction의 rescaling(Lemma~\ref{lem:cf-loop}(e)). 저장된 값이 $2^{200}$을 넘으면 \fastid{lin2}의 출력을 $2^{-200}$배 한다. 이 step에서도 점화식 $\mathrm{RR}_i=(1+\lambda)^2\mathrm{RR}_{i-1}+\theta$가 그대로 쓰인다.
+ \item Series의 $p=\mathrm{scale2}(\mathrm{mul}(\cdot,\mathrm{sum}),-k)$(Lemma~\ref{lem:series}).
+ \item $x>0$인 continued fraction의 $\mathrm{scale2}(m,-k)$(Lemma~\ref{lem:cf}).
+\end{itemize}
+증명 끝의 변형 ``$\rho_a\le B$이고 $B\ge\theta_0$이면 \fastid{scale2} 뒤에 $(1+\lambda)B$ 이하''는 정확한 relative radius 대신 그 상한 $B$만 알 때 쓰는 형태이다. 여기서 $B$는 ball $b$의 center가 아니라 bound를 뜻하는 새 글자이다.
+
+\ahead{예: 실제 6-word 계산.} $s=\langle M_s,2^{-300}\rangle$, $M_s=(1-2^{-324})/3$이면 $\rho_s=2^{-298.415}$이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l l l Y}\toprule
+연산 & 실제 $\rho$ & lemma의 bound & 읽을 점\\\midrule
+\fastid{mul(s, s)} & $2\rho_s(1+2^{-26.6})$ & (R3) $2^{-297.4150}$ & 곱은 relative 오차를 더한다. Bound와 소수 넷째 자리까지 같다.\\
+\fastid{add(s, s)} & $\rho_s(1+2^{-24})$ & (R1) $2^{-298.4149}$ & 같은 sign의 합은 $\rho$를 키우지 않는다.\\
+\fastid{lin2}$(p_1,6.5,p_2,5)$ & $2^{-298.5723}$ & (R5) $2^{-298.4149}$ & $\rho_1=2^{-298.415}$, $\rho_2=2^{-299.193}$의 가중평균과 정확히 같다.\\
+\fastid{div_d(s, 5)} & $2^{-298.4150}=\rho_s$ & (R4) $2^{-298.4136}$ & $\mathrm{Rem}=0$이라 $\theta_D$ 몫이 실제로는 없다.\\
+\fastid{sub(s, t)} & 정의 안 됨 & 적용 불가 & $t$는 $s$의 radius를 0으로 한 ball. $T=0<2^{-520}$이다.\\\bottomrule
+\end{tabularx}
+\end{center}
+\fastid{lin2}의 $p_1=\langle M_s,2^{-300}\rangle$, $p_2=\langle1/7$의 6-word 근사$,\,2^{-302}\rangle$이다. 실제 $\rho$가 bound보다 작은 정도는 대개 $\theta/\rho\approx2^{-14}$ 수준이고, (R5)처럼 $\max$를 쓰는 규칙은 가중평균과 $\max$의 차이만큼 더 여유가 있다.
+\end{annot}

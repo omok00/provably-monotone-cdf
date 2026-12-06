@@ -1,0 +1,14 @@
+\begin{annot}[Corollary~\ref{cor:mono}를 읽기 전에]
+\ahead{무엇을 말하는가.} 입력을 키우면 출력이 줄지 않는다. 비교 $x\le x'$은 실수로서의 비교이다. 그래서 $-0\le+0$이고 $+0\le-0$이며, 두 입력의 출력은 모두 $\tfrac12$이다. $\pm\infty$도 포함하고, 순서가 없는 NaN만 뺀다. 결론은 nondecreasing이지 strictly increasing이 아니다. 이웃한 입력이 같은 출력을 내는 일은 흔하다.
+\begin{itemize}
+ \item $x=1-2^{-53}$과 $x=1$의 출력은 둘 다 \hex{0x1.aec4bd120d37dp-1}이고, 한 칸 오른쪽의 $x=1+2^{-52}$에서 \hex{0x1.aec4bd120d37ep-1}로 1 ulp 오른다. $\Phi'(1)=\phi(1)\approx0.242$이므로 입력이 $2^{-52}$ 늘 때 $\Phi$는 출력의 ulp $2^{-53}$의 약 $0.48$배만큼 는다. 그래서 $x=1$ 근처에서 출력은 입력 두 칸에 1 ulp 정도씩 오르고, 오르지 않는 칸에서는 출력이 그대로이다.
+ \item \hex{0x1.095b059d67c4dp+3}$\,\approx8.2924$ 이상의 모든 입력에서 출력은 1이다. 이 입력부터 $\Phi(x)>1-2^{-54}$이어서 $\Phi(x)$가 1의 rounding cell에 들어가기 때문이다. \fastid{right} 표의 마지막 block이 정확히 이 pattern에서 시작한다.
+\end{itemize}
+(값은 mpmath 400비트로 $\Phi$를 계산하고 정확한 유리수로 rounding해서 확인했다.)
+
+\ahead{왜 중요한가.} Monotonicity는 \emph{두} 입력 사이의 성질이다. 입력마다 출력이 참값에 가깝다는 것만으로는 나오지 않는다. 예를 들어 오차가 1 ulp 미만인 근사(faithful rounding)는 $\Phi(x)<\Phi(x')$가 같은 두 binary64 수 $y<y^+$ 사이에 있을 때 $x$에는 $y^+$를, $x'$에는 $y$를 돌려줄 수 있다. 둘 다 1 ulp 이내이지만 출력이 내려간다(Exercise~\ref{b:ex:overview-3}). $\Phi$의 역함수를 bisection으로 구하는 code나 p-value를 비교하는 code는 CDF가 nondecreasing이라고 가정하므로, 이런 역전은 결과를 조용히 바꿀 수 있다.
+
+\ahead{어디서 오는가.} 증명에 새 내용은 없다. 이 corollary는 Proposition~\ref{b:prop:cr-consequences}(b)를 이 code에 옮긴 것이다. 그 증명은 $\Phi$와 $\RN$이 nondecreasing이라는 것만 쓰므로, nondecreasing인 함수라면 어느 것이든 그 correct rounding은 nondecreasing이다. 같은 proposition의 (a)에 따라 correctly rounded인 구현은 모두 같은 bit를 내므로, 이 corollary는 이 code만의 성질이 아니라 $\RN\circ\Phi$라는 함수 자체의 성질이다.
+
+\ahead{(G4b)가 없을 때.} Statement는 (G1)--(G6)을 모두 가정하지만, 증명의 마지막 문장은 certificate 없이도 ``두 호출이 모두 값을 반환하면'' 같은 부등식이 성립함을 보인다. 곧 monotonicity는 soundness 수준의 보장이다. Certificate가 틀려도 생길 수 있는 일은 어떤 호출이 exception을 던지는 것뿐이고, 반환된 값들 사이의 순서는 깨지지 않는다.
+\end{annot}

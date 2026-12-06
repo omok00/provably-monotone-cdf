@@ -1,0 +1,30 @@
+\begin{annot}[이 장의 자리]
+\ahead{몇 장인가.} 이 장은 증명 문서 \repo{docs/NORMAL_CR64_PROOF_KO.pdf}의 13장이고 마지막 장이다. 그 뒤에는 부록~\ref{app:map}(code와 lemma의 대응)만 있다. 이 장에는 새 lemma가 없다. 앞 장들의 결과를 Theorem~\ref{thm:cr}의 증명으로 묶고, 그 증명이 기대는 계산과 가정을 한곳에 모은다.
+
+\ahead{목표.} 세 가지를 한다.
+\begin{enumerate}
+ \item \emph{주 정리.} Soundness(Theorem~\ref{thm:sound})와 termination(Corollary~\ref{cor:total})을 합쳐 Theorem~\ref{thm:cr}를 증명한다. Corollary~\ref{cor:total}은 NaN이 아닌 입력만 다룬다. 그래서 증명은 environment check가 통과한다는 것을 NaN 입력까지 포함해 다시 적고, NaN이 exception 없이 quiet NaN을 받는다는 것을 따로 보인다.
+ \item \emph{Monotonicity.} Correct rounding에서 곧바로 Corollary~\ref{cor:mono}가 나온다. 오차가 1 ulp 미만인 근사만으로는 얻을 수 없는 성질이다.
+ \item \emph{정리.} 증명이 쓴 finite computation을 모으고(\S\ref{sec:computation}), Lean, 종이 위의 증명, 외부 계산이 각각 맡은 범위의 경계를 적는다(\S\ref{sec:limits}).
+\end{enumerate}
+
+\ahead{전체 증명에서의 위치.} 그림~\ref{b:fig:map}에서 왼쪽의 soundness 경로와 오른쪽의 termination 경로가 만나는 곳이 이 장이다. Soundness는 ``값을 반환하면 그 값은 맞다''이고, termination은 ``exception 없이 값을 반환한다''이다. 둘을 합치면 ``언제나 맞는 값을 반환한다''가 된다(\S\ref{b:sec:pillars}). 이 장의 증명이 한 문단으로 끝나는 것은 이 결합이 논리적으로 단순하기 때문이다. 어려운 일은 앞 장에서 모두 끝났다.
+
+\ahead{먼저 알아 둘 것.}
+\begin{itemize}
+ \item Correct rounding의 정의와 그 결과(reproducibility, monotonicity): \S\ref{b:sec:cr-def}, Proposition~\ref{b:prop:cr-consequences}.
+ \item \fastid{normal_cdf_cr64}의 진입부(environment check, tail table, shortcut, phase): \S\ref{b:sec:code-entry}, 그림~\ref{b:fig:flow}.
+ \item TwoProd의 test vector와 (G3): \S\ref{b:sec:eft-g3}. 실행 환경과 gradual underflow: \S\ref{b:sec:ieee-env}.
+ \item 증거의 층, script의 실행, Lean 정리, 한계: \ref{b:ch:trust}장(\S\ref{b:sec:layers}, \S\ref{b:sec:scripts}, \S\ref{b:sec:lean}, \S\ref{b:sec:limits-plain}).
+\end{itemize}
+
+\ahead{이 장의 구성.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.24\linewidth} Y}\toprule
+절 & 내용\\\midrule
+주 정리의 증명 & Theorem~\ref{thm:cr}의 증명(한 문단)과 Corollary~\ref{cor:mono}. 앞의 결과를 인용하는 것만으로 이루어진다.\\
+\S\ref{sec:computation} & 증명이 쓰는 계산의 목록. 어떤 script가 무엇을 정확한 유리수로 확인하는지, 무엇을 손으로 확인했는지, 어떻게 다시 실행하는지.\\
+\S\ref{sec:limits} & Lean이 검사한 범위, 종이 위에만 있는 부분, 외부 계산과 build에 대한 의존.\\\bottomrule
+\end{tabularx}
+\end{center}
+\end{annot}

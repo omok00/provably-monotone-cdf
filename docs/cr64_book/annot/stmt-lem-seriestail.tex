@@ -1,0 +1,22 @@
+\begin{annot}[Lemma~\ref{lem:seriestail}이 말하는 것]
+\ahead{쉬운 말로.} $t_0$부터 $t_n$까지 더하고 멈추었을 때 버린 부분(tail) $S(a)-\sum_{k\le n}t_k$는 0 이상이고 $2\tau\alpha/(2n+3)$ 이하이다. $\tau=t_n$, $\alpha=a^2$이면 이 bound는 $2t_{n+1}$, 곧 ``처음 버린 항의 2배''이다. Lemma가 $t_n$과 $a^2$ 대신 그 upper bound $\tau$, $\alpha$로 쓰여 있는 것은 code가 binary64로 계산할 수 있는 값이 그것뿐이기 때문이다.
+
+\ahead{세 가정의 역할.}
+\begin{itemize}
+ \item $a^2\le\alpha$: Code는 $a^2$를 TwoProd의 두 word $s+e$로 정확히 알지만, scalar 비교와 곱셈에는 binary64 하나가 필요하다. 그 값이 $\mathrm{a2u}=\up(\fl(s+\abs e))\ge a^2$이다(\repo{src/normal_cr64.cpp} 128행).
+ \item $2\alpha\le2n+5$: Code의 멈춤 조건의 앞부분 \code{2.0 * n + 5 >= 2 * a2u}(136행)이다. 뜻은 $a^2/(2n+5)\le\tfrac12$, 곧 index $n+1$부터는 다음 항이 앞 항의 절반 이하라는 것이다.
+ \item $\tau\ge t_n(a)$: Code의 $\tau=\mathrm{abs\_upper}(\mathrm{term})$이다(139행). \fastid{term}은 $t_n$을 담는 ball이므로 Lemma~\ref{lem:abssound}로 $\tau\ge t_n$이다.
+\end{itemize}
+둘째 조건이 $2n+3$이 아니라 $2n+5$인 것에 주의하자. 비 $\tfrac12$ 이하가 필요한 것은 $t_{n+2}/t_{n+1}$부터이고, 첫 비 $t_{n+1}/t_n=a^2/(2n+3)$은 $\tfrac12$보다 커도 된다. $t_{n+1}$ 자체는 bound의 $\tau\alpha/(2n+3)$이 직접 덮는다. 예를 들어 $a=6$, $n=34$이면 $t_{35}/t_{34}=36/71=0.507>\tfrac12$이지만 $t_{36}/t_{35}=36/73=0.493\le\tfrac12$이다. $\alpha=36$일 때 조건 $72\le2n+5$가 처음 성립하는 것이 $n=34$이다.
+
+\ahead{쓰이는 곳.}
+\begin{itemize}
+ \item Lemma~\ref{lem:seriessound}: loop가 멈춘 뒤 \fastid{sum}의 radius에 $2\,\mathrm{next}\ge2\tau\alpha/(2n+3)$을 더하면 \fastid{sum}이 $S(a)$를 담는다. Series path의 soundness에서 무한 series를 유한하게 만드는 유일한 곳이다.
+ \item Lemma~\ref{lem:range}의 (3): 더하는 양 $2\,\mathrm{next}$가 $2^{-91.1}$ 이하라는 크기의 bound.
+ \item Lemma~\ref{lem:series}(termination): tail 항이 relative radius에 주는 몫.
+\end{itemize}
+
+\ahead{숫자 예: $x=-1.5$, $N=2$.} \S\ref{b:sec:code-series}의 예에서 loop는 $n=34$에서 멈춘다. $a^2=2.25$는 TwoProd에서 $e=0$이므로 $\mathrm{a2u}=\up(2.25)=\hex{0x1.2000000000012p+1}=2.25(1+2^{-48})$이다. $2n+5\ge5>2\,\mathrm{a2u}$이므로 둘째 가정은 $n=0$부터 성립한다. $\tau\approx t_{34}(1.5)=4.18962\times10^{-38}\approx2^{-124.17}$이면 bound는 $2\tau\alpha/71\approx2.6554\times10^{-39}\approx2^{-128.15}$이고, 실제 tail은 $1.36988\times10^{-39}\approx2^{-129.10}$이다. Bound가 실제의 약 1.94배인 것은 실제 비 $t_{36}/t_{35}=2.25/73\approx0.031$이 $\tfrac12$보다 훨씬 작기 때문이다. $a=6$, $n=34$, $\alpha=36$이면 bound는 $14804.30=2t_{35}(6)$이고 실제 tail은 $14286.55$이다(Example~\ref{b:exm:an-tail}). 비가 $\tfrac12$에 가까우면 bound가 거의 정확하다.
+
+\ahead{Lean.} \fastid{series_enclosure}가 code의 단계를 그대로 담는다. Hypothesis는 ``부분합이 ball $\langle M_s,r_s\rangle$에 있다'', $t_n\le\mathrm{tub}$, $a^2\le\mathrm{a2u}$, $2\,\mathrm{a2u}\le2n+5$이고, 결론은 ``$S(a)$가 radius를 $2\,\mathrm{tub}\cdot\mathrm{a2u}/(2n+3)$만큼 키운 ball에 있다''이다. \fastid{phiTerm_geometric}은 비 $\tfrac12$의 geometric 감소를, \fastid{tail_le_two}는 ``그러면 tail은 첫 항의 2배 이하''를 증명한다.
+\end{annot}

@@ -1,0 +1,42 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:horner-values}]
+\ahead{(a) $kd$와 $R$.} 다섯 단계이다.
+\begin{enumerate}
+ \item \emph{$c_e$의 오차.} $c_e=\fl(1/\ln2)$는 code의 상수 \fastid{1.4426950408889634}이고 16진으로는 \hex{0x1.71547652b82fep+0}이다. $1/\ln2=1.4427\ldots\in[1,2)$이므로 이 binade의 ulp는 $2^{-52}$이고, round-to-nearest의 오차는 그 절반 $u=2^{-53}$ 이하이다. 실제 오차는 $2.04\times10^{-17}\approx0.18u$이다.
+ \item \emph{$y$의 두 word.} \fastid{half_square}는 $(s,e)=\mathrm{TwoProd}(a,a)$를 절반으로 줄여 $Y_0=s/2$, $Y_1=e/2$로 둔다. $\abs e\le\ulp(s)/2\le u\abs s$이므로 $\abs{Y_1}\le u\abs{Y_0}$이다.
+ \item \emph{삼각부등식.} $y/\ln2$와 $\fl(Y_0c_e)$ 사이에 두 값 $Y_0/\ln2$, $Y_0c_e$를 끼우면
+ \[
+  \Bigl|\frac y{\ln2}-\fl(Y_0c_e)\Bigr|\le\underbrace{\frac{\abs{Y_1}}{\ln2}}_{\le uY_0/\ln2}+\underbrace{Y_0\Bigl|\frac1{\ln2}-c_e\Bigr|}_{\le uY_0}+\underbrace{\abs{Y_0c_e-\fl(Y_0c_e)}}_{\le uY_0c_e}
+ \]
+ 이다. 마지막 항은 곱셈 한 번의 rounding이다(결과가 normal number이므로 relative $u$ 이하). $c_e\le1/\ln2+u$를 넣으면 합은 $uY_0(2/\ln2+1+u)$ 이하이고, $2/\ln2+1+u=3.88539\ldots\le3.886$이다.
+ \item \emph{수치.} $y<38.25^2/2=731.53125$이고 $Y_0\le(1+u)y<731.6$이다. $3.886\cdot731.6\cdot u=2^{-41.527}<2^{-41.5}$이다.
+ \item \emph{Rounding.} \fastid{nearbyint}는 (G2)에 따라 가장 가까운 정수를 주므로 $\abs{\fl(Y_0c_e)-kd}\le\tfrac12$이다. 합치면 $\abs{y/\ln2-kd}\le\tfrac12+2^{-41.5}$이고, $\ln2$를 곱하면 $\abs R=\abs{y-kd\ln2}\le\ln2(\tfrac12+2^{-41.5})=0.34657359028\ldots<0.346574=r_{\max}$이다. $\ln2\cdot2^{-41.5}\approx2.2\times10^{-13}$은 아주 작고, $r_{\max}$와의 여유는 $4.1\times10^{-7}$이다.
+\end{enumerate}
+상한은 $\fl(Y_0c_e)\le y/\ln2+2^{-41.5}<731.53125/\ln2+2^{-41.5}=1055.3765\ldots$에서 나온다. \fastid{nearbyint}는 단조이므로 $kd\le\mathrm{nearbyint}(1055.38)=1055$이다. $a<6$이면 $y<18$, $18/\ln2=25.97$이므로 $kd\le26$이다. $y\ge0$이면 $\fl(Y_0c_e)\ge0$이므로 $kd\ge0$이다. 따라서 statement의 1056과 27은 증명된 값 1055와 26보다 하나씩 크다. Script는 1056과 27을 넣어 계산하고, Lemma~\ref{lem:exp}의 bound는 $kd$에 대해 증가하므로 이렇게 넉넉히 잡아도 된다. \repo{scripts/check_cr64_range.py}의 \fastid{exp_reduction_inputs}는 $\ln2$의 유리수 bound($2\operatorname{atanh}(1/3)$의 부분합)로 위의 부등식을 모두 정확히 확인한다. 예를 들어 $731.53125/\ln2+2^{-41.5}+\tfrac12<1056$과 $18/\ln2+2^{-41.5}+\tfrac12<27$이다.
+
+\ahead{(b) $r$의 radius.} $r=\mathrm{sub}(y,\mathrm{mul\_d}(\ln2,kd))$이다. Lemma~\ref{lem:ops}의 absolute bound를 두 번 쓴다. Relative rule을 쓰지 않는 이유는 $kd=0$이면 \fastid{mul_d}의 center가 0이고, $R$도 0에 가까울 수 있기 때문이다(\ref{ch:kernels}장 첫 단락의 (D)).
+\begin{itemize}
+ \item \fastid{mul_d}: $T=kd\,L$, 전파된 radius는 $R_{\mathrm{prop}}=kd\,r_l$이다(표의 $\abs d\,r_a$). 출력 radius는 $(1+\lambda_1)kd\,r_l+\theta_0kd\abs L+\eta$ 이하이고, 출력 center는 $kd\,L$에서 $\theta_0kd\abs L+\eta$ 이내이다.
+ \item \fastid{sub}: $y$는 radius 0이므로 전파된 radius는 \fastid{mul_d} 출력의 radius 그대로이다. 정확한 차 $T$는 $\abs T\le\abs{y-kd\ln2}+kd\abs{\ln2-L}+(\theta_0kd\abs L+\eta)\le r_{\max}+kd\,r_l+\theta_0kd\abs L+\eta\le r_{\max}+2^{-300}$이다. 따라서 출력 radius는
+ \[
+  (1+\lambda_1)\bigl[(1+\lambda_1)kd\,r_l+\theta_0kd\abs L+\eta\bigr]+\theta_0(r_{\max}+2^{-300})+\eta
+ \]
+ 이하이다. 정리하면 $(1+\lambda_1)^2kd\,r_l+\theta_0(1+\lambda_1)kd\abs L+\theta_0(r_{\max}+2^{-300})+(2+\lambda_1)\eta$이다.
+\end{itemize}
+증명에 적힌 식의 $2\eta$는 엄밀히는 $(2+\lambda_1)\eta$이지만, 어느 쪽이든 $3\eta_a=3\cdot2^{-890}$에 흡수된다. $\theta_0(1+\lambda_1)\le\theta_a(1+\lambda)$, $\abs L\le\ln2+r_l<0.69315$이고, $\theta_0\cdot2^{-300}\approx2^{-612}$은 $\theta_a$와 $\theta_0$의 차이가 $r_{\max}$에 곱해져 생기는 여유($\approx2^{-352}$)에 들어간다. 그래서 ``이 값은 주어진 식 이하이다''가 성립한다. 수치는 $kd=27$에서 $r_r\le2^{-307.70}$, $kd=1056$에서 $r_r\le2^{-302.43}$이다(이 책에서 $r_l=2^{-317.28}$로 다시 계산한 값). Range script는 $r_l\le2^{-317}$로 넉넉히 잡아 $r_r\le2^{-302.4}$를 확인한다.
+
+\ahead{(c) $u$의 radius와 $\mathrm{ub}$.} \fastid{neg}는 component의 sign만 바꾸므로 정확하고 radius도 그대로이다. \fastid{scale2(..., -8)}의 radius는 Lemma~\ref{lem:ops}에서 $\omega^22^{-8}r_r+2^{-1065}$ 이하이다. $\omega^2=1+2^{-45}+2^{-92}\le1+\lambda$이므로 $r_u\le(1+\lambda)r_r/256+2^{-1060}$이다. $kd=1056$이면 $r_u\le2^{-310.43}$이다.
+
+$u$의 center $U$는 $r$의 center를 $-2^{-8}$배 한 값이다. Subnormal component가 생기면 $6\cdot2^{-1075}$ 이하로 달라진다. $r$의 center는 $R$에서 $r_r$ 이내이므로(ball $r$가 $R$을 담는다) $\abs U\le\abs R/256+r_r/256+6\cdot2^{-1075}\le\abs R/256+r_u$이다. Lemma~\ref{lem:wellformed}의 \fastid{abs_upper} bound에 넣으면
+\[
+ \mathrm{ub}\le(1+2^{-42})\bigl((1+2^{-50})\abs U+r_u\bigr)+2^{-1060}\le(1+2^{-42})\Bigl(\frac{r_{\max}}{256}+2r_u\Bigr)(1+2^{-50})+2^{-1060}
+\]
+이다. $r_{\max}/256=0.0013538046875$이므로 오른쪽은 $0.0013538046875\ldots<0.0013540$이다. Range script의 \fastid{horner_value_inputs}는 $\mathrm{ub}<0.0013540\le\mathrm{ub}^+$와 $(\mathrm{ub}^+)^2\ge2^{-19}$, 곧 $\mathrm{ub}^+\ge2^{-9.5}$를 정확히 확인한다.
+
+\ahead{(d) Horner 값.} Horner의 정확한 점화식 $e_{M+1}(v)=1$, $e_n(v)=1+v\,e_{n+1}(v)/n$을 펼치면
+\[
+ e_n(v)=1+\frac vn+\frac{v^2}{n(n+1)}+\cdots+\frac{v^{M+1-n}}{n(n+1)\cdots M}
+\]
+이다. 분모는 모두 1 이상이고 $\abs v\le\mathrm{ub}$이므로 $\abs{e_n(v)-1}\le\sum_{j\ge1}\mathrm{ub}^j=\mathrm{ub}/(1-\mathrm{ub})\le\mathrm{ub}^+/(1-\mathrm{ub}^+)=0.0013830\ldots<0.001384$이다. ``모든 $u$ 원소에서의 다항식 값''은 ball $u$에 속하는 모든 $v$에서의 $e_n(v)$라는 뜻이다. Soundness에 따라 ball $e_n$은 이 값들을 모두 담는다. 특히 참값 $e_n(u^*)$를 담으므로 center $E_n$은 $\abs{E_n-e_n(u^*)}\le r_n$을 만족한다. Lemma~\ref{lem:exp}의 증명에서 $r_n\le c/(1-q)\le2^{-310}\le2^{-290}$이므로 $\abs{E_n-1}\le0.001384+2^{-290}\le0.0014$이다.
+
+여기서 (d)는 Lemma~\ref{lem:exp}의 $r_n$ bound를 쓰고, Lemma~\ref{lem:exp}는 (d)의 $\abs{E_{n+1}}\le h_{\max}$를 쓴다. 순환처럼 보이지만 step $n$의 주장은 step $n+1$의 주장만 쓰고, Horner는 $n=M,M-1,\dots,1$ 순서로 실행된다. 따라서 $n$에 대한 내림차순 귀납 하나로 둘을 함께 증명한 것이다(\ref{ch:kernels}장 첫 단락의 해설 참조).
+\end{annot}

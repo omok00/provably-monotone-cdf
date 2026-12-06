@@ -1,0 +1,14 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:enclosure}]
+\ahead{두 경우.} \fastid{run_phase}(\repo{src/normal_cr64.cpp} 304--326행)는 306행의 \code{series = fabs(x) < series_limit<N>()}로 kernel을 고르고 308행에서 부른다.
+\begin{itemize}
+ \item $\abs x<L_N$: \fastid{phi_series}이다. $x\in A\setminus D$이므로 $2^{-55}<\abs x<L_N\le6<38.25$이고, Lemma~\ref{lem:seriessound}로 $m\ni\Phi(x)$, $K=0$이다. $2^0\Phi(x)=\Phi(x)$이므로 결론이 성립한다.
+ \item $\abs x\ge L_N$: \fastid{phi_cf}이다. $L_N\le\abs x<38.25$이고, Lemma~\ref{lem:cfsound}로 $m\ni2^K\Phi(x)$, $K\ge0$이다.
+\end{itemize}
+증명 문서의 둘째 문장 ``$K$는 0이거나, nonnegative 값의 \fastid{nearbyint}인 $k$이다''는 $K\ge0$의 출처를 모은 것이다. Series와 $x>0$의 continued fraction은 $K=0$을 code에 적어 두었고, $x<0$의 continued fraction은 $K=k$이며 $k$는 양수 $\fl(y.c_0\,c_e)$($y.c_0=\fl(t^2)/2>0$)의 \fastid{nearbyint}이다(Lemma~\ref{lem:cfsound}의 증명).
+
+\ahead{왜 이렇게 짧은가.} 할 일이 모두 앞의 lemma로 나뉘어 있기 때문이다. 해석학은 첫 절, 상수와 exponential은 둘째와 셋째 절, 연산의 soundness는 \ref{ch:ballsound}장, 두 kernel의 조립은 앞의 두 lemma가 맡았다. 이 lemma는 \fastid{run_phase}의 분기 하나를 확인할 뿐이다.
+
+\ahead{$K\ge0$은 어디에 쓰이는가.} Decision procedure는 후보 $y$와 이웃의 midpoint를 $2^K$배 해서 $m$의 끝점과 비교한다(Lemma~\ref{lem:scaledmid}). $K\ge0$이면 $2^K$배는 수를 키우기만 하므로, subnormal number도 정확히 scaling되고 underflow가 없다. 예를 들어 $x=-38$에서 결과 $\hex{0x0.00000037b23b8p-1022}\approx2^{-1048.20}$의 이웃과 midpoint는 $2^{1042}$배 하면 $2^{-6}$ 근처의 보통 수가 된다.
+
+\ahead{빠진 것이 없는가.} 이 lemma는 ``exception 없이 $(m,K)$를 계산하면''이라는 조건부 명제이다. Exception이나 decision의 실패는 값을 내지 않으므로 soundness와 무관하고, 6-word phase가 항상 결정한다는 것은 termination(\ref{ch:kernels}장 이후)의 몫이다. Range condition은 Lemma~\ref{lem:range}가 이 lemma 없이 보이므로 순환이 없다.
+\end{annot}

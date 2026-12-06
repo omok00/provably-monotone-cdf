@@ -1,0 +1,53 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:tailtable}]
+\ahead{1단계: bit pattern의 순서.} NaN이 아닌 nonnegative binary64 수($+0$부터 $+\infty$까지)를, bit pattern을 부호 없는 64비트 정수로 읽은 값 $\beta(x)$로 비교하면 수의 비교와 같다(Lemma~\ref{b:lem:code-bitorder}, Lemma~\ref{b:lem:bitorder}). NaN의 pattern은 sign bit를 빼면 $\beta(+\infty)=\hex{0x7ff0000000000000}$보다 크다. 증명의 첫 문장이 이것이다. 그래서 표는 수 대신 정수 구간을 저장하고, 조회는 정수 비교만 한다.
+
+\ahead{2단계: 표 고르기.} 4518행은 $x$의 pattern \fastid{raw}에서 sign bit를 지워 $\mathrm{magnitude}=\beta(\abs x)$를 만들고, 4519행은 sign bit가 1이면 \fastid{left}, 0이면 \fastid{right}를 고른다. 음수 $x$에서 $\Phi(x)=\Phi(-\abs x)$이므로 \fastid{left}의 block은 크기 $\abs x$의 구간으로 적혀 있다. NaN은 sign bit와 무관하게 3단계 이후에서 \texttt{false}가 된다.
+
+\ahead{3단계: 표의 구조.} 이 책에서 \repo{src/normal_tail_table.hpp}를 parse해서 증명이 쓰는 구조를 다시 확인했다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.27\linewidth}YY}\toprule
+ & \fastid{right}(13--302행) & \fastid{left}(303--4514행)\\\midrule
+block 수 & 288 & 4{,}210\\
+$\mathrm{first}_0$ & \hex{0x401e000000000000}$=7.5$ & \hex{0x4043200000000000}$=38.25$\\
+$\mathrm{end}_{\mathrm{last}}$ & \hex{0x7ff0000000000001} & \hex{0x7ff0000000000001}\\
+$\mathrm{end}_j=\mathrm{first}_{j+1}$ & 모든 $j$ & 모든 $j$\\
+$\mathrm{first}_j<\mathrm{end}_j$ & 모든 $j$ & 모든 $j$\\
+값의 pattern & \hex{0x3feffffffffffee1}에서 1씩 증가, 마지막은 1 & \hex{0x1071}에서 1씩 감소, 마지막은 0\\
+마지막 block의 first & \hex{0x402095b059d67c4d} & \hex{0x40433e21dc3f3bd8}\\\bottomrule
+\end{tabularx}
+\end{center}
+연속이고 비어 있지 않으므로 $\mathrm{end}_0<\mathrm{end}_1<\cdots$는 엄격히 증가하고, block들은 정수 구간 $[\mathrm{first}_0,\mathrm{end}_{\mathrm{last}})$를 빈틈과 겹침 없이 나눈다. 이 구조는 header를 직접 읽어 확인하는 사실이고 (G4a)에 들어가지 않는다(\S\ref{sec:computation}의 Tail table 항목).
+
+\ahead{4단계: binary search.} 4522행의 loop는 술어 ``$\mathrm{end}_j\le\mathrm{magnitude}$''가 참인 index와 거짓인 index의 경계를 찾는다. $\mathrm{end}_j$가 증가하므로 이 술어는 앞쪽에서 참이고 뒤쪽에서 거짓이다. 불변식은 ``$j<\mathrm{lo}$이면 술어가 참, $j\ge\mathrm{hi}$이면 거짓''이고, 끝났을 때 $\mathrm{lo}=\mathrm{hi}$는 $\mathrm{end}_j>\mathrm{magnitude}$인 첫 index이다(없으면 \fastid{size}). 자세한 것은 \S\ref{b:sec:code-tail}에 있다. 반복은 \fastid{right}에서 9번, \fastid{left}에서 13번 이하이다($2^8<289\le2^9$, $2^{12}<4211\le2^{13}$).
+
+\ahead{5단계: 언제 \texttt{true}인가.} 4523행은 $\mathrm{lo}=\mathrm{size}$이거나 $\mathrm{magnitude}<\mathrm{first}_{\mathrm{lo}}$이면 \texttt{false}를 반환한다. magnitude의 위치로 세 경우를 나눈다.
+\begin{itemize}
+ \item $\mathrm{magnitude}<\mathrm{first}_0$. 모든 end가 magnitude보다 크므로 $\mathrm{lo}=0$이고, $\mathrm{magnitude}<\mathrm{first}_0$이라 \texttt{false}이다. 수로는 $0\le x<7.5$이거나 $-38.25<x\le-0$이다.
+ \item $\mathrm{first}_0\le\mathrm{magnitude}<\mathrm{end}_{\mathrm{last}}$. $j=\mathrm{lo}$에서 $\mathrm{end}_j>\mathrm{magnitude}$이다. $j>0$이면 $\mathrm{end}_{j-1}\le\mathrm{magnitude}$이므로 $\mathrm{first}_j=\mathrm{end}_{j-1}\le\mathrm{magnitude}$이고, $j=0$이면 경우의 가정에서 $\mathrm{first}_0\le\mathrm{magnitude}$이다. 따라서 \texttt{true}이고, block $j$는 magnitude를 담는 유일한 block이다.
+ \item $\mathrm{magnitude}\ge\mathrm{end}_{\mathrm{last}}=\hex{0x7ff0000000000001}$. 모든 end가 magnitude 이하이므로 $\mathrm{lo}=\mathrm{size}$이고 \texttt{false}이다. 1단계로 이것은 정확히 NaN이다.
+\end{itemize}
+둘째 경우를 수로 바꾸면 $\mathrm{end}_{\mathrm{last}}-1=\beta(+\infty)$이므로, $x>0$이면 $7.5\le x\le+\infty$, $x<0$이면 $-\infty\le x\le-38.25$이다. 이것이 $D$이다. 첫째 주장의 증명이 끝났다. 조회의 실제 예는 Example~\ref{b:ex:code-tail}($x=8$, $-38.3$, $7.49$, $-38$, $\pm\infty$)에 있다.
+
+\ahead{6단계: 값 --- (G4a)의 내용.} 값이 맞다는 것은 가정 (G4a)이고, 증명의 나머지 문장은 그 가정이 어떤 계산으로 얻어졌는지 설명한다. 논리는 세 조각이다.
+\begin{enumerate}
+ \item \emph{끝점의 인증.} \repo{scripts/certify_normal_tails.py}의 \fastid{rounded_cell_contains}(20--25행)는 각 block의 첫 입력과 마지막 입력 $a$에서 MPFR의 directed rounding으로 구한 enclosure $[\ell,h]\ni\Phi(a)$(precision 128비트 이상)가 저장된 값 $y$로 rounding되는 집합 안에 있는지를 정확한 유리수로 비교한다. 그 집합은 $\RN$의 역상이다(Lemma~\ref{b:lem:rn-preimage}). Significand가 홀수이면 open rounding cell, 짝수이면 두 midpoint를 포함한 closed cell, $y=0$이면 $[0,2^{-1075}]$이다. Script는 $y$의 pattern의 마지막 bit로 홀짝을 고른다. 그 bit는 fraction field $T$의 마지막 bit이고, significand는 $2^{52}+T$(normal) 또는 $T$(subnormal)이므로 이것은 significand의 홀짝과 같다(Lemma~\ref{b:lem:rn-basic}(b)의 증명). $y=0$이면 pattern 0이 짝수이고 script가 아래 midpoint를 0으로 두므로 $[0,2^{-1075}]$이 된다.
+ \item \emph{Block 안.} 오른쪽에서 $\Phi$는 증가하고, 왼쪽에서 크기 $u=\abs x$의 함수 $\Phi(-u)$는 감소한다. $\RN$은 nondecreasing이다(Lemma~\ref{b:lem:rn-mono}). 따라서 block의 두 끝점에서 $\RN(\Phi)=y$이면 사이의 모든 입력에서 $\RN(\Phi)=y$이다(Theorem~\ref{b:thm:constant-block}).
+ \item \emph{마지막 block의 확장.} 인증한 입력은 $[7.5,9)$와 $\abs x\in[38.25,40)$이다. 생성기는 header를 쓸 때 마지막 block의 end를 \hex{0x7ff0000000000001}로 바꾼다. 오른쪽 마지막 block($y=1$, 짝수)의 첫 입력 $a$는 $\Phi(a)\ge\mu^-(1)$로 인증되었으므로, $x\ge a$이면 $\mu^-(1)\le\Phi(a)\le\Phi(x)\le1<\mu^+(1)$이고 $\RN(\Phi(x))=1$이다. 왼쪽 마지막 block($y=0$)에서는 $\abs x\ge a$이면 $0\le\Phi(-\abs x)\le\Phi(-a)\le2^{-1075}$이므로 $\RN(\Phi(x))=0$이다. 증명의 ``$0\le\Phi\le1$이므로''가 이 두 사슬의 바깥쪽 끝이다.
+\end{enumerate}
+
+\ahead{숫자로 보는 인증.} 1500비트 mpmath로 몇 block의 끝점을 다시 계산했다. \fastid{right}는 $(1-\Phi(x))/2^{-53}$을, \fastid{left}는 $\Phi(x)/2^{-1074}$를 적었다. 같은 단위로 값 $y$를 $k$로 쓰면($y=1-k\cdot2^{-53}$ 또는 $y=k\cdot2^{-1074}$) $y$로 rounding되는 구간은 $k\pm\tfrac12$ 사이이다. 단 값 1($k=0$)은 binade 경계라서 그 구간이 $-1$과 $\tfrac12$ 사이이고($\mu^+(1)=1+2^{-53}$), 값 0은 $\Phi\ge0$이므로 0과 $\tfrac12$ 사이이다.
+\begin{center}\small
+\begin{tabular}{lllll}\toprule
+block & $k$ & 홀짝 & 첫 입력 & 마지막 입력\\\midrule
+\fastid{right} 0 & 287 & 홀수 & 287.40997 & 286.500000000000032\\
+\fastid{right} 1 & 286 & 짝수 & 286.499999999998090 & 285.500000000001360\\
+\fastid{right} 287 & 0 & 짝수 & 0.499999999999994582 & 0.00102(입력 $9-2^{-49}$)\\
+\fastid{left} 0 & 4209 & 홀수 & 4209.32463 & 4208.500000000989\\
+\fastid{left} 1 & 4208 & 짝수 & 4208.499999999845 & 4207.500000000315\\
+\fastid{left} 4209 & 0 & 짝수 & 0.499999999999996129 & $7.4\cdot10^{-27}$(입력 $40-2^{-47}$)\\\bottomrule
+\end{tabular}
+\end{center}
+모두 구간 안에 있다. 표의 처음과 끝(7.5, 38.25, $9-2^{-49}$, $40-2^{-47}$)을 빼면 끝점은 midpoint에 아주 가깝다. 값이 바뀌는 곳에서 이웃한 두 입력이 midpoint를 사이에 두기 때문이고, 그 거리는 입력 한 칸 사이의 변화(\S\ref{b:sec:tail-table}의 첫 표: $x=7.5$에서 $1.95\cdot10^{-12}$ ulp, $x=-38.25$에서 $1.14\cdot10^{-9}$ ulp)보다 작다. 그래도 128비트 enclosure의 폭(오른쪽에서 약 $2^{53-128}=2^{-75}$ ulp, 출력이 $2^{12}$ ulp 정도인 왼쪽에서는 약 $2^{-116}$ ulp)보다는 훨씬 크므로 인증이 성공한다. 짝수 값의 block에서도 끝점은 open cell 안에 있다. Closed cell은 끝점이 midpoint와 같을 가능성까지 논리적으로 허용하려는 것이고, 이 장에서 tie 규칙이 논리적으로 쓰이는 곳은 이 인증 규칙뿐이다(\fastid{decide}와 shortcut은 open cell만 쓴다). 마지막 block의 앞 입력 \hex{0x402095b059d67c4c}에서는 $(1-\Phi)/2^{-53}=0.500000000000002$로 $\mu^-(1)$ 아래에 있어 값이 $1-2^{-53}$이고, 왼쪽의 \hex{0x40433e21dc3f3bd7}에서는 $0.500000000000133$으로 값이 $2^{-1074}$이다. 곧 마지막 block의 시작점은 정확히 값이 바뀌는 곳이다.
+
+\ahead{믿는 것.} (G4a)를 받아들이는 것은 MPFR의 directed rounding과 생성기를 실행한 환경을 믿는 것이다(\S\ref{b:sec:slz}의 ``믿는 것'', \S\ref{sec:limits}). 생성기는 끝점을 512비트의 독립적인 계산으로 다시 확인했다(\S\ref{b:sec:tail-table}). 반면 1--5단계는 code와 표의 구조만 쓰므로 이 가정에 들어가지 않는다.
+\end{annot}

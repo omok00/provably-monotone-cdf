@@ -1,0 +1,38 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:series-loop}]
+\ahead{귀납의 모양.} $n\le\min(n_s,176)$에 대해 ``$t_n$과 $t_{n-1}a^2$가 $[2^{-508},2^{32}]$에 있고 $\rho(\mathrm{term}_n)\le\mathrm{RT}_n$, $\rho(\mathrm{sum}_n)\le\mathrm{RS}_n$''을 보인다. Step $n$의 크기를 보이는 데에는 step $n-1$까지의 relative radius가 필요하고, step $n$의 relative radius를 보이는 데에는 step $n$의 크기가 필요하다. 마지막으로 loop가 $n=176$에서 반드시 멈춘다는 것을 보이면 $n_s\le176$이 되어 귀납 범위가 loop 전체를 덮는다.
+
+\ahead{위쪽 크기.} $t_n\le S(a)$이다(양수 항의 합). $S(a)=(\Phi(a)-\tfrac12)/\phi(a)\le\tfrac12\sqrt{2\pi}e^{a^2/2}$이고 $a<6$이면 $\tfrac12\sqrt{2\pi}e^{18}=2^{26.2943}<2^{26.3}$이다. $S(6)$ 자체도 $2^{26.2943}$이다($\Phi(6)$이 1에 아주 가까우므로 거의 같다). 곱은 $t_{n-1}a^2<36\,t_{n-1}\le36\cdot2^{26.3}=2^{31.47}<2^{32}$이다.
+
+\ahead{아래쪽 크기, $n\le1$.} $t_0=a>2^{-55}$, $t_1=a^3/3>2^{-165}/3>2^{-167}$이다. 곱 $t_0a^2=a^3>2^{-165}$이다.
+
+\ahead{아래쪽 크기, $n\ge2$.} Loop가 $n-1$에서 멈추지 않았으므로 두 조건 중 하나가 거짓이었다.
+\begin{itemize}
+ \item \emph{첫 조건이 거짓: $2(n-1)+5<2\,\mathrm{a2u}$.} 곧 $\mathrm{a2u}>n+1.5$이다. $\mathrm{a2u}\le(1+2^{-45})a^2$이므로 $a^2>(n+1.5)/(1+2^{-45})$이다. 그러면 $k\le n$에서
+ \[
+  \frac{t_k}{t_{k-1}}=\frac{a^2}{2k+1}\ge\frac{a^2}{2n+1}>\frac{n+1.5}{(2n+1)(1+2^{-45})}>\frac12
+ \]
+ 이다(마지막은 $2n+3>(2n+1)(1+2^{-45})$). 항이 한 step에 절반 넘게 줄지 않으므로 $t_n\ge t_02^{-n}=a2^{-n}\ge2^{-55}2^{-176}=2^{-231}$이다. 이 경우는 ``항이 아직 커지는 중이거나 천천히 줄어드는 중''이다.
+ \item \emph{둘째 조건이 거짓: $\mathrm{abs\_upper}(\mathrm{term}_{n-1})\ge2^{-334}\mathrm{sum}.c_0$.} 양변을 bound한다.
+ \begin{itemize}
+  \item 왼쪽: 귀납 가정 $\rho(\mathrm{term}_{n-1})\le\mathrm{RT}_{n-1}\le2^{-290}$이고 ball은 $t_{n-1}$을 담으므로, Lemma~\ref{lem:wellformed}의 \fastid{abs_upper} bound로 $\mathrm{abs\_upper}(\mathrm{term}_{n-1})\le(1+2^{-41})t_{n-1}+2^{-1060}$이다.
+  \item 오른쪽: \fastid{sum}이 담는 부분합은 $t_0=a$ 이상이다. Center는 relative $2^{-290}$ 이내이고, leading component $c_0$는 center에서 relative $2^{-52}(1+2^{-50})$ 이내이므로 $\mathrm{sum}.c_0\ge(1-2^{-50})a$이다.
+ \end{itemize}
+ 합치면 $(1+2^{-41})t_{n-1}+2^{-1060}\ge2^{-334}(1-2^{-50})a$이다. $2^{-1060}$은 오른쪽($\ge2^{-389}$)에 비해 무시할 수 있으므로 $t_{n-1}\ge2^{-334.01}a$이다. 따라서
+ \[
+  t_n=t_{n-1}\frac{a^2}{2n+1}\ge2^{-334.01}\frac{a^3}{353}>2^{-334.01}\cdot\frac{2^{-165}}{353}=2^{-507.47}>2^{-508}
+ \]
+ 이다($n\le176$이므로 $2n+1\le353$). 마지막 부등식은 $353<2^{8.99}=508.5$, 곧 $353^{100}<2^{899}$와 같다(\S\ref{sec:computation}의 ``손으로 확인한 부등식'').
+\end{itemize}
+곱은 $t_{n-1}a^2=(2n+1)t_n\ge t_n\ge2^{-508}$이다.
+
+\ahead{Relative radius.} 크기가 보장되었으므로 세 연산에 relative rule을 쓴다. \fastid{mul(term, a2)}에는 (R3)을 $\rho_b=0$으로 쓴다(TwoProd로 만든 $a^2$는 정확하고 radius가 0이다). \fastid{div_d}에는 (R4)를 쓴다(나누는 수 $2n+1\in[3,353]$은 $1\le d<2^{995}$을 만족한다). \fastid{add}에는 (R1)을 쓴다. 두 입력의 참값($\sum_{k<n}t_k$와 $t_n$)이 모두 양수이고 center도 양수이기 때문이다. 각 rule의 크기 조건은 위에서 보인 범위($[2^{-508},2^{32}]$, 합은 $[a,2^{26.3}]$)로 만족된다.
+
+\ahead{$n=176$에서 멈춘다.} 두 조건을 각각 확인한다.
+\begin{itemize}
+ \item 첫 조건: $a<6$이면 $\mathrm{a2u}\le(1+2^{-45})a^2<36.01$이므로 $2\,\mathrm{a2u}<72.02\le357=2\cdot176+5$이다. 실제로는 $n\ge34$이면 항상 성립한다.
+ \item 둘째 조건: $\mathrm{abs\_upper}(\mathrm{term}_{176})\le(1+2^{-41})t_{176}+2^{-1060}$이고 $t_{176}=a\cdot a^{352}/353!!<a\cdot6^{352}/353!!$이다. \fastid{series_bound()}는 $6^{2n}/(2n+1)!!\cdot(1+2^{-38})<2^{-334}$인 가장 작은 $n\ge34$를 정확한 정수로 찾고, 그 값이 176이다. $(1+2^{-38})$은 $(1+2^{-41})/(1-2^{-50})$과 $2^{-1060}/a<2^{-1005}$의 몫을 덮는 여유이다. 따라서 $\mathrm{abs\_upper}(\mathrm{term}_{176})<2^{-334}(1-2^{-50})a\le2^{-334}\mathrm{sum}.c_0$이다.
+\end{itemize}
+Code의 오른쪽 \fastid{target * sum.c[0]}은 $2^{-334}$을 곱하는 것이다. $\mathrm{sum}.c_0\ge2^{-56}$이므로 결과는 $2^{-390}$ 이상의 normal number이고 곱은 정확하다. 따라서 code의 비교는 실수 부등식과 같다. 두 조건이 모두 성립하므로 loop는 늦어도 $n=176$에서 멈춘다.
+
+\ahead{재현.} 이 책의 계산에서도 $6^{350}/351!!\cdot(1+2^{-38})=2^{-330.71}$이고 $6^{352}/353!!\cdot(1+2^{-38})=2^{-334.002}<2^{-334}$이어서 176이 첫 값이다. JSON의 \fastid{series_n_star}도 176이다.
+\end{annot}

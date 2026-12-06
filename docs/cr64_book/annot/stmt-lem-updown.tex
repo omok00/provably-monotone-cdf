@@ -1,0 +1,12 @@
+\begin{annot}[Lemma~\ref{lem:updown}을 읽기 전에]
+\ahead{세 줄 요약.}
+\begin{itemize}
+ \item (a) soundness: \fastid{up}은 위쪽 bound를 준다. Lemma~\ref{lem:upsound}(a)와 같다.
+ \item (b) 크기: \fastid{up}은 $v$를 많아야 $(1+2^{-47})v+2^{-1069}$까지 올린다. $v$가 한 번의 rounding이면 정확한 $w$에 대해 $\omega w+2^{-1068}$ 이하이다.
+ \item (c) \fastid{down}의 soundness와 크기: $\down(v)\le w$이고 $\down(v)\ge(1-2^{-47})v-2^{-1069}$이다.
+\end{itemize}
+
+\ahead{수치로 보면.} $\up(1)=1+2^{-48}$이고 $(1+2^{-47})\cdot1+2^{-1069}$보다 작다. $w=1/3$이면 $\up(\fl(w))=w(1+\tfrac{31}{32}2^{-48})$이고 $\omega w=w(1+2^{-46})$보다 훨씬 작다. $w$가 아주 작으면 absolute 항이 주인공이다. $\up(0)=2^{-1070}\le2^{-1068}$이다. 여러 크기의 random $w$ $2\times10^5$개에서 $\up(\fl(w))/w-1$의 최댓값은 약 $2^{-47.92}$였다(\S\ref{b:sec:updown}). 곧 (b)의 $\omega=1+2^{-46}$은 실제보다 약 4배 넉넉하다.
+
+\ahead{(c)의 아래쪽 bound가 왜 필요한가.} \fastid{abs_lower}는 \fastid{down}으로 $\abs M-r$의 아래쪽 bound를 만든다. Termination에서는 이 값이 양수라는 것, 곧 \fastid{down}이 너무 많이 내리지 않는다는 것이 필요하다(Lemma~\ref{lem:wellformed}, Lemma~\ref{lem:decide}).
+\end{annot}

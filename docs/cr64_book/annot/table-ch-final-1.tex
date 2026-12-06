@@ -1,0 +1,22 @@
+\begin{annot}[표 읽기: termination의 finite computation]
+\ahead{행의 순서.} 표는 계산이 흐르는 순서대로 되어 있다. 처음 세 행은 loop가 몇 번 도는지(정수), 다음 두 행은 상수의 radius와 연산 하나가 더하는 오차의 단위($\theta$, $\theta_D$), 그다음 네 행은 kernel별 relative radius, 마지막 행은 그것을 모은 최종 bound이다. 위의 행이 아래 행의 입력이다. 예를 들어 $\rho_{\mathrm{sum}}$은 $n^*=176$번의 덧셈에서 $\theta_D+2\theta$씩 쌓인 값이므로 $\rho_{\mathrm{sum}}\approx176(\theta_D+2\theta)=2^{-300.80}$이다. 이 흐름의 그림은 그림~\ref{b:fig:dataflow}, 각 값이 JSON의 어느 key에 있는지는 표~\ref{b:tab:termjson}에 있다.
+
+\ahead{$\le$와 $\approx$.} 표의 $\log_2$ 값은 사람이 읽기 위한 표시이다. ``$\le2^{-300.79}$''는 실제 값($2^{-300.7968\ldots}$)을 위로 반올림한 것이므로 bound로 그대로 쓸 수 있다(\S\ref{b:sec:log2}). ``$\approx$''로 쓴 두 값은 bound가 아니라 크기의 표시이다. $\theta$는 $2^{-312}$보다 아주 조금 크고($\log_2\theta=-311.99999999999\ldots$), $\kappa$는 $2^{28.9168\ldots}$이다. Script의 비교는 이 표시값이 아니라 모두 정확한 유리수로 했다.
+
+\ahead{다시 계산해 보았다.} 이 해설을 쓰면서 lemma에 적힌 식을 script를 보지 않고 Python의 \fastid{Fraction}으로 다시 옮겨 계산했다(constants의 radius만 JSON에서 읽었다). 결과는 기록된 값과 표시한 자릿수까지 같았다. 판정이 갈리는 경계의 값은 다음과 같다. 여기서 $\mathrm{term}_k=(\mathrm{ub}^+)^k/k!\cdot(1+2^{-40})^k$, $\mathrm{ub}^+=0.0013811$이고, $G_i(t)=(i-1)!/(Q_i(t)Q_{i-1}(t))$이다(Lemma~\ref{lem:taylor}, \ref{lem:series-loop}, \ref{lem:cf-loop}).
+\begin{center}\small
+\begin{tabularx}{\linewidth}{L{0.17\linewidth} L{0.36\linewidth} Y}\toprule
+결과 & 판정식(처음으로 참이 되는 곳) & 경계의 값\\\midrule
+$M^*=25$ & $\mathrm{term}_{M+1}<2^{-334}$ & $\mathrm{term}_{26}=2^{-335.38}$, $\mathrm{term}_{25}=2^{-321.18}$\\
+$n^*=176$ & $6^{2n}/(2n+1)!!\cdot(1+2^{-38})<2^{-334}$ & $n=176$: $2^{-334.002}$, $n=175$: $2^{-330.71}$\\
+$i^*(3)=435$ & $G_i(6)\le2^{-334}(1-2^{-30})$ & $G_{435}=2^{-334.0098}$, $G_{434}=2^{-333.60}$\\
+$i^*(4)=271$ & $G_i(8)\le2^{-335}(1-2^{-30})$ & $G_{271}=2^{-335.17}$, $G_{270}=2^{-334.47}$\\
+$i^*(5)=108$ & $G_i(16)\le2^{-336}(1-2^{-30})$ & $G_{108}=2^{-336.32}$, $G_{107}=2^{-334.27}$\\
+$i^*(6)=61$ & $G_i(32)\le2^{-337}(1-2^{-30})$ & $G_{61}=2^{-337.67}$, $G_{60}=2^{-333.42}$\\
+최종 bound & 네 경우 모두 $\le2^{-235}$ & series $x<0$: $2^{-271.58}$, $x>0$: $2^{-300.49}$; continued fraction $x<0$: $2^{-300.43}$, $x>0$: $\approx2^{-312}$\\\bottomrule
+\end{tabularx}
+\end{center}
+가장 빠듯한 것은 $t=6$의 continued fraction이다. $G_{435}(6)$은 목표보다 $0.0098$비트, 곧 약 $0.7\%$ 작을 뿐이다. 이런 비교를 floating-point로 하면 결론이 rounding에 좌우될 수 있다. 정확한 유리수 비교가 필요한 이유이다. 반대로 최종 bound에는 여유가 많다. 가장 나쁜 series $x<0$도 필요한 $2^{-235}$보다 36.58비트 작다.
+
+\ahead{Binade마다 한 번 계산하면 되는 이유.} Continued fraction의 iteration bound는 $t\in[6,38.25)$의 모든 실수에 대한 주장인데, script는 $t_0=6,8,16,32$의 네 점에서만 계산한다. Lemma~\ref{lem:cf-loop}(a)에 따라 $G_i(t)$는 $t$에 대해 nonincreasing이고, 목표 $2^{-331-e_t}$는 $t$의 binade 안에서 일정하다. 따라서 binade의 왼쪽 끝에서 통과하면 그 binade 전체에서 통과한다. $[6,8)$은 binade $[4,8)$의 일부이므로 왼쪽 끝으로 4 대신 6을 쓴다. 단조성은 수치로도 보인다. 예를 들어 $G_{435}(7)=2^{-385.5}$로, $t$가 6에서 7로 커지면 $G_{435}$는 50비트 넘게 작아진다.
+\end{annot}

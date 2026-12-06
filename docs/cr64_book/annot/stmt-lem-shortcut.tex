@@ -1,0 +1,18 @@
+\begin{annot}[Lemma~\ref{lem:shortcut}을 읽기 전에]
+\ahead{무엇을 말하는가.} 세 영역에서 $\RN(\Phi(x))$가 계산 없이 정해진다. $\Phi(x)$가 각각 0, 1, $\tfrac12$에 아주 가까워서 그 수의 rounding cell을 벗어나지 못하기 때문이다. Code나 가정 (G4)와 무관한, $\Phi$와 $\RN$에 대한 순수한 수학 statement이다. $\Phi(-\infty)=0$, $\Phi(+\infty)=1$로 두므로 $x=-\infty$는 첫째 경우, $x=+\infty$는 둘째 경우에 속하고, $\pm0$은 셋째 경우이다($\Phi(\pm0)=\tfrac12$).
+
+\ahead{쓰이는 곳.} Theorem~\ref{thm:sound}의 증명에서 \fastid{normal_cdf_cr64}의 381--383행이 반환하는 값이 맞다는 근거이다. 381, 382행은 tail table이 먼저 처리하므로 실행되지 않고(\S\ref{b:sec:code-entry}), 실제로 쓰이는 것은 383행의 $\abs x\le2^{-55}$이다. 이 경계는 active domain $A$의 정의(\ref{ch:statement}장)에도 들어 있다. $A$는 phase와 certificate가 다루는 입력, 곧 이 lemma가 처리하지 않는 입력이다. Phase 쪽에서도 이 경계가 필요하다. $\abs x>2^{-55}$이어야 \fastid{half_square}의 TwoProd가 정확하다(\ref{ch:enclosure}장의 ``Series와 continued fraction'' 절 첫 단락).
+
+\ahead{세 cell.} 증명은 Lemma~\ref{lem:cell}을 세 번 쓴다. 각 경우의 이웃, cell, 그리고 증명이 보이는 $\Phi(x)$의 위치는 다음과 같다.
+\begin{center}\small
+\begin{tabular}{llll}\toprule
+$y$ & $\predf(y)$, $\succf(y)$ & $\RN$이 $y$가 되는 구간 & $\Phi(x)$의 위치\\\midrule
+0 & ---, $2^{-1074}$ & $[0,2^{-1075})$(Lemma~\ref{lem:cell}(b)) & $[0,2^{-1160})$\\
+1 & $1-2^{-53}$, $1+2^{-52}$ & $(1-2^{-54},\,1+2^{-53})$ & $(1-2^{-62},\,1]$\\
+$\tfrac12$ & $\tfrac12-2^{-54}$, $\tfrac12+2^{-53}$ & $(\tfrac12-2^{-55},\,\tfrac12+2^{-54})$ & $(\tfrac12-2^{-56},\,\tfrac12+2^{-56})$\\\bottomrule
+\end{tabular}
+\end{center}
+1과 $\tfrac12$은 binade의 아래 끝이라 아래쪽 간격이 위쪽 간격의 절반이고, 그래서 cell이 비대칭이다. 세 경우 모두 $\Phi(x)$가 cell 안에 \emph{엄격히} 들어가므로 tie 규칙이 필요 없다.
+
+\ahead{가정.} 증명은 Lemma~\ref{lem:mills}($i=1$)로 Gaussian tail bound $1-\Phi(t)\le\phi(t)/t$를 얻는다. Lemma~\ref{lem:mills}는 (G5)를 쓰지만, 이 bound 하나는 적분 한 줄로 직접 증명된다(Lemma~\ref{b:lem:tail-bound}). 따라서 이 lemma 자체는 가정 없이 성립한다.
+\end{annot}

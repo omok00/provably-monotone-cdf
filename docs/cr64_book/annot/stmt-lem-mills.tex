@@ -1,0 +1,43 @@
+\begin{annot}[Lemma~\ref{lem:mills}이 말하는 것]
+\ahead{기호.} $R(t)=(1-\Phi(t))/\phi(t)=\Phi(-t)/\phi(t)$는 Mills ratio이다(Definition~\ref{b:def:an-mills}). $t$가 크면 $\Phi(-t)$와 $\phi(t)$는 둘 다 아주 작지만 $R(t)$는 $1/t$ 근처의 보통 크기이다. Partial numerator는 $a_1,a_2,a_3,a_4,\ldots=1,1,2,3,\ldots$이므로 $a_1a_2\cdots a_i=(i-1)!$이다. $P_i$와 $Q_i$는 같은 점화식을 따르고 처음 두 값만 다르다. Theorem~\ref{b:thm:cf-recurrence}에 따라 $f_i=P_i/Q_i$는 continued fraction $1/(t+1/(t+2/(t+\cdots(i-1)/t)))$를 $i$층에서 자른 값, 곧 $i$번째 convergent이다.
+
+\ahead{다섯 가지 주장.}
+\begin{enumerate}
+ \item[(1)] $i\ge0$에서 $Q_i>0$이고 $0\le P_i\le Q_i/t$이다. 곧 convergent가 정의되고 $0\le f_i\le1/t$이다.
+ \item[(2)] \emph{Bracketing.} $i\ge1$에서 $R(t)$는 $f_{i-1}$과 $f_i$ 사이에 있다(양 끝 포함).
+ \item[(3)] \emph{Determinant.} $D_i=P_iQ_{i-1}-P_{i-1}Q_i=(-1)^{i-1}a_1\cdots a_i=(-1)^{i-1}(i-1)!$이다($i\ge1$. $i=0$이면 빈 곱으로 $D_0=-1$). $Q_iQ_{i-1}$로 나누면 두 convergent의 gap이 $\abs{f_i-f_{i-1}}=(i-1)!/(Q_iQ_{i-1})$이다.
+ \item[(4)] \emph{둘째 identity.} $i\ge2$에서 $P_iQ_{i-2}-P_{i-2}Q_i=(-1)^i\,t\,a_1\cdots a_{i-1}$이다. 이것이 index가 2 차이 나는 convergent의 순서를 정한다.
+ \item[(5)] $i\ge1$에서 $f_i\in[f_2,f_1]=[t/(t^2+1),\,1/t]$이다.
+\end{enumerate}
+이 가운데 (G5)가 필요한 것은 (2)뿐이다. 나머지는 점화식의 대수이고 $R$과 무관하다(해설 끝의 remark).
+
+\ahead{예: $t=2$.} 모든 값이 정수이다. $R(2)=0.0227501319\ldots/0.0539909665\ldots=0.4213692293\ldots$이다.
+\begin{center}\small
+\begin{tabular}{r r r r l r r c}\toprule
+$i$ & $a_i$ & $P_i$ & $Q_i$ & $f_i$ & $D_i$ & $E_i$ & $f_i$와 $R(2)$\\\midrule
+$-1$ & & 1 & 0 & & & & \\
+0 & & 0 & 1 & $0$ & $-1$ & & $<$\\
+1 & 1 & 1 & 2 & $0.5$ & $1$ & $-2$ & $>$\\
+2 & 1 & 2 & 5 & $0.4$ & $-1$ & $2$ & $<$\\
+3 & 2 & 6 & 14 & $0.4285714$ & $2$ & $-2$ & $>$\\
+4 & 3 & 18 & 43 & $0.4186047$ & $-6$ & $4$ & $<$\\
+5 & 4 & 60 & 142 & $0.4225352$ & $24$ & $-12$ & $>$\\
+6 & 5 & 210 & 499 & $0.4208417$ & $-120$ & $48$ & $<$\\
+7 & 6 & 780 & 1850 & $0.4216216$ & $720$ & $-240$ & $>$\\\bottomrule
+\end{tabular}
+\end{center}
+여기서 $E_i=P_iQ_{i-2}-P_{i-2}Q_i$이다. 예를 들어 $D_4=18\cdot14-6\cdot43=252-258=-6=-3!$, $E_4=18\cdot5-2\cdot43=4=2\cdot(1\cdot1\cdot2)$이다. 마지막 열의 부호가 번갈아 바뀌는 것이 bracketing이고, $tP_i\le Q_i$도 모든 행에서 성립한다(예: $2\cdot60=120\le142$). (5)의 구간은 $[f_2,f_1]=[0.4,0.5]$이다. $t=6$의 표는 Example~\ref{b:exm:an-cf6}에 있다.
+
+\ahead{쓰이는 곳.} 이 lemma는 이 책에서 가장 여러 곳에서 인용된다.
+\begin{itemize}
+ \item Lemma~\ref{lem:cfsound}: (2). 두 convergent ball의 hull이 $R(t)$를 담는다. Continued fraction path의 soundness 전체가 여기에 기댄다.
+ \item Lemma~\ref{lem:shortcut}: (2)의 $i=1$, 곧 $R(t)\le f_1=1/t$. $\Phi(-40)<2^{-1160}$, $1-\Phi(9)<2^{-62}$을 준다.
+ \item Lemma~\ref{lem:range}의 (4): (1)의 $P_i\le Q_i/t$와 (5)의 $f_j\ge f_2$로 \fastid{p}, \fastid{p_old}가 담는 값의 크기를 위아래로 bound한다.
+ \item Lemma~\ref{lem:cf-loop}: (a)의 gap 식은 (3), (e)의 $f_i\in[f_2,f_1]$은 (4), (5)이다. Lemma~\ref{lem:cf}는 bracketing과 $R(t)\ge f_2$로 hull의 relative radius를 bound한다.
+ \item \S\ref{sec:computation}: \repo{scripts/check_cr64_range.py}는 even convergent $\le R(t)\le$ odd convergent로 $\Phi(-6)$, $\Phi(-7.5)$, $\Phi(-38.25)$와 $\kappa$를 유리수 bound로 확인한다.
+\end{itemize}
+
+\ahead{가정 $t>0$.} 점화식의 계수 $t$, $a_i$가 양수여야 $Q_i>0$이고 mediant가 weighted average가 된다. $t=0$이면 $Q_1=0$이라 $f_1$이 정의되지 않는다. 평가기에서는 $t=\abs x>2^{-55}$이고, 실제로 \fastid{mills_cf}를 부르는 것은 $t\ge L_N\ge5$일 때뿐이다.
+
+\ahead{Lean.} Bracketing (2)는 \fastid{mills_bracket}(hypothesis \fastid{MillsTails})과 \fastid{mediant_between}이다. Lean의 \fastid{cfP t (i+1)}이 $P_i$인 것처럼 index가 하나 밀려 있다. (3), (4)와 $P_i\le Q_i/t$는 종이 위의 증명이다(\S\ref{sec:limits}).
+\end{annot}

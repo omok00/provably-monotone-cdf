@@ -1,0 +1,92 @@
+\begin{annot}[증명 풀어 읽기: Theorem~\ref{thm:final}]
+\ahead{1. 이 증명은 계산이다.} 새 부등식은 없다. \ref{ch:kernels}장의 lemma들이 마지막 ball의 relative radius를 \emph{식}으로 bound해 두었고, 이 증명은 그 식에 숫자를 넣는다. 들어가는 입력은 네 종류이다.
+\begin{itemize}
+ \item Definition~\ref{def:constants}의 상수: $\lambda=2^{-40}$, $\theta\approx2^{-312}$, $\theta_D\approx2^{-308.49}$, $\eta_a=2^{-890}$, $\nu=2^{-52}$.
+ \item 횟수와 범위의 상한. Series의 항 수 $n\le176$(Lemma~\ref{lem:series-loop}), continued fraction의 step 수 $i\le435$(Lemma~\ref{lem:cf-loop}(d)), exponential의 $kd$는 series에서 27 이하, continued fraction에서 1056 이하이다(Lemma~\ref{lem:horner-values}(a)).
+ \item 증명된 수치 상수. Lemma~\ref{lem:horner-values}의 $r_{\max}=0.346574$, $\abs L\le0.69315$, $\mathrm{ub}^+=0.0013811$, $h_{\min}=0.9986$, $h_{\max}=1.0014$와 Lemma~\ref{lem:series}의 cancellation 계수 $\kappa$이다.
+ \item 평가기의 출력에서 읽은 constants의 정밀도 $r_l$, $\rho_c$(Lemma~\ref{lem:constants}).
+\end{itemize}
+결과는 정확한 유리수 네 개이고, 정리의 표는 그 $\log_2$를 적은 것이다. 표시하는 방법(왜 위로 올리는가)은 \S\ref{b:sec:log2}, 값의 흐름 전체는 그림~\ref{b:fig:dataflow}(\S\ref{b:sec:dataflow})에 있다.
+
+\ahead{2. ``상한을 넣으면 된다''의 뜻.} 실제 실행에서 멈춘 step 수 $n_s$, $i_s$와 실제 $kd$는 입력 $x$마다 다르다. 증명은 그 대신 상한을 넣는다. 이것이 허용되는 것은 모든 식이 nonnegative 계수의 다항식, $\max$, $c/(1-q)$를 합성한 것이라서 각 입력에 대해 nondecreasing이기 때문이다(Lemma~\ref{b:lem:monotone-bounds}). 구체적으로는 다음 세 가지이다.
+\begin{enumerate}
+ \item $\mathrm{RS}_n$과 $\mathrm{RR}_i$는 step 수에 대해 증가한다. 매 step이 $(1+\lambda)$를 곱하고 $\theta$를 더하기 때문이다. 따라서 $\mathrm{RS}_{n_s}\le\mathrm{RS}_{176}$, $\mathrm{RR}_{i_s}\le\mathrm{RR}_{435}$이다. 이 대입은 Lemma~\ref{lem:series}와 \ref{lem:cf}의 statement에 이미 들어 있다($\rho_{\mathrm{sum}}$의 $\mathrm{RS}_{176}$, $\rho_f$의 $\mathrm{RR}_{435}$). Hull에 들어가는 두 몫은 $\mathrm{RR}_{i_s}$와 $\mathrm{RR}_{i_s-1}$을 쓰는데 둘 다 $\mathrm{RR}_{435}$ 이하이다.
+ \item $\rho_E(kd)$는 $kd$에 대해 증가한다($r_r$이 $kd$에 대해 증가하고, 그 뒤의 식은 모두 nondecreasing이다). Lemma~\ref{lem:horner-values}(a)의 증명은 실제로 $kd\le26$(series), $kd\le1055$(continued fraction)를 보이지만, 계산에는 statement의 27과 1056을 넣는다.
+ \item $i^*(e_t)$는 binade에 따라 435, 271, 108, 61이지만 가장 큰 435 하나를 모든 $t$에 쓴다. $t\ge8$에서는 그만큼 느슨하다.
+\end{enumerate}
+단조성만으로 끝나지는 않는다. 넣은 값에서 lemma의 \emph{가정}도 성립해야 한다. Lemma~\ref{lem:inv}는 $\rho_b\le2^{-200}$, Lemma~\ref{lem:hull}은 $\rho\le2^{-280}$, relative rule은 크기 조건 $[2^{-520},2^{600}]$을 요구한다. 크기 조건은 \ref{ch:kernels}장에서 보였고, 앞의 둘은 아래 표의 $\mathrm{RR}_{435}=2^{-303.24}$, $\rho_f=2^{-302.23}$으로 넉넉히 성립한다.
+
+\ahead{3. $\theta$의 개수로 세기.} 각 칸이 어떻게 나오는지는 relative radius를 $\theta\approx2^{-312}$ 몇 개인지로 세면 한눈에 보인다. Relative rule (R1)--(R5)는 연산 하나마다 입력의 relative radius를 (거의) 그대로 옮기고 $\theta$ 하나를 더한다. $(1+\lambda)$배와 곱의 $\rho_a\rho_b$ 항은 relative $2^{-40}$ 이하의 차이밖에 만들지 않는다. 예외는 long division (R4)로, 6자리에서 멈춘 몫의 나머지 몫 $\theta_D$를 더 더한다. $\theta_D$의 주성분은 $(3u)^6=729\cdot2^{-318}=\tfrac{729}{64}\cdot2^{-312}$이므로 $\theta_D\approx11.39\,\theta$이다. $\theta$ $N$개는 $\log_2$로 $-312+\log_2N$이다. 예를 들어 $2^{11.5}\approx2896$이므로 $\theta$ 2896개는 $2^{-300.5}$이다. 아래 표의 값은 이 책에서 정확한 유리수로 계산한 것이다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l Y r r}\toprule
+양 & 나오는 과정 & $\theta$ 단위 & $\log_2$\\\midrule
+term 한 step & \fastid{mul} (R3)의 $\theta$, \fastid{div_d} (R4)의 $\theta_D+\theta$ & $+13.39$ & \\
+$\mathrm{RT}_{176}$ & 176 step. $176\times13.390625$ & $2356.75$ & $-300.797$\\
+$\mathrm{RS}_{176}$ & 합의 \fastid{add} (R1)이 $\max$에 $\theta$ 하나를 더한다 & $2357.75$ & $-300.797$\\
+$\rho_{\mathrm{sum}}$ & tail $2\,\mathrm{next}$의 몫은 $1.4\cdot2^{-334}\approx3\times10^{-7}\theta$ & $2357.75$ & $-300.797$\\
+$\rho_E(27)$ & Lemma~\ref{lem:exp}. $\rho^{(0)}\approx1.1\,\theta$, squaring 8번이 약 256배 & $536.66$ & $-302.932$\\
+$\rho_1$ & $c\cdot E$ (R3): $\rho_c+\rho_E(27)+\theta$. $\rho_c\approx0.09\,\theta$ & $537.75$ & $-302.929$\\
+$\rho_p$ & 곱 (R3): $\rho_1+\rho_{\mathrm{sum}}+\theta$, \fastid{scale2}는 $(1+\lambda)$배뿐 & $2896.50$ & $-300.4999$\\
+\textbf{series, $x>0$} & $\tfrac12+p$ (R1): $+\theta$ & $2897.50$ & $-300.4994$\\
+\textbf{series, $x<0$} & $\tfrac12-p$ (R2): $\kappa\rho_p+\theta$, $\kappa=2^{28.917}$ & $1.468\times10^{12}$ & $-271.5831$\\\midrule
+$\mathrm{RR}_{435}$ & \fastid{lin2} (R5) 435번, 한 번에 $\theta$ 하나 & $435.00$ & $-303.235$\\
+$\rho_I$ & \fastid{inv}: $\rho_b(1+2\rho_b)$에 약 $4\theta$ & $439.00$ & $-303.222$\\
+$\rho_f$ & \fastid{div}$=$\fastid{mul} (R3): $\mathrm{RR}_{435}+\rho_I+\theta$ & $875.00$ & $-302.227$\\
+$\rho_R$ & \fastid{hull}: $2\rho_f+\theta+{}$폭 $2^{-330.96}$($2\times10^{-6}\theta$) & $1751.00$ & $-301.226$\\
+$\rho_E(1056)$ & Lemma~\ref{lem:exp}. Range reduction의 오차가 커서 $\rho^{(0)}\approx4\theta$ & $1279.42$ & $-301.679$\\
+$\rho_1'$ & $c\cdot E$ (R3): $\rho_c+\rho_E(1056)+\theta$ & $1280.51$ & $-301.677$\\
+\textbf{c.f., $x<0$} & $\rho_m$ (R3): $\rho_1'+\rho_R+\theta$ & $3032.51$ & $-300.4337$\\
+\textbf{c.f., $x>0$} & $1-2^{-k}m$ (R2): $\rho_m2^{-29}+\theta$ & $1.0000056$ & $-311.99999$\\\bottomrule
+\end{tabularx}
+\end{center}
+표에서 다음을 읽을 수 있다.
+\begin{itemize}
+ \item Series의 오차는 대부분 long division에서 온다. Step마다 $\theta_D\approx11.39\,\theta$가 $\theta$ 두 개보다 훨씬 크다. 176 step이면 $\theta$ 2357개, 약 11.2비트를 잃는다.
+ \item Continued fraction은 step마다 \fastid{lin2} 한 번뿐이라 435 step에 $\theta$ 435개이다. \fastid{div}와 \fastid{hull}이 그것을 약 4배로 만든다. Hull의 계수 2가 가장 크다.
+ \item Constants는 영향이 작다. $\rho_c\approx0.09\,\theta$이고, $\ln2$의 radius는 $kd$배로 들어가지만 $kd=1056$에서도 $kd\,r_l\approx27\,\theta$이다. Exponential의 오차가 $\rho_E(27)=537\,\theta$에서 $\rho_E(1056)=1279\,\theta$로 커지는 주된 이유는 range reduction의 뺄셈 $y-kd\ln2$이다. 크기 약 732인 두 수를 빼서 $0.35$ 이하의 수를 얻으므로, 크기에 비례하는 truncation $\theta_a(kd\abs L+r_{\max})\approx732\,\theta$가 absolute 오차로 남는다(Lemma~\ref{lem:horner-values}(b)의 $r_r=759\,\theta$ 중 $732\,\theta$). 이것이 256으로 나뉘어 $\rho^{(0)}$을 $1.1\,\theta$에서 $4.0\,\theta$로 키우고, squaring 8번이 그것을 256배 한다.
+ \item 최악인 $x<0$의 series는 $\theta$ 약 2900개(곧 $2^{-300.5}$)에 cancellation 배율 $\kappa=2^{28.92}$이 곱해진 것이다. $-300.4999+28.9168=-271.5831$이다.
+ \item $x>0$의 continued fraction은 사실상 마지막 뺄셈의 truncation $\theta$ 하나이다. 작은 수 $2^{-k}m\le2^{-29.9}$를 1에서 빼므로 그 radius는 결과에 비해 $2^{-29}$배로 줄어 $3032.51\times2^{-29}\approx5.6\times10^{-6}$개의 $\theta$만 남는다.
+\end{itemize}
+
+\ahead{4. 중간값 네 개는 어디에 쓰이는가.} 증명이 적은 중간값 중 두 개는 다른 lemma의 증명에서 가정을 확인하는 데 쓰인다.
+\begin{itemize}
+ \item $\rho_p\le2^{-300.49}$: Lemma~\ref{lem:series}의 증명(마지막 단락)이 $r_p<2^{-300}<2^{-260}\Phi(-6)$을 보여 $P/(\tfrac12-P)\le\kappa$를 얻을 때 쓴다.
+ \item $\rho_f\le2^{-302.22}$: Lemma~\ref{lem:cf}의 증명(Hull 단락)이 Lemma~\ref{lem:hull}의 가정 $\rho\le2^{-280}$을 확인할 때 쓴다.
+\end{itemize}
+$\rho_{\mathrm{sum}}\le2^{-300.79}$와 $\rho_R\le2^{-301.22}$는 표시용이다(\S\ref{sec:computation}의 표). 앞의 두 인용은 순환처럼 보이지만 그렇지 않다. 인용하는 것은 정리의 결론이 아니라 \emph{숫자 계산}이고, $\rho_p$의 식에는 $\kappa$가, $\rho_f$의 식에는 hull이 들어 있지 않다. 곧 $\rho_p$와 $\rho_f$는 그것을 인용하는 lemma와 무관하게 먼저 계산할 수 있다.
+
+\ahead{5. Script는 무엇을 했는가.} \repo{scripts/check_cr64_termination.py}의 \fastid{bounds()}(217--284행)를 lemma의 식과 한 줄씩 대조하면 다음과 같다.
+\begin{itemize}
+ \item 218--223행: Definition~\ref{def:constants}의 $u,\nu,\lambda,\theta_a,\eta_a,\theta,\theta_D$. 225--229행: (R3)의 식 \fastid{mul}과 Lemma~\ref{lem:inv}의 식 \fastid{inv}. 231--233행: $0.69315$, $r_{\max}$, $h_{\max}$, $h_{\min}$.
+ \item 235--244행 \fastid{exp_rho}: Lemma~\ref{lem:horner-values}(b), (c)의 $r_r$, $r_u$와 Lemma~\ref{lem:exp}의 $q$, $c$, $\varepsilon_t$, $\rho^{(0)}$, squaring 8번. $\mathrm{ub}^+$는 315행에서 \fastid{Fr(13811, 10**7)}로 넘어온다.
+ \item 246--257행(series): $\mathrm{RT}_n$, $\mathrm{RS}_n$의 점화식, $\rho_{\mathrm{sum}}$, $\rho_p$, $\kappa$, 두 최종값. 259--269행(continued fraction): $\mathrm{RR}_i$, $\rho_f$, $\rho_R$, $\rho_m$, 두 최종값.
+ \item 271--283행: 최종값과 $2^{-235}$의 비교 \code{v <= need}. 이 비교가 증명의 결정적인 부분이고 유리수로 정확하다.
+\end{itemize}
+식은 lemma와 같다. 다른 점은 하나뿐이다. Lemma는 $\mathrm{RT}_0=\mathrm{RS}_0=\mathrm{RR}_0=0$으로 시작하지만 script는 $2^{-1000}$에서 시작한다(248, 261행). Lemma~\ref{b:lem:monotone-bounds}(b)에 따라 결과가 커질 뿐이므로 여전히 bound이고, 차이는 $2^{-1000}$ 정도라 표시된 어느 자리에도 나타나지 않는다. 입력 $n=176$, $i=435$, $r_l$, $\rho_c$는 같은 script의 \fastid{main()}이 앞 단계에서 계산하거나 읽어 넘긴다(316--343행).
+
+\ahead{6. 이 책의 독립 계산.} Script를 쓰지 않고 같은 값을 다시 얻었다.
+\begin{enumerate}
+ \item \emph{Constants.} \repo{src/normal_cr64.cpp}를 include하는 작은 driver를 만들어 정상 build와 test build로 compile했다. Driver는 \fastid{constants<6>()}의 component와 radius를 \texttt{\%a} 형식으로 출력하고, 그것을 \fastid{Fraction}으로 읽었다. 예를 들어 test build의 $\ln2$ radius는
+ \begin{center}\hex{0x1.a46b94dfef9b1p-318}${}=2^{-317.28431\ldots}$\end{center}
+ 이다. 그 결과 $r_l=2^{-317.2843116832}$, $\rho_c=2^{-315.5090047387}$은 JSON의 \fastid{used_in_bounds}와 표시된 모든 자리가 같다. 정상 build의 $\ln2$ 출력은 Lemma~\ref{lem:constants}의 해설에 인용한 JSON 줄과 bit 단위로 같았다.
+ \item \emph{식.} Definition~\ref{def:constants}과 Lemma~\ref{lem:horner-values}, \ref{lem:exp}, \ref{lem:series-loop}, \ref{lem:series}, \ref{lem:cf-loop}, \ref{lem:inv}, \ref{lem:cf}의 statement에서 식을 직접 옮겨 \fastid{Fraction}으로 계산했다. 점화식은 lemma대로 0에서 시작했다. $\kappa$는 mpmath로 $0.5/\Phi(-6)=506797345.897124712\ldots$를 계산해 같은 규칙으로 만들었다.
+ \item \emph{$\log_2$.} 정확한 유리수의 분자와 분모를 400비트 mpmath로 바꾸어 $\log_2$를 계산했다.
+\end{enumerate}
+아래 표의 JSON 열은 \repo{results/2026-12-05/cr64-termination.json}의 \fastid{bounds}에 있는 값이다.
+\begin{center}\small
+\begin{tabular}{lrrr}\toprule
+양 & 이 책 & JSON & 차\\\midrule
+$\rho_E(27)$ & $-302.9321234470112$ & $-302.9321234470117$ & $5\times10^{-13}$\\
+$\rho_E(1056)$ & $-301.6787256145368$ & $-301.6787256145617$ & $2\times10^{-11}$\\
+$\rho_{\mathrm{sum}}$ & $-300.7968049621805$ & $-300.7968049621795$ & $1\times10^{-12}$\\
+$\rho_p$ & $-300.4999039028161$ & $-300.4999039028189$ & $3\times10^{-12}$\\
+$\rho_f$ & $-302.2268607927075$ & $-302.2268607927108$ & $3\times10^{-12}$\\
+$\rho_R$ & $-301.2260366293775$ & $-301.2260366293776$ & $1\times10^{-13}$\\
+series, $x<0$ & $-271.5830701746250$ & $-271.5830701746163$ & $9\times10^{-12}$\\
+series, $x>0$ & $-300.4994059069888$ & $-300.4994059069431$ & $5\times10^{-11}$\\
+c.f., $x<0$ & $-300.4337042721949$ & $-300.4337042722036$ & $9\times10^{-12}$\\
+c.f., $x>0$ & $-311.9999918509759$ & $-311.9999918509857$ & $1\times10^{-11}$\\\bottomrule
+\end{tabular}
+\end{center}
+두 계산은 $\log_2$로 $5\times10^{-11}$ 이내에서 일치한다. 남은 차이는 유리수의 차이가 아니라 script가 JSON에 쓰는 $\log_2$를 float로 계산하기 때문이다(59--62행, \S\ref{b:sec:log2}). 네 최종값은 모두 정확한 비교로 $2^{-235}$ 이하이다. 표시값과의 거리, 곧 표시된 exponent에서 실제 $\log_2$를 뺀 값은 $7.0\times10^{-5}$(series, $x<0$), $4.1\times10^{-4}$, $7.0\times10^{-4}$, $9.9\times10^{-4}$이므로 float의 오차($10^{-10}$ 정도)가 표시를 바꿀 수 없다. ``여유'' 열은 반대로 아래로 내린 값이다. 실제 여유는 36.5831, 65.4994, 65.4337, 76.99999비트이다. 계산 과정에서 lemma, script, JSON 사이의 불일치는 발견되지 않았다.
+\end{annot}

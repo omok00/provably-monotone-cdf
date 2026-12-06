@@ -1,0 +1,46 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:cf}]
+\ahead{1. 나눗셈.} $\mathrm{div}(p,q)=\mathrm{mul}(p,\mathrm{inv}(q))$이다. Lemma~\ref{lem:inv}의 가정을 하나씩 확인한다.
+\begin{itemize}
+ \item Center가 well formed: 모든 ball이 그렇다(Definition~\ref{def:ball} 다음 문단).
+ \item $2^{-500}\le\abs B\le2^{500}$: 저장된 $Q_i\in[2^{-1},2^{210}]$, $Q_{i-1}\ge2^{-10}$(Lemma~\ref{lem:cf-loop}(e)).
+ \item $\rho_b\le2^{-200}$: $\mathrm{RR}_{435}=2^{-303.24}$.
+\end{itemize}
+따라서 \fastid{inv}는 exception 없이 끝나고 relative radius가 $\rho_I$ 이하이다. 그다음 \fastid{mul}에 (R3)을 쓰려면 크기 조건이 필요하다. 저장된 $p/q$는 \fastid{scale}이 약분되어 $f_i$와 같고, $f_i\in[1/38.3,\,1/6]=[2^{-5.26},2^{-2.58}]\subset[2^{-5.3},2^{-2.5}]$이다. 두 몫의 relative radius는 $\mathrm{RR}_{i_s}$, $\mathrm{RR}_{i_s-1}\le\mathrm{RR}_{435}$와 단조성으로 모두 $\rho_f=(1+\lambda)(\mathrm{RR}_{435}+\rho_I+\mathrm{RR}_{435}\rho_I)+\theta$ 이하이다.
+
+\ahead{2. Hull.} Lemma~\ref{lem:hull}을 $a=\mathrm{div}(p,q)\ni f=f_{i_s}$, $b=\mathrm{div}(p_{\mathrm{old}},q_{\mathrm{old}})\ni g=f_{i_s-1}$, $\rho=\rho_f$, $G=G_{i_s}(t)$로 쓴다. 가정을 확인하면 다음과 같다.
+\begin{itemize}
+ \item $\rho\le2^{-280}$: $\rho_f\le2^{-302.22}$(Theorem~\ref{thm:final}의 증명의 중간값).
+ \item $\abs{f-g}\le G$: 정의 그대로. $G\le2^{-330-e_t}$는 Lemma~\ref{lem:cf-loop}(b)이다.
+ \item $G\le2^{-300}m$: $G\le2^{-333}$이고 $m=\min(f,g)\ge2^{-5.3}$이다.
+\end{itemize}
+그러면 hull의 relative radius는 $(1+\lambda)(\theta+\tfrac G{2m}(1+2^{-250})+2\rho_f(1+2^{-250}))$ 이하이다. 남은 일은 $G/(2m)$을 $t$와 무관한 수로 bound하는 것이다.
+\begin{enumerate}
+ \item Lemma~\ref{lem:mills}의 bracketing으로 $R(t)$는 $f$와 $g$ 사이에 있다. 두 수의 거리가 $G$이므로 작은 쪽 $m$은 $R(t)-G$ 이상이다.
+ \item $R(t)\ge f_2=t/(t^2+1)$이다(짝수번째 convergent는 $R(t)$ 이하).
+ \item $G\le2^{-330-e_t}$와 1을 넣으면 $\dfrac G{2m}\le\dfrac{2^{-330-e_t}}{2(R(t)-G)}\le\dfrac{2^{-330-e_t}}{2R(t)}(1+2^{-300})$이다. $G\le2^{-333}$, $R(t)\ge2^{-5.3}$이므로 $G/R(t)\le2^{-327}$이고 $1/(1-G/R(t))\le1+2^{-300}$이다.
+ \item 2를 넣으면 $\dfrac1{R(t)}\le\dfrac{t^2+1}t=t+\dfrac1t$이므로 $\dfrac G{2m}\le2^{-331}\dfrac{t+1/t}{2^{e_t}}(1+2^{-300})$이다.
+ \item $t<2^{e_t}$이므로 $t/2^{e_t}<1$이고, $2^{e_t}>t\ge6$이므로 $1/(t2^{e_t})<1/36$이다. 따라서 $(t+1/t)/2^{e_t}<1+1/36=37/36$이다.
+\end{enumerate}
+$(t+1/t)/2^{e_t}$의 실제 값은 binade의 아래 끝에서 약 $1/2$($t=6$이면 0.771)이고, 위 끝 $2^{e_t}$에 가까워지면 $1+2^{-2e_t}$에 가까워진다($e_t=3$이면 $1.0208$). $37/36=1.0278$은 이 모두를 덮는 상수이다. $(1+2^{-300})(1+2^{-250})\le1+2^{-200}$으로 합치면 $\rho_R$의 가운데 항이 된다.
+
+\ahead{3. 조립: $m$의 크기.} $c\cdot E$의 값은 $[0.282,0.565]$이고(Lemma~\ref{lem:series}의 증명과 같은 계산), \fastid{mills_cf}의 결과 $R$은 $R(t)\in[f_2(38.25),\,1/6]\subset[1/39.3,1/6]$를 담는다($f_2(38.25)=0.026126>1/39.3=0.025445$). 그래서 곱 두 번에 (R3)을 쓸 수 있다. 결과 $m$의 center $M$에 대해서는 다음과 같다.
+\begin{itemize}
+ \item $m$의 relative radius는 $2^{-271}$ 이하이다(\ref{ch:kernels}장 첫 단락의 (C)). 그러면 center는 참값에서 relative $2^{-270}$ 이내이다. $\abs{M-v}\le r\le\rho\abs M$에서 $\abs M\le v/(1-\rho)$이기 때문이다.
+ \item 참값 $v=c\cdot2^ke^{-t^2/2}\cdot R(t)=2^k\Phi(-t)$는 $[0.282/39.3,\,0.565/6]=[2^{-7.12},2^{-3.41}]$에 있다.
+ \item 따라서 $M\in[0.282(1-2^{-270})/39.3,\,0.565(1+2^{-270})/6]\subset[2^{-7.2},2^{-3.4}]$이다.
+\end{itemize}
+이 범위는 Lemma~\ref{lem:decide}의 midpoint scaling과 \S\ref{sec:proof-main}의 width 단락에서 다시 쓰인다.
+
+\ahead{4. $x<0$.} $(m,k)$가 마지막 ball이다. Relative radius는 $\rho_m=(1+\lambda)(\rho_1'+\rho_R+\rho_1'\rho_R)+\theta$이다.
+
+\ahead{5. $x>0$: 계수 $2^{-29}$.} 두 연산이다.
+\begin{enumerate}
+ \item $s=\mathrm{scale2}(m,-k)$: Lemma~\ref{lem:ops}로 center $M'$은 $\abs{M'-2^{-k}M}\le6\cdot2^{-1075}$이고 radius는 $\omega^22^{-k}r_m+2^{-1065}\le(1+2^{-44})2^{-k}r_m+2^{-1065}$ 이하이다. 값 $2^{-k}M\approx\Phi(-t)$는 $2^{-45}$ 정도까지 작고 뒤 component는 subnormal 범위로 떨어질 수 있으므로 center가 정확하다고 가정하지 않는다.
+ \item $\mathrm{sub}(1,s)$: (R2)로 $\rho\le(1+\lambda)r_s/\abs T+\theta$이고 $T=1-M'$이다.
+\end{enumerate}
+크기를 넣는다. $t\ge6$이므로 $2^{-k}M\le\Phi(-t)(1+2^{-270})\le\Phi(-6)(1+2^{-270})$이다. Lemma~\ref{lem:mills}의 $f_3(6)=38/234\ge R(6)$로 $\Phi(-6)\le\phi(6)f_3(6)=2^{-29.9167}$이므로 $M'$과 $2^{-k}M$은 둘 다 $2^{-29.9}$보다 작다. 그러면 $T\ge1-2^{-29.9}$이고
+\[
+ \frac{r_s}{T}\le\frac{(1+2^{-44})\rho_m2^{-k}M+2^{-1065}}{1-2^{-29.9}}\le\frac{(1+2^{-44})2^{-29.9}}{1-2^{-29.9}}\rho_m+2^{-1064}\le\rho_m2^{-29}
+\]
+이다. 마지막 단계는 $\rho_m\ge\theta_0\ge2^{-312}$이라서 $2^{-1064}\le2^{-752}\rho_m$이고, $(1+2^{-44})2^{-29.9}/(1-2^{-29.9})+2^{-752}\le2^{-29}$이기 때문이다. Range script의 \fastid{cf_value_inputs}가 이 계수($2^{-29.89999\ldots}$)를 정확히 확인한다. 결과는 $(1+\lambda)\rho_m2^{-29}+\theta=2^{-312.0}$으로, 사실상 마지막 뺄셈의 truncation $\theta$만 남는다.
+\end{annot}

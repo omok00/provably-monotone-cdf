@@ -1,0 +1,17 @@
+\begin{annot}[이 장의 정리]
+\ahead{얻은 것.}
+\begin{itemize}
+ \item 상수의 이름(Definition~\ref{def:constants}). 뒤의 모든 정량 bound가 이 이름으로 적힌다.
+ \item \fastid{up}과 \fastid{down}의 양쪽 bound(Lemma~\ref{lem:updown})와 up chain(Lemma~\ref{lem:chain}). Rounding을 여러 번 거쳐도 radius는 정확한 값 이상이고, 그 값의 $\omega^n$배를 크게 넘지 않는다.
+ \item Well formed center에서 $c_0\approx M$이고, \fastid{abs_upper}, \fastid{abs_lower}는 $\abs M+r$, $\max(\abs M-r,0)$의 좋은 bound이다(Lemma~\ref{lem:wellformed}).
+\end{itemize}
+다음 \ref{ch:renorm}장은 accumulator의 출력이 실제로 well formed(ulp-nonoverlapping)임을 보인다. \ref{ch:ballsound}장은 이 장의 soundness 방향만으로 ball 연산의 soundness를 증명하고, \ref{ch:range}장과 \ref{ch:ops}장은 크기 방향을 쓴다.
+
+\ahead{스스로 확인하기.} 답은 괄호 안에 있다.
+\begin{enumerate}
+ \item 어떤 연산의 radius가 \fastid{up}을 44번 거친다면 radius의 배율은 대략 얼마인가? ($\omega^{44}\approx1+2^{-40.54}$. Lemma~\ref{lem:divd}의 상황이고 $\lambda_1=2^{-40.5}$이 이것을 덮는다.)
+ \item $\theta_D$가 $\theta$보다 큰 이유는? (\fastid{div_d}는 6 step의 long division이라 remainder가 $(3u)^6\approx2^{-308.49}$배까지만 줄어든다. 다른 연산의 truncation 오차는 $2^{-312}$ 정도이다.)
+ \item $c=(1,2^{-60})$인 2-word center에서 $M$, $\fl(c_0+c_1)$, $\abs{c_0-M}$은? ($1+2^{-60}$, $1$, $2^{-60}$. 셋째 값은 Lemma~\ref{lem:wellformed}의 셋째 식의 bound $2^{-52}(1+2^{-50})\abs M+2^{-1068}$ 이하이다.)
+ \item \fastid{abs_lower}가 0을 반환했다면 ball에 대해 무엇을 알 수 있는가? (Lemma~\ref{lem:wellformed}의 왼쪽 부등식에서 $(1-2^{-45})\abs M\le(1+2^{-42})r+2^{-1060}$, 곧 $\abs M$이 $r$보다 거의 크지 않다는 것만 안다. $\abs M<r$일 수도 있다. \fastid{decide}는 이때 \texttt{false}를 반환한다.)
+\end{enumerate}
+\end{annot}

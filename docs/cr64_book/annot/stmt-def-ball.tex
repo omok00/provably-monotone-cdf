@@ -1,0 +1,12 @@
+\begin{annot}[``$N$-word ball은 binary64 $N$개의 합인가?'']
+Center에 대해서는 그렇다. Center $M$은 component $c_0,\dots,c_{N-1}$의 합이다. 다만 세 가지를 함께 알아야 한다.
+\begin{enumerate}
+ \item \textbf{합은 binary64 덧셈이 아니라 실수로서의 정확한 합이다.} $M$은 보통 $\F$에 없다. 예를 들어 $c_0=1$, $c_1=2^{-60}$이면 $M=1+2^{-60}$이고, 이 값은 binary64로 나타낼 수 없지만 2 word로는 정확히 나타낸다. 반면 $\fl(c_0+c_1)=1$이므로 binary64로 더하면 정보가 사라진다.
+ \item \textbf{아무 $N$개가 아니라 well formed인 $N$개이다.} 0이 아닌 component가 앞에 모이고, 절댓값이 줄어들며, $\abs{c_{i+1}}\le\ulp(c_i)+2^{-1074}$이다. 그래서 component마다 약 52 bit씩 새 정보를 더하고, 6 word는 relative로 약 $2^{-312}$까지의 정밀도를 낸다. $(1,1,0,\dots)$은 합이 2이지만 $\abs{c_1}=1>\ulp(1)+2^{-1074}$이므로 well formed가 아니다. 이 조건에서 $c_0\approx M$(relative error 약 $2^{-52}$)이 나온다(Lemma~\ref{lem:wellformed}). \fastid{decide}가 candidate를 \fastid{ldexp(m.c[0], -K)}로 잡을 수 있는 것도 이 때문이다.
+ \item \textbf{Ball은 수 하나가 아니라 구간 $\langle M,r\rangle=\{v:\abs{v-M}\le r\}$이다.} 참값은 이 구간 어딘가에 있다는 것만 보장된다. 실제 정확도는 $N$이 아니라 radius가 정한다. 6-word phase의 마지막 ball도 증명된 relative radius는 $2^{-271.58}$ 이하이다(Theorem~\ref{thm:final}). 312 bit 전부가 의미 있는 것은 아니다.
+\end{enumerate}
+
+\ahead{평가기에서 쓰는 모습.} 평가기는 ball에 정수 exponent 하나를 붙인 \fastid{Scaled<N>}, 곧 $(m,k)$를 쓰고, 이것은 $2^{-k}\langle M,r\rangle$을 나타낸다. $\Phi(-38)\approx2^{-1048.2}$처럼 답이 subnormal 범위에 있을 때도 중간 계산이 underflow하지 않게 하려는 것이다.
+
+\ahead{정의의 나머지.} Relative radius $\rho=r/\abs M$은 termination 분석의 주인공이다(\ref{ch:ops}장 이후). Renormalization의 출력은 여유 없이 $\abs{v_{i+1}}\le\ulp(v_i)$를 만족한다(Definition~\ref{def:nonoverlap}). Well formed 조건의 $+2^{-1074}$은 \fastid{scale2}가 subnormal 범위로 떨어진 component를 $2^{-1075}$ 이하로 바꾸는 경우까지 받아 주는 작은 여유이다(정의 뒤의 문단).
+\end{annot}

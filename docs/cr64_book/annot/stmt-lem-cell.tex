@@ -1,0 +1,9 @@
+\begin{annot}[Lemma~\ref{lem:cell}을 읽기 전에]
+\ahead{무엇을 말하는가.} (a) 실수 $w$가 $y$의 두 midpoint 사이에 \emph{엄격히} 있으면 $\RN(w)=y$이다. Tie 규칙(ties-to-even)은 $w$가 midpoint와 \emph{같을} 때만 필요하므로, 열린 구간 안에서는 쓰이지 않는다. (b) $0\le w<2^{-1075}$이면 $\RN(w)=0$이다. $2^{-1075}$은 0과 가장 작은 양수 $2^{-1074}$의 midpoint이므로, (b)는 같은 생각을 0에 쓴 것이다(0의 양쪽 midpoint는 $\pm2^{-1075}$이다).
+
+\ahead{왜 중요한가.} 평가기는 $\RN(\Phi(x))$를 직접 계산하지 않는다. $\Phi(x)$를 담는 구간 $2^{-K}[M-r,M+r]$을 만들고, 그 구간이 candidate $y$의 open rounding cell 안에 들어가는지만 확인한다. 들어가면 $\Phi(x)$도 cell 안에 있으므로 (a)로 $\RN(\Phi(x))=y$이다. 이것이 Lemma~\ref{lem:decide-sound}이다. (b)는 $x\le-40$에서 $\Phi(x)<2^{-1160}$이므로 답이 0이라는 데 쓰인다(Lemma~\ref{lem:shortcut}).
+
+\ahead{예.} $y=1$이면 $\predf(1)=1-2^{-53}$, $\succf(1)=1+2^{-52}$이므로 $\mu^-(1)=1-2^{-54}$, $\mu^+(1)=1+2^{-53}$이다. 따라서 $(1-2^{-54},\,1+2^{-53})$의 모든 실수는 1로 rounding된다. 구간이 비대칭인 것은 1이 binade의 경계라서 아래쪽 간격($2^{-53}$)이 위쪽 간격($2^{-52}$)의 절반이기 때문이다. 끝점 $1-2^{-54}$ 자체는 tie이고 ties-to-even으로 1이 되지만(1의 significand $2^{52}$은 짝수, $1-2^{-53}$의 significand $2^{53}-1$은 홀수), (a)는 끝점에 대해서는 아무 말도 하지 않는다.
+
+\ahead{(b)가 ``$<$''인 이유.} $\RN(2^{-1075})=0$도 참이지만 tie 규칙이 필요하다. Exercise~\ref{b:ex:binary64-2}에서 자세히 본다.
+\end{annot}

@@ -1,0 +1,8 @@
+\begin{annot}[이 절을 읽는 법]
+아래 두 문단은 \S\ref{b:sec:stdmodel}과 \S\ref{b:sec:updown}의 요약이다.
+\begin{itemize}
+ \item 첫 문단의 standard model은 Theorem~\ref{b:thm:stdmodel}이다. ``normal 범위이면 absolute 항이 필요 없다''는 그 (b)이고, ``$+$와 $-$의 결과가 subnormal 범위이면 정확하다''는 Lemma~\ref{b:lem:subnormal-exact}이다. 둘을 합치면 덧셈과 뺄셈에는 absolute 항이 전혀 필요 없다(Corollary~\ref{b:cor:addsub}). 곱셈과 나눗셈에는 필요하다. 예를 들어 $\fl(2^{-538}\cdot2^{-538})=0$이다.
+ \item 둘째 문단의 \fastid{up}과 \fastid{down}은 \repo{src/multiword_ball.hpp} 65--69행의 함수이다. ``왼쪽부터 binary64로 계산한다''는 C의 연산 순서를 말한다. \fastid{up}은 $p=\fl(v2^{-48})$, $s=\fl(v+p)$, $t=\fl(s+2^{-1070})$의 세 rounding을 거친다.
+\end{itemize}
+이 절의 계산은 (G1)이 성립한다는 전제 위에 있다. Rounding mode가 바뀌거나 FTZ/DAZ가 켜지면 standard model 자체가 깨진다(\S\ref{b:sec:ieee-env}).
+\end{annot}

@@ -1,0 +1,25 @@
+\begin{annot}[이 장에서 얻은 것과 다음 장]
+\ahead{요약.} Range condition 아래에서 \repo{src/multiword_ball.hpp}의 모든 연산이 inclusion property를 가진다.
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+연산 & lemma & 쓰는 곳\\\midrule
+\fastid{abs_upper}, \fastid{abs_lower} & \ref{lem:abssound} & \fastid{inv}, \fastid{inv_sqrt}, \fastid{hull}, Lemma~\ref{lem:constsound}, \ref{lem:expsound}, \ref{lem:nomid}\\
+\fastid{Acc<N>} & \ref{lem:accsound} & 아래의 모든 연산\\
+\fastid{add}, \fastid{sub}, \fastid{neg}, \fastid{mul}, \fastid{mul_d}, \fastid{lin2}, \fastid{scale2} & \ref{lem:opsound} & 모든 kernel\\
+\fastid{div_d} & \ref{lem:divsound} & arctan, Horner, series\\
+\fastid{hull} & \ref{lem:hullsound} & continued fraction\\
+\fastid{inv}, \fastid{div} & \ref{lem:invsound} & continued fraction\\
+\fastid{inv_sqrt} & \ref{lem:invsqrtsound} & $1/\sqrt{2\pi}$\\\bottomrule
+\end{tabular}
+\end{center}
+증명의 뼈대는 하나였다. Center는 accumulator에 정확히 모은 뒤 잘라내고(Lemma~\ref{lem:accsound}), 입력 radius의 전파는 \fastid{up}을 쌓은 upper bound로 radius에 더한다. 합성된 연산(\fastid{hull}, \fastid{inv}, \fastid{inv_sqrt})은 radius 0인 복사본으로 center만 계산하고, 마지막에 실수 부등식 하나(Lean)로 radius를 정한다. Exception은 ``증명할 수 없다''는 신호일 뿐 틀린 값을 내지 않는다.
+
+\ahead{이 장이 하지 않은 것.}
+\begin{itemize}
+ \item Range condition 자체의 증명. \ref{ch:range}장의 Lemma~\ref{lem:crude}와 Lemma~\ref{lem:range}가 계산을 순서대로 따라가며 보인다.
+ \item Radius가 \emph{작다}는 것. Lemma~\ref{lem:acc}, \ref{lem:divd}, \ref{lem:rules}, \ref{lem:inv}(\ref{ch:ops}장)이 한 연산이 relative radius를 얼마나 키우는지 정량적으로 bound하고, Theorem~\ref{thm:final}이 6-word phase의 마지막 relative radius가 $2^{-271.58}$ 이하임을 보인다.
+ \item 무한 과정의 처리. Series의 tail, continued fraction의 bracketing, exponential의 Taylor 나머지는 해석학 사실이고 \ref{ch:enclosure}장이 다룬다.
+\end{itemize}
+
+\ahead{다음.} \ref{b:ch:analysis}장과 \ref{b:ch:code}장에서 $\Phi$의 해석학과 평가기 code를 읽은 뒤, \ref{ch:enclosure}장은 이 장의 lemma들을 kernel마다 합성한다. Theorem~\ref{b:thm:inclusion}(b)의 귀납법이 연산 하나하나의 inclusion property를 ``마지막 ball이 $2^K\Phi(x)$를 담는다''(Lemma~\ref{lem:enclosure})로 바꾼다.
+\end{annot}

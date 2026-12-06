@@ -1,0 +1,22 @@
+\begin{annot}[Theorem~\ref{thm:sound}을 읽기 전에]
+\ahead{(a)의 뜻.} ``모든 binary64 $x$''에는 $\pm\infty$, $\pm0$, subnormal number, NaN이 모두 들어간다. (a)는 조건문이다. 호출이 exception으로 끝나면 (a)는 아무것도 주장하지 않는다. 호출이 값을 반환하면, NaN이 아닌 $x$에서 그 값은 정확히 $\RN(\Phi(x))$이다. ``오차가 작다''가 아니라 bit 단위로 같다는 뜻이다. NaN 입력에서는 quiet NaN을 반환한다.
+
+\ahead{(b)의 뜻.} 각 호출은 유한 번의 연산 뒤에 끝나고, 끝나는 방식은 값을 반환하거나 exception을 던지는 것뿐이다. 곧 무한 loop나 hang이 없다. (b)는 exception이 \emph{없다}고 말하지 않는다. 예를 들어 호출할 때 rounding mode가 round-to-nearest가 아니면 372행에서 exception이 나고, 이것은 (b)와 모순이 아니다. Exception이 없다는 것은 Corollary~\ref{cor:total}이 (G4b)를 써서 보인다.
+
+\ahead{가정.} (G4b)가 빠진 것이 핵심이다. 남은 가정이 쓰이는 곳은 다음과 같다.
+\begin{center}\small
+\begin{tabularx}{\linewidth}{lY}\toprule
+가정 & 쓰이는 곳\\\midrule
+(G1) & standard model, $\RN$, \fastid{up}과 \fastid{down}(\ref{ch:rounding}장), ball 연산의 soundness(\ref{ch:ballsound}장)\\
+(G2) & \fastid{ldexp}(Lemma~\ref{lem:scaledmid}, \fastid{scale2}), \fastid{nextafter}(Lemma~\ref{lem:decide-sound}), \fastid{nearbyint}(\fastid{exp_neg}의 $k$), \fastid{frexp}, \fastid{floor}, \fastid{fabs}(\fastid{exact_renorm}, continued fraction의 멈춤 규칙 등)\\
+(G3) & TwoSum과 TwoProd의 정확성(accumulator와 ball 연산, \ref{ch:ballsound}장)\\
+(G4a) & tail table의 값(Lemma~\ref{lem:tailtable})\\
+(G5) & continued fraction kernel의 enclosure(Lemma~\ref{lem:mills}, \ref{lem:cfsound}). Lemma~\ref{lem:shortcut}도 Lemma~\ref{lem:mills}를 인용하지만 없어도 된다.\\
+(G6) & 증명이 읽은 소스가 그대로 실행된다는 것, 그리고 자원 부족으로 program이 abort되지 않는다는 것((b))\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\ahead{쓰이는 곳.} Theorem~\ref{thm:cr}의 증명은 Corollary~\ref{cor:total}로 결론을 얻고, ``반환값이 맞다''와 유한성을 이 정리로도 따로 보장한다. \S\ref{sec:proof-main}의 Corollary~\ref{cor:total} 증명은 2-word와 3-word phase가 유한하고, \texttt{true}를 반환하면 그 값이 맞다는 데 이 정리를 쓴다. Corollary~\ref{cor:mono}의 증명 끝 문장은 (G4b) 없이도 ``두 호출이 모두 값을 반환하면 그 값은 순서를 지킨다''를 (a)로 얻는다.
+
+\ahead{예.} $x=-1.5$이면 표와 shortcut을 지나 2-word phase의 \fastid{decide}가 첫 iteration에서 \hex{0x1.11a46d89647efp-4}를 반환한다(\S\ref{b:sec:code-trace}). 이 값이 $\RN(\Phi(-1.5))$라는 것을 (a)가 보장한다. $\Phi(-1.5)=0.0668072012688580660\ldots$과의 차이는 0.382 ulp이다. $x=8$이면 표가 \hex{0x1.ffffffffffffap-1}$=1-6\cdot2^{-53}$을 반환하고, (a)의 근거는 (G4a)이다.
+\end{annot}

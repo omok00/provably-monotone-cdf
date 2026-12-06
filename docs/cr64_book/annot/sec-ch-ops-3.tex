@@ -1,0 +1,25 @@
+\begin{annot}[이 절을 읽기 전에: absolute에서 relative로]
+\ahead{무엇이 바뀌는가.} 앞 절의 bound는 $\abs{M-T}$와 $r$을 그 자체의 크기로 준다. 이 절은 양변을 center의 크기로 나누어 relative radius $\rho=r/\abs M$의 규칙으로 바꾼다. 이렇게 바꾸면 연산을 여러 번 이어 붙이기 쉽다. 한 연산의 출력 $\rho$가 다음 연산의 입력 $\rho_a$가 되기 때문이다. 바꾸는 계산 자체는 Lemma~\ref{b:lem:abs-to-rel}(\S\ref{b:sec:one-op})로 이미 보았다. 결과는 다음 한 줄이다.
+\[
+ \rho\le(1+\lambda)\,\frac R{\abs T}+\theta,\qquad\text{단 }\abs T\ge2^{-520}.
+\]
+여기서 $R/\abs T$는 정확한 산술의 relative radius이고, 연산마다 Lemma~\ref{b:lem:relrules-exact}가 그 값을 준다. 따라서 (R1)--(R6)은 ``정확한 산술의 규칙에 $1+\lambda$를 곱하고 $\theta$를 더한 것''이다.
+
+\ahead{왜 $2^{-520}$인가.} 나누는 순간 absolute 항 $\eta$가 $\eta/\abs T$라는 relative 항이 된다. $\abs T\ge2^{-520}$이면 이것이 $2^{-430}$ 이하라서 $\theta$의 여유에 들어간다. 계산용 상수로 말하면 $\eta_a/2^{-520}=2^{-890+520}=2^{-370}$이 $\theta=\theta_a+2^{-370}$의 $2^{-370}$이다. 반대로 $\abs T$가 아주 작으면 bound는 의미가 없다. 예를 들어 $\abs T=2^{-1000}$이면 $\eta/\abs T=2^{50}$이다. 6-word phase의 ball은 center가 0 근처일 수 있는 몇 개(앞 절 해설)를 빼면 모두 크기가 $[2^{-520},2^{600}]$ 안에 있고, 이 확인은 \ref{ch:kernels}장이 lemma마다 한다. 위쪽 $2^{600}$은 이 절의 증명에는 쓰이지 않는다. 출력이 다음 연산의 입력으로 Lemma~\ref{lem:ops}의 가정 $\abs A\le2^{600}$을 만족하게 하려고 함께 적은 것이다.
+
+\ahead{여섯 규칙과 쓰이는 곳.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{l L{0.22\linewidth} L{0.24\linewidth} Y}\toprule
+규칙 & 연산 & 정확한 산술(Lemma~\ref{b:lem:relrules-exact}) & 쓰이는 곳\\\midrule
+(R1) & 같은 sign의 \fastid{add} & (d) $\max(\rho_a,\rho_b)$ & series의 합(Lemma~\ref{lem:series-loop}), $x>0$의 $\tfrac12+P$(Lemma~\ref{lem:series})\\
+(R2) & \fastid{add}, \fastid{sub} 일반 & (e) $(r_a+r_b)/\abs T$ & $x<0$의 $\tfrac12-P$(cancellation $\kappa$), $x>0$의 $1-2^{-k}m$(Lemma~\ref{lem:cf})\\
+(R3) & \fastid{mul}, \fastid{mul_d} & (a) $\rho_a+\rho_b+\rho_a\rho_b$, (b) $\rho_a$ & squaring(Lemma~\ref{lem:exp}), series의 $\times a^2$, $c\cdot E\cdot\mathrm{sum}$, \fastid{div}의 \fastid{mul}\\
+(R4) & \fastid{div_d} & (b) $\rho_a$, 그리고 $\theta_D$ & series의 $/(2n+1)$\\
+(R5) & 양의 \fastid{lin2} & (f) $\max(\rho_a,\rho_b)$ & continued fraction의 $P_i,Q_i$(Lemma~\ref{lem:cf-loop})\\
+(R6) & \fastid{scale2} & (b) $\rho_a$ & series의 $2^{-k}$, continued fraction의 rescaling, $x>0$의 $2^{-k}m$\\\bottomrule
+\end{tabularx}
+\end{center}
+(R4)만 $\theta_D$가 더 붙는다(Lemma~\ref{lem:divd}의 remainder). (R6)은 truncation이 없어서 $\theta$ 대신 $2^{-540}$이 붙고 계수도 $1+2^{-44}$로 더 작다. Study guide의 (R1)--(R7)과 번호가 다르다는 점에 주의한다(표~\ref{b:tab:guide-rules}).
+
+\ahead{bound를 이어 붙이는 법.} 각 규칙의 오른쪽은 $\rho_a,\rho_b$에 대해 nondecreasing이다. 그래서 입력의 relative radius 대신 그 \emph{상한}을 넣어도 bound가 된다(Lemma~\ref{b:lem:monotone-bounds}). \ref{ch:kernels}장의 점화식 $\mathrm{RT}_n$, $\mathrm{RS}_n$, $\mathrm{RR}_i$는 모두 이렇게 만든 것이다(\S\ref{b:sec:recurrences}).
+\end{annot}

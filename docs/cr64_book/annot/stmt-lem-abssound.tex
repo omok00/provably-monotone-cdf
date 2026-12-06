@@ -1,0 +1,18 @@
+\begin{annot}[Lemma~\ref{lem:abssound}이 말하는 것]
+\ahead{쉬운 말로.} \fastid{abs_upper(b)}는 ball의 모든 원소의 절댓값 이상인 binary64이고, \fastid{abs_lower(b)}는 이하인 binary64이다. 사이의 $\Mag(b)$는 첫 문단에서 본 대로 $\abs v\le\abs{M(b)}+r_b\le\Mag(b)$에서 나온다. 둘째 문장은 \fastid{abs_lower}가 양수일 때 더 강한 정보를 준다. $0\notin\langle b\rangle$이면 $\min_{v\in\langle b\rangle}\abs v=\abs{M(b)}-r_b$이므로, 둘째 문장은 ``\fastid{abs_lower}는 이 최솟값 이하''라는 뜻이다.
+
+\ahead{예.} Example~\ref{b:exa:absbounds}의 $b=\langle(1+2^{-30},\,2^{-80}),\,2^{-100}\rangle$에서
+\[
+ \underbrace{1+2^{-30}-2^{-47}}_{\mathrm{abs\_lower}}\ \le\ \underbrace{1+2^{-30}+2^{-80}-2^{-100}}_{\abs M-r}\ \le\ \abs v\ \le\ \underbrace{1+2^{-30}+2^{-80}+2^{-100}}_{\Mag(b)}\ \le\ \underbrace{1+2^{-30}+3\cdot2^{-48}}_{\mathrm{abs\_upper}}
+\]
+이다(Python으로 code를 재현해 확인했다). 양쪽 모두 relative $2^{-47}$ 정도의 여유가 있다. 반대로 $\abs M-r$이 $\abs{c_0}$에 비해 아주 작으면 \fastid{abs_lower}는 0을 반환한다. $\langle(1,0),\,1-2^{-50}\rangle$은 0을 담지 않지만 \fastid{abs_lower}는 0이다(Exercise~\ref{b:ex:ball-6}). Lemma는 $0\le\abs v$만 말하므로 이것은 모순이 아니다. 0은 ``확인하지 못했다''는 뜻이다.
+
+\ahead{어디에 쓰이는가.}
+\begin{itemize}
+ \item \fastid{inv}(Lemma~\ref{lem:invsound}): $\mathrm{lb}>0$에서 모든 $v\in\langle b\rangle$이 $\abs v\ge\mathrm{lb}>0$이라는 것, 그리고 둘째 문장을 radius 0인 \fastid{mid}에 써서 $\ell_B\le\abs B$를 얻는 것.
+ \item \fastid{inv_sqrt}(Lemma~\ref{lem:invsqrtsound})와 Lemma~\ref{lem:constsound}: $\mathrm{abs\_lower}(v)>0$에서 $r_v<\abs V$를 얻어 $V>\pi$를 보인다.
+ \item Lemma~\ref{lem:expsound}: $\mathrm{ub}=\mathrm{abs\_upper}(u)\ge\abs z$($z\in\langle u\rangle$). 그 밖에 \fastid{hull}의 $\mathrm{half\_gap}$(Lemma~\ref{lem:hullsound}), arctan과 series의 tail bound \fastid{next}도 \fastid{abs_upper}를 쓴다.
+ \item Lemma~\ref{lem:nomid} 뒤의 예: $2^{e-1}\le\mathrm{abs\_lower}(m)$이면 둘째 문장으로 $2^{e-1}\le\abs M-r$이다. 마지막 enclosure의 폭을 certificate와 비교할 때 이것을 쓴다.
+ \item Lemma~\ref{lem:range}의 여러 곳(예: (2)의 $\Mag(u)\le\mathrm{ub}$).
+\end{itemize}
+\end{annot}

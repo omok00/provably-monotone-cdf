@@ -1,0 +1,47 @@
+\begin{annot}[증명 풀어 읽기: Lemma~\ref{lem:cfsound}]
+증명의 세 단락은 (가) loop invariant, (나) 멈춘 뒤의 hull, (다) \fastid{phi_cf}이다. $P_i,Q_i,f_i,a_i$는 Lemma~\ref{lem:mills}의 기호이다.
+
+\ahead{1단계: 무엇을 귀납하는가.} $\sigma_i$를 step $i$가 끝난 뒤의 \fastid{scale}이라 하자($\sigma_0=0$). 주장은 step $i\ge1$ 뒤에
+\[
+ \mathtt{p}\ni2^{-\sigma_i}P_i,\qquad\mathtt{q}\ni2^{-\sigma_i}Q_i,\qquad\mathtt{p\_old}\ni2^{-\sigma_i}P_{i-1},\qquad\mathtt{q\_old}\ni2^{-\sigma_i}Q_{i-1}
+\]
+이라는 것이다. 핵심은 네 ball이 \emph{같은} 배율 $2^{-\sigma_i}$을 쓴다는 것이다. 그래야 다음 step의 점화식과 마지막의 비가 맞는다.
+
+\ahead{2단계: 시작과 한 step.} Step 1 전에는 \fastid{p_old}, \fastid{p}, \fastid{q_old}, \fastid{q}가 정확한 ball $1,0,0,1$, 곧 $P_{-1},P_0,Q_{-1},Q_0$이다. Step $i$에서 $\sigma=\sigma_{i-1}$이라 하면
+\[
+ \mathrm{lin2}(\mathtt p,t,\mathtt{p\_old},a_i)\ni t\cdot2^{-\sigma}P_{i-1}+a_i\cdot2^{-\sigma}P_{i-2}=2^{-\sigma}(tP_{i-1}+a_iP_{i-2})=2^{-\sigma}P_i
+\]
+이다(Lemma~\ref{lem:opsound}의 \fastid{lin2}). Scalar $t$는 입력 binary64이고 $a_i=i-1$($a_1=1$)은 $200000$ 이하의 정수라 정확하다. $Q$도 같다. 그다음 \fastid{p_old} $\leftarrow$ \fastid{p}, \fastid{p} $\leftarrow$ 새 값으로 옮기면 index가 하나씩 밀린다. 여기까지 배율은 $\sigma_{i-1}$ 그대로이다.
+
+\ahead{3단계: rescaling.} $\mathtt q.c_0>2^{200}$이면 네 ball 모두에 \fastid{scale2(·, -200)}을 쓰고 \fastid{scale}에 200을 더한다. \fastid{scale2}는 담는 값을 정확히 $2^{-200}$배 하므로(Lemma~\ref{lem:opsound}) invariant가 $\sigma_i=\sigma_{i-1}+200$으로 유지된다. 아니면 $\sigma_i=\sigma_{i-1}$이다. Rescaling이 필요한 것은 $Q_i$가 range를 넘기 때문이다. 다음은 6-word에서 code의 rescaling 규칙을 정확한 $Q_i$로 따라간 결과이다.
+\begin{center}\small
+\begin{tabular}{r r l r r}\toprule
+$t$ & 멈춘 step $i$ & rescaling한 step & $\sigma_i$ & $\log_2Q_i$\\\midrule
+38 & 55 & 38 & 200 & 290.07\\
+10 & 193 & 56, 107, 155 & 600 & 761.77\\
+7 & 333 & 61, 115, 165, 213, 260, 306 & 1200 & 1322.32\\
+6 & 433 & 64, 118, 169, 217, 265, 311, 356, 400 & 1600 & 1751.17\\\bottomrule
+\end{tabular}
+\end{center}
+$t=6$의 $Q_{433}\approx2^{1751}$은 binary64의 범위 $2^{1024}$를 훨씬 넘는다. $t=38$에서는 $Q_{38}\approx2^{200.107}$이 처음 $2^{200}$을 넘어 rescaling되고, 저장된 \fastid{q}와 \fastid{q_old}는 $2^{0.107}$과 $2^{-5.177}$이 된다. 같은 입력에서 $N=2$이면 step이 적어 rescaling이 없을 수도 있다($t=10$, $N=2$: 39 step, rescaling 없음).
+
+\ahead{4단계: 비.} Loop가 step $i$에서 멈추면 Lemma~\ref{lem:invsound}로 \fastid{div(p, q)}는 $\langle\mathtt p\rangle$과 $\langle\mathtt q\rangle$의 원소의 비를 모두 담는다(\fastid{q}가 0을 담으면 \fastid{inv}가 exception을 던진다). 특히
+\[
+ \frac{2^{-\sigma_i}P_i}{2^{-\sigma_i}Q_i}=\frac{P_i}{Q_i}=f_i
+\]
+를 담는다. 배율이 지워지는 이 한 줄이 Lean의 \fastid{ratio_rescale}이다. 같은 방법으로 \fastid{div(p_old, q_old)}는 $f_{i-1}$을 담는다.
+
+\ahead{5단계: bracketing과 hull.} Lemma~\ref{lem:mills}에 따라 $i\ge1$이면 $R(t)$는 $f_{i-1}$과 $f_i$ 사이에 있다. Lemma~\ref{lem:hullsound}는 ``$f_a\in\langle a\rangle$, $f_b\in\langle b\rangle$이면 그 사이의 모든 실수가 hull에 든다''이므로 \fastid{hull(div(p, q), div(p_old, q_old))}는 $R(t)$를 담는다. 예를 들어 $t=38$에서 $i=55$는 홀수이므로 $f_{55}>R(38)>f_{54}$이고, 둘 다 $R(38)=0.0262976029742530\ldots$과 30자리 넘게 일치한다. 증명 문서의 ``Loop는 $i\ge2$에서만 멈춘다''에 대해: soundness만 보면 $i=1$에서 멈추어도 hull $[f_0,f_1]=[0,1/t]$이 $R(t)$를 담는다. $i\ge2$는 두 convergent가 모두 $[f_2,f_1]$에 있게 해서 Lemma~\ref{lem:range}의 (4)와 width 분석에 쓰인다.
+
+\ahead{6단계: 멈춤 규칙은 왜 무관한가.} 멈춤 검사(187--200행)는 \fastid{num_m}, \fastid{num_e}, \fastid{frexp}, \fastid{abs_lower}로 gap $\abs{f_i-f_{i-1}}=(i-1)!/(Q_iQ_{i-1})$의 upper bound를 만들어 목표 $2^{\mathrm{goal}}$과 비교한다. 이 계산이 틀려도 바뀌는 것은 멈추는 $i$뿐이고, 어느 $i$에서 멈추든 4, 5단계가 성립한다. 그래서 code 주석도 ``The rule affects only the width, never the soundness''라고 적는다. 멈추지 못하면 $i>200000$에서 exception이다.
+
+\ahead{7단계: \fastid{phi_cf}.} $t=\abs x$이고 $2^{-55}<t<38.25$이다.
+\begin{itemize}
+ \item \fastid{half_square(t)}는 radius 0으로 $t^2/2$를 정확히 나타내고(이 절 첫 단락), leading component $\fl(t^2)/2$가 양수이므로 $\fl(y.c_0\,c_e)>0$, 곧 \fastid{nearbyint}의 결과 $k$는 0 이상이다. 이것이 $K\ge0$의 근거이다.
+ \item Lemma~\ref{lem:expsound}로 $E\ni2^ke^{-t^2/2}$, Lemma~\ref{lem:constsound}로 $c\ni1/\sqrt{2\pi}$이고, 앞 단계로 \fastid{mills_cf}의 ball이 $R(t)$를 담는다. 따라서 $m=\mathrm{mul}(\mathrm{mul}(c,E),R)\ni2^k\phi(t)R(t)=2^k(1-\Phi(t))=2^k\Phi(-t)$이다.
+ \item $x<0$이면 $\Phi(x)=\Phi(-t)$이므로 $(m,k)$가 답이다. $x>0$이면 \fastid{scale2(m, -k)}가 $\phi(t)R(t)=1-\Phi(t)$를, \fastid{sub(ball(1), ·)}이 $\Phi(t)=\Phi(x)$를 담고 $K=0$이다.
+\end{itemize}
+예: 6-word phase라면 $x=-10$에서 193 step, $k=72$이고 $m$은 $2^{72}\Phi(-10)=0.0359837\ldots$을 담는다. $x=7$에서는 333 step, $k=35$이고 결과는 $\Phi(7)=0.99999999999872\ldots$를 담는다. 실제 평가기(\code{normal-cr64 eval})는 $x=-38,-10,-6,7$을 모두 2-word phase의 continued fraction으로 결정하고, 결과는 MPFR 기준값(\fastid{rn256})과 같다.
+
+\ahead{쓰지 않은 것.} 이 증명은 Lemma~\ref{lem:mills}의 bracketing만 쓴다. Determinant identity와 $f_i\in[f_2,f_1]$, $P_i\le Q_i/t$는 termination과 range에서 쓰인다(Lemma~\ref{lem:cf-loop}, \ref{lem:cf}, \ref{lem:range}의 (4)).
+\end{annot}

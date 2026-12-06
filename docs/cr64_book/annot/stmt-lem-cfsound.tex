@@ -1,0 +1,29 @@
+\begin{annot}[Lemma~\ref{lem:cfsound}이 말하는 것]
+\ahead{두 주장.} 이 lemma는 두 함수에 대한 것이다.
+\begin{enumerate}
+ \item \fastid{mills_cf<N>(t)}(\repo{src/normal_cr64.cpp} 157--203행)는 \emph{모든} $t>0$에서, exception이 없으면 Mills ratio $R(t)=\Phi(-t)/\phi(t)$를 담는 ball을 반환한다. $t$의 크기에 조건이 없다. $t$가 작으면 수렴이 느려 200{,}000 step 안에 멈추지 못하고 exception이 날 뿐이다.
+ \item \fastid{phi_cf<N>(x)}(205--214행)는 $2^{-55}<\abs x<38.25$에서, exception이 없으면 $K\ge0$과 $2^K\Phi(x)$를 담는 ball $m$을 반환한다. 범위 조건은 \fastid{half_square}와 \fastid{exp_neg}에서 온다.
+\end{enumerate}
+
+\ahead{계산의 모양.} $t=\abs x$이다.
+\[
+ 2^k\Phi(-t)=2^k\phi(t)R(t)=\underbrace{\frac1{\sqrt{2\pi}}}_{c}\cdot\underbrace{2^ke^{-t^2/2}}_{E}\cdot\underbrace{R(t)}_{\texttt{mills\_cf}},\qquad \Phi(t)=1-2^{-k}\bigl(2^k\Phi(-t)\bigr)
+\]
+첫 등식은 $R$의 정의이다. $x<0$이면 $\Phi(x)=\Phi(-t)$이므로 곱 $m$을 $K=k$와 함께 그대로 반환한다. $x>0$이면 $2^k$를 떼고 1에서 빼서 $K=0$으로 반환한다.
+
+\ahead{왜 $x<0$에서는 scaling한 채로 반환하는가.} $\Phi(x)$가 아주 작을 수 있기 때문이다. $x=-38$이면 $\Phi(x)\approx2.885\times10^{-316}\approx2^{-1048.20}$으로 subnormal 범위이다. Ball의 center는 binary64 component의 합이라 $2^{-1074}$의 배수이므로, 이 값 자체를 담는 ball은 word 수와 상관없이 relative radius를 약 $2^{-27}$ 아래로 보장할 수 없다. $2^{1042}\Phi(-38)=0.0135977\ldots$은 보통 크기라 이런 문제가 없다. Decision procedure는 midpoint를 $2^K$배 해서 $m$과 비교한다(Lemma~\ref{lem:scaledmid}, \S\ref{sec:proof-main}).
+\begin{center}\small
+\begin{tabular}{r r l l}\toprule
+$x$ & $K$ & $m$이 담는 값 & $\Phi(x)$\\\midrule
+$-6$ & 26 & $2^{26}\Phi(-6)=0.0662088$ & $9.866\times10^{-10}$\\
+$-10$ & 72 & $2^{72}\Phi(-10)=0.0359837$ & $7.620\times10^{-24}$\\
+$-38$ & 1042 & $2^{1042}\Phi(-38)=0.0135977$ & $2.885\times10^{-316}$\\
+$7$ & 0 & $\Phi(7)=1-1.2798\times10^{-12}$ & (같음)\\\bottomrule
+\end{tabular}
+\end{center}
+$x=7$에서도 내부의 $k$는 35이고 $m$은 먼저 $2^{35}\Phi(-7)=0.0439740$을 담는다. 그다음 $1-2^{-35}m$을 계산한다.
+
+\ahead{쓰이는 곳.} Lemma~\ref{lem:enclosure}의 $\abs x\ge L_N$ 경우이다. 같은 code의 width는 Lemma~\ref{lem:cf-loop}(step 수 $i\le435$)와 Lemma~\ref{lem:cf}(relative radius)가, range는 Lemma~\ref{lem:range}의 (4)가 다룬다.
+
+\ahead{Lean.} \fastid{mills_bracket}(hypothesis \fastid{MillsTails}가 (G5)의 tail)이 bracketing을, \fastid{ratio_rescale}이 ``분자와 분모에 같은 $2^{-200}$을 곱해도 비는 같다''를, \fastid{cf_enclosure}가 ``연속한 두 convergent의 ball의 hull이 $R$을 담는다''를 증명한다. \fastid{cf_enclosure}의 결론 radius $m+g/2+\max(r_a,r_b)$는 code의 \fastid{hull}이 계산하는 radius(\fastid{mid.r}, \fastid{half_gap}, $\max(r_a,r_b)$의 합)와 같은 모양이다.
+\end{annot}

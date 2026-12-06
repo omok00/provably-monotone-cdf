@@ -1,0 +1,31 @@
+\begin{annot}[Lemma~\ref{lem:series-loop}을 읽기 전에]
+\ahead{무엇을 말하는가.} 세 가지이다.
+\begin{enumerate}
+ \item \emph{횟수.} Loop는 $n_s\le176$에서 끝난다. 따라서 code 137행의 ``series did not converge''($n>100000$)는 일어나지 않는다.
+ \item \emph{크기.} Loop가 다루는 참값, 곧 항 $t_n$과 곱 $t_{n-1}a^2$는 모두 $[2^{-508},2^{32}]$에 있다. 이 구간은 relative rule의 조건 $[2^{-520},2^{600}]$ 안에 있다.
+ \item \emph{Relative radius.} $\mathrm{term}_n$과 $\mathrm{sum}_n$의 relative radius는 점화식 $\mathrm{RT}_n$, $\mathrm{RS}_n$ 이하이다.
+\end{enumerate}
+
+\ahead{점화식 읽기.} 한 iteration은 연산 세 개이다.
+\begin{itemize}
+ \item $\mathrm{mul}(\mathrm{term},a^2)$: (R3)에서 $a^2$의 radius가 0이므로 $\rho\le(1+\lambda)\mathrm{RT}_{n-1}+\theta$이다.
+ \item $\mathrm{div\_d}(\cdot,2n+1)$: (R4)로 $(1+\lambda)\rho+\theta_D+\theta$이다. 두 식을 합치면 $\mathrm{RT}_n$의 식이 된다.
+ \item $\mathrm{add}(\mathrm{sum},\mathrm{term})$: 둘 다 양수이므로 (R1)로 $(1+\lambda)\max(\mathrm{RS}_{n-1},\mathrm{RT}_n)+\theta$이다. 이것이 $\mathrm{RS}_n$이다.
+\end{itemize}
+$\lambda$를 무시하면 $\mathrm{RT}_n\approx n(\theta_D+2\theta)$이다. Step마다 \fastid{mul}의 $\theta$, \fastid{div_d}의 $\theta_D+\theta$가 더해지기 때문이다. $\theta_D\approx11.4\,\theta$이므로 long division의 나머지가 가장 큰 몫을 차지한다. 합은 max만 쓰므로 $\mathrm{RS}_n$은 $\mathrm{RT}_n$과 거의 같다. 양수끼리 더하면 relative 오차가 커지지 않는다는 것이 (R1)의 내용이다(\S\ref{b:sec:rel-rules}).
+\begin{center}\small
+\begin{tabular}{rrrr}\toprule
+$n$ & $\log_2\mathrm{RT}_n$ & $\log_2\mathrm{RS}_n$ & $\log_2 n(\theta_D+2\theta)$\\\midrule
+1 & $-308.257$ & $-308.153$ & $-308.257$\\
+10 & $-304.935$ & $-304.924$ & $-304.935$\\
+50 & $-302.613$ & $-302.611$ & $-302.613$\\
+100 & $-301.613$ & $-301.612$ & $-301.613$\\
+176 & $-300.797$ & $-300.797$ & $-300.797$\\\bottomrule
+\end{tabular}
+\end{center}
+($\mathrm{RT}_0=\mathrm{RS}_0=0$에서 \fastid{Fraction}으로 계산한 값이다. $n=1$에서 $\mathrm{RS}_1>\mathrm{RT}_1$인 것은 \fastid{add}의 $\theta$가 한 번 더 붙기 때문이다.)
+
+\ahead{왜 크기가 필요한가.} Relative rule은 정확한 결과가 $2^{-520}$ 이상일 때만 쓸 수 있다(\ref{ch:kernels}장 첫 단락의 해설). 항 $t_n$은 계속 작아지므로 ``언제까지 $2^{-520}$ 위에 있는가''를 보여야 한다. 핵심은 loop가 아직 돌고 있다는 사실 자체가 항이 너무 작지 않다는 증거라는 것이다. 항이 합의 $2^{-334}$배 아래로 내려가면 loop는 멈추기 때문이다(증명의 둘째 경우). 크기와 relative radius는 서로를 필요로 하므로 $n$에 대한 귀납으로 함께 증명한다.
+
+\ahead{176은 어디서 오는가.} $a<6$이면 $t_{176}/a=a^{352}/353!!\le6^{352}/353!!\approx2^{-334.002}$이다. 곧 $n=176$이면 $a$가 아무리 6에 가까워도 항이 $a\cdot2^{-334}$ 아래로 내려간다. $n=175$에서는 $6^{350}/351!!\approx2^{-330.7}$이라 부족하다. 실제 loop는 $a$가 아니라 $\mathrm{sum}.c_0\approx S(a)$와 비교하므로 더 일찍 멈춘다(관찰 최대 169).
+\end{annot}
